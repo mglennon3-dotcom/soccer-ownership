@@ -489,8 +489,10 @@ function intakeSpec(c) {
   return { n: Math.round(2 + c.acadLvl * .3 + aiYouthScout(c) / 50 + R()), mean: youthBase(c, c.acadLvl) + (aiYouthScout(c) - 50) * .05, exc: 1 + c.acadLvl * .1, phil: "balanced", wide: c.tier <= 2 };
 }
 const LEAN = { technical: { pas: 5, tec: 6, vis: 5, dri: 3, str: -4, pac: -2 }, physical: { pac: 5, str: 6, sta: 5, hea: 3, tec: -4, vis: -3 }, balanced: null };
-/* (1.2.84) Academies take in local boys: nine in ten from the club's own region (seven in ten for an academy that
-   scouts widely), and from close to home if the club has an area; the rest from anywhere in the country. */
+/* (1.2.85) An isolated club (on an island, or placed far out from the rest of its region, like Land's End) takes in
+   local boys: nine in ten from close to home (seven in ten for an academy that scouts widely), the rest from anywhere
+   in the country. Elsewhere boys come from all over, as before. */
+const isolated = c => { const A = areaOf(c), K = A && COUNTRY.ENG.regions.find(r => r[0] === c.region); return !!A && (!!A[5] || (!!K && gcKm([A[1], A[2]], [K[1], K[2]]) > 150)); };
 function localKid(p, c, share) {
   if (p.nat !== "ENG" || c.abroad) return;
   if (R() < share) { p.reg = c.region; if (c.area) p.near = c.area; } else p.reg = pick(ENG_REGIONS().filter(r => r !== c.region));
@@ -509,7 +511,7 @@ function youthIntake(c) {
     const p = makePlayer({ pos: pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]), ovr, age, nat, club: c.id, pot: potG, acad: true, lean: LEAN[s.phil], wage: 500 }); p.yAcad = c.id;
     p.gt = wonder ? "wonder" : undefined; p.wk2 = true; if (!wonder) growthType(p);
     if (wonder) news(`${isMine(c) ? "Your" : `${c.name}'s`} academy has produced a generational talent: ${p.name} (${p.pos}, ${p.age}) is already one of the best in the world.`, isMine(c));
-    p.yrs = 3; c.squad.push(p.id); p.hist.push([G.year, c.short]); got.push(p); localKid(p, c, s.wide ? .7 : .9);
+    p.yrs = 3; c.squad.push(p.id); p.hist.push([G.year, c.short]); got.push(p); if (isolated(c)) localKid(p, c, s.wide ? .7 : .9);
     if (potG >= 95) G.wonders.push({ id: p.id, name: p.name, pot: potG, club: c.id, y: G.year });
   }
   if (gold) { (G.golden ||= []).push({ club: c.id, y: G.year, n: gold });
