@@ -588,7 +588,14 @@ const budgetFitText = f => [f.transfer ? `the transfer budget by ${money(f.trans
    the better a negotiator, the closer her advice. Three refusals a season and his agent ends talks until next season.
    He won't take a pay cut mid-contract (in his last year an overpaid player takes up to 10% less); older players want
    shorter deals. */
-const loyaltyOf = p => p.loy ??= Math.round(clamp(.5 + normal() * .22 - (prefsOf(p, P_FACTORS).pri.money - .14) * 1.5, 0, 1) * 100) / 100;
+const loyBase = p => p.loy ??= Math.round(clamp(.5 + normal() * .22 - (prefsOf(p, P_FACTORS).pri.money - .14) * 1.5, 0, 1) * 100) / 100;
+/* (1.2.86) A boy at the club whose academy brought him through is more loyal to it: a little for growing up there,
+   more if he's a local lad, most if he's from close to home at an isolated club (the only club for miles). */
+function acadLoy(p) {
+  if (p.yAcad == null || p.club !== p.yAcad) return 0; const c = CL(p.club); if (!c) return 0;
+  return p.near && isolated(c) ? .2 : p.nat === "ENG" && !c.abroad && homeOf(p) === c.region ? .15 : .05;
+}
+const loyaltyOf = p => Math.round(clamp(loyBase(p) + acadLoy(p), 0, 1) * 100) / 100;
 const loyalWord = p => { const l = loyaltyOf(p); return l >= .75 ? "Highly loyal" : l >= .6 ? "Loyal" : l <= .25 ? "A mercenary" : l <= .4 ? "Follows the money" : null; };
 // Everything but the money, worked out once: s0 is his appeal without wages; the money adds pri.money * moneyF(wage).
 function stayScore(p) {
