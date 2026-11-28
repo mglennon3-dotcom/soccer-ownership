@@ -486,7 +486,11 @@ const sponsorTotal = c => sum(c.deals, d => d.amt);
 // club still pays, plus the part you still pay for players you've lent out.
 const wageBill = c => sum(c.squad, id => P(id).wage) + loanWageAdj(c);
 const staffBill = c => sum(Object.values(c.staff).filter(Boolean), s => s.wage);
-const upkeep = c => c.fac.stadium.soldOld ? facUpkeep("train", c.fac.train.lvl) + facUpkeep("acad", c.fac.acad.lvl) : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c) + facUpkeep("train", c.fac.train.lvl) + facUpkeep("acad", c.fac.acad.lvl);
+/* (1.2.83) An academy patron (a former pro) pays your academy's upkeep each year while the club is part-time: nothing
+   comes out of your books for it until you reach full-time football, when his funding ends. */
+const acadFunded = c => isMine(c) && !!G.acadPatron && partTimeClub(c);
+const acadUpkeep = c => acadFunded(c) ? 0 : facUpkeep("acad", c.fac.acad.lvl);
+const upkeep = c => c.fac.stadium.soldOld ? facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c) : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c) + facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c);
 /* Transfer fees are amortised, as real clubs account for them: the cash goes when you pay, but the accounts (and the
    spending rule) charge the fee in equal parts over his contract, week by week. A new contract spreads what's left over
    the new length. If he's sold, released or leaves, whatever hasn't been charged yet is written off then, so a sale
@@ -502,6 +506,7 @@ function amortWeek(c) {
 // He leaves your books (sold, released, retired, gone at the end of his contract): write off what's left.
 function amortLeave(p) { if (bookValue(p) && G.club != null) book("writeoff", p.am.book); delete p.am; }
 function weeklyAccounts(c) {
+  if (G.acadPatron && isMine(c) && !partTimeClub(c)) { G.acadPatron = false; news(`${G.acadPatronName || "The academy's patron"} stops paying for the academy now the club is full-time: its upkeep (${money(facUpkeep("acad", c.fac.acad.lvl))} a year) is the club's again.`, true); }
   amortWeek(c);
   spend("wages", wageBill(c) / YEAR_TICKS());
   spend("staff", staffBill(c) / YEAR_TICKS());

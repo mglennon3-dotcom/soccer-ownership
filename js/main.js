@@ -269,6 +269,14 @@ function upgradeSave() {
       G.news = G.news.filter(n => !/squad cost levy: \d{4,}%|overdrawn and paying/.test(n.t));
       const cash0 = c.cash, cur = c.fin; if (c.finLast) c.fin = c.finLast; try { plJudge(c); } finally { c.fin = cur; } const levy = Math.round(cash0 - c.cash);
       news(`Correction: the squad cost levy was miscalculated. ${levy > 0 ? `The right figure, ${money(levy)}, has been charged instead` : "On the right figures there's no levy to pay"}, and the overdraft interest on it refunded. Club cash: ${money(c.cash)}.`, true); } }
+  /* (1.2.83) Porthgwarra FC: a former pro pays the academy's upkeep while the club is part-time. Switch it on and
+     refund last season's academy upkeep (its share of the season's facility upkeep). */
+  { const c = my();
+    if (c && !G.fixPatron && c.name === "Porthgwarra FC" && partTimeClub(c)) { G.fixPatron = true; G.acadPatron = true;
+      const f = c.finLast, all = facUpkeep("acad", c.fac.acad.lvl) + facUpkeep("train", c.fac.train.lvl) + (c.fac.stadium.soldOld ? 0 : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c));
+      const back = f && f.fac ? Math.round(f.fac * facUpkeep("acad", c.fac.acad.lvl) / Math.max(1, all)) : 0;
+      if (back > 0) { c.cash += back; f.fac -= back; }
+      news(`A former pro will pay the academy's upkeep each year until the club reaches full-time football${back ? `, and covers last season's too: ${money(back)} back into the club's account` : ""}.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
