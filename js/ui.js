@@ -90,9 +90,14 @@ function startMore() {
       <label>Capacity<input id="f-gcap" inputmode="numeric" maxlength="6" placeholder="1,500"></label>
       <label>Age<select id="f-gage">${opt(START_AGE, 20)}</select></label>
       <label>Stands<select id="f-glay">${opt(START_LAYOUT, "mix")}</select></label>
+      <label>Stand style<select id="f-gstyle">${opt(Object.fromEntries(Object.entries(STAND_STYLES).map(([k, St]) => [k, St.l])), "std")}</select></label>
+      <label>Shape<select id="f-gshape">${opt(Object.fromEntries(Object.entries(GROUND_SHAPES).map(([k, Sh]) => [k, Sh.l])), "classic")}</select></label>
       <label>Room on the site<select id="f-groom">${opt(START_ROOM, "some")}</select></label>
       <label>Pitch size<select id="f-psize">${opt(Object.fromEntries(Object.entries(PSIZE).map(([k, P]) => [k, `${P.l} (${P.dim})`])), "std")}</select></label>
       <label>Surface<select id="f-ptype">${opt({ grass: "Natural grass", hybrid: "Hybrid grass" }, "grass")}</select></label></div>
+    <p class="small" style="margin:8px 0 4px">Signature features</p>
+    <div class="row" style="flex-wrap:wrap;gap:4px 14px">${Object.entries(FEATURES).map(([k, F]) => `<label class="small" style="display:flex;gap:6px;align-items:center" title="${esc(F.d)}"><input type="checkbox" class="f-gfeat" value="${k}">${esc(F.l)}</label>`).join("")}</div>
+    <p class="small muted" style="margin-top:4px">${Object.values(STAND_STYLES).map(St => `<b>${esc(St.s)}:</b> ${esc(St.d)}`).join(" ")} ${Object.values(GROUND_SHAPES).map(Sh => `<b>${esc(Sh.l.split(":")[0])}:</b> ${esc(Sh.d)}`).join(" ")} ${Object.values(FEATURES).map(F => `<b>${esc(F.l)}:</b> ${esc(F.d)}`).join(" ")}</p>
     <p class="small muted" style="margin-top:4px">Only used if you own a ground. Terraces are closed in the top two divisions. An old ground has character but costs more to keep up and wants rebuilding sooner.</p>
     <h3 style="margin:14px 0 8px">Facilities</h3>
     <div class="form-grid"><label>Training ground<select id="f-ftrain">${TRAIN_DESC.map((d, i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>Level ${i}: ${esc(d)}</option>`).join("")}</select></label>
