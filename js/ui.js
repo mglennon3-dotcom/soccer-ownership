@@ -53,6 +53,9 @@ const START_MIX = { bal: "Balanced", hard: "Hardcore", loyal: "Loyal", fair: "Fa
 const START_AGE = { 0: "Brand new", 20: "20 years old", 50: "50 years old", 100: "A century old, crumbling" };
 const START_LAYOUT = { seat: "All seated", mix: "Seats and terraces", terr: "Mostly terraces" };
 const START_ROOM = { tight: "Tight (little room to grow)", some: "Some room", lots: "Plenty of room" };
+const ROOM_K = { tight: 1.1, some: 1.6, lots: 3 };  // the site, as a multiple of the ground's capacity (newWorld)
+// The room choices with the size each gives, for the capacity typed in (1.2.78).
+const roomOpts = cap => Object.fromEntries(Object.entries(START_ROOM).map(([k, l]) => { const n = Math.round(clamp(cap, 300, 30000) * ROOM_K[k] / 500) * 500; return [k, `${l}: a site for up to ${n.toLocaleString("en-GB")}${n > cap ? ` (${(n - cap).toLocaleString("en-GB")} more)` : ""}`]; }));
 const START_PRESETS = {
   village: { l: "Village fairy tale", d: "A South West village club at the bottom, a tiny old ground and a small, loyal following.",
     v: { "f-region": "South West", "f-loc": "village", "f-tier": "7", "f-rep": "local", "f-fans": "small", "f-mix": "loyal", "f-own": "own", "f-gcap": "800", "f-gage": "100", "f-glay": "terr", "f-groom": "lots", "f-psize": "tight", "f-ptype": "grass", "f-founded": "1898" }, wealth: "local" },
@@ -87,12 +90,12 @@ function startMore() {
     <h3 style="margin:14px 0 8px">The ground</h3>
     <label>Own a ground, or rent one<select id="f-own"><option value="rent">Rent (no ground of your own yet: the classic start)</option><option value="own">Own a ground</option></select></label>
     <div class="form-grid" style="margin-top:8px"><label>Ground name<input id="f-gname" maxlength="30" placeholder="e.g. Harwick Park"></label>
-      <label>Capacity<input id="f-gcap" inputmode="numeric" maxlength="6" placeholder="1,500"></label>
+      <label>Capacity<input id="f-gcap" data-act="froom" inputmode="numeric" maxlength="6" placeholder="1,500"></label>
       <label>Age<select id="f-gage">${opt(START_AGE, 20)}</select></label>
       <label>Stands<select id="f-glay">${opt(START_LAYOUT, "mix")}</select></label>
       <label>Stand style<select id="f-gstyle">${opt(Object.fromEntries(Object.entries(STAND_STYLES).map(([k, St]) => [k, St.l])), "std")}</select></label>
       <label>Shape<select id="f-gshape">${opt(Object.fromEntries(Object.entries(GROUND_SHAPES).map(([k, Sh]) => [k, Sh.l])), "classic")}</select></label>
-      <label>Room on the site<select id="f-groom">${opt(START_ROOM, "some")}</select></label>
+      <label>Room on the site<select id="f-groom">${opt(roomOpts(1500), "some")}</select></label>
       <label>Pitch size<select id="f-psize">${opt(Object.fromEntries(Object.entries(PSIZE).map(([k, P]) => [k, `${P.l} (${P.dim})`])), "std")}</select></label>
       <label>Surface<select id="f-ptype">${opt({ grass: "Natural grass", hybrid: "Hybrid grass" }, "grass")}</select></label></div>
     <p class="small" style="margin:8px 0 4px">Signature features</p>

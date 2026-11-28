@@ -740,7 +740,7 @@ const ACT = {
   preset: el => { const P = START_PRESETS[el.dataset.k]; if (!P) return;
     for (const [id, v] of Object.entries(P.v)) { const x = $("#" + id); if (x) x.value = v; }
     if (P.wealth) document.querySelectorAll("#f-wealth [aria-pressed]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === P.wealth));
-    el.parentNode.querySelectorAll(".pick-card").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#f-more").open = true; CHANGE.fhint(); toast(`${P.l}: filled in. Change anything you like.`); },
+    el.parentNode.querySelectorAll(".pick-card").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#f-more").open = true; CHANGE.fhint(); CHANGE.froom(); toast(`${P.l}: filled in. Change anything you like.`); },
   dcardall: el => { const on = el.dataset.v === "1"; G.depthCards = {}; for (const d of document.querySelectorAll("details[data-dcard]")) G.depthCards[d.dataset.dcard] = on; render(); },
   fmore: () => { SUB.fmore = (SUB.fmore || 40) + 40; render(); },
   found: async () => {
@@ -758,6 +758,7 @@ const ACT = {
 const CHANGE = {
   fctry: el => { SUB.fctry = el.value; render(); },
   fq: el => { SUB.fq = el.value; SUB.fmore = 40; render(); const x = document.querySelector('[data-act="fq"]'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } },
+  froom: () => { const s = $("#f-groom"), cap = num($("#f-gcap") || { value: "" }) || 1500; if (!s) return; const o = roomOpts(cap); for (const x of s.options) if (o[x.value]) x.textContent = o[x.value]; },
   fhint: () => { const h = $("#f-hint"); if (h) h.innerHTML = startHint($("#f-region").value, $("#f-loc").value); },
   renewtick: el => { const p = P(+el.dataset.id); p.keep = el.checked; if (p.keep) { p.list = false; } news(p.keep ? `${p.name} will be offered a new contract when his runs out.` : `${p.name} is no longer marked to be kept.`); render(); saveGame(); },
 
@@ -834,7 +835,7 @@ document.addEventListener("click", e => {
   const f = ACT[el.dataset.act]; if (f) f(el, e);
 });
 document.addEventListener("click", e => { const b = e.target.closest("#f-half button, #f-color button, #f-color2 button, #f-wealth button"); if (b) b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
-document.addEventListener("input", e => { const el = e.target; if (el.dataset && el.dataset.act === "apw") CHANGE.apw(el); });  // live: the chance he stays as you type
+document.addEventListener("input", e => { const el = e.target; if (el.dataset && el.dataset.act === "apw") CHANGE.apw(el); if (el.dataset && el.dataset.act === "froom") CHANGE.froom(); });  // live: the chance he stays as you type
 document.addEventListener("change", e => {
   const el = e.target;
   if (el.id === "imp" && el.files[0]) { el.files[0].text().then(t => { try { G = JSON.parse(t); upgradeSave(); G.saveId = "c" + Date.now(); PAGE = "home"; render(); saveGame(); toast("Save imported."); } catch { toast("That isn't a save file."); } }); return; }

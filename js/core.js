@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.77";
+const VERSION = "1.2.78";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -593,7 +593,7 @@ function foundClub(o) {
     const S = c.fac.stadium, cap = clamp(Math.round((o.gcap || STADIUM_T[tier] * .5) / 50) * 50, 300, 30000), age = clamp(o.gage || 0, 0, 120);
     const d = standPlan(cap); for (const k in d.stands) { const x = d.stands[k]; x.type = o.glay === "seat" ? "seat" : o.glay === "terr" ? (k === "W" ? "seat" : "terrace") : (k === "N" || k === "S" ? "terrace" : "seat"); x.roof = !(age >= 50 && k !== "W" && R() < .5); x.yr = G.year - age; x.style = STAND_STYLES[o.gstyle] ? o.gstyle : "std"; }
     Object.assign(S, { own: true, cap, stands: d.stands, name: o.gname || `${c.town} Park`, amen: age >= 50 ? 1 : 2, pitch: 100, ptype: o.ptype === "hybrid" ? "hybrid" : "grass", psize: PSIZE[o.psize] ? o.psize : "std", opened: G.year - age,
-      site: Math.round(cap * { tight: 1.1, some: 1.6, lots: 3 }[o.groom || "some"] / 500) * 500 });
+      site: Math.round(cap * ROOM_K[o.groom || "some"] / 500) * 500 });
     // (1.2.77) Its architecture, chosen at the start: the stands' style, the shape and any signature features.
     S.shape = GROUND_SHAPES[o.gshape] ? o.gshape : "classic"; S.feat = Object.fromEntries((o.gfeat || []).filter(k => FEATURES[k]).map(k => [k, true])); S.archSet = true;
     if (S.feat.retroof) for (const k in S.stands) S.stands[k].roof = true;
