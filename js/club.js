@@ -119,9 +119,24 @@ function buildWeek(c) {
    and the North West, Birmingham and the West Midlands) has far more potential supporters than the rural South West
    or East Anglia, and a ground in the city centre or the terraced streets reaches more of them than one in a village
    or out in the country. It scales the support a club can grow to, and how fast it grows. Averages about 1. */
+/* (1.2.80) Where in the region: a city or county, for your own club. [name, lat, lon, catchment, land price]; the
+   catchment and land price replace the region's (REGION_POP, REGION_LAND), and the position sets the distance to clubs
+   in other regions. No area: the region as a whole. */
+const AREAS = {
+  London: [["Central London", 51.51, -0.12, 1.7, 9], ["North London", 51.58, -0.11, 1.65, 6], ["East London", 51.54, 0.03, 1.6, 5], ["South London", 51.44, -0.1, 1.6, 5], ["West London", 51.5, -0.3, 1.6, 6.5], ["Outer London", 51.4, -0.3, 1.45, 4]],
+  "South East": [["Kent", 51.27, 0.52, 1.05, 2.2], ["Surrey", 51.25, -0.45, 1.05, 3.2], ["Sussex", 50.9, -0.2, 1.05, 2.4], ["Hampshire", 50.95, -1.3, 1.1, 2.2], ["Berkshire and Oxfordshire", 51.55, -1.1, 1.1, 2.8], ["Essex", 51.75, 0.6, 1.1, 2.1], ["Hertfordshire", 51.8, -0.25, 1.05, 2.8]],
+  "South West": [["Bristol", 51.45, -2.59, 1.1, 1.8], ["Devon", 50.72, -3.53, .8, 1.3], ["Cornwall", 50.3, -5.0, .6, 1.1], ["Somerset", 51.1, -2.9, .7, 1.2], ["Dorset", 50.75, -2.2, .7, 1.5], ["Gloucestershire", 51.86, -2.24, .8, 1.4], ["Wiltshire", 51.35, -1.95, .75, 1.3]],
+  "East Anglia": [["Norwich and Norfolk", 52.63, 1.3, .85, 1.1], ["Ipswich and Suffolk", 52.06, 1.15, .8, 1.2], ["Cambridgeshire", 52.3, 0.1, .85, 1.6]],
+  "West Midlands": [["Birmingham", 52.48, -1.9, 1.4, 2.1], ["The Black Country", 52.55, -2.05, 1.25, 1.4], ["Coventry and Warwickshire", 52.4, -1.5, 1.15, 1.6], ["Stoke and Staffordshire", 52.9, -2.1, 1.05, 1.1], ["Shropshire", 52.7, -2.75, .75, 1.1], ["Worcestershire and Herefordshire", 52.2, -2.4, .8, 1.3]],
+  "East Midlands": [["Nottingham", 52.95, -1.15, 1.1, 1.4], ["Derby and Derbyshire", 52.92, -1.48, 1, 1.2], ["Leicester and Leicestershire", 52.64, -1.13, 1.05, 1.3], ["Northamptonshire", 52.24, -0.9, .9, 1.3], ["Lincolnshire", 53.23, -0.54, .75, .9]],
+  "North West": [["Manchester", 53.48, -2.24, 1.5, 2.2], ["Liverpool and Merseyside", 53.41, -2.98, 1.4, 1.6], ["Lancashire", 53.76, -2.7, 1.1, 1.2], ["Cheshire", 53.2, -2.6, 1, 1.8], ["Cumbria", 54.6, -3.1, .6, .8]],
+  Yorkshire: [["Leeds and West Yorkshire", 53.8, -1.55, 1.25, 1.6], ["Sheffield and South Yorkshire", 53.38, -1.47, 1.15, 1.3], ["Hull and East Yorkshire", 53.75, -0.34, .9, 1], ["North Yorkshire", 54.1, -1.4, .75, 1.4]],
+  "North East": [["Newcastle and Tyneside", 54.97, -1.61, 1.05, 1.2], ["Sunderland and Wearside", 54.9, -1.38, .95, .9], ["Teesside", 54.57, -1.23, .9, .8], ["County Durham", 54.78, -1.6, .8, .8], ["Northumberland", 55.2, -1.9, .6, .8]],
+};
+const areaOf = c => c && c.area && !c.abroad ? (AREAS[c.region] || []).find(a => a[0] === c.area) || null : null;
 const REGION_POP = { London: 1.6, "North West": 1.3, "West Midlands": 1.25, Yorkshire: 1.1, "South East": 1.1, "East Midlands": .95, "North East": .9, "East Anglia": .8, "South West": .8 };
 const LOC_POP = { city: 1.25, inner: 1.15, sub: 1, ind: 1, retail: 1, market: .85, village: .6, rural: .7 };
-const catchment = c => (REGION_POP[c.region] ?? (BIG_CITY.has(c.region) ? 1.3 : .95)) * (LOC_POP[locOf(c)] || 1);
+const catchment = c => (areaOf(c) ? areaOf(c)[3] : REGION_POP[c.region] ?? (BIG_CITY.has(c.region) ? 1.3 : .95)) * (LOC_POP[locOf(c)] || 1);
 const catchWord = c => { const k = catchment(c); return k >= 1.5 ? "a huge catchment" : k >= 1.15 ? "a big catchment" : k >= .9 ? "an average catchment" : k >= .65 ? "a small catchment" : "a tiny catchment"; };
 function fanTarget(c) { return (1 + .1 * honey(c)) * FAN_T[c.tier] * (.55 + c.rep / 60) * (.8 + c.mood / 250) * (hostileOf(c) ? .93 : 1) * (1 + commK(c) * .04) * catchment(c); }
 function fansWeek(c) {
@@ -959,7 +974,7 @@ function locMix(c, k = 3) { const m = fanMix(c), x = LOC(c).mix; for (const f in
    needs a better-connected site): each division up about 1.3 times. Capitals and big-city regions abroad are dear too. */
 const REGION_LAND = { London: 6, "South East": 2.5, "West Midlands": 1.8, "North West": 1.8, "South West": 1.3, Yorkshire: 1.4, "East Midlands": 1.2, "East Anglia": 1.2, "North East": 1,
   Madrid: 4, Catalonia: 4, Berlin: 3, Bavaria: 3, Lombardy: 3.5, Lazio: 3, "Île-de-France": 5, Lisbon: 3, Holland: 3.5, Brussels: 3, Istanbul: 3.5, Athens: 2.5, Prague: 2.5 };
-const regionLand = c => REGION_LAND[c.region] || 1;
+const regionLand = c => areaOf(c) ? areaOf(c)[4] : REGION_LAND[c.region] || 1;
 const landK = c => regionLand(c) * Math.pow(1.3, 7 - clamp(c.tier, 1, 7));
 // What land in the club's area costs, for the page: "about six times the national average".
 const landWord = c => { const r = regionLand(c); return r >= 5 ? "some of the dearest land in the country" : r >= 2.5 ? "dear land, well above the national average" : r >= 1.5 ? "city land, above the national average" : "land at about the national average"; };
@@ -1179,7 +1194,7 @@ function seasonTax(c) {
 const fanCare = c => 1 + fanShare(c, "loyal") + fanShare(c, "hard");
 /* Road distance between two grounds, from their regions' positions (straight line plus a quarter for the roads); within
    the same region about 20-60 km. */
-const regionLL = c => { const K = COUNTRY[c.abroad ? c.country : "ENG"], r = K && K.regions.find(x => x[0] === c.region); return r ? [r[1], r[2]] : null; };
+const regionLL = c => { const A = areaOf(c); if (A) return [A[1], A[2]]; const K = COUNTRY[c.abroad ? c.country : "ENG"], r = K && K.regions.find(x => x[0] === c.region); return r ? [r[1], r[2]] : null; };
 function roadKm(a, b) {
   const fx = (G.kmFix || {})[pairKey(a, b)]; if (fx != null) return fx;  // a distance set by hand
   const p = regionLL(a), q = regionLL(b); if (!p || !q) return 300;

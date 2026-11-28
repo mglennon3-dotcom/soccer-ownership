@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.79";
+const VERSION = "1.2.80";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -553,7 +553,7 @@ function foundClub(o) {
   out.squad = []; out.gone = true; L.clubs = L.clubs.filter(id => id !== outId);
   const regions = COUNTRY.ENG.regions.filter(r => r[3] === o.half);
   G.board = { own: 100, inv: [], offers: [] }; G.sTrust = { rel: 50, members: 0, seat: false }; G.net = { partner: null, feeders: [] }; G.loans = [];
-  const c = { id: G.clubs.length, name: o.name, town: o.town || o.name.split(" ")[0], short: shortFor(o.short || o.name), half: o.half, region: o.region || pick(regions)[0],
+  const c = { id: G.clubs.length, name: o.name, town: o.town || o.name.split(" ")[0], short: shortFor(o.short || o.name), half: o.half, region: o.region || pick(regions)[0], area: o.area || undefined,
     lg, tier, rep: 4, media: 8, color: o.color || "#b42323", color2: o.color2 || null, nick: o.nick || null, coach: null, squad: [], lvl: TIER_LVL[tier] - 3, train: 0, acadLvl: 0, cap: 0, fans: 120, gone: false, founded: G.year, trophies: [],
     cash: 0, mood: 60, morale: 55, loc: LOCS[o.loc] ? o.loc : "sub",
     prices: { ticket: REF_TICKET[tier], conc: REF_CONC[tier] + .5, shirt: REF_SHIRT[tier], suite: REF_SUITE[tier] },

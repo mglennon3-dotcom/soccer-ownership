@@ -45,7 +45,8 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = fals
 
 /* ---------- start screen: the club you start with ---------- */
 // The catchment line under region and setting.
-function startHint(region, loc) { const c = { region, loc }; return `<b>${esc(region)}, ${esc(LOCS[loc].l.toLowerCase())}: ${catchWord(c)}</b> <span class="muted">(${Math.round(catchment(c) * 100)}% of average). ${esc(LOCS[loc].d)}</span>`; }
+const areaOpts = (region, cur) => `<option value="">Anywhere in the region</option>` + (AREAS[region] || []).map(a => `<option value="${esc(a[0])}" ${a[0] === cur ? "selected" : ""}>${esc(a[0])}</option>`).join("");
+function startHint(region, loc, area) { const c = { region, loc, area }; return `<b>${esc(area || region)}, ${esc(LOCS[loc].l.toLowerCase())}: ${catchWord(c)}</b> <span class="muted">(${Math.round(catchment(c) * 100)}% of average). ${esc(LOCS[loc].d)}</span>`; }
 const START_TIERS = [[7, "Regional League", "the bottom of the pyramid (the classic start)"], [6, "National Division North/South", "semi-professional, a step up"], [5, "National Division", "one step below the Football League"]];
 const START_REP = { unknown: ["Unknown", "Nobody's heard of you yet."], local: ["A local name", "Known around town."], proud: ["Proud history", "Decades of tradition and a respected name."], giant: ["Fallen giant", "Once a big club: low down now, but a huge, loyal support waiting to come back."] };
 const START_FANS = { small: "Small for the division", normal: "Normal", big: "Big for the division" };
@@ -131,9 +132,10 @@ function renderStart(saves) {
     </div>
     <h3 style="margin:16px 0 8px">Region</h3>
     <div class="form-grid"><label>Where the club is<select id="f-region" data-act="fhint">${COUNTRY.ENG.regions.map(r => `<option value="${esc(r[0])}" ${r[0] === "London" ? "selected" : ""}>${esc(r[0])} (${r[3] === "N" ? "North" : "South"})</option>`).join("")}</select></label>
+      <label>Area<select id="f-area" data-act="fhint">${areaOpts("London", "")}</select></label>
       <label>Setting<select id="f-loc" data-act="fhint">${Object.entries(LOCS).map(([k, L]) => `<option value="${k}" ${k === "sub" ? "selected" : ""}>${esc(L.l)}</option>`).join("")}</select></label></div>
     <p class="small" id="f-hint" style="margin-top:6px">${startHint("London", "sub")}</p>
-    <p class="small muted" style="margin-top:4px">The region sets your local derbies, away trips and which players count as local lads. The two together set your catchment: how big a support the club can grow, and how fast, as well as land prices, crowds and atmosphere.</p>
+    <p class="small muted" style="margin-top:4px">The region sets your local derbies, away trips and which players count as local lads; the area, if you pick one, how far away the rest of the country is, and the land prices and catchment there. The two together set your catchment: how big a support the club can grow, and how fast, as well as land prices, crowds and atmosphere.</p>
     <h3 style="margin:16px 0 8px">Colours</h3>
     <div class="swatches" id="f-color">${CLUB_COLORS.map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 1}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
     <h3 style="margin:16px 0 8px">Who owns the club</h3>

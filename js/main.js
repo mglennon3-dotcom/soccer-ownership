@@ -750,7 +750,7 @@ const ACT = {
     const v = id => ($("#" + id) || {}).value, more = { tier: +v("f-tier") || 7, founded: +v("f-founded") || null, nick: (v("f-nick") || "").trim(), color2: sel("f-color2"), rep: v("f-rep") || "unknown", fans: v("f-fans") || "normal", mix: v("f-mix") || "bal",
       own: v("f-own") === "own", gname: (v("f-gname") || "").trim(), gcap: num($("#f-gcap") || { value: "" }) || 0, gage: +v("f-gage") || 0, glay: v("f-glay") || "mix", gstyle: v("f-gstyle") || "std", gshape: v("f-gshape") || "classic", gfeat: [...document.querySelectorAll(".f-gfeat:checked")].map(x => x.value), groom: v("f-groom") || "some", psize: v("f-psize") || "std", ptype: v("f-ptype") || "grass", loc: v("f-loc") || "sub",
       ftrain: +v("f-ftrain") || 0, facad: +v("f-facad") || 0, famen: +v("f-famen") || 0, fsuites: num($("#f-fsuites") || { value: "" }) || 0, fheat: !!v("f-fheat"), fvent: [...document.querySelectorAll(".f-fvent:checked")].map(x => x.value) };
-    newWorld({ ...more, shortSet: !!$("#f-short").value.trim(), name, town: $("#f-town").value.trim() || name.split(" ")[0], short: ($("#f-short").value.trim() || name).toUpperCase(), owner: $("#f-owner").value.trim(), vision: JSON.parse(JSON.stringify(START_V)), half: (COUNTRY.ENG.regions.find(r => r[0] === $("#f-region").value) || [0, 0, 0, "S"])[3], region: $("#f-region").value, color: sel("f-color"), wealth: sel("f-wealth") || "wealthy" });
+    newWorld({ ...more, shortSet: !!$("#f-short").value.trim(), name, town: $("#f-town").value.trim() || name.split(" ")[0], short: ($("#f-short").value.trim() || name).toUpperCase(), owner: $("#f-owner").value.trim(), vision: JSON.parse(JSON.stringify(START_V)), half: (COUNTRY.ENG.regions.find(r => r[0] === $("#f-region").value) || [0, 0, 0, "S"])[3], region: $("#f-region").value, area: ($("#f-area") || {}).value || "", color: sel("f-color"), wealth: sel("f-wealth") || "wealthy" });
     startSeason(); refreshOffers(my());
     $("#busy").hidden = true; PAGE = "home"; render(); saveGame();
   },
@@ -759,7 +759,8 @@ const CHANGE = {
   fctry: el => { SUB.fctry = el.value; render(); },
   fq: el => { SUB.fq = el.value; SUB.fmore = 40; render(); const x = document.querySelector('[data-act="fq"]'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } },
   froom: () => { const s = $("#f-groom"), cap = num($("#f-gcap") || { value: "" }) || 1500; if (!s) return; const want = roomExtra(cap, s.dataset.pre || s.value); delete s.dataset.pre; s.innerHTML = roomSel(cap, want); },
-  fhint: () => { const h = $("#f-hint"); if (h) h.innerHTML = startHint($("#f-region").value, $("#f-loc").value); },
+  fhint: () => { const a = $("#f-area"), r = $("#f-region").value; if (a && a.dataset.r !== r) { a.innerHTML = areaOpts(r, ""); a.dataset.r = r; }
+    const h = $("#f-hint"); if (h) h.innerHTML = startHint(r, $("#f-loc").value, a ? a.value : ""); },
   renewtick: el => { const p = P(+el.dataset.id); p.keep = el.checked; if (p.keep) { p.list = false; } news(p.keep ? `${p.name} will be offered a new contract when his runs out.` : `${p.name} is no longer marked to be kept.`); render(); saveGame(); },
 
   youthcups: el => { G.youthCups = el.checked; news(el.checked ? "You tell the manager to give your high-potential youngsters the lesser cup games." : "The manager picks his strongest side in the cups again."); render(); saveGame(); },
