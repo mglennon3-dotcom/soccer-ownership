@@ -738,7 +738,7 @@ const ACT = {
   load: el => loadSave(el.dataset.id),
   delsave: async el => { if (!await ask("Delete this career?")) return; await dbDo("readwrite", st => st.delete(el.dataset.id)); start(); },
   preset: el => { const P = START_PRESETS[el.dataset.k]; if (!P) return;
-    for (const [id, v] of Object.entries(P.v)) { const x = $("#" + id); if (x) x.value = v; }
+    for (const [id, v] of Object.entries(P.v)) { const x = $("#" + id); if (!x) continue; if (id === "f-groom" && ROOM_K[v]) x.dataset.pre = v; else x.value = v; }
     if (P.wealth) document.querySelectorAll("#f-wealth [aria-pressed]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === P.wealth));
     el.parentNode.querySelectorAll(".pick-card").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#f-more").open = true; CHANGE.fhint(); CHANGE.froom(); toast(`${P.l}: filled in. Change anything you like.`); },
   dcardall: el => { const on = el.dataset.v === "1"; G.depthCards = {}; for (const d of document.querySelectorAll("details[data-dcard]")) G.depthCards[d.dataset.dcard] = on; render(); },
@@ -758,7 +758,7 @@ const ACT = {
 const CHANGE = {
   fctry: el => { SUB.fctry = el.value; render(); },
   fq: el => { SUB.fq = el.value; SUB.fmore = 40; render(); const x = document.querySelector('[data-act="fq"]'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } },
-  froom: () => { const s = $("#f-groom"), cap = num($("#f-gcap") || { value: "" }) || 1500; if (!s) return; const o = roomOpts(cap); for (const x of s.options) if (o[x.value]) x.textContent = o[x.value]; },
+  froom: () => { const s = $("#f-groom"), cap = num($("#f-gcap") || { value: "" }) || 1500; if (!s) return; const want = roomExtra(cap, s.dataset.pre || s.value); delete s.dataset.pre; s.innerHTML = roomSel(cap, want); },
   fhint: () => { const h = $("#f-hint"); if (h) h.innerHTML = startHint($("#f-region").value, $("#f-loc").value); },
   renewtick: el => { const p = P(+el.dataset.id); p.keep = el.checked; if (p.keep) { p.list = false; } news(p.keep ? `${p.name} will be offered a new contract when his runs out.` : `${p.name} is no longer marked to be kept.`); render(); saveGame(); },
 
