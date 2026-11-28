@@ -285,6 +285,8 @@ function upgradeSave() {
       let local = ps.filter(p => homeOf(p) === c.region);
       for (const p of ps) if (local.length < want && homeOf(p) !== c.region) { p.reg = c.region; local.push(p); }
       if (c.area) for (const p of local) p.near = c.area; } }
+  // (1.2.87) Porthgwarra FC: Ethan Entwistle's loyalty set to 0.85 (his own 0.65, plus the local academy lad's 0.2).
+  { const c = my(), p = c && !G.fixEthanLoy && c.squad.map(P).find(q => q && q.name === "Ethan Entwistle"); if (p) { G.fixEthanLoy = true; p.loy = Math.round((.85 - acadLoy(p)) * 100) / 100; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
