@@ -285,6 +285,8 @@ function upgradeSave() {
       let local = ps.filter(p => homeOf(p) === c.region);
       for (const p of ps) if (local.length < want && homeOf(p) !== c.region) { p.reg = c.region; local.push(p); }
       if (c.area) for (const p of local) p.near = c.area; } }
+  // (1.2.88) Porthgwarra FC: Ethan Entwistle is content at his club (p.calm: no grievances while he's here).
+  { const c = my(), p = c && !G.fixEthanCalm && c.squad.map(P).find(q => q && q.name === "Ethan Entwistle"); if (p) { G.fixEthanCalm = true; p.calm = c.id; p.unsettled = 0; p.payGrudge = 0; p.blocked = 0; delete p.mgrGrief; delete p.req; } }
   // (1.2.87) Porthgwarra FC: Ethan Entwistle's loyalty set to 0.85 (his own 0.65, plus the local academy lad's 0.2).
   { const c = my(), p = c && !G.fixEthanLoy && c.squad.map(P).find(q => q && q.name === "Ethan Entwistle"); if (p) { G.fixEthanLoy = true; p.loy = Math.round((.85 - acadLoy(p)) * 100) / 100; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
