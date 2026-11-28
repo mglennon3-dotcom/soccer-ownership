@@ -260,6 +260,15 @@ function upgradeSave() {
       if (n && G.club != null) news(`Across the game, ${n} clubs' support settles back toward what their size can hold. From now on supporters are won by promotions, titles, cups and star signings, and lost by relegation, bad seasons and selling the fans' favourites.`); } catch (e) { console.warn("fansFix1242", e); } }
   // (1.2.52) A press question about your plans for the ground, asked while a new one was already going up: withdrawn.
   if (G.club != null && my().fac.stadium.build && ["new", "move", "reground"].includes(my().fac.stadium.build.type)) G.inbox = (G.inbox || []).filter(m => !(m.key === "pressGround" && !m.done));
+  /* (1.2.74) The Premier Division's squad cost levy read your club's income from the new season's empty ledger, an
+     income of nothing, and charged a levy in the quadrillions (with interest on the overdraft). Refund both, then
+     charge the levy as it should have been, on the season just played. */
+  { const c = my(), f = c && c.fin;
+    if (f && !G.fixLevy && (f.tax || 0) > 1e12) { G.fixLevy = true; const back = f.tax + (f.interest || 0); c.cash += back; f.tax = 0; f.interest = 0;
+      if (c.scrH && c.scrH.length && c.scrH[c.scrH.length - 1] > 100) c.scrH.pop(); delete c.scrA;
+      G.news = G.news.filter(n => !/squad cost levy: \d{4,}%|overdrawn and paying/.test(n.t));
+      const cash0 = c.cash, cur = c.fin; if (c.finLast) c.fin = c.finLast; try { plJudge(c); } finally { c.fin = cur; } const levy = Math.round(cash0 - c.cash);
+      news(`Correction: the squad cost levy was miscalculated. ${levy > 0 ? `The right figure, ${money(levy)}, has been charged instead` : "On the right figures there's no levy to pay"}, and the overdraft interest on it refunded. Club cash: ${money(c.cash)}.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

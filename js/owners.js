@@ -673,9 +673,14 @@ function plMarch() {
       news(`${isMine(c) ? "You are" : c.name + " are"} docked ${pen} points: spending on players is ${Math.round(r * 100)}% of revenue, past the Red threshold of ${Math.round(plRed(c) * 100)}%.`, isMine(c) || c.lg === my().lg); } }
 }
 // The season's end: the accounts test, levies and the allowance.
+// Your club is judged on the season just played: by now its books have rolled over to a fresh ledger, so it's judged
+// on last season's (finLast), income and sales alike (1.2.74: it read the empty new one, an income of nothing).
 function plAccounts() {
   for (const c of G.clubs) { if (c.gone || c.abroad || c.tier !== 1) continue;
-    const act = isMine(c) ? ledgerIncome(c.fin) - (c.fin.sales || 0) : aiIncome(c), r = plRatio(c, act), m = c.scrM && c.scrM.y === G.year ? c.scrM.r : r;
+    if (isMine(c) && c.finLast) { const cur = c.fin; c.fin = c.finLast; try { plJudge(c); } finally { c.fin = cur; } } else plJudge(c); }
+}
+function plJudge(c) {
+  { const act = isMine(c) ? ledgerIncome(c.fin) - (c.fin.sales || 0) : aiIncome(c), r = plRatio(c, act), m = c.scrM && c.scrM.y === G.year ? c.scrM.r : r;
     c.scrH = (c.scrH || []).concat([Math.round(r * 1000) / 1000]).slice(-3);
     if (m > PL_GREEN && r > PL_GREEN) {
       let pct = r - PL_GREEN; const prev = c.scrH.slice(-3, -1);
