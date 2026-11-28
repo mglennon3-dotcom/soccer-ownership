@@ -125,7 +125,7 @@ function buildWeek(c) {
 const AREAS = {
   London: [["Central London", 51.51, -0.12, 1.7, 9], ["North London", 51.58, -0.11, 1.65, 6], ["East London", 51.54, 0.03, 1.6, 5], ["South London", 51.44, -0.1, 1.6, 5], ["West London", 51.5, -0.3, 1.6, 6.5], ["Outer London", 51.4, -0.3, 1.45, 4]],
   "South East": [["Kent", 51.27, 0.52, 1.05, 2.2], ["Surrey", 51.25, -0.45, 1.05, 3.2], ["Sussex", 50.9, -0.2, 1.05, 2.4], ["Hampshire", 50.95, -1.3, 1.1, 2.2], ["Berkshire and Oxfordshire", 51.55, -1.1, 1.1, 2.8], ["Essex", 51.75, 0.6, 1.1, 2.1], ["Hertfordshire", 51.8, -0.25, 1.05, 2.8]],
-  "South West": [["Bristol", 51.45, -2.59, 1.1, 1.8], ["Devon", 50.72, -3.53, .8, 1.3], ["Cornwall", 50.3, -5.0, .6, 1.1], ["Somerset", 51.1, -2.9, .7, 1.2], ["Dorset", 50.75, -2.2, .7, 1.5], ["Gloucestershire", 51.86, -2.24, .8, 1.4], ["Wiltshire", 51.35, -1.95, .75, 1.3]],
+  "South West": [["Bristol", 51.45, -2.59, 1.1, 1.8], ["Devon", 50.72, -3.53, .8, 1.3], ["Cornwall", 50.3, -5.0, .6, 1.1], ["Porthgwarra (Land's End)", 50.037, -5.674, .45, 1.25], ["Somerset", 51.1, -2.9, .7, 1.2], ["Dorset", 50.75, -2.2, .7, 1.5], ["Gloucestershire", 51.86, -2.24, .8, 1.4], ["Wiltshire", 51.35, -1.95, .75, 1.3]],
   "East Anglia": [["Norwich and Norfolk", 52.63, 1.3, .85, 1.1], ["Ipswich and Suffolk", 52.06, 1.15, .8, 1.2], ["Cambridgeshire", 52.3, 0.1, .85, 1.6]],
   "West Midlands": [["Birmingham", 52.48, -1.9, 1.4, 2.1], ["The Black Country", 52.55, -2.05, 1.25, 1.4], ["Coventry and Warwickshire", 52.4, -1.5, 1.15, 1.6], ["Stoke and Staffordshire", 52.9, -2.1, 1.05, 1.1], ["Shropshire", 52.7, -2.75, .75, 1.1], ["Worcestershire and Herefordshire", 52.2, -2.4, .8, 1.3]],
   "East Midlands": [["Nottingham", 52.95, -1.15, 1.1, 1.4], ["Derby and Derbyshire", 52.92, -1.48, 1, 1.2], ["Leicester and Leicestershire", 52.64, -1.13, 1.05, 1.3], ["Northamptonshire", 52.24, -0.9, .9, 1.3], ["Lincolnshire", 53.23, -0.54, .75, .9]],
@@ -1195,10 +1195,16 @@ const fanCare = c => 1 + fanShare(c, "loyal") + fanShare(c, "hard");
 /* Road distance between two grounds, from their regions' positions (straight line plus a quarter for the roads); within
    the same region about 20-60 km. */
 const regionLL = c => { const A = areaOf(c); if (A) return [A[1], A[2]]; const K = COUNTRY[c.abroad ? c.country : "ENG"], r = K && K.regions.find(x => x[0] === c.region); return r ? [r[1], r[2]] : null; };
+const gcKm = (p, q) => { const rad = Math.PI / 180, dLat = (q[0] - p[0]) * rad, dLon = (q[1] - p[1]) * rad, h = Math.sin(dLat / 2) ** 2 + Math.cos(p[0] * rad) * Math.cos(q[0] * rad) * Math.sin(dLon / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); };
 function roadKm(a, b) {
   const fx = (G.kmFix || {})[pairKey(a, b)]; if (fx != null) return fx;  // a distance set by hand
   const p = regionLL(a), q = regionLL(b); if (!p || !q) return 300;
-  if (a.region === b.region && !!a.abroad === !!b.abroad) { const x = Math.min(a.id, b.id), y = Math.max(a.id, b.id), h = x * 73 + y * 37 + x * y; return a.region === "London" ? 5 + h % 31 : 15 + h % 46; }  // the same both ways; a city is closer together than a county
+  if (a.region === b.region && !!a.abroad === !!b.abroad) { const x = Math.min(a.id, b.id), y = Math.max(a.id, b.id), h = x * 73 + y * 37 + x * y, base = a.region === "London" ? 5 + h % 31 : 15 + h % 46;
+    // (1.2.81) A club placed in an area far from the middle of its region (Land's End, say) is that much further from
+    // the region's other clubs: its distance to the middle, spread a little either way.
+    const A = areaOf(a) || areaOf(b), K = COUNTRY.ENG.regions.find(r => r[0] === a.region);
+    if (A && K && !(areaOf(a) && areaOf(b))) { const d = gcKm([A[1], A[2]], [K[1], K[2]]) * 1.25 * (.1 + (h % 131) / 100); if (d > base) return Math.round(d / 5) * 5; }
+    return base; }  // the same both ways; a city is closer together than a county
   const rad = Math.PI / 180, dLat = (q[0] - p[0]) * rad, dLon = (q[1] - p[1]) * rad, h = Math.sin(dLat / 2) ** 2 + Math.cos(p[0] * rad) * Math.cos(q[0] * rad) * Math.sin(dLon / 2) ** 2;
   return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)) * 1.25 / 5) * 5;
 }
