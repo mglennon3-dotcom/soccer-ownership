@@ -207,7 +207,7 @@ function feedersSummer() {
 }
 DECIDE.fFirst = (m, i) => { const p = G.players[m.data.pid]; if (i !== 0 || !p || p.club !== m.data.from) return; signPlayer(p, m.data.fee, Math.max(p.wage, demandWage(p, my())), false, "first refusal"); };
 // What's spent on feeders each week.
-function feedersWeek() { if (net().feeders.length) spend("feeders", feederFunding() / YEAR_TICKS()); partnersWeek(); parentPoachWeek(); }
+function feedersWeek() { if (net().feeders.length) spend("feeders", feederFunding() / YEAR_TICKS()); partnersWeek(); parentPoachWeek(); proOfferWeek(); }
 
 /* ---------- a parent club after one of your academy players ----------
    Every six weeks or so a parent club may come for your best academy prospect (16-18, good enough for their plans),
@@ -251,6 +251,49 @@ DECIDE.acadPoach = (m, i) => {
   news(i === 2 ? `${p.name} leaves the academy for ${x.name}: ${money(m.data.comp)} compensation.` : `${p.name} turns down your ${i === 0 ? "offer" : "bonus"} and joins ${x.name}. You receive ${money(m.data.comp)} compensation.`, true);
   addMsg({ type: "info", pid: p.id, title: i === 2 ? `${p.name} joins ${x.name}` : `${p.name} turns you down: he joins ${x.name}`, body: i === 2 ? `You let him go. ${x.name} pay ${money(m.data.comp)} compensation; he earns ${pw(m.data.theirs)} there.`
     : `He turned down your ${i === 0 ? `professional contract (${pw(wage)})` : `${money(m.data.bonus)} loyalty bonus`} and signed for ${x.name} on ${pw(m.data.theirs)}. He had a ${Math.round(stay * 100)}% chance of staying. You receive ${money(m.data.comp)} compensation.` });
+};
+
+/* ---------- professional contracts for your part-timers (1.2.89) ----------
+   While you're part-time (the National Division North/South and the Regional League), a full-time club can offer one
+   of your players a professional contract at any time of year, window or not. A part-time club can't stand in a
+   player's way: he decides. You can try to talk him round, or let him go; either way, if he goes, you get his full value
+   in compensation, straight away. It's rare, and it's the players too good for your level, or young ones with a big
+   future, they come for. At most three a season. */
+function proStay(p, x) {
+  const L = loyaltyOf(p), money = prefsOf(p, P_FACTORS).pri.money, un = unhappiness(p, my()), step = Math.max(0, 5 - x.tier) * .04;
+  return clamp(.1 + L * .7 + Math.min(6, p.bond || 0) * .03 - money * .8 + (p.nfs ? .05 : 0) - (un ? .1 + Math.min(.15, un.s * .03) : 0) - step, .03, .92);
+}
+const stayWord = s => s >= .7 ? "likely to stay" : s >= .45 ? "could go either way" : s >= .25 ? "leaning towards going" : "very likely to go";
+function proOfferWeek() {
+  const c = my(); if (!c || c.abroad || !partTimeClub(c) || G.phase === "playoffs" || G.inbox.some(m => m.key === "proOffer" && !m.done)) return;
+  const O = G.proOff && G.proOff.y === G.year ? G.proOff : (G.proOff = { y: G.year, n: 0 }); if (O.n >= 3) return;
+  const bar = TIER_LVL[5];  // the National Division: the first full-time level
+  for (const p of c.squad.map(P).filter(Boolean).sort(() => R() - .5)) {
+    if (p.acad || p.loan || p.agreed || p.age > 31 || p.proY === G.year) continue;
+    const w = Math.max((p.ovr - (bar - 3)) / 6, p.age <= 21 ? (p.pot - TIER_LVL[4]) / 10 : 0); if (w <= 0 || R() > Math.min(.05, .006 + w * .012)) continue;
+    const comp = Math.max(1000, feeRound(valueOf(p)));
+    const buyers = G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && !partTimeClub(x) && (x.lvl || TIER_LVL[x.tier]) >= p.ovr - 4 && (x.lvl || TIER_LVL[x.tier]) <= Math.max(p.ovr, p.pot) + 8 && canAfford(x, comp));
+    if (!buyers.length) continue;
+    const x = wpick(buyers, b => 1 + (b.tier === 5 ? 2 : 0)), theirs = Math.round(Math.max(p.wage * 1.5, aiWage(p, x)) / 100) * 100, stay = proStay(p, x);
+    p.proY = G.year; O.n++;
+    addChoice("proOffer", `${x.name} offer ${p.name} a professional contract`, `${x.name} (${TIER_NAME[x.tier]}) have offered ${p.name} (${POS_NAME[p.pos].toLowerCase()}, ${p.age}, rated ${r20(p.ovr)}) a full-time professional contract worth ${pw(theirs)}; he's on ${pw(p.wage)} with you. As a part-time club you can't stop him: it's his decision. If he goes, you receive ${money(comp)} in compensation (his value). Right now he's ${stayWord(stay)}.`,
+      [`Try to talk him round`, `Let him go (${money(comp)} compensation)`], { pid: p.id, from: x.id, theirs, comp, stay }, 0);
+    return;
+  }
+}
+DECIDE.proOffer = (m, i) => {
+  const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || p.club !== c.id || !x || x.gone) { m.answer = "lapsed"; return; }
+  const stay = proStay(p, x);
+  if (i === 0 && R() < stay) { p.bond = Math.min(6, (p.bond || 0) + 1);
+    news(`${p.name} turns down ${x.name}'s professional contract: he's staying${m.auto ? "" : " after you talked to him"}.`, true);
+    addMsg({ type: "info", pid: p.id, title: `${p.name} stays`, body: `He turned down ${x.name}'s full-time contract (${pw(m.data.theirs)}) to stay with you. He had a ${Math.round(stay * 100)}% chance of staying.` });
+    return; }
+  const comp = m.data.comp, starter = pickXI(c).some(o => o.p === p);
+  logMove("out", p, { club: clubLabel(x), fee: comp, wage: m.data.theirs, by: i === 1 ? "you" : "player" });
+  favSoldFans(p, c, x); leaveClub(p); payFee(x, null, comp); moveTo(p, x); p.wage = m.data.theirs; p.yrs = 3; earn("sales", comp);
+  if (starter && i === 1) meddled("manager", -3, `would rather you'd fought to keep ${p.name}.`, "Losing first-choice players");
+  news(`${p.name} turns professional: he joins ${x.name}${i === 0 ? ", turning down your appeal to stay" : ""}. You receive ${money(comp)} in compensation.`, true);
+  addMsg({ type: "info", pid: p.id, title: `${p.name} joins ${x.name}`, body: `${i === 0 ? `You tried to talk him round, but he took ${x.name}'s full-time contract (${pw(m.data.theirs)}). He had a ${Math.round(stay * 100)}% chance of staying.` : `You let him go to ${x.name} on a full-time contract (${pw(m.data.theirs)}).`} ${money(comp)} in compensation is paid now.` });
 };
 
 /* ---------- your loan list ----------
