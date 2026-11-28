@@ -289,6 +289,8 @@ function upgradeSave() {
   { const c = my(), p = c && !G.fixEthanCalm && c.squad.map(P).find(q => q && q.name === "Ethan Entwistle"); if (p) { G.fixEthanCalm = true; p.calm = c.id; p.unsettled = 0; p.payGrudge = 0; p.blocked = 0; delete p.mgrGrief; delete p.req; } }
   // (1.2.87) Porthgwarra FC: Ethan Entwistle's loyalty set to 0.85 (his own 0.65, plus the local academy lad's 0.2).
   { const c = my(), p = c && !G.fixEthanLoy && c.squad.map(P).find(q => q && q.name === "Ethan Entwistle"); if (p) { G.fixEthanLoy = true; p.loy = Math.round((.85 - acadLoy(p)) * 100) / 100; } }
+  // (1.2.91) Porthgwarra FC: Louis Okafor settled again (no unrest, request or grudge carried over).
+  { const c = my(), p = c && !G.fixLouisCalm && c.squad.map(P).find(q => q && q.name === "Louis Okafor"); if (p) { G.fixLouisCalm = true; p.unsettled = 0; p.payGrudge = 0; p.blocked = 0; p.req = 0; delete p.mgrGrief; } }
   // (1.2.90) Academy graduates in your squad: their contracts set to four years, as first professional deals now are.
   { const c = my(); if (c && !G.fixAcadYrs) { G.fixAcadYrs = true; for (const p of c.squad.map(P)) if (p && !p.acad && !p.loan && p.yAcad === c.id && (p.yrs || 0) < ACAD_PRO_YRS) p.yrs = ACAD_PRO_YRS; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
