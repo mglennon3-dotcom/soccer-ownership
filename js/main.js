@@ -277,6 +277,14 @@ function upgradeSave() {
       const back = f && f.fac ? Math.round(f.fac * facUpkeep("acad", c.fac.acad.lvl) / Math.max(1, all)) : 0;
       if (back > 0) { c.cash += back; f.fac -= back; }
       news(`A former pro will pay the academy's upkeep each year until the club reaches full-time football${back ? `, and covers last season's too: ${money(back)} back into the club's account` : ""}.`, true); } }
+  /* (1.2.84) Your academy's own products: nine in ten from the club's region and close to home, as intakes now are.
+     Those already from the region stay; enough of the rest come home to make it nine in ten. */
+  { const c = my();
+    if (c && !G.fixLocalKids && !c.abroad) { G.fixLocalKids = true;
+      const ps = Object.values(G.players).filter(p => p && p.yAcad === c.id && p.nat === "ENG"), want = Math.round(ps.length * .9);
+      let local = ps.filter(p => homeOf(p) === c.region);
+      for (const p of ps) if (local.length < want && homeOf(p) !== c.region) { p.reg = c.region; local.push(p); }
+      if (c.area) for (const p of local) p.near = c.area; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
