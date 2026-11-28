@@ -66,6 +66,8 @@ function xiSet(c, xi) {
   return e.s;
 }
 const bestOf = c => { let b = null; for (const id of c.squad) { const q = P(id); if (q && !q.acad && !q.loan && (!b || q.ovr > b.ovr)) b = q; } return b; };
+// (1.2.90) Your academy players' first professional contracts run four years.
+const ACAD_PRO_YRS = 4;
 const partTimeClub = c => !!c && !c.abroad && c.tier >= 6;
 // A professional club signing a part-timer can do it at any time, not only in a window.
 const proSigning = (p, buyer = my()) => p.club >= 0 && partTimeClub(CL(p.club)) && !partTimeClub(buyer);

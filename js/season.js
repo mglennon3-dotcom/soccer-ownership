@@ -404,7 +404,7 @@ function yearTurnover() {
   for (const c of G.clubs) {
     if (c.gone && !c.abroad) continue;  // clubs abroad have academies too
     for (const id of c.squad.slice()) { const p = P(id); if (!p.acad || p.age < 19) continue;
-      if (isMine(c)) { if (p.keep || p.ovr >= TIER_LVL[c.tier] - 8 || potEstimate(p)[0] >= TIER_LVL[c.tier] + 4) { p.acad = false; p.yrs = 2; const was = p.wage; p.wage = Math.max(p.wage, demandWage(p, c)); logPay(p, was, "first professional contract"); news(`Academy graduate ${p.name} (${p.pos}, ${r20(p.ovr)}) signs a professional contract.`, true); } else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released by the academy.`); } }
+      if (isMine(c)) { if (p.keep || p.ovr >= TIER_LVL[c.tier] - 8 || potEstimate(p)[0] >= TIER_LVL[c.tier] + 4) { p.acad = false; p.yrs = ACAD_PRO_YRS; const was = p.wage; p.wage = Math.max(p.wage, demandWage(p, c)); logPay(p, was, "first professional contract"); news(`Academy graduate ${p.name} (${p.pos}, ${r20(p.ovr)}) signs a professional contract.`, true); } else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released by the academy.`); } }
       else if (p.ovr >= c.lvl - 12 || p.pot >= c.lvl + 3) { p.acad = false; p.yrs = aiYears(p, c); p.wage = aiWage(p, c); } else { leaveClub(p); toFreeAgent(p); } }
     youthIntake(c);
   }
@@ -872,7 +872,7 @@ function turn18Ask() {
 DECIDE.turn18 = (m, i) => {
   const p = G.players[m.data.pid], c = my(); if (!p || !p.acad || p.club !== c.id) return;
   if (!m.auto) overruleYouth(i === 0 ? "promote" : "release", [p]);
-  if (i === 0) { const was = p.wage; p.acad = false; p.yrs = 2; p.wage = Math.max(p.wage, m.data.wage); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for 2 years.`, true); }
+  if (i === 0) { const was = p.wage; p.acad = false; p.yrs = ACAD_PRO_YRS; p.wage = Math.max(p.wage, m.data.wage); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true); }
   else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released from the academy.`); }
 };
 
