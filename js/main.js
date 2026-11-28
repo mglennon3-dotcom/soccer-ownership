@@ -452,6 +452,8 @@ let ASKING = null;
 function ask(msg, yes = "Confirm") {
   return new Promise(res => { ASKING = res; modal(`<div class="modal-h"><h2>Are you sure?</h2></div><div class="modal-b"><p class="lead">${esc(msg)}</p><div class="row"><button class="btn primary" data-act="askyes">${esc(yes)}</button><button class="btn" data-act="askno">Cancel</button></div></div>`); });
 }
+// A result on the page, with an OK to close it.
+const tell = (title, msg) => modal(`<div class="modal-h"><h2>${esc(title)}</h2><button class="btn modal-x" data-act="close">✕</button></div><div class="modal-b"><p class="lead">${esc(msg)}</p><div class="row"><button class="btn primary" data-act="close">OK</button></div></div>`);
 const built = r => { if (typeof r === "string") toast(r); };
 const ACT = {
   askyes: () => { const r = ASKING; ASKING = null; closeModal(); if (r) r(true); },
@@ -540,7 +542,9 @@ const ACT = {
     if (v === "out") { m.done = true; m.answer = "you pulled out"; news(`You pull out of the race for ${p.name}.`); }
     else if (v === "raise") { const f = Math.round(num($("#rf" + m.id))), w = Math.round(num($("#rw" + m.id)) * 52); if (f < m.fee || w < m.wage) return toast("You can only improve your offer.");
       if (f > m.fee && my().scrBan === G.year) return toast("No transfer fees this season (the squad cost rule)."); m.fee = f; m.wage = w; toast(`Offer improved: ${money(f)}, ${pw(w)}.`); }
-    else if (v === "now") settleRace(m, true);
+    else if (v === "now") { const n0 = G.news[0]; settleRace(m, true); render(); saveGame();
+      const won = m.answer === "you won him", msg = G.news[0] !== n0 ? G.news[0].t : m.answer === "lapsed" ? `${p.name} isn't available any more.` : `${p.name}: ${m.answer}.`;
+      return tell(won ? `${p.name} picks you` : m.answer === "lapsed" ? "The race is over" : `${p.name} decides`, msg + (won && p.toMe ? " He joins when the window opens." : "")); }
     render(); saveGame(); },
   war: el => { const w = G.inbox.find(x => x.id === +el.dataset.id); if (!w || w.done) return; const v = el.dataset.v; if (v === "sell") warSell(w, false); else if (v === "keep") warKeep(w); else { const T = warRaise(w); toast(`Best offer now: ${CL(T.id).name}, ${money(T.amt)}.`); } render(); saveGame(); },
   bid: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (m) answerBid(m, el.dataset.v === "2" ? 2 : el.dataset.v === "1", false); render(); saveGame(); },
