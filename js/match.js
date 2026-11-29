@@ -312,7 +312,7 @@ function emergencyXI(c) {
   }
   const need = 11 - pickXI(c).length; if (need <= 0) return;
   const fa = G.fa.map(P).filter(p => p && p.age <= 34).sort((a, b) => a.wage - b.wage);
-  for (const p of fa.slice(0, need)) { logMove("in", p, { club: "Free agent", fee: 0, wage: 0, by: "emergency" }); moveTo(p, c); registerNew(p, c, true); p.wage = emergencyWage(p, c, .5); p.yrs = 1; }
+  for (const p of fa.slice(0, need)) { logMove("in", p, { club: "Free agent", fee: 0, wage: 0, by: "emergency" }); moveTo(p, c); registerNew(p, c, true); p.wage = emergencyWage(p, c, .5); p.yrs = 1; if (isMine(c)) (G.newSign ||= []).unshift({ pid: p.id, by: "emergency", fee: 0, wage: p.wage, from: "free agency", fromId: null, lastApp: (p.s || {}).app || 0, lastG: (p.s || {}).g || 0, lastA: (p.s || {}).a || 0, statL: "This season", y: G.year, w: whenLabel() }); }
   news(`${c.name} couldn't field eleven players: ${Math.min(need, fa.length)} trialist${need > 1 ? "s" : ""} from the free agents sign short contracts to make up the side.`, true);
 }
 function playMatch(h, a, neutral, fr, kind) {
