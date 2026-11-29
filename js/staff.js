@@ -40,7 +40,7 @@ function repLevel(rep) { for (let i = 1; i < REP_LVL.length; i++) { const [a, x]
 // the very best manager earns about a third of what the best player in the world does.
 // Non-league staff (a reputation below the Football League) are part-time: a manager earns about what a typical player
 // there does, not a star; full-time pay comes in through the Third Division.
-const partTime = rep => repLevel(rep) < 58;
+const partTime = rep => repLevel(rep) < 58;  // a candidate, by where he works now; your own staff are part-time only while the club is (1.2.99)
 /* Staff pay follows player pay. A reputation belongs to a level (Premier 78, First 58, Second 45, Third 36, National 28,
    North/South 20, Regional 11), and the going rate for a manager there is about 1.3x what an average starter at that
    level earns (a little less in the part-time lower leagues, and tapering at the very top so the best manager in the
