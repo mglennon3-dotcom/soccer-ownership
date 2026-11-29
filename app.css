@@ -257,6 +257,7 @@ tr.z-po td:first-child{box-shadow:inset 3px 0 var(--zone-po)} tr.z-down td:first
 @media (max-width:860px){.grid2,.grid3,.squad,.live-grid{grid-template-columns:minmax(0,1fr)}.squad .pitch{max-width:380px;margin:0 auto;width:100%}}
 @media (max-width:560px){
   .ident h1{font-size:20px}.kpis{gap:12px}.kpis dd{font-size:14px}
+  .mast-in{padding-top:20px}  /* (1.2.106) clear of the soft edge iOS draws under the status bar */
   .board .score{font-size:40px}.board .t b{font-size:16px}.board .t .crest{display:none}
   .fixture .team b{font-size:16px}.train{grid-template-columns:minmax(0,1fr)}
   .hide-sm{display:none}.tabs button{padding:9px 8px 8px;font-size:14px}
