@@ -112,9 +112,10 @@ function rawRole(p, role) {
 const TYPE_K = .5, TYPE_C = { GK: 1.6, CB: 2, FB: 1.6, DM: 1.6, CM: 1.75, AM: 1.75, W: 1.95, ST: 1.95 };  // TYPE_C: measured on a new game (1.2.104)
 function typeAdj(p, role) {
   const list = ARCHETYPES[role]; if (!list || list.length < 2 || !p.at) return 0;
-  const a = archetypeOf(p, role); if (!a) return 0;
-  let s = 0; for (const x of list) s += typeScore(p, x[3], role);
-  return TYPE_K * (typeScore(p, a[3], role) - s / list.length) - (TYPE_C[role] || 0);
+  // One pass: each type's score (the same measure as archetypeOf), the best (or the type he's been retrained to), the mean.
+  const W = POS_W[role], at = p.at, own = p.style && role === p.pos ? p.style : null; let sum = 0, best = -1e9, mine = null;
+  for (const x of list) { const ks = x[1]; let t = 0; for (let i = 0; i < ks.length; i++) { const k = ks[i]; t += (at[k] ?? 0) - (W[k] ? 3 : -11); } t /= ks.length; sum += t; if (t > best) best = t; if (own && x[3] === own) mine = t; }
+  return TYPE_K * ((mine ?? best) - sum / list.length) - (TYPE_C[role] || 0);
 }
 // In his own position a player is exactly his rating (the figure on his card), so every screen and the match agree.
 const roleRating = (p, role) => p.pos === role && p.ovr != null ? p.ovr : rawRole(p, role);
