@@ -132,7 +132,7 @@ function scoutScore(p, need, c, phil) {
   const [o1, o2] = ovrEstimate(p), [p1, p2] = potEstimate(p), eo = (o1 + o2) / 2, ep = (p1 + p2) / 2;
   const fee = negotiated(askingFee(p)), wage = p._ask || demandWage(p, c), gain = eo - need.weakest, tf = typeFit(c, p, mgr().phil);
   if (need.kind === "upgrade" && gain < 2) return -1;
-  if (need.kind === "depth" && eo < TIER_LVL[c.tier] - 9) return -1;
+  if (need.kind === "depth" && r20(eo) < r20(TIER_LVL[c.tier]) - 2) return -1;  // (1.2.109) cover: no more than two points below a typical starter in your division
   switch (phil) {
     case "potential": return p.age <= 23 ? ep * 1.2 + eo * .4 - p.age + tf : eo * .3;
     case "proven": return eo * 1.5 + (p.age >= 25 && p.age <= 31 ? 4 : -4) + tf * 1.5;
