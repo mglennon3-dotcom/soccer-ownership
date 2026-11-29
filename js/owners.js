@@ -341,6 +341,7 @@ function wageCheck() { G.wInf ||= [1, 1, 1, 1, 1, 1, 1, 1];
 function ownersSummer() {
   levelCheck();
   G.tierW = calcTierW();
+  for (const c of G.clubs) if (c.abroad) aiTypeFix(c);  // (1.2.104) clubs abroad sort their players' types too
   for (const c of G.clubs) {
     if (c.gone || isMine(c)) continue;
     c.own ||= newOwner(c); const S = ownStyle(c);

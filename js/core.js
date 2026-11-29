@@ -109,7 +109,7 @@ function rawRole(p, role) {
    on average (the same measure his type is picked by). A specialist who's outstanding at what his type does rates a
    little higher; a player asked to play a type that doesn't suit him (a type retrain) rates lower. TYPE_K sets how much;
    TYPE_C takes off the average lift a player gets from his own best type, so ratings across the game stay where they were. */
-const TYPE_K = .5, TYPE_C = { GK: 0, CB: 0, FB: 0, DM: 0, CM: 0, AM: 0, W: 0, ST: 0 };  // (1.2.104) types are random, so his type's part averages out at zero across players: no correction
+const TYPE_K = .5, TYPE_C = { GK: 1.6, CB: 2, FB: 1.6, DM: 1.6, CM: 1.75, AM: 1.75, W: 1.95, ST: 1.95 };  // (1.2.104) a player in his best type rates what he did before types counted (measured on a new game); one in the wrong type, a little less
 function typeAdj(p, role) {
   const list = ARCHETYPES[role]; if (!list || list.length < 2 || !p.at) return 0;
   // One pass: each type's score (the same measure as archetypeOf), the best (or the type he's been retrained to), the mean.
