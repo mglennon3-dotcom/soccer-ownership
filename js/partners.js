@@ -72,6 +72,9 @@ function loanIn(p, from, share = .5, how) {
   const c = my(); logMove("loanin", p, { club: clubLabel(from), share, wage: p.wage, by: how || "you" }); p.loan = { from: from.id, to: c.id, share, neg: true };
   from.squad = from.squad.filter(id => id !== p.id); c.squad.push(p.id); p.club = c.id; registerNew(p, c);
   (G.loanList ||= []).push(p.id);
+  // (1.2.93) The new-signing card on the Office page, as for any signing.
+  { const lr = (p.prog || []).slice(-1)[0], pre = G.phase === "summer" && lr;
+    (G.newSign ||= []).unshift({ pid: p.id, loan: { share, from: from.name }, by: how || "you", fee: 0, wage: Math.round(p.wage * share), from: from.name, fromId: from.id, lastApp: pre ? lr[4] : (p.s || {}).app || 0, lastG: pre ? lr[5] : (p.s || {}).g || 0, lastA: pre ? lr[6] : (p.s || {}).a || 0, statL: pre ? "Last season" : "This season", y: G.year, w: whenLabel(), rec: staffOf("recruit") ? staffOf("recruit").name : null }); }
   news(`${p.name} (${p.pos}, ${r20(p.ovr)}) joins on loan from ${from.name} until the end of the season; you pay ${Math.round(share * 100)}% of his wages.`, true);
 }
 function endLoans() {

@@ -273,17 +273,18 @@ function pgHome() {
 /* New signings made for you, at the top of the Office page until you've seen them: the deal and the player. */
 function newSignCard() {
   const L = (G.newSign || []).filter(x => G.players[x.pid]); if (!L.length) return "";
-  const c = my(), xi = new Set(pickXI(c).map(o => o.p.id)), BY = { recruit: "your head of recruitment", suggestion: "your head of recruitment, on your suggestion", "first refusal": "first refusal from a feeder", partner: "a partner club deal", emergency: "an emergency signing" };
-  return `<section class="card" style="margin-bottom:14px;border-left:4px solid var(--accent)"><div class="card-h"><h2>New signing${L.length > 1 ? "s" : ""}</h2><button class="btn sm" data-act="signseen">Got it</button></div><div class="stack">${L.map(x => { const p = G.players[x.pid], est = ovrEstimate(p), arch = archetypeOf(p), starts = xi.has(p.id), pos = c.squad.map(P).filter(q => q.pos === p.pos && !q.acad && q.id !== p.id).sort((a, b) => b.ovr - a.ovr)[0];
+  const c = my(), xi = new Set(pickXI(c).map(o => o.p.id)), BY = { recruit: "your head of recruitment", suggestion: "your head of recruitment, on your suggestion", "first refusal": "first refusal from a feeder", partner: "a partner club deal", emergency: "an emergency signing", you: "you" };
+  return `<section class="card" style="margin-bottom:14px;border-left:4px solid var(--accent)"><div class="card-h"><h2>New signing${L.length > 1 ? "s" : ""}${L.every(x => x.loan) ? (L.length > 1 ? " (loans)" : " (loan)") : ""}</h2><button class="btn sm" data-act="signseen">Got it</button></div><div class="stack">${L.map(x => { const p = G.players[x.pid], est = ovrEstimate(p), arch = archetypeOf(p), starts = xi.has(p.id), pos = c.squad.map(P).filter(q => q.pos === p.pos && !q.acad && q.id !== p.id).sort((a, b) => b.ovr - a.ovr)[0];
     const fromLg = x.fromId != null && CL(x.fromId) ? (CL(x.fromId).abroad ? COUNTRY[CL(x.fromId).country].name : LEAGUES[CL(x.fromId).lg].name) : "";
     const by = x.rec && (x.by === "recruit" || x.by === "suggestion") ? `${esc(x.rec)}${x.by === "suggestion" ? ", on your suggestion" : ""}` : esc(BY[x.by] || x.by);
     return `<div class="signcard"><div class="row between" style="align-items:baseline"><span><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}"><b>${esc(p.name)}</b></button>${wkChip(p)}</span><span class="small muted">${esc(x.w)}</span></div>
       <p class="small muted" style="margin:2px 0 8px">${POS_NAME[p.pos]}${arch ? ` · ${esc(arch[0])}` : ""} · ${p.age} · ${esc(NAT_NAME[p.nat] || p.nat)}</p>
       <div class="signtiles"><div><span>Rating</span>${range(est)}</div><div><span>Potential</span>${range(potEstimate(p))}</div><div><span>Value</span><b>${money(valueOf(p))}</b></div></div>
-      <p class="small" style="margin-top:8px"><b>${x.fee ? money(x.fee) : "Free transfer"}</b> from ${esc(x.from)}${fromLg ? ` <span class="muted">(${esc(fromLg)})</span>` : ""}</p>
-      <p class="small"><b>${pw(x.wage)}</b> · ${p.yrs}-year contract</p>${x.keen ? `<p class="small good">${esc(keenLine(x.keen))}</p>` : ""}
+      ${x.loan ? `<p class="small" style="margin-top:8px"><b>On loan</b> from ${esc(x.from)}${fromLg ? ` <span class="muted">(${esc(fromLg)})</span>` : ""} until the end of the season</p>
+      <p class="small">You pay <b>${Math.round(x.loan.share * 100)}%</b> of his wages: <b>${pw(x.wage)}</b></p>` : `<p class="small" style="margin-top:8px"><b>${x.fee ? money(x.fee) : "Free transfer"}</b> from ${esc(x.from)}${fromLg ? ` <span class="muted">(${esc(fromLg)})</span>` : ""}</p>
+      <p class="small"><b>${pw(x.wage)}</b> · ${p.yrs}-year contract</p>`}${x.keen ? `<p class="small good">${esc(keenLine(x.keen))}</p>` : ""}
       <p class="small">${x.statL || "Last season"}: ${x.lastApp} games, ${x.lastG} goal${x.lastG === 1 ? "" : "s"}, ${x.lastA} assist${x.lastA === 1 ? "" : "s"}</p>
-      <p class="small muted">Signed by ${by}</p>
+      <p class="small muted">${x.loan ? "Loan arranged" : "Signed"} by ${by}</p>
       <p class="small" style="margin-top:4px">${starts ? `<span class="good">Straight into the first team</span>` : pos ? `Behind ${esc(pos.name)} (${r20(pos.ovr)}) for now` : "Squad player"}</p></div>`; }).join("")}</div></section>`;
 }
 const fitText = f => f >= .35 ? `<span class="good">great</span>` : f >= .1 ? `<span class="good">good</span>` : f > -.1 ? "average" : f > -.35 ? `<span class="warn">poor</span>` : `<span class="bad">very poor</span>`;
