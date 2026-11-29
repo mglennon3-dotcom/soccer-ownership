@@ -582,6 +582,25 @@ function youthScoutWeek() {
   for (const { p, from, fee } of asks)
     addChoice("ySign", `${y.name} wants to sign ${p.name} (${p.pos}, ${p.age}) ${where[from]}`, `${y.name} rates his potential ${est20(potEstimate(p))} (rating now ${r20(p.ovr)}). His ${from === "abroad" ? "club abroad" : "academy"} wants ${money(fee)} in compensation. If you don't answer within three weeks, the chance goes.`, [`Sign him (${money(fee)})`, "Pass"], { pid: p.id, fee, from }, 1);
 }
+/* (1.2.97) Approaching another club's academy player for yours: you pay his club the youth compensation (the same scale
+   as your head of youth's signings, at the selling club's level) and he decides. A better academy than his, a bigger club
+   than his and being close to home pull him; being settled at his own academy (a local lad most of all) holds him. One
+   approach a season for each boy. */
+const yAppFee = p => { const x = CL(p.club); return Math.round(youthFee(p.pot, x.abroad ? 2 : x.tier) * (x.abroad ? 1.25 : 1) / 500) * 500; };
+function yAppChance(p) {
+  const c = my(), x = CL(p.club), mine = c.fac.acad.lvl, theirs = x.abroad ? 6 : x.acadLvl || 0;
+  const home = p.nat === "ENG" && !c.abroad ? (homeOf(p) === c.region ? .15 : -.05) : -.1;
+  return clamp(.35 + (mine - theirs) * .06 + ((x.abroad ? 1 : x.tier) - c.tier) * .05 + home - acadLoy(p) * 1.2, .03, .9);
+}
+const yAppOK = p => p && p.acad && p.club >= 0 && !isMine(CL(p.club)) && my().fac.acad.lvl > 0 && p.age <= 18 && p.yAsk !== G.year;
+function yApproach(p) {
+  if (!yAppOK(p)) return null; const c = my(), x = CL(p.club), fee = yAppFee(p), ch = yAppChance(p); p.yAsk = G.year;
+  if (R() >= ch) { news(`${p.name} (${p.pos}, ${p.age}) turns down your approach: he's staying in ${x.name}'s academy.`); return { ok: false, t: `${p.name} would rather stay at ${x.name}. You can try again next season.` }; }
+  spend("acad", fee); payFee(null, x, fee); NEXT_FEE = 0; leaveClub(p); joinAcademy(p, c); p.acad = true; p.yrs = 3; p.wage = 500;
+  logMove("youth", p, { club: x.name, fee, by: "you" });
+  news(`${p.name} (${p.pos}, ${p.age}) leaves ${x.name}'s academy for yours: ${money(fee)} in compensation.`, true);
+  return { ok: true, t: `${p.name} joins your academy from ${x.name}. ${money(fee)} compensation is paid.` };
+}
 function joinAcademy(p, c) {
   p.club = c.id; c.squad.push(p.id); p.hist.push([G.year, c.short]); p.yAcad = c.id;
   if (p.pot >= 95) G.wonders.push({ id: p.id, name: p.name, pot: p.pot, club: c.id, y: G.year });

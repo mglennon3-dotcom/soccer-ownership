@@ -546,6 +546,11 @@ function playerModal(id) {
   const HONOURS = (honoursHTML(p) || `<p class="small muted">No honours yet.</p>`) + `
     ${(() => { const L = Object.entries(p.love || {}).filter(([, l]) => l >= FAV).map(([cid, l]) => `${l >= LEGEND ? "a legend" : "a fan favourite"} at ${esc(G.clubs[+cid] ? G.clubs[+cid].name : "a former club")}`); return L.length ? `<p class="small"><b>Supporters' view:</b> ${L.join("; ")}.</p>` : ""; })()}
   `;
+  if (p.acad && c && !mine && !isMine(c)) { const ok = yAppOK(p), ch = ok ? yAppChance(p) : 0;
+    acts = `<div class="sugg"><b class="small">Approach him for your academy</b>${my().fac.acad.lvl ? p.age > 18 ? `<p class="small muted">Too old for an academy move.</p>` : p.yAsk === G.year ? `<p class="small muted">He turned you down this season. You can try again next season.</p>`
+      : `<p class="small muted">${esc(c.name)} receive ${money(yAppFee(p))} in youth compensation, and he decides. A better academy and a bigger club pull him; being settled where he is, especially as a local lad, holds him. One approach a season.</p>
+      <p class="small">${ch >= .6 ? 'He\'s <span class="good">likely to come</span>' : ch >= .35 ? "He could go either way" : ch >= .15 ? 'He\'s <span class="warn">unlikely to come</span>' : 'He\'s <span class="bad">very unlikely to come</span>'}.</p>
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-act="yapproach" data-id="${p.id}">Approach (${money(yAppFee(p))})</button></div>` : `<p class="small muted">You need an academy of your own first.</p>`}</div>`; }
   const STATS = `${compStatsHTML(p, "career")}${careerHTML(p)}${transfersHTML(p)}${progressionHTML(p, mine, mine || (c && c.lg === my().lg))}
     ${p.hist.length ? `<p class="small muted">Clubs: ${p.hist.map(h => `${h[0]} ${esc(h[1])}`).join(" · ")}</p>` : ""}`;
   const PT_BODY = { ratings: RATINGS, contract: `${mine ? `<div style="margin-bottom:8px">${joinedLine(p)}${(p.payLog || []).some(x => x.why !== "signed" && x.to > x.from) ? payHistoryLine(p) : ""}</div>` : ""}${mine && !p.acad && !(p.loan && p.loan.to === G.club) ? renewBox(p) : ""}${acts}`, transfer: acts, stats: STATS, honours: HONOURS }[tab] || RATINGS;

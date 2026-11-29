@@ -572,6 +572,8 @@ const ACT = {
     render(); saveGame(); },
   war: el => { const w = G.inbox.find(x => x.id === +el.dataset.id); if (!w || w.done) return; const v = el.dataset.v; if (v === "sell") warSell(w, false); else if (v === "keep") warKeep(w); else { const T = warRaise(w); toast(`Best offer now: ${CL(T.id).name}, ${money(T.amt)}.`); } render(); saveGame(); },
   bid: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (m) answerBid(m, el.dataset.v === "2" ? 2 : el.dataset.v === "1", false); render(); saveGame(); },
+  yapproach: async el => { const p = P(+el.dataset.id); if (!yAppOK(p)) return; if (!await ask(`Approach ${p.name} for your academy? If he says yes, ${CL(p.club).name} receive ${money(yAppFee(p))} in compensation.`)) return;
+    const r = yApproach(p); playerModal(p.id); render(); saveGame(); if (r) tell(r.ok ? `${p.name} joins your academy` : `${p.name} says no`, r.t); },
   restyle: async el => { const p = P(+el.dataset.id), code = el.dataset.to, O = restyleOutcome(p, code); if (!O) return;
     if (!await ask(`Retrain ${p.name} as ${/^[AEIOU]/.test(O.name) ? "an" : "a"} ${O.name.toLowerCase()}? He'll be rated ${r20(O.ovr)} afterwards${r20(O.ovr) === r20(p.ovr) ? " (no change)" : ` (now ${r20(p.ovr)})`}. This can only be done once, and he can't retrain to a new position afterwards.`)) return;
     restyle(p, code); playerModal(p.id); render(); saveGame(); },
