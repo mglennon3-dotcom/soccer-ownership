@@ -298,6 +298,11 @@ function upgradeSave() {
     if (!p.style && !p.restyled && !p.retrained && ARCHETYPES[p.pos] && ARCHETYPES[p.pos].length > 1) p.style = pick(ARCHETYPES[p.pos])[3];  // (1.2.104) random types
     setOvr(p); if (p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); }
     for (const c of G.clubs) if (!isMine(c) && (!c.gone || c.abroad)) aiTypeFix(c); }  // AI managers start their first retrains now, not a year from now
+  // (1.2.105) Porthgwarra FC: retrains made before 1.2.104 are reset. Each of those players gets his one retrain back and a
+  // random type, like everyone else (a position change stays: he keeps the new position).
+  { const c = my(); if (c && !G.fixRtReset && c.name === "Porthgwarra FC" && G.typeRate) { G.fixRtReset = true; const ids = new Set([8454, 15603, 17403, 16411, 14204, 12934, 12077, 17326, 14315, 20919, 18357]);
+    for (const id of c.squad) { const p = G.players[id]; if (!p || !ids.has(p.id) || p.rt) continue; const was = p.ovr; delete p.restyled; delete p.retrained; delete p.rtPen;
+      if (ARCHETYPES[p.pos] && ARCHETYPES[p.pos].length > 1) p.style = pick(ARCHETYPES[p.pos])[3]; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
