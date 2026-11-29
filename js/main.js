@@ -575,7 +575,7 @@ const ACT = {
   yapproach: async el => { const p = P(+el.dataset.id); if (!yAppOK(p)) return; if (!await ask(`Approach ${p.name} for your academy? If he says yes, ${CL(p.club).name} receive ${money(yAppFee(p))} in compensation.`)) return;
     const r = yApproach(p); playerModal(p.id); render(); saveGame(); if (r) tell(r.ok ? `${p.name} joins your academy` : `${p.name} says no`, r.t); },
   restyle: async el => { const p = P(+el.dataset.id), code = el.dataset.to, O = restyleOutcome(p, code); if (!O) return;
-    if (!await ask(`Retrain ${p.name} as ${/^[AEIOU]/.test(O.name) ? "an" : "a"} ${O.name.toLowerCase()}? He'll be rated ${r20(O.ovr)} afterwards${r20(O.ovr) === r20(p.ovr) ? " (no change)" : ` (now ${r20(p.ovr)})`}. This can only be done once, and he can't retrain to a new position afterwards.`)) return;
+    if (!await ask(`Retrain ${p.name} as ${/^[AEIOU]/.test(O.name) ? "an" : "a"} ${O.name.toLowerCase()} (${O.fit.w})? He'll be rated ${r20(O.ovr)} afterwards${r20(O.ovr) === r20(p.ovr) ? " (no change)" : ` (now ${r20(p.ovr)})`}. This can only be done once, and he can't retrain to a new position afterwards.`)) return;
     restyle(p, code); playerModal(p.id); render(); saveGame(); },
   retrain: async el => { const p = P(+el.dataset.id), to = el.dataset.to, V = retrainView(p, to);
     if (!await ask(`Retrain ${p.name} as a ${POS_NAME[to].toLowerCase()}? ${mgr() && mgr().name ? mgr().name : "The manager"} thinks it's ${V.verdict === "neutral" ? "neutral" : `a ${V.verdict} move`}: about ${V.ovr[0]}${V.ovr[1] !== V.ovr[0] ? "–" + V.ovr[1] : ""} now. He can only retrain once.`, "Retrain him")) return playerModal(p.id);

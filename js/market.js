@@ -718,11 +718,17 @@ const restyleOK = p => p.club === G.club && !p.restyled && !p.retrained && !p.ac
    20), and none of the new type's key attributes more than KEY_REACH short (about two points). A workhorse winger who
    can't dribble doesn't become a tricky winger. */
 const TYPE_REACH = 5, KEY_REACH = 10;
+/* (1.2.102) Any type in his position is open; how well it suits him is shown: a natural fit (his attributes already close
+   to it: on average within TYPE_REACH of his best, no key attribute more than KEY_REACH short), a stretch, or a big
+   stretch (his attributes don't suit it). */
+function typeFit(p, code) {
+  const list = ARCHETYPES[p.pos] || [], to = list.find(a => a[3] === code); if (!to) return null;
+  const W = POS_W[p.pos] || {}, best = Math.max(...list.map(a => typeScore(p, a[3]))), gap = best - typeScore(p, code), short = Math.max(...to[1].map(k => best - ((p.at[k] ?? 0) - (W[k] ? 3 : -11))));
+  return gap <= TYPE_REACH && short <= KEY_REACH ? { k: "fit", w: "a natural fit", cls: "good" } : gap <= TYPE_REACH * 2.5 && short <= KEY_REACH * 2 ? { k: "stretch", w: "a stretch", cls: "warn" } : { k: "big", w: "a big stretch: his attributes don't suit it", cls: "bad" };
+}
 function restyleOutcome(p, code) {
   const list = ARCHETYPES[p.pos] || [], to = list.find(a => a[3] === code), cur = archetypeOf(p); if (!to || !cur || cur[3] === code) return null;
-  const W = POS_W[p.pos] || {}, best = Math.max(...list.map(a => typeScore(p, a[3]))); if (best - typeScore(p, code) > TYPE_REACH) return null;
-  if (to[1].some(k => best - ((p.at[k] ?? 0) - (W[k] ? 3 : -11)) > KEY_REACH)) return null;
-  return { at: p.at, ovr: p.ovr, name: to[0], d: to[2] };
+  return { at: p.at, ovr: p.ovr, name: to[0], d: to[2], fit: typeFit(p, code) };
 }
 // Reshape his attributes into a type (used when a natural position move settles him into his new type).
 function reshapeTo(p, code) {
