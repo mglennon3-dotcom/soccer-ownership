@@ -728,7 +728,7 @@ function typeFit(p, code) {
 }
 function restyleOutcome(p, code) {
   const list = ARCHETYPES[p.pos] || [], to = list.find(a => a[3] === code), cur = archetypeOf(p); if (!to || !cur || cur[3] === code) return null;
-  return { at: p.at, ovr: p.ovr, name: to[0], d: to[2], fit: typeFit(p, code) };
+  return { at: p.at, ovr: clamp(rh(rawRole({ ...p, style: code }, p.pos)), 1, 100), name: to[0], d: to[2], fit: typeFit(p, code) };
 }
 // Reshape his attributes into a type (used when a natural position move settles him into his new type).
 function reshapeTo(p, code) {
@@ -740,7 +740,7 @@ function reshapeTo(p, code) {
 }
 function restyle(p, code) {
   if (!restyleOK(p)) return; const O = restyleOutcome(p, code); if (!O) return; const from = archetypeOf(p)[0];
-  p.style = code; p.restyled = { from, y: G.year };
+  const was = p.ovr; p.style = code; p.restyled = { from, y: G.year }; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));  // (1.2.104) his rating follows his new type
   news(`${p.name} retrains as ${/^[AEIOU]/.test(O.name) ? "an" : "a"} ${O.name.toLowerCase()} (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}).`, true);
 }
 // The type he'd be in the new position: his attributes as retraining leaves them (on an average aptitude).

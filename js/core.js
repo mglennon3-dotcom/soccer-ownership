@@ -102,7 +102,19 @@ const FORM_KEYS = Object.keys(FORMS);
 function rawRole(p, role) {
   if ((role === "GK") !== (p.pos === "GK")) return 15;
   let r = 0; for (const [k, w] of Object.entries(POS_W[role])) r += (p.at[k] ?? 30) * w;
+  r += typeAdj(p, role);
   return p.pos === role ? r : r * (POS_LINE[p.pos] === POS_LINE[role] ? .96 : .9);
+}
+/* (1.2.104) A rating is partly his type: how strong he is in his type's key attributes, against the position's types
+   on average (the same measure his type is picked by). A specialist who's outstanding at what his type does rates a
+   little higher; a player asked to play a type that doesn't suit him (a type retrain) rates lower. TYPE_K sets how much;
+   TYPE_C takes off the average lift a player gets from his own best type, so ratings across the game stay where they were. */
+const TYPE_K = .5, TYPE_C = { GK: 1.6, CB: 2, FB: 1.6, DM: 1.6, CM: 1.75, AM: 1.75, W: 1.95, ST: 1.95 };  // TYPE_C: measured on a new game (1.2.104)
+function typeAdj(p, role) {
+  const list = ARCHETYPES[role]; if (!list || list.length < 2 || !p.at) return 0;
+  const a = archetypeOf(p, role); if (!a) return 0;
+  let s = 0; for (const x of list) s += typeScore(p, x[3], role);
+  return TYPE_K * (typeScore(p, a[3], role) - s / list.length) - (TYPE_C[role] || 0);
 }
 // In his own position a player is exactly his rating (the figure on his card), so every screen and the match agree.
 const roleRating = (p, role) => p.pos === role && p.ovr != null ? p.ovr : rawRole(p, role);
