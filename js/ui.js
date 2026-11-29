@@ -1018,6 +1018,9 @@ function clubModal(id) {
 /* ---------- Market ---------- */
 /* How open a player is to joining you, from the same factors he weighs when you make an offer (appeal.js). */
 function interestOf(p) {
+  // (1.2.98) Another club's academy player: how likely he is to come if you approach him for your academy.
+  if (p.acad && p.club >= 0 && !isMine(CL(p.club))) { if (!yAppOK(p)) return { w: p.yAsk === G.year ? "Turned you down" : p.age > 18 ? "Too old" : "No academy to offer", k: "no", cls: "bad", ask: null };
+    const ch = yAppChance(p); return ch >= .6 ? { w: "Likely to come", k: "keen", cls: "good", ask: null } : ch >= .35 ? { w: "Could go either way", k: "open", cls: "", ask: null } : ch >= .15 ? { w: "Unlikely to come", k: "sign", cls: "warn", ask: null } : { w: "Very unlikely to come", k: "no", cls: "bad", ask: null }; }
   const ask = playerAsk(p); if (ask == null || !willJoin(p, my())) return { w: "Not interested", k: "no", cls: "bad", ask: null };
   const sc = playerAppeal(p, demandWage(p, my())), m = sc.score - sc.pr.thr, down = my().tier > naturalTier(p);  // stepping down: never "keen"
   if (hugeAsk(p)) { const a = affinity(p, my()); return { w: `Only for a huge wage (${a ? "he " + a : "money talks"})`, k: "sign", cls: "warn", ask }; }
@@ -1054,7 +1057,7 @@ function pgMarket() {
   let pool = base.filter(p => (!F.pos || p.pos === F.pos) && p.age <= F.age && (!F.arch || (archRead(p) || [])[0] === F.arch))
     .map(p => ({ p, e: ovrEstimate(p) })).filter(x => r20((x.e[0] + x.e[1]) / 2) >= F.min)
     .map(x => ({ ...x, pe: potEstimate(x.p) })).filter(x => !F.pmin || r20((x.pe[0] + x.pe[1]) / 2) >= F.pmin)  // potential as your staff estimate it
-    .map(x => ({ ...x, fee: askingFee(x.p, xiCache) })).filter(x => F.tab === "loans" || !F.fee || x.fee <= feeCap);
+    .map(x => ({ ...x, fee: F.tab === "acad" ? yAppFee(x.p) : askingFee(x.p, xiCache) })).filter(x => F.tab === "loans" || !F.fee || x.fee <= feeCap);
   for (const x of pool) x.i = interestOf(x.p);
   // Max wage (a week): what he'd want to join you, or for a loan the half of his wages you'd pay.
   if (F.wage) pool = pool.filter(x => (F.tab === "loans" ? x.p.wage / 2 : x.i.ask ?? Infinity) / 52 <= wageCap);
@@ -1075,7 +1078,7 @@ function pgMarket() {
       <label class="f">Min rating${sel("min", [[0, "Any"], [2, "2+"], [4, "4+"], [6, "6+"], [8, "8+"], [10, "10+"], [12, "12+"], [14, "14+"], [16, "16+"]])}</label>
       <label class="f">Contract${sel("yrs", [[0, "Any"], [1, "Final year"], [2, "Two years or less"]])}</label>
       <label class="f">Min potential${sel("pmin", [[0, "Any"], [6, "6+"], [8, "8+"], [10, "10+"], [12, "12+"], [14, "14+"], [16, "16+"], [18, "18+"]])}</label>
-      <label class="f">Interest${sel("int", [["", "Any"], ["keen", "Keen"], ["open", "Open or keen"], ["sign", "Would sign (not Not interested)"], ["no", "Not interested"]])}</label>
+      <label class="f">${F.tab === "acad" ? "Would he come" : "Interest"}${sel("int", F.tab === "acad" ? [["", "Any"], ["keen", "Likely to come"], ["open", "Likely, or could go either way"], ["sign", "Any real chance"], ["no", "Very unlikely, or can't approach"]] : [["", "Any"], ["keen", "Keen"], ["open", "Open or keen"], ["sign", "Would sign (not Not interested)"], ["no", "Not interested"]])}</label>
       <label class="f">Max wage${sel("wage", [[0, "Any"], [-1, `Fits my budget (${pw(wageLeft * 52)})`], ...[50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 2000, 5000, 10000, 25000, 50000, 100000, 250000].map(v => [v, "€" + v.toLocaleString("en-GB") + "/wk"])])}</label>
       ${F.tab === "loans" ? `<label class="f">Wage share you pay${sel("lshare", [[0, "Any"], [20, "Cheap: 20% or less"], [10, "10% or less"], [0.001, "Free (they pay it all)"]])}</label>` : ""}
       ${F.tab === "loans" ? "" : `<label class="f">Max fee${sel("fee", [[0, "Any"], [-1, `Fits my budget (${money(feeLeft)})`], ...FEES.slice(1).map(v => [v, money(v)])])}</label>`}
