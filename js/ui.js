@@ -13,7 +13,8 @@ const big = v => Math.abs(v) < 1000 ? eur(v) : money(v);
 const crest = (c, s = 22) => `<svg class="crest" width="${s}" height="${Math.round(s * 1.15)}" viewBox="0 0 20 23" aria-hidden="true"><path d="M1 1h18v9c0 6-4 10-9 12C5 20 1 16 1 10z" fill="${c.color}" stroke="${c.color2 || "var(--crest-edge)"}" stroke-width="${c.color2 ? 1.6 : 1}"/><text x="10" y="13" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" font-family="sans-serif">${esc(c.short)}</text></svg>`;
 const clubLink = c => `<button class="lnk" data-act="club" data-id="${c.id}">${esc(c.name)}</button>`;
 const bar = (v, max = 100) => `<span class="bar"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i></span>`;
-const rcls = v => v >= 80 ? "r-elite" : v >= 70 ? "r-high" : v >= 55 ? "r-mid" : v >= 40 ? "r-low" : "r-bad";
+// (1.2.95) The colour goes by the number shown (out of 20), so the same number is always the same colour.
+const rcls = v => { const s = r20(v); return s >= r20(80) ? "r-elite" : s >= r20(70) ? "r-high" : s >= r20(55) ? "r-mid" : s >= r20(40) ? "r-low" : "r-bad"; };
 // Everything is shown out of 20 (see r20 in core.js).
 const rating = v => `<span class="ovr ${rcls(v)}">${r20(v)}</span>`;
 // A wonderkid is obvious to everyone: tagged wherever he appears.
