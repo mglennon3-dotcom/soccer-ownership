@@ -303,6 +303,23 @@ function upgradeSave() {
   { const c = my(); if (c && !G.fixRtReset && c.name === "Porthgwarra FC" && G.typeRate) { G.fixRtReset = true; const ids = new Set([8454, 15603, 17403, 16411, 14204, 12934, 12077, 17326, 14315, 20919, 18357]);
     for (const id of c.squad) { const p = G.players[id]; if (!p || !ids.has(p.id) || p.rt) continue; const was = p.ovr; delete p.restyled; delete p.retrained; delete p.rtPen;
       if (ARCHETYPES[p.pos] && ARCHETYPES[p.pos].length > 1) p.style = pick(ARCHETYPES[p.pos])[3]; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); } } }
+  /* (1.2.108) Porthgwarra FC: Tobias Dahl was signed outright from Sporting Caone by mistake (the loan was meant). The
+     transfer is undone (the fee back, the amortisation so far reversed, the deal struck from the books) and he joins on
+     loan instead, his club paying all his wages. */
+  { const c = my(), p = c && !G.fixDahl && c.squad.map(P).find(q => q && q.name === "Tobias Dahl" && !q.loan && q.joinR && q.joinR.fee > 0);
+    const from = p && G.clubs.find(k => k.name === "Sporting Caone");
+    if (p && from) { G.fixDahl = true; const fee = p.joinR.fee, T = G.tlog || [], inn = T.find(m => m.id === p.id && m.kind === "in");
+      if (p.am) { const done = p.am.fee - p.am.book; if (c.fin && done > 0) c.fin.amort = Math.max(0, (c.fin.amort || 0) - done); }
+      // the wages paid him since he signed (he was on the full wage): back too
+      { const ns = (G.newSign || []).find(x => x.pid === p.id), wk = ns && /wk (\d+)/.exec(ns.w || ""), n = wk && G.phase === "summer" && /Pre-season/.test(ns.w) ? Math.max(0, G.week - +wk[1]) : 0;
+        const back = Math.round(p.wage / YEAR_TICKS() * n); if (back > 0) { c.cash += back; if (c.fin) c.fin.wages = Math.max(0, (c.fin.wages || 0) - back); } }
+      delete p.am; c.cash += fee; book("buys", -fee); c.spentT = Math.max(0, (c.spentT || 0) - fee);
+      if (from.abroad) { from.tb = tbOf(from) - fee * .5; from.fsold = Math.max(0, (from.fsold || 0) - fee); } else { from.tnet = (from.tnet || 0) - fee; from.tb = tbOf(from) - fee * .5; }
+      NEXT_FEE = 0; moveTo(p, from); p.tx.pop(); p.hist.pop(); const tx = p.tx[p.tx.length - 1]; if (tx && tx[3] === c.id && tx[2] === from.id) { p.tx.pop(); p.hist.pop(); }
+      p.wage = aiWage(p, from); p.yrs = aiYears(p, from); delete p.joinR; delete p.keen; delete p.payLog;
+      G.tlog = T.filter(m => m !== inn); G.newSign = (G.newSign || []).filter(x => x.pid !== p.id);
+      const ok = loanIn(p, from, 0, "suggestion") !== false; syncReg(c);
+      news(ok ? `Correction: Tobias Dahl joins on loan from Sporting Caone, not on a permanent deal. The ${money(fee)} fee is back in the club's account, and Sporting Caone pay all his wages.` : `Correction: the permanent deal for Tobias Dahl is undone and the ${money(fee)} fee is back, but the loan couldn't be made: you're at the limit for loan players.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
