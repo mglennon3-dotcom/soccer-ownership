@@ -793,7 +793,7 @@ const TYPE_F = { seat: 1, terrace: .55 }, roofF = r => r ? 1.2 : 1;
 const STAND_STYLES = {
   std:    { l: "Standard", s: "Plain", d: "A plain modern stand.", cost: 1, age: 1, atmos: 0, land: 1 },
   trad:   { l: "Traditional brick", s: "Brick", d: "Cheaper, full of character and noise, but it dates faster.", cost: .85, age: 1.3, atmos: .3, land: 1 },
-  modern: { l: "Modern steel and glass", s: "Modern", d: "Dearer, dates slowly, and better concourses: fans spend a little more.", cost: 1.25, age: .6, atmos: 0, land: 1, spend: .05 },
+  modern: { l: "Modern steel and glass", s: "Modern", d: "More expensive, dates slowly, and better concourses: fans spend a little more.", cost: 1.25, age: .6, atmos: 0, land: 1, spend: .05 },
   wall:   { l: "Steep single-tier wall", s: "Wall", d: "One huge, steep bank of fans: the loudest end in football.", cost: 1.05, age: 1, atmos: 1, land: 1 },
   tier2:  { l: "Two-tier", s: "2-tier", d: "A second tier: more places on the same land.", cost: 1.2, age: 1, atmos: 0, land: .75 },
   tier3:  { l: "Three-tier", s: "3-tier", d: "The most places on the land, but quieter up in the gods.", cost: 1.45, age: 1, atmos: -.3, land: .6 },
@@ -949,13 +949,13 @@ const planExtra = (c, plot) => { const r = plot / supportSize(c); return r <= 2 
    door and what it is, the crowd (att: turnout; parking matters out in the country), the noise (adv: home advantage),
    spending at the ground (conc), and the kind of supporters it draws over time (mix: a yearly nudge). */
 const LOCS = {
-  city:   { l: "City centre", d: "Offices, shops and flats all round: the best transport links, the dearest land.", land: 1.6, resi: 4, anger: .7, vac: .15, kinds: ["an abandoned warehouse", "a disused car park"], att: 1.05, adv: 0, conc: 1.05, mix: { fair: 1 } },
+  city:   { l: "City centre", d: "Offices, shops and flats all round: the best transport links, the most expensive land.", land: 1.6, resi: 4, anger: .7, vac: .15, kinds: ["an abandoned warehouse", "a disused car park"], att: 1.05, adv: 0, conc: 1.05, mix: { fair: 1 } },
   inner:  { l: "Inner city, terraced streets", d: "Victorian terraces right up to the stands: a loud, loyal neighbourhood, and clearing houses is bitterly resented.", land: 1.1, resi: 2.5, anger: 1.3, vac: .25, kinds: ["an abandoned warehouse", "an old factory site", "a disused car park"], att: 1, adv: .25, conc: 1, mix: { hard: 1, loyal: 1 } },
   sub:    { l: "Suburban", d: "Semi-detached homes and schools: an ordinary neighbourhood.", land: 1, resi: 2, anger: 1, vac: .3, kinds: ["an empty field", "a disused car park"], att: 1, adv: 0, conc: 1, mix: { comm: 1 } },
   ind:    { l: "Industrial, docks or riverside", d: "Warehouses, rail yards and wasteland: room to grow and parking, but little life around the ground.", land: .8, resi: 1, anger: .3, vac: .7, kinds: ["an abandoned warehouse", "an old factory site", "a disused car park"], att: 1, adv: -.1, conc: .97, mix: { fair: 1 } },
   retail: { l: "Retail park, ring road", d: "Car parks and big-box shops: easy to get to and park, not much matchday atmosphere.", land: .9, resi: 1, anger: .3, vac: .6, kinds: ["a disused car park", "an empty field"], att: 1.02, adv: -.25, conc: 1.08, mix: { comm: 1, hard: -1 } },
   market: { l: "Market town", d: "Small-town streets around the ground: strong local loyalty.", land: .9, resi: 2, anger: 1, vac: .35, kinds: ["an empty field", "an abandoned warehouse"], att: 1, adv: .1, conc: 1, mix: { loyal: 1 } },
-  village:{ l: "Village", d: "Cottages, the pub, open fields beyond: houses are dear and the village won't have them cleared, but fields often come up.", land: .7, resi: 2.5, anger: 1.3, vac: .7, kinds: ["an empty field"], att: .97, adv: .1, conc: .97, mix: { loyal: 1, comm: 1 } },
+  village:{ l: "Village", d: "Cottages, the pub, open fields beyond: houses are expensive and the village won't have them cleared, but fields often come up.", land: .7, resi: 2.5, anger: 1.3, vac: .7, kinds: ["an empty field"], att: .97, adv: .1, conc: .97, mix: { loyal: 1, comm: 1 } },
   rural:  { l: "Open country", d: "Farmland by a main road: the cheapest land and plenty of it, but hard to reach without a car park.", land: .5, resi: 1, anger: .3, vac: .9, kinds: ["an empty field"], att: .95, adv: -.1, conc: .97, mix: { fair: 1 } },
 };
 const BIG_CITY = new Set(["London", "North West", "West Midlands", "Yorkshire", "Madrid", "Catalonia", "Berlin", "Ruhr", "Lombardy", "Lazio", "Campania", "Île-de-France", "Lisbon", "Porto", "Holland", "Brussels", "Istanbul", "Athens", "Prague"]);
@@ -984,7 +984,7 @@ const REGION_LAND = { London: 6, "South East": 2.5, "West Midlands": 1.8, "North
 const regionLand = c => areaOf(c) ? areaOf(c)[4] : REGION_LAND[c.region] || 1;
 const landK = c => regionLand(c) * Math.pow(1.3, 7 - clamp(c.tier, 1, 7));
 // What land in the club's area costs, for the page: "about six times the national average".
-const landWord = c => { const r = regionLand(c); return r >= 5 ? "some of the dearest land in the country" : r >= 2.5 ? "dear land, well above the national average" : r >= 1.5 ? "city land, above the national average" : "land at about the national average"; };
+const landWord = c => { const r = regionLand(c); return r >= 5 ? "some of the most expensive land in the country" : r >= 2.5 ? "expensive land, well above the national average" : r >= 1.5 ? "city land, above the national average" : "land at about the national average"; };
 // Land: priced by the kind of site (town land dearest, out of town cheapest) and the area (landK); any size up to 90,000.
 const landCost = (c, site, plot) => Math.round(plot * site.rate * landK(c) * (site.k === "near" ? LOC(c).land : 1) * Math.pow(plot / 10000, .08) / 1e4) * 1e4;
 const plotMin = c => Math.max(c.fac.stadium.cap + 1000, siteCap(c.fac.stadium) + 500);
