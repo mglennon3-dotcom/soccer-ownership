@@ -231,6 +231,14 @@ function wageFloor(c) {
 }
 // Each summer a club under its floor brings its players' pay up to it (up to half as much again in a year, within the
 // division's top wage): the better players' new deals, bonuses, a club that pays its way.
+/* (1.2.104) Each summer an AI manager retrains players into the type their attributes suit best: the better his player
+   development, the more of the squad he gets to (a fifth to nine-tenths). It uses up the player's one retrain. */
+function aiTypeFix(c) {
+  if (!c.coach || isMine(c)) return; const share = clamp((c.coach.dev || 40) / 100, .2, .9);
+  for (const id of c.squad) { const p = G.players[id]; if (!p || !typeFixable(p) || p.loan || R() > share) continue;
+    const best = archetypeOf({ ...p, style: null }); if (!best || best[3] === p.style) continue;
+    const was = p.ovr; p.style = best[3]; p.restyled = { from: "", y: G.year, ai: true }; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); }
+}
 function aiWageFloor(c) {
   const target = wageFloor(c), bill = aiBill(c); if (!(target > bill) || bill <= 0) return;
   const k = Math.min(1.5, target / bill), cap = wageCap(c);
@@ -359,7 +367,7 @@ function ownersSummer() {
     else if (c.own.style === "crypto" && R() < .15 && failGate("adm")) cryptoCrash(c);
     else if (c.own.style !== "fanowned" && c.own.style !== "hostile" && R() < .035) takeover(c);
     { const was = c.crisis && c.crisis.y < G.year, cr = clubSeasonForm(c); aiStyleCheck(c); if (cr && cr.y === G.year && (c.lg === my().lg || c.tier === 1)) news(`${c.name} head into the season in crisis: ${cr.why}.`); }
-    if (!c.abroad && !c.gone) { aiFansSummer(c); aiAccounts(c); if (!c.gone) { c.pay = Math.round(payLevel(c) * 100) / 100; c.tb = aiTransferBudget(c); aiPayReviews(c); aiWageFloor(c); aiOutgrown(c); } }
+    if (!c.abroad && !c.gone) { aiFansSummer(c); aiAccounts(c); if (!c.gone) { c.pay = Math.round(payLevel(c) * 100) / 100; c.tb = aiTransferBudget(c); aiPayReviews(c); aiWageFloor(c); aiOutgrown(c); aiTypeFix(c); } }
     c.lvl = clubStandard(c);
   }
   cookSummer();

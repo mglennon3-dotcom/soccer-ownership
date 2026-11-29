@@ -749,12 +749,13 @@ function retrainType(p, to) { const nat = naturalTo(p, to); if (nat) return (ARC
 function retrain(p, to) {
   if (!retrainOK(p) || !retrainTargets(p).includes(to)) return;
   const from = p.pos, was = p.ovr, wasPot = p.pot, apt = aptOf(p, to), O = retrainOutcome(p, to, apt), nat = naturalTo(p, to);
-  p.pos = to; const lift = O.ovr - rawRole(p, to); for (const k of Object.keys(POS_W[to])) p.at[k] = clamp(rh(p.at[k] + lift), 1, 100);  // the new role's skills, learned well or badly
+  p.pos = to; delete p.style; const lift = O.ovr - rawRole(p, to); for (const k of Object.keys(POS_W[to])) p.at[k] = clamp(rh(p.at[k] + lift), 1, 100);  // the new role's skills, learned well or badly
   // A natural move: he plays as that type there (his attributes settle into its shape, his rating held where it landed).
   if (nat) { const keep = rawRole(p, to); for (let i = 0; i < 6 && archetypeOf(p) && archetypeOf(p)[3] !== nat[1]; i++) { const S = reshapeTo(p, nat[1]); if (!S) break; p.at = S.at; const d = keep - rawRole(p, to);
     // hold his rating where it landed, on the attributes his new type doesn't rest on (so the shape holds)
     const sig = new Set(((ARCHETYPES[to] || []).find(a => a[3] === nat[1]) || [0, []])[1]), ks = Object.keys(POS_W[to]).filter(k => !sig.has(k)), wsum = sum(ks, k => POS_W[to][k]) || 1;
     for (const k of ks) p.at[k] = clamp(rh(p.at[k] + d / wsum), 1, 100); } }
+  if (nat) p.style = nat[1];
   setOvr(p); p.pot = Math.max(p.ovr, O.pot + (p.ovr - O.ovr)); delete p.dvb; p.retrained = { from, y: G.year };
   // Your depth charts re-slot him by his new ratings (he'd otherwise keep the place he had in his old position).
   for (const role in G.depth || {}) G.depth[role] = G.depth[role].filter(id => id !== p.id);

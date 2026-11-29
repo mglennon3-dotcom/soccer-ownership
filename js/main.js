@@ -294,7 +294,9 @@ function upgradeSave() {
   // (1.2.90) Academy graduates in your squad: their contracts set to four years, as first professional deals now are.
   { const c = my(); if (c && !G.fixAcadYrs) { G.fixAcadYrs = true; for (const p of c.squad.map(P)) if (p && !p.acad && !p.loan && p.yAcad === c.id && (p.yrs || 0) < ACAD_PRO_YRS) p.yrs = ACAD_PRO_YRS; } }
   // (1.2.104) Ratings now take in each player's type: everyone's rating worked out afresh, once (potential moves with it).
-  if (!G.typeRate) { G.typeRate = true; for (const p of Object.values(G.players)) if (p && p.at) { const was = p.ovr; setOvr(p); if (p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); } }
+  if (!G.typeRate) { G.typeRate = true; for (const p of Object.values(G.players)) if (p && p.at) { const was = p.ovr;
+    if (!p.style && !p.restyled && !p.retrained && ARCHETYPES[p.pos] && ARCHETYPES[p.pos].length > 1) p.style = pick(ARCHETYPES[p.pos])[3];  // (1.2.104) random types
+    setOvr(p); if (p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

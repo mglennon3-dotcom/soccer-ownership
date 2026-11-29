@@ -1121,7 +1121,7 @@ function fitBtn(p, loan) { const f = budgetFit(p, loan); return f ? `<div class=
 // His rating after a type change, against now.
 const ovrLine = (p, o) => { const a = r20(o), b = r20(p.ovr); return `<span class="${a > b ? "good" : a < b ? "warn" : "muted"}">Rated ${a} afterwards${a > b ? ` (up from ${b})` : a < b ? ` (down from ${b})` : " (no change)"}</span>`; };
 function restyleBox(p) {
-  if (p.restyled) return `<p class="small muted">Retrained from a ${esc(p.restyled.from.toLowerCase())} in ${seasonLabel(p.restyled.y)}: his type can't be changed again, and he can't retrain to a new position.</p>`;
+  if (p.restyled) return p.restyled.ai ? `<p class="small muted">His type was set by a previous club (${seasonLabel(p.restyled.y)}): it can't be changed again, and he can't retrain to a new position.</p>` : `<p class="small muted">Retrained from ${/^[AEIOU]/i.test(p.restyled.from) ? "an" : "a"} ${esc(p.restyled.from.toLowerCase())} in ${seasonLabel(p.restyled.y)}: his type can't be changed again, and he can't retrain to a new position.</p>`;
   if (p.retrained) return "";  // he's retrained to a new position: no type change as well
   if (!restyleOK(p)) return ""; const cur = archetypeOf(p); if (!cur) return "";
   const opts = (ARCHETYPES[p.pos] || []).filter(a => a[3] !== cur[3] && restyleOutcome(p, a[3]));

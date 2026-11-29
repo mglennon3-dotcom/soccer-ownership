@@ -109,7 +109,7 @@ function rawRole(p, role) {
    on average (the same measure his type is picked by). A specialist who's outstanding at what his type does rates a
    little higher; a player asked to play a type that doesn't suit him (a type retrain) rates lower. TYPE_K sets how much;
    TYPE_C takes off the average lift a player gets from his own best type, so ratings across the game stay where they were. */
-const TYPE_K = .5, TYPE_C = { GK: 1.6, CB: 2, FB: 1.6, DM: 1.6, CM: 1.75, AM: 1.75, W: 1.95, ST: 1.95 };  // TYPE_C: measured on a new game (1.2.104)
+const TYPE_K = .5, TYPE_C = { GK: 0, CB: 0, FB: 0, DM: 0, CM: 0, AM: 0, W: 0, ST: 0 };  // (1.2.104) types are random, so his type's part averages out at zero across players: no correction
 function typeAdj(p, role) {
   const list = ARCHETYPES[role]; if (!list || list.length < 2 || !p.at) return 0;
   // One pass: each type's score (the same measure as archetypeOf), the best (or the type he's been retrained to), the mean.
@@ -268,7 +268,12 @@ function giveClause(p, c, m = clauseCeil(p)) { p.clause = { fee: Math.round(full
 // above it; well above it he takes offence (clauseInsult) and won't sign it.
 const clauseInsult = (p, m) => !!m && m > clauseCeil(p) + .15;
 const clauseLift = (p, m) => !m ? 0 : clauseInsult(p, m) ? -.15 : .12 * (1 + ((prefsOf(p, P_FACTORS).pri.prest || 0) + (prefsOf(p, P_FACTORS).pri.proj || 0)) * 2) * clamp(1 - Math.max(0, m - clauseCeil(p)) / .15, 0, 1);
+// His rating in the type his attributes suit best.
+const bestOvr = p => clamp(rh(rawRole({ ...p, style: null }, p.pos)), 1, 100);
+// (1.2.104) A buyer pays for what he could be: his best-fit rating, while his type can still be changed (no retrain used).
+const typeFixable = p => !!p.style && !p.restyled && !p.retrained;
 function valueOf(p) {
+  if (typeFixable(p) && !p._vb) { const b = bestOvr(p); if (b > p.ovr) { p._vb = true; try { return valueOf({ ...p, ovr: b, pot: Math.max(p.pot, b) }); } finally { delete p._vb; } } }
   const o = oldEq(p.ovr); let v = valueBase(o) * 3 * Math.pow(1.025, o - 50) * clamp((o - 35) / 25, .2, 1) * bandBump(to20(p.ovr));
   if (p.age < 24) v *= 1 + Math.max(0, p.pot - p.ovr) * .04;
   if (p.age > 28) v *= Math.max(.12, 1 - (p.age - 28) * .13);
@@ -285,6 +290,8 @@ function makePlayer(o) {
   const p = { id: G.nextPid++, name: nameFor(o.nat || "ENG"), nat: o.nat || "ENG", pos: o.pos, age: o.age, club: o.club ?? -1,
     at: genAttrs(o.pos, o.ovr, o.lean), ovr: 0, pot: 0, peak: 0, gs: clamp(Math.round(50 + normal() * 15), 10, 95),  // gs: professionalism, how well he uses his chances to develop
     wage: 0, yrs: ri(1, 3), inj: 0, acad: !!o.acad, s: { app: 0, g: 0, a: 0 }, tot: [0, 0], hist: [], pn: normal(), list: false, keep: false };
+  // (1.2.104) A player's type is random, not necessarily what his attributes suit best: getting it right is the coach's job.
+  if (ARCHETYPES[o.pos] && ARCHETYPES[o.pos].length > 1) p.style = pick(ARCHETYPES[o.pos])[3];
   setOvr(p);
   p.pot = Math.max(p.ovr, o.pot ?? p.ovr);
   p.wage = o.wage ?? wageFor(p.ovr);
