@@ -689,7 +689,7 @@ const natSuit = (p, to, code) => { const t = (ARCHETYPES[to] || []).find(a => a[
 const naturalTo = (p, to) => { const a = archetypeOf(p); if (!a || !natFits(p, to)) return null; const ns = (NATURAL[a[3]] || []).filter(x => x[0] === to); return ns.length ? ns.reduce((b, x) => natSuit(p, to, x[1]) > natSuit(p, to, b[1]) ? x : b) : null; };
 // Where he can retrain: the neighbouring positions, and his type's natural moves.
 const retrainTargets = p => { const a = archetypeOf(p), nat = a ? (NATURAL[a[3]] || []).map(x => x[0]).filter(t => natFits(p, t)) : []; return [...new Set([...nat, ...(RETRAIN[p.pos] || [])])].filter(t => t !== p.pos && t !== "GK"); };
-const retrainOK = p => p.club === G.club && p.pos !== "GK" && !p.retrained && !p.restyled && !(p.loan && p.loan.to === G.club);  // one or the other: a new position or a new type (1.2.65)
+const retrainOK = p => p.club === G.club && p.pos !== "GK" && !p.retrained && !p.restyled && !p.rt && !(p.loan && p.loan.to === G.club);  // one or the other: a new position or a new type (1.2.65)
 const aptOf = (p, to) => ((p.apt ||= {})[to] ??= Math.round(clamp(normal(), -2.5, 2.5) * 4 * 10) / 10);
 // What retraining would do: his new rating and potential (raw), from his attributes and his aptitude.
 function retrainOutcome(p, to, apt = aptOf(p, to)) {
@@ -712,7 +712,7 @@ function retrainView(p, to) {
   return { verdict, ovr: r(E.ovr), pot, sure: acc >= .7 ? "confident" : acc >= .45 ? "fairly sure" : "guessing" };
 }
 // Retraining his type, once, within his position; academy players and loanees can't.
-const restyleOK = p => p.club === G.club && !p.restyled && !p.retrained && !p.acad && !(p.loan && p.loan.to === G.club) && (ARCHETYPES[p.pos] || []).length > 1;
+const restyleOK = p => p.club === G.club && !p.restyled && !p.retrained && !p.rt && !p.acad && !(p.loan && p.loan.to === G.club) && (ARCHETYPES[p.pos] || []).length > 1;
 /* Retraining his type (1.2.72): his attributes and rating don't change, only how he's asked to play. Open to the types
    his attributes are already close to: on average within TYPE_REACH of the type they suit best (about a point out of
    20), and none of the new type's key attributes more than KEY_REACH short (about two points). A workhorse winger who
@@ -738,16 +738,62 @@ function reshapeTo(p, code) {
   if (archetypeOf(q)[3] !== code) return null; for (const k in at) at[k] = Math.round(at[k]);
   return { at, ovr: clamp(rh(rawRole(q, p.pos)), 1, 100), name: to[0], d: to[2] };
 }
-function restyle(p, code) {
-  if (!restyleOK(p)) return; const O = restyleOutcome(p, code); if (!O) return; const from = archetypeOf(p)[0];
+function restyleNow(p, code) { const O = restyleOutcome(p, code); if (!O) return; const from = archetypeOf(p)[0];
   const was = p.ovr; p.style = code; p.restyled = { from, y: G.year }; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));  // (1.2.104) his rating follows his new type
-  news(`${p.name} retrains as ${/^[AEIOU]/.test(O.name) ? "an" : "a"} ${O.name.toLowerCase()} (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}).`, true);
+  if (isMine(CL(p.club))) news(`${p.name} retrains as ${/^[AEIOU]/.test(O.name) ? "an" : "a"} ${O.name.toLowerCase()} (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}).`, true);
+}
+/* ---------- retraining takes time, and can fail (1.2.104) ----------
+   Every player has a hidden adaptability: how readily he takes to something new (younger and more professional players
+   adapt better). A retrain, of his type or his position, takes weeks: about 6 for a natural fit, 10 for a stretch, 16 for
+   a big stretch; an adaptable player up to a third faster (a stubborn one slower), a good manager and training ground up to
+   a quarter faster. Nothing changes while it goes on: he plays as he was. At the end it works (he takes the new type or
+   position), partly works (he does, but plays it about a point below his best for a season while he settles), or fails
+   (he stays as he was). Either way it's his one retrain. How well his attributes fit sets how good he'll be if it works;
+   his adaptability, whether it works. Moving club cancels one in progress (it isn't used). */
+const adaptOf = p => { p.adp ??= Math.round(clamp(.5 + normal() * .2, 0, 1) * 100) / 100; return clamp(p.adp + (p.age <= 21 ? .1 : p.age >= 30 ? -.1 : 0) + ((p.gs ?? 50) - 50) / 500, 0, 1); };
+const RT_WEEKS = { fit: 6, stretch: 10, big: 16 }, RT_BASE = { fit: .85, stretch: .6, big: .35 }, RT_SLOPE = { fit: .42, stretch: .67, big: .67 };
+// How far the move is: a type change by how his attributes suit it; a position change natural (his type's natural move), or by how his rating there compares.
+function rtFit(p, kind, to) {
+  if (kind === "type") return (typeFit(p, to) || { k: "stretch" }).k;
+  if (naturalTo(p, to)) return "fit"; const there = r20(rawRole({ ...p, pos: to, style: null }, to)), now = r20(p.ovr);
+  return there >= now - 1 ? "fit" : there >= now - 3 ? "stretch" : "big";
+}
+const staffRT = c => isMine(c) ? clamp(((mgr() && mgr().at ? mgr().at.dev : 30) / 100) * .7 + (c.fac.train.lvl / 10) * .3, 0, 1) : clamp(((c.coach && c.coach.dev) || 40) / 100 * .7 + ((c.train || 3) / 10) * .3, 0, 1);
+const rtWeeks = (p, f, c) => Math.max(3, Math.round(RT_WEEKS[f] * (1 + (.5 - adaptOf(p)) * (2 / 3)) * (1 - .25 * staffRT(c))));
+const rtChance = (p, f) => clamp(RT_BASE[f] + RT_SLOPE[f] * (adaptOf(p) - .5), .05, .97);
+// Your manager's read of how adaptable he is: the better his player development, the closer to the truth.
+function adaptRead(p) { const m = mgr(), acc = clamp(((m && m.at ? m.at.dev : 20) / 100), .1, .95), g = adaptOf(p) * acc + clamp(((p.rtn ||= {}).adp ??= normal()), -2, 2) * .15 * (1 - acc) + .5 * (1 - acc);
+  return g >= .65 ? ["adapts easily", "good"] : g >= .45 ? ["adapts reasonably well", ""] : g >= .3 ? ["is slow to adapt", "warn"] : ["is set in his ways", "bad"]; }
+function startRetrain(p, kind, to, c = CL(p.club)) {
+  const f = rtFit(p, kind, to), w = rtWeeks(p, f, c); p.rt = { kind, to, f, weeks: w, left: w, y: G.year };
+  (G.rtList ||= []).includes(p.id) || G.rtList.push(p.id); return p.rt;
+}
+// The coaches' word on how it's going, from his adaptability (and a little noise).
+const rtNote = p => { const a = adaptOf(p) + ((p.rtn ||= {}).rtw ??= normal() * .1); return a >= .6 ? ["taking to it well", "good"] : a >= .4 ? ["getting there", ""] : ["struggling with it", "warn"]; };
+function finishRetrain(p) {
+  const R0 = p.rt; delete p.rt; const c = CL(p.club); if (!c) return; const mine = isMine(c), was = p.ovr;
+  const ch = rtChance(p, R0.f), r = R(), res = r < ch ? "ok" : r < ch + (1 - ch) * .35 ? "partial" : "fail";
+  const label = R0.kind === "type" ? ((ARCHETYPES[p.pos] || []).find(a => a[3] === R0.to) || ["a new type"])[0].toLowerCase() : POS_NAME[R0.to].toLowerCase();
+  if (res === "fail") { if (R0.kind === "type") p.restyled = { from: archetypeOf(p)[0], y: G.year, failed: true, ai: !mine || undefined }; else p.retrained = { from: p.pos, y: G.year, failed: true };
+    if (prefsOf(p, P_FACTORS).pri.form > .2) p.unsettled = Math.max(p.unsettled || 0, 4);
+    if (mine) { news(`${p.name}'s retraining as ${/^[aeiou]/.test(label) ? "an" : "a"} ${label} hasn't worked: he stays as he was.`, true); addMsg({ type: "info", pid: p.id, title: `${p.name}'s retraining didn't work`, body: `After ${R0.weeks} weeks he hasn't taken to playing as ${/^[aeiou]/.test(label) ? "an" : "a"} ${label}, and stays as he was. That was his one retrain. He had about a ${Math.round(ch * 100)}% chance.` }); }
+    return; }
+  if (R0.kind === "type") restyleNow(p, R0.to); else retrainNow(p, R0.to);
+  if (!mine && R0.kind === "type" && p.restyled) p.restyled.ai = true;
+  if (res === "partial") { p.rtPen = { v: 5, end: absWeek() + 52 }; setOvr(p); }
+  if (mine) addMsg({ type: "info", pid: p.id, title: res === "ok" ? `${p.name} has retrained as ${/^[aeiou]/.test(label) ? "an" : "a"} ${label}` : `${p.name} is settling in as ${/^[aeiou]/.test(label) ? "an" : "a"} ${label}`,
+    body: res === "ok" ? `It worked: after ${R0.weeks} weeks he's rated ${r20(p.ovr)} (was ${r20(was)}).` : `He's made the change, but he's still settling: about a point below his best for the next season (rated ${r20(p.ovr)} now, was ${r20(was)}).` });
+}
+function rtWeek() {
+  const L = G.rtList || []; if (!L.length) return;
+  G.rtList = L.filter(id => { const p = G.players[id]; if (!p || !p.rt) return false; if (--p.rt.left <= 0) { finishRetrain(p); return false; } return true; });
+  // A partial retrain's settling-in fades over the season.
+  if (absWeek() % 4 === 0) for (const p of Object.values(G.players)) if (p && p.rtPen) { if (absWeek() >= p.rtPen.end) delete p.rtPen; setOvr(p); }
 }
 // The type he'd be in the new position: his attributes as retraining leaves them (on an average aptitude).
 function retrainType(p, to) { const nat = naturalTo(p, to); if (nat) return (ARCHETYPES[to] || []).find(a => a[3] === nat[1]) || null;
   const O = retrainOutcome(p, to, 0), q = { ...p, pos: to, at: { ...p.at } }, lift = O.ovr - rawRole(q, to); for (const k of Object.keys(POS_W[to])) q.at[k] = clamp(rh(q.at[k] + lift), 1, 100); return archetypeOf(q); }
-function retrain(p, to) {
-  if (!retrainOK(p) || !retrainTargets(p).includes(to)) return;
+function retrainNow(p, to) {
   const from = p.pos, was = p.ovr, wasPot = p.pot, apt = aptOf(p, to), O = retrainOutcome(p, to, apt), nat = naturalTo(p, to);
   p.pos = to; delete p.style; const lift = O.ovr - rawRole(p, to); for (const k of Object.keys(POS_W[to])) p.at[k] = clamp(rh(p.at[k] + lift), 1, 100);  // the new role's skills, learned well or badly
   // A natural move: he plays as that type there (his attributes settle into its shape, his rating held where it landed).

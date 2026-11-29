@@ -475,7 +475,8 @@ function youthMinutes() {
 /* Suggested retrains: every move the manager rates a good one, best first; then neutral moves that would give a
    player a place in the formation (his position isn't used, the new one is). Same estimates as on the player card. */
 // The Retrains tab's two lists: a new position, or a new type in his own position. One or the other per player.
-const rtSwitch = () => `<div class="chips" style="margin-bottom:10px">${[["pos", "Position"], ["type", "Type"]].map(([k, l]) => `<button data-act="sub" data-k="rtview" data-v="${k}" aria-pressed="${(SUB.rtview || "pos") === k}">${l}</button>`).join("")}</div>`;
+const rtNow = () => { const L = my().squad.map(P).filter(p => p && p.rt); return L.length ? `<div class="sugg" style="margin-bottom:10px"><b class="small">Retraining now</b>${L.map(p => { const n = rtNote(p), lab = p.rt.kind === "type" ? ((ARCHETYPES[p.pos] || []).find(a => a[3] === p.rt.to) || [""])[0].toLowerCase() : POS_NAME[p.rt.to].toLowerCase(); return `<p class="small" style="margin:4px 0"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> → ${esc(lab)} · week ${p.rt.weeks - p.rt.left} of ${p.rt.weeks} · ${p.rt.weeks - p.rt.left >= 2 ? `<span class="${n[1]}">${n[0]}</span>` : "just started"}</p>`; }).join("")}</div>` : ""; };
+const rtSwitch = () => rtNow() + `<div class="chips" style="margin-bottom:10px">${[["pos", "Position"], ["type", "Type"]].map(([k, l]) => `<button data-act="sub" data-k="rtview" data-v="${k}" aria-pressed="${(SUB.rtview || "pos") === k}">${l}</button>`).join("")}</div>`;
 /* Type changes open to each player (the types his attributes are already close to; his attributes and rating don't
    change): the ones that would make the eleven fit together better first, then the rest. */
 function restyleList() {

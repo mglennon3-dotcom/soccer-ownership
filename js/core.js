@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.103";
+const VERSION = "1.2.104";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -103,6 +103,7 @@ function rawRole(p, role) {
   if ((role === "GK") !== (p.pos === "GK")) return 15;
   let r = 0; for (const [k, w] of Object.entries(POS_W[role])) r += (p.at[k] ?? 30) * w;
   r += typeAdj(p, role);
+  if (p.rtPen && role === p.pos && typeof absWeek === "function") r -= p.rtPen.v * clamp((p.rtPen.end - absWeek()) / 52, 0, 1);
   return p.pos === role ? r : r * (POS_LINE[p.pos] === POS_LINE[role] ? .96 : .9);
 }
 /* (1.2.104) A rating is partly his type: how strong he is in his type's key attributes, against the position's types
@@ -271,9 +272,9 @@ const clauseLift = (p, m) => !m ? 0 : clauseInsult(p, m) ? -.15 : .12 * (1 + ((p
 // His rating in the type his attributes suit best.
 const bestOvr = p => clamp(rh(rawRole({ ...p, style: null }, p.pos)), 1, 100);
 // (1.2.104) A buyer pays for what he could be: his best-fit rating, while his type can still be changed (no retrain used).
-const typeFixable = p => !!p.style && !p.restyled && !p.retrained;
+const typeFixable = p => !!p.style && !p.restyled && !p.retrained && !p.rt;
 function valueOf(p) {
-  if (typeFixable(p) && !p._vb) { const b = bestOvr(p); if (b > p.ovr) { p._vb = true; try { return valueOf({ ...p, ovr: b, pot: Math.max(p.pot, b) }); } finally { delete p._vb; } } }
+  if (typeFixable(p) && !p._vb) { const b = bestOvr(p); if (b > p.ovr) { const e = Math.round(p.ovr + (b - p.ovr) * .7); p._vb = true; try { return valueOf({ ...p, ovr: e, pot: Math.max(p.pot, e) }); } finally { delete p._vb; } } }  // about seven in ten such retrains work
   const o = oldEq(p.ovr); let v = valueBase(o) * 3 * Math.pow(1.025, o - 50) * clamp((o - 35) / 25, .2, 1) * bandBump(to20(p.ovr));
   if (p.age < 24) v *= 1 + Math.max(0, p.pot - p.ovr) * .04;
   if (p.age > 28) v *= Math.max(.12, 1 - (p.age - 28) * .13);
@@ -510,7 +511,7 @@ function capSquad(c, keep) {
   }
 }
 let NEXT_FEE = null;
-function moveTo(p, c) { if ((G.favs || []).includes(p.id) && c.id !== G.club && p.club !== c.id) { const fr = p.club >= 0 ? CL(p.club) : null; news(`★ ${p.name} (one of your favourites) joins ${c.name}${c.abroad ? ` in ${COUNTRY[c.country].name}` : ""}${fr ? ` from ${fr.name}` : " as a free agent"}.`, true); }
+function moveTo(p, c) { if (p.rt) delete p.rt; if ((G.favs || []).includes(p.id) && c.id !== G.club && p.club !== c.id) { const fr = p.club >= 0 ? CL(p.club) : null; news(`★ ${p.name} (one of your favourites) joins ${c.name}${c.abroad ? ` in ${COUNTRY[c.country].name}` : ""}${fr ? ` from ${fr.name}` : " as a free agent"}.`, true); }
   if (p.toMe && c.id !== G.club) { news(`${p.name}'s agreed move to you falls through: he joins ${c.name} instead.`, true); delete p.toMe; }
   // Transfer history (player card): season, window, from, to and fee. NEXT_FEE is set by whoever just paid for him.
   if (p.club !== c.id) { (p.tx ||= []).push([G.year, G.phase === "summer" ? 0 : 1, p.club, c.id, NEXT_FEE ?? 0]); if (p.tx.length > 12) p.tx.shift(); }

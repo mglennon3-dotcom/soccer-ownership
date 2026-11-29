@@ -234,10 +234,10 @@ function wageFloor(c) {
 /* (1.2.104) Each summer an AI manager retrains players into the type their attributes suit best: the better his player
    development, the more of the squad he gets to (a fifth to nine-tenths). It uses up the player's one retrain. */
 function aiTypeFix(c) {
-  if (!c.coach || isMine(c)) return; const share = clamp((c.coach.dev || 40) / 100, .2, .9);
+  if (!c.coach || isMine(c)) return;  // (they take time and can fail, as yours do) const share = clamp((c.coach.dev || 40) / 100, .2, .9);
   for (const id of c.squad) { const p = G.players[id]; if (!p || !typeFixable(p) || p.loan || R() > share) continue;
     const best = archetypeOf({ ...p, style: null }); if (!best || best[3] === p.style) continue;
-    const was = p.ovr; p.style = best[3]; p.restyled = { from: "", y: G.year, ai: true }; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); }
+    if (!p.rt) startRetrain(p, "type", best[3], c); }
 }
 function aiWageFloor(c) {
   const target = wageFloor(c), bill = aiBill(c); if (!(target > bill) || bill <= 0) return;

@@ -62,7 +62,7 @@ function nextFixture() {
 function advance() {
   const c = my();
   if (G.ended || G.club == null) return;
-  weatherWeek();
+  weatherWeek(); rtWeek();
   for (const p of Object.values(G.players)) { if (p.inj) p.inj--; if (p.unsettled > 0) p.unsettled--; }
   syncReg(c);
   if (G.phase === "summer") summerWeek();
