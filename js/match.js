@@ -45,13 +45,13 @@ function easyGame(c, ctx) {
 const MIN_TARGETS = [0, 450, 900, 1350, 1800, 2250, 2700, 3150];
 const seasonFrac = () => G.phase === "season" ? clamp(G.week / (SEASON_WEEKS - 2), 0, 1) : G.phase === "playoffs" ? 1 : 0;
 const minBehind = p => p.minT && p.club === G.club ? p.minT * seasonFrac() - ((p.s && p.s.min) || 0) : 0;
-/* (1.2.132) He starts only when coming off the bench can't get him there: what he still needs is more than about 20
+/* (1.2.132-133) He starts only when he's behind pace and coming off the bench can't get him there: what he still needs is more than about 20
    minutes a game for the league games left. (A keeper can't come off the bench: he starts a game or more behind pace.) */
 const SUB_MIN = 20;
 const minStart = p => { if (!p.minT || p.club !== G.club) return false; const got = (p.s && p.s.min) || 0; if (got >= p.minT) return false;
   if (p.pos === "GK") return minBehind(p) >= 90;
   const left = G.phase === "season" ? Math.max(0, SEASON_WEEKS - 2 - G.week) : G.phase === "playoffs" ? 0 : SEASON_WEEKS - 2;
-  return p.minT - got > left * SUB_MIN; };
+  return minBehind(p) > 0 && p.minT - got > left * SUB_MIN; };  // ...and only while he's behind pace (ahead of it, he waits)
 function pickXI(c, noForce, ctx) {
   const slots = FORMS[clubForm(c)], youth = isMine(c) ? mgr().focus === "youth" : false, easy = easyGame(c, ctx);
   const acadMin = TIER_LVL[c.tier] - (easy ? 10 : 6) - (youth ? 2 : 0) - (embargoed(c) ? 4 : 0), acadB = !easy ? 0 : (ctx.kind === "cup" ? 8 : 5) + (youth ? 2 : 0);
