@@ -512,7 +512,11 @@ function playerModal(id) {
   const mine = p.club === G.club, lentOut = !!(p.loan && p.loan.from === G.club), c = p.club >= 0 ? CL(p.club) : null, est = lentOut ? [p.ovr, p.ovr] : ovrEstimate(p);
   const keys = keysOf(p.pos).slice().sort((a, b) => (POS_W[p.pos][b] || 0) - (POS_W[p.pos][a] || 0));
   const exact = mine || lentOut;
-  const attrs = keys.map(k => `<div class="attr-r"><span>${ATTR[k]}${POS_W[p.pos][k] ? " ★" : ""}</span>${exact ? attr20(p.at[k]) : (r => r ? range20(r) : `<span class="muted small">not scouted</span>`)(attrRead(p, k))}</div>`).join("");
+  const attrRow = k => `<div class="attr-r"><span>${ATTR[k]}${POS_W[p.pos][k] ? " ★" : ""}</span>${exact ? attr20(p.at[k]) : (r => r ? range20(r) : `<span class="muted small">not scouted</span>`)(attrRead(p, k))}</div>`;
+  // (1.2.125) Side by side: attacking on the left; defensive and physical on the right (a keeper: goalkeeping, then on the ball).
+  const AG = p.pos === "GK" ? [["Goalkeeping", ["ss", "han", "aer"]], ["On the ball", ["dis", "cmp"]]] : [["Attacking", ["fin", "dri", "tec", "pas", "vis", "cmp"]], ["Defensive", ["tac", "mar", "hea"]], ["Physical", ["pac", "str", "sta"]]];
+  const grp = ([t, ks]) => `<div class="attr-g"><h4>${t}</h4>${ks.filter(k => k in p.at).map(attrRow).join("")}</div>`;
+  const attrs = `<div class="attr-groups"><div>${grp(AG[0])}</div><div>${AG.slice(1).map(grp).join("")}</div></div>`;
   let acts = "";
   if (p.loan && p.loan.ai && !mine) acts = `<div class="sugg"><b class="small">On loan at ${esc(c.name)} from ${esc(CL(p.loan.from).name)} until the end of the season</b></div>`;
   else if (lentOut) acts = `<div class="sugg"><b class="small">On loan at ${esc(c.name)} until the end of the season</b><p class="small muted">${p.s.app} games there this season. You pay ${Math.round((1 - p.loan.share) * 100)}% of his wages (${pw(p.wage * (1 - p.loan.share))}).</p><div class="row" style="margin-top:6px"><button class="btn sm" data-act="recall" data-id="${p.id}">Recall him${recallFee(p) ? ` (${money(recallFee(p))})` : ""}</button></div></div>`;
@@ -550,7 +554,7 @@ function playerModal(id) {
   const deal = mine || lentOut ? "contract" : "transfer", tab = PCARD.tab === "contract" || PCARD.tab === "transfer" ? deal : PCARD.tab;
   const PT = [["ratings", "Ratings"], [deal, deal === "contract" ? "Contract" : "Transfer"], ["stats", "Stats"], ["honours", "Honours"]];
   const PT_BAR = `<div class="chips ptabs" style="margin:12px 0">${PT.map(([k, l]) => `<button data-act="ptab" data-id="${p.id}" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
-  const RATINGS = `${compStatsHTML(p, "season")}<div class="attr-grid">${attrs}</div>
+  const RATINGS = `${compStatsHTML(p, "season")}${attrs}
     ${(a => a ? `<p><b>${esc(a[0])}.</b> <span class="muted">${esc(a[2])}</span>${knownPlayer(p) ? "" : ` <span class="small muted">(scouting report)</span>`}</p>` : knownPlayer(p) ? "" : `<p class="small muted">Type of player: not known (your scouting isn't good enough to say).</p>`)(archRead(p))}
     ${knownPlayer(p) ? "" : `<p class="small muted">Scouting level ${Math.round(scoutLvl(p))}/20: ${scoutLvl(p) >= 16 ? "a detailed, reliable report" : scoutLvl(p) >= 10 ? "a decent report, with gaps" : scoutLvl(p) >= 5 ? "a thin report: treat it with care" : "barely a report at all"}.</p>`}
     ${(() => { const pr = prefsOf(p, P_FACTORS), wm = wageMult(p, my()), h = homeOf(p), fit = systemFit(p);

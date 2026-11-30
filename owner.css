@@ -37,7 +37,11 @@ table.lg tr.z-down td:first-child{box-shadow:inset 3px 0 0 var(--zone-down)}
 .r-elite{background:#6d3fd0;color:#fff}.r-high{background:var(--win);color:#fff}.r-mid{background:color-mix(in srgb,var(--win) 25%,transparent)}.r-low{background:color-mix(in srgb,var(--accent) 25%,transparent)}.r-bad{background:color-mix(in srgb,var(--loss) 22%,transparent)}
 .attr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px 16px}
 .attr-r{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:14px}
-.attr-r .bar{display:none}.attr-r>:last-child{justify-self:end}
+.attr-r .bar{display:none}
+/* (1.2.125) a player's attributes: two columns of groups; staff: one column, each number beside its label */
+.attr-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}.attr-g{display:grid;gap:4px;margin-bottom:8px}
+.attr-g h4{font-family:var(--f-display);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:2px 0}
+.attr-grid .attr-r{display:flex;gap:10px;align-items:center}.attr-grid .attr-r>span:first-child{min-width:150px}.attr-r>:last-child{justify-self:end}
 .offer{padding:8px 0;border-top:1px solid var(--line)}
 .cand{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:6px}
 .cand.dim{opacity:.6}
