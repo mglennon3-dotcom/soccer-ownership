@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.114";
+const VERSION = "1.2.115";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -534,11 +534,6 @@ function alumAdd(cid, o) {
   if (L.length > 60) { const keep = new Set(), top = f => L.slice().sort((a, b) => f(b) - f(a)).slice(0, 12).forEach(x => keep.add(x));
     top(x => x.apps); top(x => x.g); top(x => x.a); top(x => x.apps >= 50 ? x.g / x.apps : -1); top(x => x.apps >= 20 ? x.peak : -1);
     G.alum[cid] = L.filter(x => keep.has(x)); }
-}
-function trimHistory() {
-  if (G.club == null) return; const me = G.club, favs = new Set(G.favs || []);
-  for (const p of Object.values(G.players)) { if (!p || p.club === me || p.yAcad === me || favs.has(p.id) || (p.cs && p.cs[me]) || (p.loan && (p.loan.from === me || p.loan.to === me))) continue;
-    if (p.prog && p.prog.length > 3) p.prog = p.prog.slice(-3); if (p.tx && p.tx.length > 5) p.tx = p.tx.slice(-5); }
 }
 function retire(p, cull) {
   if (p.toMe && p.age < 40) return;  // he's agreed to join you: he isn't hanging up his boots yet
