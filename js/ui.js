@@ -514,7 +514,7 @@ function playerModal(id) {
   const exact = mine || lentOut;
   const stars = keyAttrs(p), attrRow = k => `<div class="attr-r"><span>${ATTR[k]}${stars.has(k) ? " ★" : ""}</span>${exact ? attr20(p.at[k]) : (r => r ? range20(r) : `<span class="muted small">not scouted</span>`)(attrRead(p, k))}</div>`;
   // (1.2.125) Side by side: attacking on the left; defensive and physical on the right (a keeper: goalkeeping, then on the ball).
-  const AG = p.pos === "GK" ? [["Goalkeeping", ["ss", "han", "aer"]], ["On the ball", ["dis", "cmp"]]] : [["Attacking", ["fin", "dri", "tec", "pas", "cro", "vis", "cmp"]], ["Defensive", ["tac", "mar", "hea"]], ["Physical", ["pac", "str", "sta"]]];
+  const AG = p.pos === "GK" ? [["Goalkeeping", ["ss", "han", "aer"]], ["On the ball", ["dis", "cmp"]]] : [["Attacking", ["fin", "dri", "tec", "pas", "cro", "vis", "cmp"]], ["Defensive", ["tac", "mar"]], ["Physical", ["pac", "str", "sta", "hea"]]];
   const grp = ([t, ks]) => `<div class="attr-g"><h4>${t}</h4>${ks.filter(k => k in p.at).map(attrRow).join("")}</div>`;
   const attrs = `<div class="attr-groups"><div>${grp(AG[0])}</div><div>${AG.slice(1).map(grp).join("")}</div></div>`;
   let acts = "";
