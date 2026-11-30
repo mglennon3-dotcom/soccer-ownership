@@ -928,7 +928,7 @@ document.addEventListener("click", e => {
   const f = ACT[el.dataset.act]; if (f) f(el, e);
 });
 document.addEventListener("click", e => { const b = e.target.closest("#f-half button, #f-color button, #f-color2 button, #f-wealth button"); if (b) b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
-document.addEventListener("input", e => { const el = e.target; if (el.dataset && el.dataset.act === "apw") CHANGE.apw(el); if (el.dataset && el.dataset.act === "froom") CHANGE.froom(); });  // live: the chance he stays as you type
+document.addEventListener("input", e => { const el = e.target; if (el.id && el.id.startsWith("askp")) { const id = +el.id.slice(4), o = document.getElementById("askodds" + id); if (o && P(id)) o.innerHTML = askOddsLine(P(id), Math.round(num(el))); } if (el.dataset && el.dataset.act === "apw") CHANGE.apw(el); if (el.dataset && el.dataset.act === "froom") CHANGE.froom(); });  // live: the chance he stays as you type
 document.addEventListener("change", e => {
   const el = e.target;
   if (el.id === "imp" && el.files[0]) { el.files[0].text().then(t => { try { G = JSON.parse(t); upgradeSave(); G.saveId = "c" + Date.now(); PAGE = "home"; render(); saveGame(); toast("Save imported."); } catch { toast("That isn't a save file."); } }); return; }

@@ -355,6 +355,25 @@ function listDemand(p, c = my()) {
 // The most a club will go to for him (in talks, or to meet an asking price): more for a player in demand, and more
 // from a bigger club.
 const bidTop = (p, buyer, amt) => Math.min(tbOf(buyer), amt * rf(1.04 + listDemand(p) * .1, 1.25 + listDemand(p) * .25) * (buyer.tier < my().tier || buyer.abroad ? rf(1, 1.25) : 1) * (1 + Math.max(0, seasonForm(p)) * .1));
+/* (1.2.135) The likely interest at an asking price: the week's bidding for a listed player played out many times
+   (the same rules as bidsWeek), counting the weeks a club would go that high. Also the bids he'd usually draw. */
+function askOdds(p, X, trials = 600) {
+  const c = my(), d = listDemand(p, c), form = Math.max(0, seasonForm(p)), v = valueOf(p);
+  const want = p.age <= 33 ? bidders().filter(x => x.lvl >= p.ovr - 4 && x.lvl <= p.ovr + 9 + form * 4) : [];
+  const could = want.filter(b => tbOf(b) >= X && canAfford(b, X)).length;
+  if (!want.length) return { pw: 0, could: 0, lo: 0, hi: 0 };
+  let hit = 0; const best = [];
+  for (let t = 0; t < trials; t++) {
+    if (R() > .35 + d * .45) continue;
+    const n = 1 + (d > .35 && R() < d ? 1 : 0) + (d > .65 && R() < d - .3 ? 1 : 0), seen = new Set(), offers = [];
+    for (let i = 0; i < n * 2 && offers.length < n; i++) { const b = wpick(want, x => bidWeight(x, p, c)); if (!b || seen.has(b.id)) continue; seen.add(b.id);
+      const a = Math.max(1000, feeRound(v * rf(.6 + d * .4, 1.1 + d * .35))); if (canAfford(b, a)) offers.push([b, a]); }
+    if (!offers.length) continue; best.push(Math.max(...offers.map(o => o[1])));
+    if (offers.some(([b, a]) => bidTop(p, b, a) >= X && canAfford(b, X))) hit++;
+  }
+  best.sort((a, b) => a - b); const q = f => best.length ? best[Math.floor(f * (best.length - 1))] : 0;
+  return { pw: hit / trials, could, lo: q(.2), hi: q(.8) };
+}
 function askMet(p, bids, amt, pre) {
   if (!p.askP) return false;
   if (!Array.isArray(bids)) bids = bids ? [[bids, amt]] : [];
