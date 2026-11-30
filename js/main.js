@@ -4,15 +4,44 @@
 const DB = { name: "touchline-owner", store: "saves" };  // the database keeps its first name so existing careers still load
 function idb() { return new Promise((ok, no) => { const r = indexedDB.open(DB.name, 1); r.onupgradeneeded = () => r.result.createObjectStore(DB.store); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
 async function dbDo(mode, fn) { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction(DB.store, mode), st = t.objectStore(DB.store), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); }
+/* ---------- compact saves (1.2.113) ----------
+   Players make up nearly all of a save. Written compactly: each field's name shortened to a code (the list of names kept
+   once in the save), attributes as a list of whole numbers in a fixed order (doubled, so halves survive), and what drives
+   him as a list of thousandths. Exact: loading turns it back into the same thing. Older saves load as before. */
+const PREF_K = ["money", "time", "form", "prest", "fac", "home", "proj"];
+const PK_L = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", pkCode = i => i < 52 ? PK_L[i] : PK_L[Math.floor(i / 52) - 1] + PK_L[i % 52];  // letters: never sorted ahead like number keys
+function packG(g) {
+  const names = [], code = {}, k = n => code[n] ?? (code[n] = pkCode(names.push(n) - 1)), out = {}, P0 = g.players;
+  for (const id in P0) { const p = P0[id]; if (!p) continue; const o = {};
+    for (const f in p) { const v = p[f];
+      if (f === "at" && v) { const ks = Object.keys(v), set = ks.join() === OUT_KEYS.join() ? "o" : ks.join() === GK_KEYS.join() ? "g" : null;
+        o[k(f)] = set && ks.every(x => Number.isInteger(v[x] * 2)) ? [set, ...ks.map(x => v[x] * 2)] : v; continue; }
+      if (f === "pref" && v && v.pri) { const a = [...PREF_K.map(x => Math.round((v.pri[x] ?? 0) * 1000)), Math.round(v.thr * 1000), Math.round(v.open * 1000)];
+        o[k(f)] = PREF_K.every((x, i) => a[i] / 1000 === (v.pri[x] ?? 0)) && a[7] / 1000 === v.thr && a[8] / 1000 === v.open ? a : v; continue; }
+      o[k(f)] = v; }
+    out[id] = o; }
+  return JSON.stringify({ ...g, players: out, _pk: { v: 1, k: names } });
+}
+function unpackG(g) {
+  if (!g || !g._pk) return g; const names = g._pk.k, ps = {}, byCode = {}; names.forEach((n, i) => byCode[pkCode(i)] = n);
+  for (const id in g.players) { const o = g.players[id], p = {};
+    for (const c in o) { const v = o[c], f = byCode[c];
+      if (f === "at" && Array.isArray(v)) { const ks = v[0] === "o" ? OUT_KEYS : GK_KEYS; p.at = Object.fromEntries(ks.map((x, i) => [x, v[i + 1] / 2])); }
+      else if (f === "pref" && Array.isArray(v)) { const pri = Object.fromEntries(PREF_K.map((x, i) => [x, v[i] / 1000])); p.pref = { pri, top: PREF_K.slice().sort((a, b) => pri[b] - pri[a]).slice(0, 2), thr: v[7] / 1000, open: v[8] / 1000 }; }
+      else p[f] = v; }
+    ps[id] = p; }
+  g.players = ps; delete g._pk; return g;
+}
 async function saveGame() {
   if (!G) return;
   G.saveId = G.saveId || "c" + Date.now();
   const c = my(), info = c ? `${seasonLabel(G.year)} · ${LEAGUES[c.lg].name} · ${money(G.owner.wealth)}` : `${seasonLabel(G.year)} · between clubs · ${money(G.owner.wealth)}`;
-  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
+  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, at: Date.now(), g: packG(G) }, G.saveId)); }
   catch (e) { toast("Couldn't save: " + e.message); }
 }
 async function listSaves() { try { const all = await dbDo("readonly", st => st.getAll()); return (all || []).sort((a, b) => b.at - a.at); } catch { return []; } }
 function upgradeSave() {
+  if (G && G._pk) unpackG(G);  // a compact save (1.2.113)
   G.board ||= { own: 100, inv: [], offers: [] }; G.sTrust ||= { rel: 50, members: 0, seat: false };
   if (G.sTrust && G.sTrust.freeze && G.sTrust.freeze >= G.year && G.sTrust.fp == null && G.club != null && my()) G.sTrust.fp = my().prices.ticket; G.net ||= { partner: null, feeders: [] }; G.loans ||= [];
   for (const c of G.clubs) if (!c.gone && !isMine(c) && !c.own) c.own = newOwner(c);
@@ -323,6 +352,9 @@ function upgradeSave() {
   // (1.2.111) Players you signed after their old club retrained them get their retrain back.
   { const c = my(); if (c && !G.fixRtNewClub) { G.fixRtNewClub = true; for (const id of c.squad) { const p = G.players[id]; if (!p || p.rt) continue; if (p.restyled && p.restyled.ai) delete p.restyled;
       if ((p.restyled || p.retrained) && p.joinR && (p.restyled || p.retrained).y < p.joinR.y) { delete p.restyled; delete p.retrained; } } } }
+  /* (1.2.113) Smaller saves: players who've never been at your club keep only their last three seasons of progress and
+     last five moves (career totals and the clubs they played for are kept); also each summer (trimHistory). */
+  trimHistory();
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
@@ -787,7 +819,7 @@ const ACT = {
   unvent: async el => { if (await ask(`Close the ${VENTURES[el.dataset.k].l.toLowerCase()}?`)) { closeVenture(el.dataset.k); render(); } },
   upfac: el => { const k = el.dataset.k, lvl = my().fac[k].lvl + 1; built(startBuild(k, { lvl, cost: facCost(k, lvl), weeks: facWeeks(lvl), label: `${FAC_NAME[k].toLowerCase()} to level ${lvl}` })); render(); saveGame(); },
   export: async () => {
-    const data = JSON.stringify(G), filename = `${(my() ? my().short : "owner").toLowerCase()}-${G.year}.json`;
+    const data = packG(G), filename = `${(my() ? my().short : "owner").toLowerCase()}-${G.year}.json`;
     try { const dl = window.claude && await window.claude.use("downloads"); if (dl) { await dl.save({ filename, data: new Blob([data], { type: "application/json" }) }); return toast("Save file exported."); } } catch (e) { if (e && e.code === "declined") return; }
     try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = filename; a.click(); } catch (e) { toast("Couldn't export the save here."); }
   },

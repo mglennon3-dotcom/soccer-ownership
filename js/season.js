@@ -203,7 +203,7 @@ function seasonAwards(k) {
 }
 
 /* ---------- the end of the season ---------- */
-function endSeason() {
+function endSeason() { try { trimHistory(); } catch (e) { console.error("trim", e); }
   // Each player's shown rating as the season ends: the squad page's arrows show movement since then.
   for (const p of Object.values(G.players)) p.r0 = r20(p.ovr);
   qualify();  // Champions Cup and Continental Shield places for next season, from this table and the National Cup
