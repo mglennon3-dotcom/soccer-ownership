@@ -366,6 +366,13 @@ function upgradeSave() {
     if (c.name === "Porthgwarra United" && G.acadOnly && S.own && S.cap === 10000 && S.opened === G.year && !(G.history || []).length) { G.fixPU1k = true;
       const k0 = S.cap; for (const k in S.stands) S.stands[k].cap = Math.round(S.stands[k].cap * 1000 / k0 / 10) * 10; syncCap(S); c.cap = capacity(c);
       news(`${S.name} is scaled down to ${S.cap.toLocaleString("en-GB")} before its first season: smaller stands, and much lower upkeep.`, true); } }
+  // (1.2.139) Porthgwarra United: the manager appointed by mistake this pre-season leaves at no cost (any compensation paid for him comes back).
+  if (G.club != null && !G.fixPUmgr) { const c = my(), s = c.staff.manager;
+    if (c.name === "Porthgwarra United" && s && s.since === G.year && G.phase === "summer" && !(G.history || []).length) { G.fixPUmgr = true;
+      const n = (G.news || []).find(x => x.y === G.year && x.t.includes(`in compensation to bring ${s.name} in`)), m = n && n.t.match(/€([\d.,]+)(k|M)?/);
+      const fee = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
+      if (fee) spend("staff", -fee);
+      c.staff.manager = null; news(`Correction: ${s.name}'s appointment as manager is cancelled at no cost to the club${fee ? ` (the ${money(fee)} compensation is refunded)` : ""}. The job is vacant.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
