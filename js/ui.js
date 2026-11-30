@@ -14,7 +14,10 @@ const crest = (c, s = 22) => `<svg class="crest" width="${s}" height="${Math.rou
 const clubLink = c => `<button class="lnk" data-act="club" data-id="${c.id}">${esc(c.name)}</button>`;
 const bar = (v, max = 100) => `<span class="bar"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i></span>`;
 // (1.2.95) The colour goes by the number shown (out of 20), so the same number is always the same colour.
-const rcls = v => { const s = r20(v); return s >= r20(80) ? "r-elite" : s >= r20(70) ? "r-high" : s >= r20(55) ? "r-mid" : s >= r20(40) ? "r-low" : "r-bad"; };
+// (1.2.116) Twelve steps by the number shown (out of 20): reds and ambers at the bottom, greens through the middle, then
+// teal, blue, purple and gold for world class.
+const RBAND = [0, 1, 1, 2, 3, 4, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 12];
+const rcls = v => "rb" + RBAND[clamp(r20(v), 1, 20)];
 // Everything is shown out of 20 (see r20 in core.js).
 const rating = v => `<span class="ovr ${rcls(v)}">${r20(v)}</span>`;
 // A wonderkid is obvious to everyone: tagged wherever he appears.
