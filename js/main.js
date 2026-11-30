@@ -320,6 +320,9 @@ function upgradeSave() {
       G.tlog = T.filter(m => m !== inn); G.newSign = (G.newSign || []).filter(x => x.pid !== p.id);
       const ok = loanIn(p, from, 0, "suggestion") !== false; syncReg(c);
       news(ok ? `Correction: Tobias Dahl joins on loan from Sporting Caone, not on a permanent deal. The ${money(fee)} fee is back in the club's account, and Sporting Caone pay all his wages.` : `Correction: the permanent deal for Tobias Dahl is undone and the ${money(fee)} fee is back, but the loan couldn't be made: you're at the limit for loan players.`, true); } }
+  // (1.2.111) Players you signed after their old club retrained them get their retrain back.
+  { const c = my(); if (c && !G.fixRtNewClub) { G.fixRtNewClub = true; for (const id of c.squad) { const p = G.players[id]; if (!p || p.rt) continue; if (p.restyled && p.restyled.ai) delete p.restyled;
+      if ((p.restyled || p.retrained) && p.joinR && (p.restyled || p.retrained).y < p.joinR.y) { delete p.restyled; delete p.retrained; } } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
