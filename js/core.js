@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.125";
+const VERSION = "1.2.126";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -66,22 +66,22 @@ function oldEq(n) { if (n >= 60) return n; if (n <= 28) return n + 16; for (let 
 function oldToNew(o) { if (o >= 60) return o; if (o <= 44) return o - 16; for (let i = 1; i < LOW_MAP.length; i++) { const [a, x] = LOW_MAP[i - 1], [b, y] = LOW_MAP[i]; if (o <= y) return a + (b - a) * (o - x) / (y - x); } return o; }
 
 /* ---------- attributes (1-100) ---------- */
-const OUT_KEYS = ["pac", "str", "sta", "tac", "mar", "hea", "pas", "vis", "tec", "dri", "fin", "cmp"];
+const OUT_KEYS = ["pac", "str", "sta", "tac", "mar", "hea", "pas", "vis", "tec", "dri", "fin", "cmp", "cro"];  // cro: crossing (1.2.126)
 const GK_KEYS = ["ss", "han", "aer", "dis", "cmp"];
 const ATTR = { pac: "Pace", str: "Strength", sta: "Stamina", tac: "Tackling", mar: "Marking", hea: "Heading", pas: "Passing", vis: "Vision",
-  tec: "Technique", dri: "Dribbling", fin: "Finishing", cmp: "Composure", ss: "Shot-stopping", han: "Handling", aer: "Aerial command", dis: "Distribution" };
+  tec: "Technique", dri: "Dribbling", fin: "Finishing", cmp: "Composure", cro: "Crossing", ss: "Shot-stopping", han: "Handling", aer: "Aerial command", dis: "Distribution" };
 const POS = ["GK", "CB", "FB", "DM", "CM", "AM", "W", "ST"];
 const POS_NAME = { GK: "Goalkeeper", CB: "Centre-back", FB: "Full-back", DM: "Defensive midfielder", CM: "Central midfielder", AM: "Attacking midfielder", W: "Winger", ST: "Striker" };
 const POS_LINE = { GK: "GK", CB: "DEF", FB: "DEF", DM: "MID", CM: "MID", AM: "MID", W: "ATT", ST: "ATT" };
 // How each position's rating is built from attributes (weights sum to 1).
 const POS_W = {
   GK: { ss: .4, han: .2, aer: .15, dis: .1, cmp: .15 },
-  CB: { tac: .25, mar: .25, hea: .2, str: .15, pac: .1, cmp: .05 },
-  FB: { pac: .22, tac: .2, mar: .15, sta: .15, pas: .14, dri: .14 },
+  CB: { tac: .25, mar: .25, hea: .15, str: .15, pac: .1, cmp: .05, pas: .05 },
+  FB: { pac: .2, tac: .2, mar: .15, sta: .15, pas: .1, dri: .1, cro: .1 },
   DM: { tac: .25, pas: .2, mar: .15, sta: .15, str: .1, vis: .1, cmp: .05 },
   CM: { pas: .25, vis: .18, tec: .15, sta: .15, tac: .12, cmp: .15 },
   AM: { vis: .22, pas: .18, tec: .2, dri: .18, fin: .12, cmp: .1 },
-  W:  { pac: .25, dri: .25, tec: .15, pas: .12, fin: .1, sta: .13 },
+  W:  { pac: .22, dri: .22, tec: .13, pas: .1, fin: .1, sta: .13, cro: .1 },
   ST: { fin: .3, cmp: .18, pac: .14, hea: .12, dri: .12, str: .14 },
 };
 const keysOf = pos => pos === "GK" ? GK_KEYS : OUT_KEYS;
@@ -101,33 +101,36 @@ const FORM_KEYS = Object.keys(FORMS);
 /* ---------- player ratings ---------- */
 function rawRole(p, role) {
   if ((role === "GK") !== (p.pos === "GK")) return 15;
-  let r = 0; for (const [k, w] of Object.entries(POS_W[role])) r += (p.at[k] ?? 30) * w;
-  r += typeAdj(p, role);
+  const T = roleType(p, role), W = (T && TYPE_BASE[role + ":" + T.code]) || POS_W[role];
+  let r = 0; for (const k in W) r += (p.at[k] ?? 30) * W[k];
+  if (T) r = (r + T.t) / 2 - (TYPE_C[role] || 0);
   if (p.rtPen && role === p.pos && typeof absWeek === "function") r -= p.rtPen.v * clamp((p.rtPen.end - absWeek()) / 52, 0, 1);
   return p.pos === role ? r : r * (POS_LINE[p.pos] === POS_LINE[role] ? .96 : .9);
 }
-/* (1.2.104) A rating is partly his type: how strong he is in his type's key attributes, against the position's types
-   on average (the same measure his type is picked by). A specialist who's outstanding at what his type does rates a
-   little higher; a player asked to play a type that doesn't suit him (a type retrain) rates lower. TYPE_K sets how much;
-   TYPE_C takes off the average lift a player gets from his own best type, so ratings across the game stay where they were. */
-const TYPE_K = .5, TYPE_C = { GK: 1.6, CB: 2, FB: 1.6, DM: 1.6, CM: 1.75, AM: 1.75, W: 1.95, ST: 1.95 };  // (1.2.104) a player in his best type rates what he did before types counted (measured on a new game); one in the wrong type, a little less
-/* (1.2.126) What really counts in his rating: each attribute's share for his position and type (the position's weight
-   plus his type's part). The ★ on his card marks those worth 15% or more, and always at least the top two. */
+/* (1.2.126) A rating is half the position's base weights and half his type's key attributes (each counted equally, on the
+   same measure his type is picked by). Nothing outside the two counts, and nothing counts against him. TYPE_C keeps a
+   player in his best type where ratings were (measured on a new game). Some types weigh the position differently
+   (TYPE_BASE): a deep-lying forward is a link player, so strength and heading count less for him and passing, vision
+   and technique more. */
+const TYPE_C = { GK: .11, CB: .46, FB: .13, DM: -.09, CM: .23, AM: .29, W: .42, ST: .32 };  // measured on a new game (1.2.126)
+const TYPE_BASE = { "ST:DLF": { fin: .3, cmp: .18, pac: .14, dri: .12, str: .05, hea: .04, pas: .057, vis: .057, tec: .056 } };
+// His type in a role (the one he's been retrained to in his own position, otherwise the one his attributes suit best) and its score.
+function roleType(p, role) {
+  const list = ARCHETYPES[role]; if (!list || list.length < 2 || !p.at) return null;
+  const W = POS_W[role], at = p.at, own = p.style && role === p.pos ? p.style : null; let best = null, bt = -1e9, mine = null;
+  for (const x of list) { const ks = x[1]; let t = 0; for (let i = 0; i < ks.length; i++) { const k = ks[i]; t += (at[k] ?? 0) - (W[k] ? 3 : -11); } t /= ks.length;
+    if (t > bt) { bt = t; best = x[3]; } if (own && x[3] === own) mine = { code: own, t }; }
+  return mine || { code: best, t: bt };
+}
+/* What really counts in his rating: each attribute's share for his position and type. The ★ on his card marks those
+   worth 15% or more, and always at least the top two. */
 function attrShares(pos, code) {
-  const L = ARCHETYPES[pos] || [], W = POS_W[pos] || {}, me = L.find(t => t[3] === code), o = {};
-  for (const k of keysOf(pos)) { let m = 0; for (const t of L) if (t[1].includes(k)) m += 1 / t[1].length;
-    o[k] = (W[k] || 0) + (L.length > 1 && me ? TYPE_K * ((me[1].includes(k) ? 1 / me[1].length : 0) - m / L.length) : 0); }
+  const L = ARCHETYPES[pos] || [], me = L.find(t => t[3] === code), W = (me && TYPE_BASE[pos + ":" + code]) || POS_W[pos] || {}, o = {};
+  for (const k of keysOf(pos)) o[k] = L.length > 1 && me ? (W[k] || 0) / 2 + (me[1].includes(k) ? 1 / (2 * me[1].length) : 0) : (W[k] || 0);
   return o;
 }
 function keyAttrs(p) { const a = archetypeOf(p), sh = Object.entries(attrShares(p.pos, a ? a[3] : null)).sort((x, y) => y[1] - x[1]);
   return new Set(sh.filter(([, v], i) => i < 2 || v >= .15).map(([k]) => k)); }
-function typeAdj(p, role) {
-  const list = ARCHETYPES[role]; if (!list || list.length < 2 || !p.at) return 0;
-  // One pass: each type's score (the same measure as archetypeOf), the best (or the type he's been retrained to), the mean.
-  const W = POS_W[role], at = p.at, own = p.style && role === p.pos ? p.style : null; let sum = 0, best = -1e9, mine = null;
-  for (const x of list) { const ks = x[1]; let t = 0; for (let i = 0; i < ks.length; i++) { const k = ks[i]; t += (at[k] ?? 0) - (W[k] ? 3 : -11); } t /= ks.length; sum += t; if (t > best) best = t; if (own && x[3] === own) mine = t; }
-  return TYPE_K * ((mine ?? best) - sum / list.length) - (TYPE_C[role] || 0);
-}
 // In his own position a player is exactly his rating (the figure on his card), so every screen and the match agree.
 const roleRating = (p, role) => p.pos === role && p.ovr != null ? p.ovr : rawRole(p, role);
 function setOvr(p) { p.ovr = clamp(rh(rawRole(p, p.pos)), 1, 100); if (p.ovr > (p.peak || 0)) p.peak = p.ovr; }
@@ -655,17 +658,17 @@ const ARCHETYPES = {
   GK: [["Shot-stopper", ["ss", "han"], "Keeps the ball out: reflexes and handling first.", "SS"], ["Ball-playing keeper", ["dis", "cmp"], "Starts attacks with his feet.", "BPK"], ["Commanding keeper", ["aer", "han"], "Rules his box and claims every cross.", "CMD"]],
   CB: [["Stopper", ["tac", "str"], "Steps in, wins the ball and the duel.", "STP"], ["Aerial presence", ["hea", "str"], "Dominant in the air at both ends.", "AER"],
     ["Ball-playing defender", ["pas", "cmp", "vis"], "Calm on the ball, breaks lines with his passing.", "BPD"], ["Covering defender", ["pac", "mar"], "Reads danger and has the pace to cover.", "COV"]],
-  FB: [["Overlapping full-back", ["pac", "sta", "dri"], "Gets up and down the flank all game.", "OFB"], ["Defensive full-back", ["tac", "mar"], "Defends first, rarely beaten one on one.", "DFB"],
+  FB: [["Overlapping full-back", ["pac", "sta", "cro"], "Gets up and down the flank all game.", "OFB"], ["Defensive full-back", ["tac", "mar"], "Defends first, rarely beaten one on one.", "DFB"],
     ["Inverted full-back", ["pas", "tec", "cmp"], "Steps inside to help build play.", "IFB"]],
-  DM: [["Ball-winner", ["tac", "sta"], "Hunts the ball and breaks up play.", "BW"], ["Deep-lying playmaker", ["pas", "vis", "cmp"], "Dictates from deep.", "DLP"],
+  DM: [["Ball-winner", ["tac", "sta"], "Hunts the ball and breaks up play.", "BW"], ["Deep-lying playmaker", ["pas", "vis", "cmp", "tac"], "Dictates from deep, and wins it back.", "DLP"],
     ["Anchor", ["mar", "str", "hea"], "Holds the position in front of the defence.", "ANC"]],
   CM: [["Box-to-box", ["sta", "tac", "fin"], "Covers every blade of grass, tackles and scores.", "B2B"], ["Playmaker", ["pas", "vis", "tec"], "Sets the tempo and finds the pass.", "PM"],
-    ["Ball carrier", ["dri", "pac", "tec"], "Drives forward with the ball at his feet.", "BC"], ["Deep-lying playmaker", ["pas", "vis", "cmp"], "Dictates from deep.", "DLP"],
-    ["Destroyer", ["tac", "pac", "sta"], "Presses hard, wins it back fast and gives it to the playmakers.", "DES"]],
+    ["Ball carrier", ["dri", "pac", "tec"], "Drives forward with the ball at his feet.", "BC"], ["Deep-lying playmaker", ["pas", "vis", "cmp", "tac"], "Dictates from deep, and wins it back.", "DLP"],
+    ["Destroyer", ["tac", "sta"], "Presses hard, wins it back fast and gives it to the playmakers.", "DES"]],
   AM: [["Creator", ["vis", "pas"], "Unlocks defences with the final ball.", "CRE"], ["Shadow striker", ["fin", "cmp"], "Arrives in the box to score.", "SHS"],
     ["Dribbler", ["dri", "tec"], "Beats players in tight spaces.", "DRB"]],
-  W: [["Direct winger", ["pac", "dri"], "Takes on the full-back with speed.", "DW"], ["Inside forward", ["fin", "cmp", "dri"], "Cuts inside to shoot.", "IF"],
-    ["Wide playmaker", ["pas", "vis", "tec"], "Creates from the flank.", "WPM"], ["Workhorse winger", ["sta", "tac"], "Tracks back and presses all game.", "WW"],
+  W: [["Direct winger", ["pac", "dri", "cro"], "Takes on the full-back with speed, and gets the cross in.", "DW"], ["Inside forward", ["fin", "cmp", "dri"], "Cuts inside to shoot.", "IF"],
+    ["Wide playmaker", ["pas", "vis", "cro"], "Creates from the flank: passes and crosses.", "WPM"], ["Workhorse winger", ["sta", "tac"], "Tracks back and presses all game.", "WW"],
     ["Tricky winger", ["dri", "tec", "vis"], "Beats his man with skill, then picks out the chance.", "TW"]],
   ST: [["Poacher", ["fin", "cmp"], "Lives in the box and finishes chances.", "POA"], ["Target man", ["hea", "str"], "Holds the ball up and wins it in the air.", "TM"],
     ["Runner in behind", ["pac", "fin"], "Stretches the defence with his pace.", "RIB"], ["Deep-lying forward", ["pas", "vis", "tec"], "Drops in to link the play.", "DLF"]],

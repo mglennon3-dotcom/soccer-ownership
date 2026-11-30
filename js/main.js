@@ -323,6 +323,15 @@ function upgradeSave() {
   // (1.2.111) Players you signed after their old club retrained them get their retrain back.
   { const c = my(); if (c && !G.fixRtNewClub) { G.fixRtNewClub = true; for (const id of c.squad) { const p = G.players[id]; if (!p || p.rt) continue; if (p.restyled && p.restyled.ai) delete p.restyled;
       if ((p.restyled || p.retrained) && p.joinR && (p.restyled || p.retrained).y < p.joinR.y) { delete p.restyled; delete p.retrained; } } } }
+  /* (1.2.126) Crossing, and the new rating weights. Every outfield player gets a crossing figure, from his passing,
+     technique and dribbling with his own variation; where crossing now counts in his rating (full-backs, wingers) it's
+     set so his rating doesn't jump on the day. Then everyone's rating is worked out the new way (potential moves with it). */
+  if (!G.rate2) { G.rate2 = true;
+    for (const p of Object.values(G.players)) { if (!p || !p.at) continue; const was = p.ovr;
+      if (p.pos !== "GK" && p.at.cro == null) { const base = clamp(Math.round(((p.at.pas + p.at.tec + p.at.dri) / 3 + normal() * 5) * 2) / 2, 1, 100); p.at.cro = base;
+        const r0 = rawRole(p, p.pos); p.at.cro = base + 1; const slope = rawRole(p, p.pos) - r0; p.at.cro = base;
+        if (slope > .01 && was != null) p.at.cro = clamp(Math.round((base + clamp((was - r0) / slope, -15, 15)) * 2) / 2, 1, 100); }
+      setOvr(p); if (was != null && p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
