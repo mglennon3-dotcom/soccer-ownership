@@ -331,7 +331,9 @@ function upgradeSave() {
       if (p.pos !== "GK" && p.at.cro == null) { const base = clamp(Math.round(((p.at.pas + p.at.tec + p.at.dri) / 3 + normal() * 5) * 2) / 2, 1, 100); p.at.cro = base;
         const r0 = rawRole(p, p.pos); p.at.cro = base + 1; const slope = rawRole(p, p.pos) - r0; p.at.cro = base;
         if (slope > .01 && was != null) p.at.cro = clamp(Math.round((base + clamp((was - r0) / slope, -15, 15)) * 2) / 2, 1, 100); }
-      setOvr(p); if (was != null && p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); } }
+      setOvr(p); if (was != null && p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
+      // Your players whose rating went down get their retrain back, even if they've already had one.
+      if (was != null && p.club === G.club && !p.rt && r20(p.ovr) < r20(was)) { delete p.restyled; delete p.retrained; } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
