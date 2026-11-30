@@ -40,6 +40,8 @@ table.lg tr.z-down td:first-child{box-shadow:inset 3px 0 0 var(--zone-down)}
 .attr-r .bar{display:none}
 /* (1.2.125) a player's attributes: two columns of groups; staff: one column, each number beside its label */
 .attr-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}.attr-g{display:grid;gap:4px;margin-bottom:8px;align-content:start}
+/* (1.2.125) a faint dotted line from each label to its number */
+.attr-groups .attr-r{display:flex;align-items:baseline;gap:6px}.attr-groups .attr-r>span:first-child{flex:0 0 auto}.attr-groups .attr-r::after{content:"";order:1;flex:1;min-width:10px;border-bottom:2px dotted color-mix(in srgb,currentColor 22%,transparent);transform:translateY(-4px)}.attr-groups .attr-r>:last-child{order:2}
 .attr-g h4{font-family:var(--f-display);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:2px 0}
 .attr-grid{grid-template-columns:auto 1fr!important;gap:6px 14px!important;align-items:center}.attr-grid .attr-r{display:contents}.attr-grid .attr-r>:last-child{justify-self:start}.attr-r>:last-child{justify-self:end}
 .offer{padding:8px 0;border-top:1px solid var(--line)}
