@@ -514,11 +514,11 @@ function youthIntake(c) {
     // A generational talent (the rare summer one is drawn, see endSeason): a ceiling of 18.5+ and already among the best (14-17 at 16).
     const gen = i === 0 && G.genClub === c.id, potG = gen ? Math.round(from20(rf(18.6, 20))) : pot;
     const wonder = gen, ovr = wonder ? clamp(Math.round(from20(Math.max(14, to20(potG) - rf(2.5, 4)))), 12, potG) : clamp(Math.round(pot * rf(.48, .6) + normal() * 3), 12, pot);
-    const nat = c.abroad ? (R() < .85 ? c.country : pickNat(c.country)) : s.wide && R() < .3 ? pickNat("ENG") : "ENG";
+    const nat = c.abroad ? (R() < .85 ? c.country : pickNat(c.country)) : s.wide && R() < .3 && !(G.acadOnly && isMine(c)) ? pickNat("ENG") : "ENG";
     const p = makePlayer({ pos: pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]), ovr, age, nat, club: c.id, pot: potG, acad: true, lean: LEAN[s.phil], wage: 500 }); p.yAcad = c.id;
     p.gt = wonder ? "wonder" : undefined; p.wk2 = true; if (!wonder) growthType(p);
     if (wonder) news(`${isMine(c) ? "Your" : `${c.name}'s`} academy has produced a generational talent: ${p.name} (${p.pos}, ${p.age}) is already one of the best in the world.`, isMine(c));
-    p.yrs = 3; c.squad.push(p.id); p.hist.push([G.year, c.short]); got.push(p); if (isolated(c)) localKid(p, c, s.wide ? .7 : .9);
+    p.yrs = 3; c.squad.push(p.id); p.hist.push([G.year, c.short]); got.push(p); if (isolated(c)) localKid(p, c, s.wide ? .7 : .9); acadLocal(p, c);
     if (potG >= 95) G.wonders.push({ id: p.id, name: p.name, pot: potG, club: c.id, y: G.year });
   }
   if (gold) { (G.golden ||= []).push({ club: c.id, y: G.year, n: gold });
@@ -575,7 +575,7 @@ function youthScoutWeek() {
   if (n <= 0) return;
   const asks = [];
   for (let i = 0; i < n; i++) {
-    const from = trial ? "trial" : wide && R() < .35 ? "abroad" : R() < .5 ? "academy" : "trial";
+    const from = trial || G.acadOnly ? "trial" : wide && R() < .35 ? "abroad" : R() < .5 ? "academy" : "trial";  // academy only: local trials only (1.2.138)
     const pot = Math.round(oldToNew(drawPotential(sp.mean - 2 + (y.at.judge - 50) * .04 + (from === "academy" ? 1 : 0), sp.exc, gemMult(c)))), age = trial ? ri(15, 16) : ri(15, 17);
     const ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
     const paid = from !== "trial";
@@ -584,7 +584,7 @@ function youthScoutWeek() {
     const p = makePlayer({ pos: pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]), ovr, age, nat: from === "abroad" ? pickNat("ENG") : "ENG", club: paid ? -3 : c.id, pot, acad: true, lean: LEAN[sp.phil], wage: 500 });
     p.yrs = 3; const fee = paid ? youthComp(p) : 0;
     if (fee) { asks.push({ p, from, fee }); continue; }
-    joinAcademy(p, c); got.push({ p, from, fee });
+    joinAcademy(p, c); acadLocal(p, c); got.push({ p, from, fee });
   }
   const where = { trial: "from a trial", academy: "from another academy", abroad: "from abroad" };
   if (got.length) addMsg({ type: "intake", title: `${r[2]}: ${got.length} player${got.length > 1 ? "s" : ""} join${got.length > 1 ? "" : "s"} the academy`,

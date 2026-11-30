@@ -358,6 +358,9 @@ function upgradeSave() {
   // (1.2.132) Academy players you approached from other clubs get their retrain back (that signing skipped it).
   if (G.club != null && !G.fixRtAcad) { G.fixRtAcad = true; for (const id of my().squad) { const p = G.players[id]; if (!p || p.rt || p.yAcad !== G.club) continue;
       if (p.restyled && p.restyled.ai) delete p.restyled; } }  // AI clubs only retrain types
+  // (1.2.138) An academy-only career that hasn't kicked a ball: its founding squad becomes local lads aged 16-18.
+  if (G.club != null && G.acadOnly && !G.acadKids1) { G.acadKids1 = true; const c = my();
+    if (G.phase === "summer" && !(G.history || []).length && c.squad.every(id => { const p = P(id); return p && !p.tot[0] && !p.s.app; })) { acadFounders(c); syncReg(c); G.depth = {}; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

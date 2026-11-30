@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.137";
+const VERSION = "1.2.138";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -486,6 +486,20 @@ function genSquad(c) {
 }
 
 /* ---------- the world ---------- */
+/* (1.2.138) Academy only: the founding squad is local lads aged 16-18, the club's first academy products (the trialists
+   who'd otherwise make it up go back to the free agents). */
+function acadFounders(c) {
+  for (const id of c.squad.slice()) { const p = P(id); if (p) { p.hist = (p.hist || []).filter(h => h[1] !== c.short); toFreeAgent(p); } }
+  c.squad = [];
+  const mean = youthBase(c, c.fac.acad.lvl) - 2;
+  for (const [pos, n] of Object.entries({ GK: 2, CB: 3, FB: 3, DM: 1, CM: 3, AM: 1, W: 2, ST: 3 })) for (let i = 0; i < n; i++) {
+    const age = ri(16, 18), pot = Math.round(oldToNew(drawPotential(mean, 1, 1))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
+    const p = makePlayer({ pos, ovr, age, nat: "ENG", club: c.id, pot, wage: 1000 });
+    p.yrs = ri(2, 3); p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
+  }
+}
+// (1.2.138) Academy only: every academy player is a local lad (from the club's own region and area).
+function acadLocal(p, c) { if (!G.acadOnly || !isMine(c)) return; p.nat = "ENG"; p.reg = c.region; if (c.area) p.near = c.area; }
 function newWorld(o) {
   G = { t18a: true, tk1: true, csfix2: true, csfix1: true, sc2: true, sc1: true, back1: true, acc1: true, chof1: true, hof4: true, hof3: true, hof2: true, am1: true, rtd1: true, treq2: true, raise2: true, lon2: true, ilk1: true, reg1: true, fix1: true, fix2: true, ask2: true, fd2: true, fdrop1: true, fa4: true, foreign4: true, stunCap: true, sgrace1: true, brk1: true, list2: true, pay13: true, foreign2: true, intake2: true, fa2: true, pay2: true, pay3: true, pay4: true, pay5: true, pay6: true, pay7: true, fans2: true, foreign3: true, pay8: true, retro40: true, site2: true, reroll1: true, pay9: true, pay10: true, low1: true, pay11: true, pay12: true, spay2: true, spay3: true, aistaff2: true, emerg1: true, v: 1, year: 2026, phase: "summer", week: 0, club: null, nextPid: 1, players: {}, clubs: [], towns: {}, leagues: {}, fa: [],
     news: [], inbox: [], nextMsg: 1, history: [], hof: [], wonders: [], cand: null, owner: null, seed: R() };
@@ -645,7 +659,7 @@ function foundClub(o) {
   // executive suites, undersoil heating and the extras (each with its usual requirement).
   c.fac.train.lvl = clamp(Math.round(o.ftrain || 0), 0, TRAIN_DESC.length - 1); c.fac.acad.lvl = clamp(Math.round(o.facad || 0), 0, ACAD_DESC.length - 1);
   // (1.2.136) Game rules chosen at the start. Academy only: no players from outside, so the club starts with an academy (and a head of medical's job in place of recruitment).
-  if (o.acadOnly) { G.acadOnly = true; c.fac.acad.lvl = Math.max(1, c.fac.acad.lvl); delete c.staff.recruit; c.staff.med = null; }
+  if (o.acadOnly) { G.acadOnly = true; c.fac.acad.lvl = Math.max(1, c.fac.acad.lvl); delete c.staff.recruit; c.staff.med = null; acadFounders(c); }
   if (o.noDrop) G.noDrop = true;
   if (o.own) { const S = c.fac.stadium;
     if (o.famen) S.amen = clamp(Math.round(o.famen), 1, 5);
