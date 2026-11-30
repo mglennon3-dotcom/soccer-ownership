@@ -111,6 +111,16 @@ function rawRole(p, role) {
    little higher; a player asked to play a type that doesn't suit him (a type retrain) rates lower. TYPE_K sets how much;
    TYPE_C takes off the average lift a player gets from his own best type, so ratings across the game stay where they were. */
 const TYPE_K = .5, TYPE_C = { GK: 1.6, CB: 2, FB: 1.6, DM: 1.6, CM: 1.75, AM: 1.75, W: 1.95, ST: 1.95 };  // (1.2.104) a player in his best type rates what he did before types counted (measured on a new game); one in the wrong type, a little less
+/* (1.2.126) What really counts in his rating: each attribute's share for his position and type (the position's weight
+   plus his type's part). The ★ on his card marks those worth 15% or more, and always at least the top two. */
+function attrShares(pos, code) {
+  const L = ARCHETYPES[pos] || [], W = POS_W[pos] || {}, me = L.find(t => t[3] === code), o = {};
+  for (const k of keysOf(pos)) { let m = 0; for (const t of L) if (t[1].includes(k)) m += 1 / t[1].length;
+    o[k] = (W[k] || 0) + (L.length > 1 && me ? TYPE_K * ((me[1].includes(k) ? 1 / me[1].length : 0) - m / L.length) : 0); }
+  return o;
+}
+function keyAttrs(p) { const a = archetypeOf(p), sh = Object.entries(attrShares(p.pos, a ? a[3] : null)).sort((x, y) => y[1] - x[1]);
+  return new Set(sh.filter(([, v], i) => i < 2 || v >= .15).map(([k]) => k)); }
 function typeAdj(p, role) {
   const list = ARCHETYPES[role]; if (!list || list.length < 2 || !p.at) return 0;
   // One pass: each type's score (the same measure as archetypeOf), the best (or the type he's been retrained to), the mean.

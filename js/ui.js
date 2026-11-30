@@ -512,7 +512,7 @@ function playerModal(id) {
   const mine = p.club === G.club, lentOut = !!(p.loan && p.loan.from === G.club), c = p.club >= 0 ? CL(p.club) : null, est = lentOut ? [p.ovr, p.ovr] : ovrEstimate(p);
   const keys = keysOf(p.pos).slice().sort((a, b) => (POS_W[p.pos][b] || 0) - (POS_W[p.pos][a] || 0));
   const exact = mine || lentOut;
-  const attrRow = k => `<div class="attr-r"><span>${ATTR[k]}${POS_W[p.pos][k] ? " ★" : ""}</span>${exact ? attr20(p.at[k]) : (r => r ? range20(r) : `<span class="muted small">not scouted</span>`)(attrRead(p, k))}</div>`;
+  const stars = keyAttrs(p), attrRow = k => `<div class="attr-r"><span>${ATTR[k]}${stars.has(k) ? " ★" : ""}</span>${exact ? attr20(p.at[k]) : (r => r ? range20(r) : `<span class="muted small">not scouted</span>`)(attrRead(p, k))}</div>`;
   // (1.2.125) Side by side: attacking on the left; defensive and physical on the right (a keeper: goalkeeping, then on the ball).
   const AG = p.pos === "GK" ? [["Goalkeeping", ["ss", "han", "aer"]], ["On the ball", ["dis", "cmp"]]] : [["Attacking", ["fin", "dri", "tec", "pas", "vis", "cmp"]], ["Defensive", ["tac", "mar", "hea"]], ["Physical", ["pac", "str", "sta"]]];
   const grp = ([t, ks]) => `<div class="attr-g"><h4>${t}</h4>${ks.filter(k => k in p.at).map(attrRow).join("")}</div>`;
