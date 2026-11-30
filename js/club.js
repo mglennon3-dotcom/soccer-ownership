@@ -850,6 +850,22 @@ const closedSide = S => S.build && S.build.side && ["expand", "roof", "convert",
 const groundCap = c => { const S = c.fac.stadium, shut = closedSide(S); return Math.round(sum(Object.entries(standsOf(S)), ([k, x]) => k === shut || (x.type === "terrace" && c.tier <= ALL_SEATER) ? 0 : x.cap) * shapeOf(S).cap); };
 const closedTerraces = c => c.tier <= ALL_SEATER ? sum(Object.values(standsOf(c.fac.stadium)), x => x.type === "terrace" ? x.cap : 0) : 0;
 const standShare = (c, f) => { const l = Object.values(standsOf(c.fac.stadium)), t = sum(l, x => x.cap) || 1; return sum(l.filter(f), x => x.cap) / t; };
+/* (1.2.110) Warnings about terraces in the all-seater divisions (the Premier and First): terraces there are closed, and
+   seating a stand takes longer than a pre-season. A heads-up late in the season when you're in the running to go up into
+   one, and an alert in pre-season if you're in one with terraces still open. Once each per season. */
+const terraceSides = c => Object.entries(standsOf(c.fac.stadium)).filter(([k, x]) => x.type === "terrace" && !(c.fac.stadium.build && c.fac.stadium.build.type === "convert" && c.fac.stadium.build.side === k));
+function seatWarnWeek(c) {
+  const S = c.fac.stadium; if (!S.own || c.abroad || G.club == null) return; const T = terraceSides(c); if (!T.length) return;
+  const places = sum(T, ([, x]) => x.cap), names = T.map(([k]) => SIDES[k]), list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+  const plan = T.map(([k, x]) => { const q = convertQuote(c, k); return `the ${SIDES[k]} ${money(q.cost)}, about ${q.weeks} weeks`; }).join("; ");
+  const W = (G.seatWarn ||= {});
+  if (c.tier <= ALL_SEATER && W.now !== G.year) { W.now = G.year;
+    addMsg({ type: "info", title: `Your ground isn't all-seater: ${places.toLocaleString("en-GB")} places closed`, body: `The ${LEAGUES[c.lg].name} is all-seater: terraces stay closed. The ${list} ${names.length > 1 ? "are" : "is"} terracing (${places.toLocaleString("en-GB")} places), so ${names.length > 1 ? "they" : "it"} won't be used until seated, and every home game loses those tickets and the money spent inside. Seating, one stand at a time, from the Facilities page: ${plan}.` });
+    news(`Warning: the ${list} ${names.length > 1 ? "are" : "is"} terracing, closed in the ${LEAGUES[c.lg].name}. ${places.toLocaleString("en-GB")} places can't be used until seated.`, true); return; }
+  if (G.phase === "season" && G.week >= 30 && c.tier === ALL_SEATER + 1 && W.soon !== G.year) { const L = LEAGUES[c.lg], tab = G.leagues[c.lg].tab ? table(c.lg) : [], pos = tab.findIndex(r => r.id === c.id) + 1, top = (L.auto || 0) + (L.po ? L.po[1] - L.po[0] + 1 : 0);
+    if (pos && pos <= top) { W.soon = G.year; const up = Object.values(LEAGUES).find(x => x.tier === c.tier - 1);
+      addMsg({ type: "info", title: `If you go up: terraces are closed in the ${up.name}`, body: `You're ${ordinal(pos)}, in the running for promotion. The ${up.name} is all-seater, and the ${list} ${names.length > 1 ? "are" : "is"} terracing (${places.toLocaleString("en-GB")} places): closed there until seated. Seating takes longer than a pre-season, so start now (one stand at a time) to have it ready: ${plan}. The stand being worked on closes meanwhile.` }); } }
+}
 const terraceShare = c => atHome(c) && c.fac.stadium.own && c.tier > ALL_SEATER ? standShare(c, x => x.type === "terrace") : 0;
 const openShare = c => atHome(c) && c.fac.stadium.own ? (hasFeat(c, "retroof") ? 0 : standShare(c, x => !x.roof)) : .5;
 const familyOn = c => atHome(c) && c.fac.stadium.own && Object.values(standsOf(c.fac.stadium)).some(x => x.family);
