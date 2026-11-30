@@ -606,6 +606,7 @@ function yApproach(p) {
   return { ok: true, t: `${p.name} joins your academy from ${x.name}. ${money(fee)} compensation is paid.` };
 }
 function joinAcademy(p, c) {
+  if (isMine(c)) { delete p.restyled; delete p.retrained; }  // (1.2.132) your own retrain, as with any signing
   p.club = c.id; c.squad.push(p.id); p.hist.push([G.year, c.short]); p.yAcad = c.id;
   if (p.pot >= 95) G.wonders.push({ id: p.id, name: p.name, pot: p.pot, club: c.id, y: G.year });
 }

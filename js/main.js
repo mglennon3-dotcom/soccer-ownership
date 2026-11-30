@@ -355,6 +355,9 @@ function upgradeSave() {
       return r; };
     for (const id of my().squad) { const p = G.players[id]; if (!p || !p.at || p.rt || !(p.restyled || p.retrained)) continue;
       if (rawRole(p, p.pos) < old(p) - .25) { delete p.restyled; delete p.retrained; } } }
+  // (1.2.132) Academy players you approached from other clubs get their retrain back (that signing skipped it).
+  if (G.club != null && !G.fixRtAcad) { G.fixRtAcad = true; for (const id of my().squad) { const p = G.players[id]; if (!p || p.rt || p.yAcad !== G.club) continue;
+      if (p.restyled && p.restyled.ai) delete p.restyled; } }  // AI clubs only retrain types
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
