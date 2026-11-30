@@ -357,7 +357,7 @@ function listDemand(p, c = my()) {
 const bidTop = (p, buyer, amt) => Math.min(tbOf(buyer), amt * rf(1.04 + listDemand(p) * .1, 1.25 + listDemand(p) * .25) * (buyer.tier < my().tier || buyer.abroad ? rf(1, 1.25) : 1) * (1 + Math.max(0, seasonForm(p)) * .1));
 /* (1.2.135) The likely interest at an asking price: the week's bidding for a listed player played out many times
    (the same rules as bidsWeek), counting the weeks a club would go that high. Also the bids he'd usually draw. */
-function askOdds(p, X, trials = 600) {
+function askOdds(p, X, trials = 2000) {
   const c = my(), d = listDemand(p, c), form = Math.max(0, seasonForm(p)), v = valueOf(p);
   const want = p.age <= 33 ? bidders().filter(x => x.lvl >= p.ovr - 4 && x.lvl <= p.ovr + 9 + form * 4) : [];
   const could = want.filter(b => tbOf(b) >= X && canAfford(b, X)).length;

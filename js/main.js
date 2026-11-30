@@ -928,8 +928,11 @@ document.addEventListener("click", e => {
   const f = ACT[el.dataset.act]; if (f) f(el, e);
 });
 document.addEventListener("click", e => { const b = e.target.closest("#f-half button, #f-color button, #f-color2 button, #f-wealth button"); if (b) b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
-document.addEventListener("input", e => { const el = e.target; if (el.id && el.id.startsWith("askp")) { const id = +el.id.slice(4), o = document.getElementById("askodds" + id); if (o && P(id)) o.innerHTML = askOddsLine(P(id), Math.round(num(el))); } if (el.dataset && el.dataset.act === "apw") CHANGE.apw(el); if (el.dataset && el.dataset.act === "froom") CHANGE.froom(); });  // live: the chance he stays as you type
-document.addEventListener("change", e => {
+document.addEventListener("input", e => { const el = e.target; if (el.id && /^askp\d/.test(el.id)) { const id = +el.id.slice(4), o = document.getElementById("askodds" + id), v = Math.round(num(el)); el.value = v ? v.toLocaleString("en-GB") : ""; const pk = document.getElementById("askpick" + id); if (pk) pk.value = [...pk.options].some(x => +x.value === v) ? String(v) : ""; if (o && P(id)) o.innerHTML = askOddsLine(P(id), v); }
+  askPick(el); if (el.dataset && el.dataset.act === "apw") CHANGE.apw(el); if (el.dataset && el.dataset.act === "froom") CHANGE.froom(); });  // live: the chance he stays as you type
+// The asking-price dropdown fills the box (and the interest line) with its price.
+function askPick(el) { if (!el.id || !/^askpick\d/.test(el.id)) return; const id = +el.id.slice(7), inp = document.getElementById("askp" + id), v = +el.value || 0; if (inp) inp.value = v ? v.toLocaleString("en-GB") : ""; const o = document.getElementById("askodds" + id); if (o && P(id)) o.innerHTML = askOddsLine(P(id), v); }
+document.addEventListener("change", e => { askPick(e.target);
   const el = e.target;
   if (el.id === "imp" && el.files[0]) { el.files[0].text().then(t => { try { G = JSON.parse(t); upgradeSave(); G.saveId = "c" + Date.now(); PAGE = "home"; render(); saveGame(); toast("Save imported."); } catch { toast("That isn't a save file."); } }); return; }
   const f = CHANGE[el.dataset.act]; if (f) f(el);
