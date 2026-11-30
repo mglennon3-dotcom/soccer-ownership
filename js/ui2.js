@@ -230,7 +230,7 @@ function myPlayerLine(p) {
   const role = o ? (o.slot === p.pos ? `<span class="good">a starter</span> (${POS_NAME[o.slot].toLowerCase()})` : `<span class="good">a starter</span>, playing out of position at ${POS_NAME[o.slot].toLowerCase()}`)
     : p.acad ? "in the academy" : p.inj ? `not starting (injured, ${p.inj} wk${p.inj > 1 ? "s" : ""})` : `<span class="muted">not in the starting side</span>`;
   const agreed = p.agreed && CL(p.agreed.club) ? ` · <span class="warn">agreed to join ${esc(CL(p.agreed.club).name)} when the window opens</span>` : "";
-  return `<p class="small"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${acaChip(p)}: age <b>${p.age}</b>, rated <b>${r20(p.ovr)}</b>, potential ${range(potEstimate(p))} · ${role}${agreed} · ${seasonBit(p)}</p>${myPlayerStatus(p)}`;
+  return `<p class="small"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${acaChip(p)}: age <b>${p.age}</b>, rated ${rb(r20(p.ovr))}, potential ${range(potEstimate(p))} · ${role}${agreed} · ${seasonBit(p)}</p>${myPlayerStatus(p)}`;
 }
 /* The best-fitting XI (1.2.33): the eleven fit, registered players whose ratings in the formation's positions add up
    highest (greedy, then swaps until no swap improves it). Ratings only: not the manager's youth focus, minutes targets
@@ -287,7 +287,7 @@ function myPlayerStatus(p) {
   const c = my(), lists = [p.list ? '<span class="chip req">TRANSFER LISTED</span>' : "", p.loanList ? '<span class="chip acad">LOAN LISTED</span>' : "", p.nfs ? '<span class="chip hg">NOT FOR SALE</span>' : "", p.keep ? '<span class="chip hg">PROTECTED</span>' : ""].filter(Boolean).join(" ");
   const L = depthOrder(c, p.pos), i = L.indexOf(p.id), ahead = L.slice(0, Math.max(0, i)).map(id => G.players[id]).filter(Boolean);
   const nStart = (FORMS[clubForm(c)] || []).filter(s => s === p.pos).length;
-  const depth = i < 0 ? `not in the depth chart at ${POS_NAME[p.pos].toLowerCase()}` : `<b>${ordinal(i + 1)}</b> in the depth chart at ${POS_NAME[p.pos].toLowerCase()}${nStart ? ` (${nStart} start${nStart > 1 ? "" : "s"} there)` : " (the formation doesn't use one)"}${ahead.length ? `, behind ${ahead.slice(0, 3).map(q => `${esc(q.name)} (${r20(roleRating(q, p.pos))})`).join(", ")}${ahead.length > 3 ? ` and ${ahead.length - 3} more` : ""}` : ""}`;
+  const depth = i < 0 ? `not in the depth chart at ${POS_NAME[p.pos].toLowerCase()}` : `<b>${ordinal(i + 1)}</b> in the depth chart at ${POS_NAME[p.pos].toLowerCase()}${nStart ? ` (${nStart} start${nStart > 1 ? "" : "s"} there)` : " (the formation doesn't use one)"}${ahead.length ? `, behind ${ahead.slice(0, 3).map(q => `${esc(q.name)} (${rb(r20(roleRating(q, p.pos)))})`).join(", ")}${ahead.length > 3 ? ` and ${ahead.length - 3} more` : ""}` : ""}`;
   return `<p class="small" style="margin-top:2px">${lists ? lists + " · " : ""}${depth}</p>`;
 }
 // For another club's player you're looking at: your scouts' view of his rating and potential, and his place at his club.
@@ -465,10 +465,10 @@ function youthMinutes() {
   const ps = c.squad.map(P).filter(p => p && p.age < 20 && (!xi.has(p.id) || p.force || p.minT) && !(p.loan && p.loan.to === c.id) && mid(p) >= avg).sort((a, b) => mid(b) - mid(a) || b.ovr - a.ovr);
   const forced = c.squad.filter(id => P(id).force).length, rng = ([a, b]) => r20(a) === r20(b) ? `${r20(a)}` : `${r20(a)}–${r20(b)}`;
   const row = p => `<div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
-      <span class="small"><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>, ${p.age}${p.acad ? ` <span class="chip">Academy</span>` : ""} · rated ${r20(p.ovr)} · potential ${range(potEstimate(p))} · ${seasonBit(p)}</span>
+      <span class="small"><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>, ${p.age}${p.acad ? ` <span class="chip">Academy</span>` : ""} · rated ${rb(r20(p.ovr))} · potential ${range(potEstimate(p))} · ${seasonBit(p)}</span>
       ${p.acad ? `<span class="small muted">${p.age >= 16 ? "Stays in the academy: a minutes target gets him games" : "Too young to play yet (16 and over)"}</span>` : `<button class="btn sm" data-act="forcey" data-id="${p.id}" ${!p.force && forced >= MAX_FORCED ? "disabled" : ""}>${p.force ? "Let the manager decide" : "Insist he plays"}</button>`}
       ${p.acad && p.age < 16 ? "" : `<div style="flex-basis:100%">${minTargetRow(p, true)}</div>`}</div>`;
-  return `<section class="card"><div class="card-h"><h2>Youth to give minutes</h2><span class="small muted">under 20 · not in the side · potential at or above your squad's average (${r20(avg)})</span></div>
+  return `<section class="card"><div class="card-h"><h2>Youth to give minutes</h2><span class="small muted">under 20 · not in the side · potential at or above your squad's average (${rb(r20(avg))})</span></div>
     ${ps.length ? ps.map(row).join("") : `<p class="muted small">No one fits right now: no player under 20 outside the side has a potential at or above your squad's average.</p>`}
     <p class="small muted" style="margin-top:8px">Young players develop faster when they play. You can insist on up to ${MAX_FORCED} players starting${forced ? ` (${forced} now)` : ""}, or set a minutes target, and the manager starts him whenever he falls behind the pace. A loan is the other way to get them games.</p></section>`;
 }
@@ -500,7 +500,7 @@ function retrainList() {
     return { p, to, V, gain, fits: !used.has(p.pos) && used.has(to) };
   })).filter(r => r.V.verdict === "good" || (r.V.verdict === "neutral" && r.fits)).sort((a, b) => (b.V.verdict === "good") - (a.V.verdict === "good") || b.gain - a.gain);
   const rng = ([a, b]) => a === b ? `${a}` : `${a}–${b}`;
-  const row = r => `<div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="small"><span class="pos">${r.p.pos}</span> <button class="lnk" data-act="player" data-id="${r.p.id}">${esc(r.p.name)}</button>, ${r.p.age} · rated ${r20(r.p.ovr)} → <b>${esc(POS_NAME[r.to])}</b>${(ty => ty ? ` as ${/^[AEIOU]/.test(ty[0]) ? "an" : "a"} ${esc(ty[0].toLowerCase())} <span class="muted">(${ty[3]})</span>` : "")(retrainType(r.p, r.to))}${naturalTo(r.p, r.to) ? ' <span class="chip xi">NATURAL</span>' : ""} · <span class="${r.V.verdict === "good" ? "good" : ""}">${r.V.verdict === "good" ? "Good move" : "Neutral"}</span><br><span class="muted">About ${rng(r.V.ovr)} there, potential ${range20(r.V.pot)}${r.fits ? ` · ${/^[AEIOU]/.test(POS_NAME[r.p.pos]) ? "an" : "a"} ${esc(POS_NAME[r.p.pos].toLowerCase())} has no place in the ${esc(m.form || "4-4-2")}` : ""}</span></span><button class="btn sm" data-act="retrain" data-id="${r.p.id}" data-to="${r.to}">Retrain</button></div>`;
+  const row = r => `<div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="small"><span class="pos">${r.p.pos}</span> <button class="lnk" data-act="player" data-id="${r.p.id}">${esc(r.p.name)}</button>, ${r.p.age} · rated ${rb(r20(r.p.ovr))} → <b>${esc(POS_NAME[r.to])}</b>${(ty => ty ? ` as ${/^[AEIOU]/.test(ty[0]) ? "an" : "a"} ${esc(ty[0].toLowerCase())} <span class="muted">(${ty[3]})</span>` : "")(retrainType(r.p, r.to))}${naturalTo(r.p, r.to) ? ' <span class="chip xi">NATURAL</span>' : ""} · <span class="${r.V.verdict === "good" ? "good" : ""}">${r.V.verdict === "good" ? "Good move" : "Neutral"}</span><br><span class="muted">About ${range20(r.V.ovr)} there, potential ${range20(r.V.pot)}${r.fits ? ` · ${/^[AEIOU]/.test(POS_NAME[r.p.pos]) ? "an" : "a"} ${esc(POS_NAME[r.p.pos].toLowerCase())} has no place in the ${esc(m.form || "4-4-2")}` : ""}</span></span><button class="btn sm" data-act="retrain" data-id="${r.p.id}" data-to="${r.to}">Retrain</button></div>`;
   return `<section class="card"><div class="card-h"><h2>Suggested retrains</h2><span class="small muted">${esc(m.name || "The manager")} · player development ${s20(m.at.dev)}</span></div>${rtSwitch()}
     <p class="small muted" style="margin-bottom:8px">Moves the manager thinks would make a player better, best first, and neutral ones that would give a player a place in the formation. Each player can retrain once; how well he takes to it can surprise anyone.</p>
     ${rows.length ? rows.map(row).join("") : `<p class="muted">No retrains the manager would recommend right now.</p>`}</section>`;
@@ -541,8 +541,8 @@ function depthChart() {
     const cover = ranked.filter(x => startsAt.get(x.p.id) !== role && !startsAt.has(x.p.id) && !x.p.inj && isReg(x.p, c));
     const thin = !cover.length ? `<p class="small bad">No cover: an injury here means someone plays out of position.</p>` : !cover.some(x => x.p.pos === role) ? `<p class="small warn">No natural ${esc(POS_NAME[role].toLowerCase())} as cover.</p>` : "";
     const lentOut = (G.loanList || []).map(id => G.players[id]).filter(q => q && q.loan && q.loan.from === c.id && q.pos === role);
-    const away = lentOut.length ? `<p class="small muted">Out on loan: ${lentOut.map(q => `<button class="lnk" data-act="player" data-id="${q.id}">${esc(q.name)}</button> (${r20(q.ovr)}, at ${esc(CL(q.club).name)})`).join(", ")}.</p>` : "";
-    const also = alsoHere.length ? `<p class="small muted">Better here than the cover, but starting elsewhere: ${alsoHere.map(x => `${esc(x.p.name)} (${r20(x.r)}, starts at ${startsAt.get(x.p.id)})`).join(", ")}.</p>` : "";
+    const away = lentOut.length ? `<p class="small muted">Out on loan: ${lentOut.map(q => `<button class="lnk" data-act="player" data-id="${q.id}">${esc(q.name)}</button> (${rb(r20(q.ovr))}, at ${esc(CL(q.club).name)})`).join(", ")}.</p>` : "";
+    const also = alsoHere.length ? `<p class="small muted">Better here than the cover, but starting elsewhere: ${alsoHere.map(x => `${esc(x.p.name)} (${rb(r20(x.r))}, starts at ${startsAt.get(x.p.id)})`).join(", ")}.</p>` : "";
     const oRow = (x, inList) => `<div class="row between small" style="padding:3px 0;gap:8px"><span>${rating(x.r)} <button class="lnk" data-act="player" data-id="${x.p.id}">${esc(x.p.name)}</button> <span class="pos">${x.p.pos}</span> <span class="muted">${x.p.inj ? `injured ${x.p.inj}w` : startsAt.has(x.p.id) ? `starts at ${startsAt.get(x.p.id)}` : x.r > coverR ? "better than your cover" : ""}</span></span><button class="btn sm" data-act="${inList ? "depthdrop" : "depthadd"}" data-role="${role}" data-id="${x.p.id}">${inList ? "Remove" : "Add"}</button></div>`;
     const addedX = all.filter(x => added.includes(x.p.id) && POS_LINE[x.p.pos] !== POS_LINE[role]);
     const opts = others.length || addedX.length ? `<details class="small" style="margin-top:8px"${addedX.length ? " open" : ""}><summary class="muted">Out-of-position options${others.some(x => x.r > coverR && !x.p.inj) ? ` <span class="warn">· ${others.filter(x => x.r > coverR && !x.p.inj).length} rated above your cover</span>` : ""}</summary>
@@ -575,7 +575,7 @@ function tacticsShape() {
   const pos = FORM_XY[form] || FORM_XY["4-4-2"];
   const CH = archChem(xi, M.phil);  // the usual style
   const slots = xi.map(({ p, slot, i }) => { const [x, y] = pos[i], r = r20(roleRating(p, slot)), oop = p.pos !== slot, sg = CH.seg[p.id];
-    return `<button class="slot${oop ? " oop" : ""}" style="left:clamp(39px, ${x}%, calc(100% - 39px));top:clamp(32px, ${y}%, calc(100% - 40px))" data-act="player" data-id="${p.id}" title="${esc(p.name)}: ${POS_NAME[slot]}${oop ? ` (normally ${POS_NAME[p.pos].toLowerCase()})` : ""}"><span class="disc">${chemRing(sg)}${r}</span><span class="nm">${esc(p.name.split(" ").slice(1).join(" ") || p.name)}</span><span class="rl" title="${(a => a ? esc(a[0]) : "")(archetypeAt(p, slot))}">${(a => a ? a[3] : slot)(archetypeAt(p, slot))}</span></button>`; }).join("");  // (1.2.62) his type for this slot; condition left off (rotation is the manager's call)
+    return `<button class="slot${oop ? " oop" : ""}" style="left:clamp(39px, ${x}%, calc(100% - 39px));top:clamp(32px, ${y}%, calc(100% - 40px))" data-act="player" data-id="${p.id}" title="${esc(p.name)}: ${POS_NAME[slot]}${oop ? ` (normally ${POS_NAME[p.pos].toLowerCase()})` : ""}"><span class="disc rb${RBAND[clamp(r, 1, 20)]}">${chemRing(sg)}${r}</span><span class="nm">${esc(p.name.split(" ").slice(1).join(" ") || p.name)}</span><span class="rl" title="${(a => a ? esc(a[0]) : "")(archetypeAt(p, slot))}">${(a => a ? a[3] : slot)(archetypeAt(p, slot))}</span></button>`; }).join("");  // (1.2.62) his type for this slot; condition left off (rotation is the manager's call)
   const missing = 11 - xi.length;
   // The style's four attributes across the outfield XI, against their own average.
   const outf = xi.filter(o => o.p.pos !== "GK").map(o => o.p), allAvg = avg(outf.map(p => avg(OUT_KEYS.map(k => p.at[k]))));
@@ -584,7 +584,7 @@ function tacticsShape() {
   // Against the rest of the division
   const L = lineStrength(xi), div = G.leagues[c.lg].clubs.filter(id => id !== c.id).map(id => lineStrength(pickXI(CL(id))));
   const dv = k => avg(div.map(x => x[k])), line = (l, k) => { const me = L[k], them = dv(k), diff = r20(me) - r20(them);
-    return `<div class="row between" style="padding:3px 0"><span>${l}</span><span>${rating(me)} <span class="small ${diff > 0 ? "good" : diff < 0 ? "bad" : "muted"}">${diff > 0 ? "+" + diff : diff < 0 ? diff : "level"} on the division average (${r20(them)})</span></span></div>`; };
+    return `<div class="row between" style="padding:3px 0"><span>${l}</span><span>${rating(me)} <span class="small ${diff > 0 ? "good" : diff < 0 ? "bad" : "muted"}">${diff > 0 ? "+" + diff : diff < 0 ? diff : "level"} on the division average (${rb(r20(them))})</span></span></div>`; };
   const inXI = new Set(xi.map(o => o.p.id)), avail = c.squad.map(P).filter(p => !inXI.has(p.id) && !p.inj && (!p.acad || p.age >= 17));
   const bench = avail.sort((a, b) => b.ovr - a.ovr).slice(0, 7), out2 = c.squad.map(P).filter(p => p.inj || p.unsettled > 0);
   const nf = nextFixture(), opp = nf ? CL(nf.h === c.id ? nf.a : nf.h) : null, oxi = opp ? pickXI(opp) : null;
@@ -726,7 +726,7 @@ function needsCard(c) {
   const lines = [["Attack", "a"], ["Midfield", "m"], ["Defence", "d"]].map(([l, k]) => [l, r20(L[k]) - r20(avg(div.map(x => x[k])))]).sort((a, b) => a[1] - b[1]);
   const weak = lines[0], s = staffOf("recruit");
   return `<section class="card"><div class="card-h"><h2>Areas of need</h2><button class="lnk small" data-act="page" data-p="tactics">Tactics</button></div>
-    ${needs.length ? needs.slice(0, 5).map(n => `<div class="row between" style="padding:4px 0;border-top:1px solid var(--line)"><span><span class="pos">${n.pos}</span> ${n.kind === "depth" ? `<b>${n.short} more needed</b>` : `<b>needs an upgrade</b>`} <span class="small muted">best now ${n.weakest ? r20(n.weakest) : "—"}, typical ${r20(TIER_LVL[c.tier])}</span></span><button class="btn sm" data-act="mfind" data-k="${n.pos}">Find</button></div>`).join("")
+    ${needs.length ? needs.slice(0, 5).map(n => `<div class="row between" style="padding:4px 0;border-top:1px solid var(--line)"><span><span class="pos">${n.pos}</span> ${n.kind === "depth" ? `<b>${n.short} more needed</b>` : `<b>needs an upgrade</b>`} <span class="small muted">best now ${n.weakest ? rb(r20(n.weakest)) : "—"}, typical ${rb(r20(TIER_LVL[c.tier]))}</span></span><button class="btn sm" data-act="mfind" data-k="${n.pos}">Find</button></div>`).join("")
       : `<p class="small">Every position is covered at your division's standard.</p>`}
     <p class="small" style="margin-top:8px">Weakest area: <b>${weak[0].toLowerCase()}</b> ${weak[1] < 0 ? `<span class="bad">${weak[1]} on the division average</span>` : weak[1] > 0 ? `<span class="good">still +${weak[1]} on the division average</span>` : "level with the division average"}.</p>
     <p class="small muted" style="margin-top:4px">${s ? `${esc(s.name)} is working through these in the transfer windows.` : "You have no head of recruitment to fill them."}</p></section>`;
@@ -802,7 +802,7 @@ function pgMoves() {
   const ag = incoming();
   const agreed = ag.length ? `<section class="card"><div class="card-h"><h2>Agreed: joining when the window opens</h2><span class="small muted">${ag.length}</span></div>
     ${sortTable("agreed", [
-      { k: "name", l: "Player", left: true, v: p => p.name, f: p => `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button><br><span class="small muted">${p.pos} · ${p.age} · rated ${r20(p.ovr)}</span>` },
+      { k: "name", l: "Player", left: true, v: p => p.name, f: p => `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button><br><span class="small muted">${p.pos} · ${p.age} · rated ${rb(r20(p.ovr))}</span>` },
       { k: "club", l: "From", left: true, v: p => fromName(p), f: p => `<span class="small">${esc(fromName(p))}</span>` },
       { k: "when", l: "Joins", left: true, v: p => toMeWhen(p) === "jan" ? 0 : 1, f: p => `<span class="small">${toMeWhen(p) === "jan" ? "January window<br><span class='muted'>this season's accounts</span>" : "Summer window<br><span class='muted'>next season's accounts</span>"}</span>` },
       { k: "fee", l: "Fee", r: true, v: p => p.toMe.fee, f: p => p.toMe.fee ? money(p.toMe.fee) : "Free" },
