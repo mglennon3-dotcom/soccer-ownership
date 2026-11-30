@@ -532,10 +532,10 @@ function depthChart() {
     const alsoHere = all.filter(x => POS_LINE[x.p.pos] === POS_LINE[role] && startsAt.has(x.p.id) && startsAt.get(x.p.id) !== role && x.r > coverR).slice(0, 3);
     let backup = 0;
     // (1.2.131) A player starting because he's behind on his minutes target says so; one in your top places who's left out for him does too.
-    const mtStart = ranked.filter(x => startsAt.get(x.p.id) === role && minBehind(x.p) >= 90), top = new Set(ranked.slice(0, n).map(x => x.p.id));
+    const mtStart = ranked.filter(x => startsAt.get(x.p.id) === role && minStart(x.p)), top = new Set(ranked.slice(0, n).map(x => x.p.id));
     const rows = ranked.map(({ p, r }) => {
       const here = startsAt.get(p.id) === role, elsewhere = startsAt.has(p.id) && !here, oop = p.pos !== role;
-      const tag = here ? `<span class="chip xi">STARTS</span>${minBehind(p) >= 90 ? ' <span class="chip acad">MINUTES TARGET</span>' : ""}`
+      const tag = here ? `<span class="chip xi">STARTS</span>${minStart(p) ? ' <span class="chip acad">MINUTES TARGET</span>' : ""}`
         : mtStart.length && top.has(p.id) && !p.inj && isReg(p, c) && !elsewhere ? `<span class="small warn">left out for ${esc(mtStart[0].p.name.split(" ").slice(-1)[0])}'s minutes target</span>` : p.inj ? `<span class="small bad">injured ${p.inj}w</span>` : !isReg(p, c) ? `<span class="small warn">not registered</span>`
         : elsewhere ? `<span class="small muted">starts at ${startsAt.get(p.id)}</span>` : `<span class="small muted">${["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"][backup++] || "Later"} choice cover</span>`;
       const k = DEPTH_VIEW[role].indexOf(p.id), mv = `<span class="depth-mv"><button class="btn sm" data-act="depth" data-role="${role}" data-id="${p.id}" data-d="-1" ${k <= 0 ? "disabled" : ""} aria-label="Move ${esc(p.name)} up">▲</button><button class="btn sm" data-act="depth" data-role="${role}" data-id="${p.id}" data-d="1" ${k >= DEPTH_VIEW[role].length - 1 ? "disabled" : ""} aria-label="Move ${esc(p.name)} down">▼</button></span>`;

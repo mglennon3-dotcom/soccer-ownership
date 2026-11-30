@@ -386,7 +386,7 @@ function minTargetRow(p, stay) {
   if (p.acad && p.age < 16) return "";
   const got = (p.s && p.s.min) || 0, b = minBehind(p), pace = Math.round(p.minT * seasonFrac());
   const st = !p.minT ? (stay ? "" : "Tell the manager how many minutes he should get this season, starts and sub appearances together.") : got >= p.minT ? '<span class="good">target reached</span>'
-    : b >= 90 ? `<span class="warn">${Math.round(b)} minutes behind pace (${pace.toLocaleString("en-GB")} by now): he'll start until he catches up</span>` : b > 0 ? `<span class="muted">just behind pace: first off the bench</span>` : '<span class="good">on pace</span>';
+    : minStart(p) ? `<span class="warn">${Math.round(Math.max(0, b))} minutes behind pace (${pace.toLocaleString("en-GB")} by now): the bench can't get him there now, so he starts</span>` : b > 0 ? `<span class="muted">behind pace: first off the bench</span>` : '<span class="good">on pace</span>';
   return `<div class="row" style="margin-bottom:6px"><label class="small"><b>Minutes target</b> <select data-act="mintgt" data-id="${p.id}"${stay ? ' data-stay="1"' : ""}>${MIN_TARGETS.map(n => `<option value="${n}" ${n === (p.minT || 0) ? "selected" : ""}>${n ? `${n.toLocaleString("en-GB")} (about ${Math.round(n / 90)} full games)` : "None"}</option>`).join("")}</select></label><span class="small muted">${p.minT ? `${got.toLocaleString("en-GB")} of ${p.minT.toLocaleString("en-GB")} minutes · ` : ""}${st}</span></div>`;
 }
 function pgSquad(loans, byPos) {  // loans: the Loans view (suggested, loan-listed, lent out, borrowed); byPos: the Positions view (1.2.103); otherwise the players' lists

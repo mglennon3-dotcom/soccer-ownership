@@ -40,11 +40,18 @@ function easyGame(c, ctx) {
   return xi(ctx.opp) <= xi(c) - 3;
 }
 /* Minutes targets: from his player card you tell the manager how many minutes a player should get this season (for
-   his development). The manager keeps him on pace through the season: a little behind and he comes off the bench
-   first; a game or more behind and he starts. Starts and sub appearances both count. */
+   his development). The manager keeps him on pace through the season: behind and he comes off the bench first; he
+   starts only when the bench can't get him there (minStart, 1.2.132). Starts and sub appearances both count. */
 const MIN_TARGETS = [0, 450, 900, 1350, 1800, 2250, 2700, 3150];
 const seasonFrac = () => G.phase === "season" ? clamp(G.week / (SEASON_WEEKS - 2), 0, 1) : G.phase === "playoffs" ? 1 : 0;
 const minBehind = p => p.minT && p.club === G.club ? p.minT * seasonFrac() - ((p.s && p.s.min) || 0) : 0;
+/* (1.2.132) He starts only when coming off the bench can't get him there: what he still needs is more than about 20
+   minutes a game for the league games left. (A keeper can't come off the bench: he starts a game or more behind pace.) */
+const SUB_MIN = 20;
+const minStart = p => { if (!p.minT || p.club !== G.club) return false; const got = (p.s && p.s.min) || 0; if (got >= p.minT) return false;
+  if (p.pos === "GK") return minBehind(p) >= 90;
+  const left = G.phase === "season" ? Math.max(0, SEASON_WEEKS - 2 - G.week) : G.phase === "playoffs" ? 0 : SEASON_WEEKS - 2;
+  return p.minT - got > left * SUB_MIN; };
 function pickXI(c, noForce, ctx) {
   const slots = FORMS[clubForm(c)], youth = isMine(c) ? mgr().focus === "youth" : false, easy = easyGame(c, ctx);
   const acadMin = TIER_LVL[c.tier] - (easy ? 10 : 6) - (youth ? 2 : 0) - (embargoed(c) ? 4 : 0), acadB = !easy ? 0 : (ctx.kind === "cup" ? 8 : 5) + (youth ? 2 : 0);
@@ -58,7 +65,7 @@ function pickXI(c, noForce, ctx) {
   // a clearly better one.
   const acadPick = new Set(acadB ? pool.filter(p => p.acad).sort((a, b) => b.ovr - a.ovr).slice(0, 2).map(p => p.id) : []);
   // Your minutes target: a game or more behind pace and he starts (in his own position, or the same area of the team).
-  const minB = isMine(c) && !noForce ? (p, s) => { const b = minBehind(p); return b < 90 ? 0 : (s === "GK") !== (p.pos === "GK") ? 0 : (p.pos === s ? 1 : POS_LINE[p.pos] === POS_LINE[s] ? .8 : 0) * Math.min(260, 120 + b / 90 * 30); } : () => 0;
+  const minB = isMine(c) && !noForce ? (p, s) => { const b = minBehind(p); return !minStart(p) ? 0 : (s === "GK") !== (p.pos === "GK") ? 0 : !(p.pos === s || POS_LINE[p.pos] === POS_LINE[s]) ? 0 : (p.pos === s ? 300 : POS_LINE[p.pos] === POS_LINE[s] ? 250 : 0) + Math.min(20, Math.max(0, b) / 90 * 5); } : () => 0;  // (1.2.132) once he must start, he starts, like "insist he starts" (a weak lad used to lose out to your depth chart)
   /* Managers know their own players: they pick on ability in each position, prefer a player in his own position (worth
      one point on the 100 scale, about a tenth of a shown point at the top). */
   // A youth-minded manager reads his side on the shown 20-point ratings: a youngster (21 or under) in his own position
@@ -363,8 +370,12 @@ function playMatch(h, a, neutral, fr, kind) {
     const n = fr ? 5 : xi.length >= 11 ? 3 : 0; if (!n) return { off: new Set(), on: [] };
     const used = new Set(xi.map(o => o.p.id)), bench = c.squad.map(P).filter(p => avail(p) && !used.has(p.id) && p.pos !== "GK" && (!p.acad || p.age >= 17 || (isMine(c) && p.minT && p.age >= 16)) && (!isMine(c) || isReg(p, c)) && !(p.loan && p.loan.from === c.id));
     const off = new Set(), on = [];
-    for (const o of xi.filter(o => o.slot !== "GK").sort((a, b) => (a.p.fit ?? 100) - (b.p.fit ?? 100))) {
-      if (on.length >= n) break;
+    const byFit = xi.filter(o => o.slot !== "GK").sort((a, b) => (a.p.fit ?? 100) - (b.p.fit ?? 100));
+    // (1.2.132) Your players behind on a minutes target come on first: for the most tired starter in their own area of the team.
+    if (isMine(c) && !fr) for (const q of bench.filter(q => q.pos !== "GK" && minBehind(q) > 0).sort((a, b) => minBehind(b) - minBehind(a))) {
+      if (on.length >= n) break; const o = byFit.find(o => !off.has(o.p.id) && (o.slot === q.pos || POS_LINE[o.slot] === POS_LINE[q.pos])); if (o) { off.add(o.p.id); on.push(q); } }
+    for (const o of byFit) {
+      if (on.length >= n) break; if (off.has(o.p.id)) continue;
       // Your side in a competitive game follows the depth chart: the first-choice cover for that position comes on.
       const dep = isMine(c) && !fr ? (depthSync(c, o.slot) || bench.slice().sort((a, b) => roleRating(b, o.slot) - roleRating(a, o.slot)).map(q => q.id)) : null;
       const behind = isMine(c) && !fr ? bench.filter(q => !on.includes(q) && minBehind(q) > 0 && (o.slot === "GK") === (q.pos === "GK") && POS_LINE[q.pos] === POS_LINE[o.slot]).sort((a, b) => minBehind(b) - minBehind(a))[0] : null;
