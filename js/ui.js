@@ -565,7 +565,7 @@ function playerModal(id) {
     ${p.club >= 0 && p.age <= 27 && p.pot > p.ovr && challengeF(p) < 1 ? `<p class="small warn">Playing below his level (${CL(p.club).abroad ? `${esc(COUNTRY[CL(p.club).country].name)}'s league` : `the ${esc(LEAGUES[CL(p.club).lg].name)}`}, where the average starter is about ${Math.round(divLevel20(CL(p.club)))}): he's growing about ${Math.round((1 - challengeF(p)) * 100)}% slower than he would somewhere that tests him.</p>` : ""}
     ${p.clause && p.club >= 0 && !mine ? `<p class="small">Release clause: ${money(p.clause.fee)}, open to a bigger club (${my().rep >= p.clause.rep ? "you qualify: that's his price to you" : "you're not big enough to trigger it yet"}).</p>` : ""}
     ${formWord(seasonForm(p)) ? `<p class="small good">Coming off ${formWord(seasonForm(p))}: clubs are taking notice.</p>` : ""}
-    ${mine ? (p.rt ? rtBox(p) : retrainBox(p) + restyleBox(p)) : ""}`;
+    ${mine ? (p.rt ? rtBox(p) : p.loan && p.loan.to === G.club ? `<p class="small muted">He's on loan, so he can't retrain here. If you sign him permanently he gets a retrain with you, whatever his old club did.</p>` : retrainBox(p) + restyleBox(p)) : ""}`;
   const HONOURS = (honoursHTML(p) || `<p class="small muted">No honours yet.</p>`) + `
     ${(() => { const L = Object.entries(p.love || {}).filter(([, l]) => l >= FAV).map(([cid, l]) => `${l >= LEGEND ? "a legend" : "a fan favourite"} at ${esc(G.clubs[+cid] ? G.clubs[+cid].name : "a former club")}`); return L.length ? `<p class="small"><b>Supporters' view:</b> ${L.join("; ")}.</p>` : ""; })()}
   `;

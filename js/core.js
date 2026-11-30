@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.129";
+const VERSION = "1.2.130";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -524,7 +524,7 @@ function capSquad(c, keep) {
   }
 }
 let NEXT_FEE = null;
-function moveTo(p, c) { if (p.rt) delete p.rt; if (p.club !== c.id && isMine(c)) { delete p.restyled; delete p.retrained; }  // (1.2.111) you get your own retrain with a player you sign (AI clubs don't: 1.2.112) if ((G.favs || []).includes(p.id) && c.id !== G.club && p.club !== c.id) { const fr = p.club >= 0 ? CL(p.club) : null; news(`★ ${p.name} (one of your favourites) joins ${c.name}${c.abroad ? ` in ${COUNTRY[c.country].name}` : ""}${fr ? ` from ${fr.name}` : " as a free agent"}.`, true); }
+function moveTo(p, c) { if (p.rt) delete p.rt; if (isMine(c) && (p.club !== c.id || (p.loan && p.loan.to === c.id))) { delete p.restyled; delete p.retrained; }  // (1.2.111) you get your own retrain with a player you sign (AI clubs don't: 1.2.112) if ((G.favs || []).includes(p.id) && c.id !== G.club && p.club !== c.id) { const fr = p.club >= 0 ? CL(p.club) : null; news(`★ ${p.name} (one of your favourites) joins ${c.name}${c.abroad ? ` in ${COUNTRY[c.country].name}` : ""}${fr ? ` from ${fr.name}` : " as a free agent"}.`, true); }
   if (p.toMe && c.id !== G.club) { news(`${p.name}'s agreed move to you falls through: he joins ${c.name} instead.`, true); delete p.toMe; }
   // Transfer history (player card): season, window, from, to and fee. NEXT_FEE is set by whoever just paid for him.
   if (p.club !== c.id) { (p.tx ||= []).push([G.year, G.phase === "summer" ? 0 : 1, p.club, c.id, NEXT_FEE ?? 0]); if (p.tx.length > 12) p.tx.shift(); }
