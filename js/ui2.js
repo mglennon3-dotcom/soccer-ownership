@@ -64,7 +64,7 @@ const avgPair = x => `team average <b>${teamAvg(x)}</b> <span class="muted">(${x
 // A feeder's academy: its record with youth decides how good the youngsters it offers you on first refusal tend to be
 // (it doesn't change how your players develop on loan there: that's its coaching and training ground).
 const FEEDER_YOUTH = { good: "the youngsters it offers you on first refusal tend to be better", poor: "the youngsters it offers you on first refusal tend to be a little weaker" };
-const youthLine = x => { const w = pedigreeWord(x); return `Academy level <b>${x.acadLvl || 0}</b>/10 · youth scouting <b>${sr20(aiYouthScout(x))}</b>${w ? ` · <span class="${w[1]}">${w[0].toLowerCase()}</span> <span class="small muted">(${w[1] === "good" ? FEEDER_YOUTH.good : FEEDER_YOUTH.poor})</span>` : ""}`; };
+const youthLine = x => { const w = pedigreeWord(x); return `Academy level <b>${x.acadLvl || 0}</b>/10 · youth scouting ${rb(sr20(aiYouthScout(x)))}${w ? ` · <span class="${w[1]}">${w[0].toLowerCase()}</span> <span class="small muted">(${w[1] === "good" ? FEEDER_YOUTH.good : FEEDER_YOUTH.poor})</span>` : ""}`; };
 function partnerLendable(x, c = my()) { const xi = new Set(pickXI(x).map(o => o.p.id)); return x.squad.map(P).filter(q => !q.acad && !q.loan && q.age <= 23 && !xi.has(q.id) && lendsTo(q, c)).sort((a, b) => potEstimate(b)[1] - potEstimate(a)[1]); }
 // A parent club's young players you could borrow: name and position on one line with what he'd cost you, his age,
 // rating and potential (plain, so nothing wraps awkwardly on a phone) underneath.
@@ -601,7 +601,7 @@ function tacticsShape() {
     <section class="card"><div class="card-h"><h2>How we play</h2></div>
       <p class="lead"><b>${st.l}.</b> ${esc(st.d)}</p>
       <p class="small" style="margin:6px 0">${esc(focusTxt || "")}</p>
-      <dl class="ledger"><dt>Formation</dt><dd>${form} ${formStyle(form, M.phil) > 0 ? '<span class="good small">suits the style</span>' : formStyle(form, M.phil) < 0 ? '<span class="bad small">doesn\'t suit the style</span>' : ""}</dd><dt>Squad suits the style</dt><dd>${fitText(fit)}</dd>${hired ? `<dt>Tactics</dt><dd>${sr20(M.at.tac)}/20</dd><dt>Motivation</dt><dd>${sr20(M.at.mot)}/20</dd>` : ""}<dt>Team morale</dt><dd>${Math.round(c.morale)}</dd></dl>
+      <dl class="ledger"><dt>Formation</dt><dd>${form} ${formStyle(form, M.phil) > 0 ? '<span class="good small">suits the style</span>' : formStyle(form, M.phil) < 0 ? '<span class="bad small">doesn\'t suit the style</span>' : ""}</dd><dt>Squad suits the style</dt><dd>${fitText(fit)}</dd>${hired ? `<dt>Tactics</dt><dd>${rb(sr20(M.at.tac))}</dd><dt>Motivation</dt><dd>${rb(sr20(M.at.mot))}</dd>` : ""}<dt>Team morale</dt><dd>${Math.round(c.morale)}</dd></dl>
       <h3 style="margin:14px 0 6px">What the style needs</h3><div class="stack" style="gap:6px">${keyRows}</div></section>
     ${(() => { const ch = CH, sg = v => v > 0 ? `<span class="good">+${v.toFixed(1)}</span>` : v < 0 ? `<span class="bad">${v.toFixed(1)}</span>` : "level";
       return `<section class="card"><div class="card-h"><h3>How the side fits together</h3><span class="small muted">attack ${sg(ch.atk)} · defence ${sg(ch.def)}</span></div>
