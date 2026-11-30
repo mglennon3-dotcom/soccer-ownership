@@ -489,7 +489,9 @@ const staffBill = c => sum(Object.values(c.staff).filter(Boolean), s => s.wage);
 /* (1.2.83) An academy patron (a former pro) pays your academy's upkeep each year while the club is part-time: nothing
    comes out of your books for it until you reach full-time football, when his funding ends. */
 const acadFunded = c => isMine(c) && !!G.acadPatron && partTimeClub(c);
-const acadUpkeep = c => acadFunded(c) ? 0 : facUpkeep("acad", c.fac.acad.lvl);
+// (1.2.137) Academy-only careers: no academy upkeep outside the Football League (below the Third Division).
+const acadFree = c => isMine(c) && !!G.acadOnly && c.tier >= 5;
+const acadUpkeep = c => acadFunded(c) || acadFree(c) ? 0 : facUpkeep("acad", c.fac.acad.lvl);
 const upkeep = c => c.fac.stadium.soldOld ? facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c) : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c) + facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c);
 /* Transfer fees are amortised, as real clubs account for them: the cash goes when you pay, but the accounts (and the
    spending rule) charge the fee in equal parts over his contract, week by week. A new contract spreads what's left over
