@@ -22,7 +22,11 @@ const rcls = v => "rb" + RBAND[clamp(r20(v), 1, 20)];
 // coloured badges. Runs on already-escaped text.
 const rateWords = t => String(t).replace(/\b(rated|Rated|rating|Rating|potential|Potential)(\s+(?:now\s+|of\s+|about\s+)?)(\d{1,2})(?:[–-](\d{1,2}))?(?![\d%€k]|[.,]\d)/g,
   (m, w, sp, a, b) => +a > 20 || (b && +b > 20) ? m : `${w}${sp}${range20([+a, b ? +b : +a])}`);
-const escR = t => rateWords(esc(t));
+// After a rating: "(was 6)", "up from 9", "down from 11"; and loan signings, "Name (W, 10) joins on loan" (the 10 is his rating).
+const rateMore = t => t.replace(/(<\/span>\)?\s*\()was (\d{1,2})\)/g, (m, pre, n) => +n > 20 ? m : `${pre}was ${range20([+n, +n])})`)
+  .replace(/\b(up|down) from (\d{1,2})(?![\d%€k]|[.,]\d)/g, (m, w, n) => +n > 20 ? m : `${w} from ${range20([+n, +n])}`)
+  .replace(/\((GK|CB|FB|DM|CM|AM|W|ST), (\d{1,2})\)( joins on loan)/g, (m, pos, n, rest) => +n > 20 ? m : `(${pos}, ${range20([+n, +n])})${rest}`);
+const escR = t => rateMore(rateWords(esc(t)));
 const rb = n => range20([n, n]);  // a single number out of 20, as a coloured badge
 // A range already out of 20 (a retrain's estimate, say), coloured the same way.
 const range20 = ([a, b]) => `<span class="ovr rb${RBAND[clamp(Math.round((a + b) / 2), 1, 20)]}">${a === b ? a : `${a}–${b}`}</span>`;
