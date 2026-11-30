@@ -1290,13 +1290,15 @@ function clubRecordsHTML(c) {
     </div></section>`;
 }
 function clubHofCard(c) {
-  const now = [...c.squad.map(P), ...(G.loanList || []).map(P).filter(p => p && p.loan && p.loan.from === c.id && p.club !== c.id)].filter(p => p && favLevel(p, c.id) === 2), past = (c.legends || []).slice().reverse(), inHof = n => (G.hof || []).some(h => h.name === n);
+  const listed = new Set((c.legends || []).map(l => l.name));
+  // (1.2.130) Every legend you've had: those in the squad, out on loan, or who moved on (any that left without being written down too).
+  const now = [...c.squad.map(P), ...Object.values(G.players).filter(p => p && p.club !== c.id && !listed.has(p.name) && (p.love || {})[c.id] >= LEGEND)].filter(p => p && favLevel(p, c.id) === 2), past = (c.legends || []).slice().reverse(), inHof = n => (G.hof || []).some(h => h.name === n);
   const card = (o) => `<div class="hof ours"><div class="row between" style="gap:10px;align-items:flex-start">
       <div style="min-width:0"><b>${o.name}</b> <span class="pos">${o.pos}</span>${o.chip}<div class="small muted">${o.sub}</div></div>
       ${o.peak != null ? `<div style="text-align:right;flex:none">${rating(o.peak)}<div class="small muted">${o.peakL}</div></div>` : ""}</div>
     <div class="hof-stats small">${o.stats}</div></div>`;
   const live = now.map(p => { const h = (p.cs || {})[c.id] || [0, 0, 0];
-    return card({ name: `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>`, pos: p.pos, chip: p.loan && p.loan.from === c.id ? ' <span class="chip acad">ON LOAN</span>' : ' <span class="chip acad">STILL PLAYING</span>', sub: `${esc(NAT_NAME[p.nat] || p.nat)} · ${Math.round(loveOf(p, c.id))} affection`, peak: p.peak, peakL: "peak", stats: `<span><b>${h[0] + p.s.app}</b> games</span><span><b>${h[1] + p.s.g}</b> goals</span><span><b>${(h[2] || 0) + p.s.a}</b> assists</span>` }); });
+    return card({ name: `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>`, pos: p.pos, chip: p.club === c.id ? ' <span class="chip acad">STILL PLAYING</span>' : p.loan && p.loan.from === c.id ? ' <span class="chip acad">ON LOAN</span>' : ` <span class="chip">${p.club >= 0 ? `NOW AT ${esc(CL(p.club).short)}` : "FREE AGENT"}</span>`, sub: `${esc(NAT_NAME[p.nat] || p.nat)} · ${Math.round(loveOf(p, c.id))} affection`, peak: p.peak, peakL: "peak", stats: `<span><b>${h[0] + p.s.app}</b> games</span><span><b>${h[1] + p.s.g}</b> goals</span><span><b>${(h[2] || 0) + p.s.a}</b> assists</span>` }); });
   const gone = past.map(l => card({ name: esc(l.name), pos: l.pos, chip: inHof(l.name) ? ' <span class="chip rival r3">HALL OF FAME</span>' : "", sub: `${l.nat ? esc(NAT_NAME[l.nat] || l.nat) + " · " : ""}${l.from}–${l.to}${l.how ? ` · ${l.how}` : ""}`, peak: l.peak, peakL: "peak",
     stats: l.here ? `<span><b>${l.here[0]}</b> games</span><span><b>${l.here[1]}</b> goals</span><span><b>${l.here[2]}</b> assists</span>` : `<span><b>${l.apps}</b> games</span><span><b>${l.goals}</b> goals</span><span class="muted">(whole career)</span>` }));
   return `<section class="card"><div class="card-h"><h3>Club hall of fame</h3><span class="small muted">${now.length + past.length} legend${now.length + past.length === 1 ? "" : "s"}</span></div>
