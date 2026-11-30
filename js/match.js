@@ -59,7 +59,7 @@ function pickXI(c, noForce, ctx) {
   // their rating) the games: academy lads included.
   const yc = isMine(c) && ctx && !ctx.noYc && ((G.youthCups && ctx.lesser) || (G.ytie && ctx.opp && G.ytie.opp === ctx.opp.id && G.ytie.w === G.week && G.ytie.y === G.year));
   const cov = isMine(c) && !(ctx && ctx.coverOff) ? G.cover || {} : {}, covId = new Set(Object.values(cov).filter(v => v.ans === "acad").flatMap(v => v.pids || [v.pid]));  // injury cover: your academy pick
-  const pool = c.squad.map(P).filter(p => avail(p) && (!p.acad || (p.age >= 16 && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && acadDepth(p, c))) && (!isMine(c) || isReg(p, c)));
+  const pool = c.squad.map(P).filter(p => avail(p) && (!p.acad || p.emerg === absWeek() || (p.age >= 16 && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && acadDepth(p, c))) && (!isMine(c) || isReg(p, c)));
   // In an easy game the nudge for academy players goes to the two best of them only (the ones he thinks are nearly ready),
   // and it's worth a point or two on the shown scale: enough to choose a lad over a senior of about his level, never over
   // a clearly better one.
@@ -311,6 +311,11 @@ function scorer(xi, kind) {
 // An emergency short contract: part of his rate at this club, never more than about the division's typical wage.
 const emergencyWage = (p, c, k) => Math.max(1000, Math.round(Math.min(wageAt(p.ovr, c.tier) * k, wageFor(TIER_LVL[c.tier]) * 1.2) / 100) * 100);
 function emergencyXI(c) {
+  // (1.2.136) Academy only: no trialists. Academy lads (15 and over) make up the numbers, and an outfield player goes in goal if he must.
+  if (G.acadOnly && isMine(c)) { const need = 11 - pickXI(c).length; if (need <= 0) return;
+    const kids = c.squad.map(P).filter(p => p && p.acad && avail(p) && p.age >= 15 && p.emerg !== absWeek()).sort((a, b) => b.ovr - a.ovr).slice(0, need);
+    for (const p of kids) p.emerg = absWeek();
+    if (kids.length) news(`${c.name} couldn't field eleven: ${kids.map(p => p.name).join(", ")} step up from the academy for the game.`, true); return; }
   // No fit keeper: the club signs one from the free agents for the match (and beyond, on a short contract).
   if (!c.squad.some(id => P(id).pos === "GK" && avail(P(id)) && (!P(id).acad || P(id).age >= 17) && isReg(P(id), c))) {
     // The free-agent keeper nearest the club's own level (not the best one going), on an emergency wage.
@@ -415,7 +420,7 @@ function forcedWeek() {
   }
 }
 function recoverWeek() {
-  for (const c of G.clubs) { if (c.gone && !c.abroad) continue; const back = 8 + (isMine(c) ? c.fac.train.lvl : c.train || 3) * .4 - (G.phase === "season" && inEurope(c) ? 2.5 : 0);
+  for (const c of G.clubs) { if (c.gone && !c.abroad) continue; const back = (8 + (isMine(c) ? c.fac.train.lvl : c.train || 3) * .4 - (G.phase === "season" && inEurope(c) ? 2.5 : 0)) * medK("fit", c);
     for (const id of c.squad) { const p = P(id); if (p && p.fit != null && p.fit < 100) p.fit = Math.min(100, p.fit + back); } }
 }
 /* A game, goal or assist counts for the season and for the club he's playing for (a loan club included), so the
@@ -437,8 +442,8 @@ function addStat(p, k) { if (p.club >= 0) (scOf(p).by[p.club] ||= [0, 0, 0])[k]+
 const LONG_INJ = 6;  // weeks out that make an injury long-term (the insurance pays out on these too)
 function injuryCheck(p, pq) {
   const c = CL(p.club), tl = isMine(c) ? c.fac.train.lvl : c.train, surf = pq != null && pq < 60 ? 1 + (60 - pq) / 50 : 1;
-  if (R() < .011 * (1.3 - tl * .05) * surf * (G.phase === "season" && inEurope(c) ? 1.25 : 1)) {
-    const wks = R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30), wasXI = isMine(c) && wks >= LONG_INJ && pickXI(c).some(o => o.p === p); p.inj = wks; p.injT = wks;
+  if (R() < .011 * (1.3 - tl * .05) * surf * (G.phase === "season" && inEurope(c) ? 1.25 : 1) * medK("inj", c)) {
+    const wks = Math.max(1, Math.round((R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30)) * medK("wks", c))), wasXI = isMine(c) && wks >= LONG_INJ && pickXI(c).some(o => o.p === p); p.inj = wks; p.injT = wks;
     if (isMine(c)) { const bill = wks >= 5 ? medBill(c, wks) : 0; if (bill) spend("medical", bill); news(`${p.name} is injured and out for ${wks} week${wks > 1 ? "s" : ""}${bill ? `: treatment costs ${money(bill)}` : ""}.`, wks >= 8);
       // (1.2.92) A long-term injury (six weeks or more): an inbox alert.
       if (wks >= LONG_INJ) { const starter = wasXI, left = G.phase === "season" ? SEASON_WEEKS - G.week : null;

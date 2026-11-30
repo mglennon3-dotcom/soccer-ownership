@@ -22,7 +22,24 @@ const ROLES_STAFF = {
     phil: { potential: { l: "Youth & potential", d: "Buys young players to develop and sell on." }, proven: { l: "Proven quality", d: "Buys experienced players who help now." },
       value: { l: "Value for money", d: "Hunts bargains: the most rating per euro." }, fit: { l: "Fit the manager", d: "Buys players suited to the manager's style." } },
     focus: { domestic: "England only", europe: "England and Europe", world: "Worldwide" } },
+  // (1.2.136) Academy-only games: no recruitment, so a head of medical instead.
+  med: { l: "Head of medical", attrs: { prev: "Injury prevention", treat: "Treatment", cond: "Conditioning" },
+    phil: { prevent: { l: "Prevention", d: "Keeps players off the treatment table: fewer injuries." }, rehab: { l: "Rehabilitation", d: "Gets injured players back sooner." },
+      cond: { l: "Conditioning", d: "Players get their sharpness back faster between games." } },
+    focus: { cautious: "Cautious: nobody comes back too soon (a little longer out, fewer knocks)", bold: "Bold: rushes players back (shorter lay-offs, a few more knocks)" } },
 };
+// The roles your club has: recruitment, or in an academy-only game a head of medical in its place.
+const staffRoles = () => G && G.acadOnly ? ["manager", "med", "youth"] : ["manager", "recruit", "youth"];
+/* The head of medical's effect (academy-only games; 1 everywhere else): k = "inj" (chance of an injury), "wks" (how long
+   he's out) or "fit" (sharpness back each week). An empty post is a weak one. */
+function medK(k, c) {
+  if (!G.acadOnly || !c || !isMine(c)) return 1;
+  const s = c.staff.med, a = s ? s.at : { prev: 20, treat: 20, cond: 20 }, ph = s && s.phil, fo = s && s.focus;
+  if (k === "inj") return (1.15 - a.prev / 250) * (ph === "prevent" ? .92 : 1) * (fo === "cautious" ? .95 : fo === "bold" ? 1.05 : 1);
+  if (k === "wks") return (1.15 - a.treat / 250) * (ph === "rehab" ? .9 : 1) * (fo === "cautious" ? 1.05 : fo === "bold" ? .9 : 1);
+  if (k === "fit") return (.85 + a.cond / 333) * (ph === "cond" ? 1.08 : 1);
+  return 1;
+}
 /* Staff can be men or women: a woman's first name means she, a man's he, and Dani, Jo and Sam could be either. The
    text uses pr(s, "he") etc. so each one is called the right thing. */
 const STAFF_F = new Set(["Claire", "Emma", "Fiona", "Hannah", "Kate", "Lucy", "Marta", "Nina", "Rachel"]), STAFF_EITHER = new Set(["Dani", "Jo", "Sam"]);
@@ -177,7 +194,7 @@ function ageStaff(s, env) {
 }
 function staffSummer() {
   const c = my();
-  for (const role of ["manager", "recruit", "youth"]) {
+  for (const role of staffRoles()) {
     const s = c.staff[role]; if (!s) continue;
     const env = role === "manager" ? c.fac.train.lvl / 10 : role === "youth" ? c.fac.acad.lvl / 10 : clamp(.5 + budgetFactor(c.budget.scout, scoutRef(c.tier)) / 6, 0, 1);
     const up = (7 - c.tier) * .04;
@@ -221,6 +238,7 @@ function visionMatch(s) {
     const want = v.recruit !== "any" ? v.recruit : P.youth >= 3 ? "potential" : P.finance >= 3 ? "value" : P.results >= 3 ? "proven" : null;
     return want ? (s.phil === want ? 1 : s.phil === "fit" ? .5 : .25) : .65;
   }
+  if (s.role === "med") return clamp(.55 + P.results * .05 + (s.phil === "prevent" ? .1 : 0), 0, 1);  // (1.2.136) nobody's against a fit squad
   const local = s.focus === "local" ? .4 + P.fans * .1 + P.finance * .05 : .4 + P.youth * .1;
   return clamp(.3 + P.youth * .12 + local * .3, 0, 1);
 }

@@ -156,6 +156,9 @@ function renderStart(saves) {
     <div class="swatches" id="f-color">${CLUB_COLORS.map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 1}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
     <h3 style="margin:16px 0 8px">Who owns the club</h3>
     <div class="pick-cards" id="f-wealth">${Object.entries(WEALTH).map(([k, w]) => `<button class="pick-card" data-v="${k}" aria-pressed="${k === "wealthy"}"><b>${w.l}</b><span class="num">${money(w.amt)}</span><small>${w.d}</small></button>`).join("")}</div>
+    <h3 style="margin:16px 0 8px">Game rules</h3>
+    <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="f-acadonly"> <b>Academy only</b>: no signings, loans or free agents. You play with the squad you start with and the players your own academy brings through. There's no head of recruitment; you hire a head of medical instead, and the manager handles bids and contracts. Your club starts with an academy.</label>
+    <label class="small" style="display:block"><input type="checkbox" id="f-nodrop"> <b>No relegation from the bottom division</b>: finish last in the lowest division and you stay up.</label>
     ${visionCard(START_V, true)}
     ${startMore()}
     <div class="row" style="margin-top:18px"><button class="btn primary" data-act="found">Found the club</button><span class="muted small">Building the leagues takes a few seconds.</span></div>
@@ -212,7 +215,8 @@ function checklist() {
   const c = my(), out = [];
   if (c.emb) out.push([`Transfer embargo: free agents and your academy only, no fees or loans, until the debts are cleared (${money(embDebt(c))} to go${G.year > c.emb.y && G.phase !== "summer" ? "" : ", and not before next summer's window has closed"}).`, "fin"]);
   if (!staffOf("manager")) out.push(["Hire a manager. Until you do, the club captain picks the team.", "staff"]);
-  if (!staffOf("recruit")) out.push(["Hire a head of recruitment. Nobody is signing players for you.", "staff"]);
+  if (G.acadOnly) { if (!staffOf("med")) out.push(["Hire a head of medical. Without one, injuries come more often and last longer.", "staff"]); }
+  else if (!staffOf("recruit")) out.push(["Hire a head of recruitment. Nobody is signing players for you.", "staff"]);
   if (c.fac.acad.lvl && !staffOf("youth")) out.push(["Hire a youth manager to run the academy.", "staff"]);
   if (!c.fac.acad.lvl && !c.fac.acad.build) out.push(["There's no academy: no youth players will come through.", "fac"]);
   if (c.offers.length) out.push([`${new Set(c.offers.map(o => o.slot)).size} sponsorship slot${new Set(c.offers.map(o => o.slot)).size > 1 ? "s have" : " has"} offers waiting.`, "comm"]);
@@ -281,7 +285,7 @@ function pgHome() {
     ${supportersCard(c)}
     ${derbiesCard(false)}
     ${G.obj && G.obj.y === G.year ? `<section class="card"><div class="card-h"><h3>Targets</h3><button class="lnk small" data-act="page" data-p="board">Board</button></div>${Object.keys(OBJ).filter(k => G.obj[k] && G.obj[k] !== "none").map(k => `<p class="small">${objLabel(k)}: ${objText(k, G.obj[k])}</p>`).join("") || "<p class='small muted'>None set.</p>"}</section>` : ""}
-    <section class="card"><div class="card-h"><h3>Your staff</h3><button class="lnk small" data-act="page" data-p="staff">Staff</button></div>${["manager", "recruit", "youth"].map(r => { const s = staffOf(r); return `<div class="row between small" style="padding:4px 0"><span>${ROLES_STAFF[r].l}</span><span>${s ? `${esc(s.name)} · ${word(trustWord(s.trust))}` : `<span class="warn">Vacant</span>`}</span></div>`; }).join("")}</section>
+    <section class="card"><div class="card-h"><h3>Your staff</h3><button class="lnk small" data-act="page" data-p="staff">Staff</button></div>${staffRoles().map(r => { const s = staffOf(r); return `<div class="row between small" style="padding:4px 0"><span>${ROLES_STAFF[r].l}</span><span>${s ? `${esc(s.name)} · ${word(trustWord(s.trust))}` : `<span class="warn">Vacant</span>`}</span></div>`; }).join("")}</section>
   </div></div>`,
     news: () => `<div class="stack">
     <section class="card"><div class="card-h"><h2>News</h2></div><ul class="news">${G.news.slice(0, 25).map(n => `<li class="${n.hi ? "hi" : ""}">${escR(n.t)}<small>${n.y} · ${n.w}</small></li>`).join("")}</ul></section>
@@ -317,7 +321,7 @@ function inboxCard(urgent) {
   return `<section class="card summary"><div class="card-h"><h2>Inbox</h2><span class="row" style="gap:6px;align-items:center">${m.length > n + 1 ? `<button class="lnk small" data-act="msgseen" data-id="all">Dismiss all</button>` : ""}${urgent ? n ? `<span class="chip req">${n} to decide</span>` : `<span class="chip xi">New</span>` : ""}</span></div><div class="stack">${m.map(x => {
     if (x.type === "race") return raceHTML(x);
     if (x.type === "choice") return choiceHTML(x);
-    if (x.type === "bid") { const p = G.players[x.pid]; if (!p) return ""; const s = staffOf("recruit");
+    if (x.type === "bid") { const p = G.players[x.pid]; if (!p) return ""; const s = staffOf(G.acadOnly ? "manager" : "recruit");
       return `<div class="decision"><div><b>${posHead(p)}${escR(x.title)}</b></div>${myPlayerLine(p)}${x.pre ? `<p class="small warn">The window is shut: accept and he stays with you until it opens, then joins them.</p>` : ""}<p class="small">${POS_NAME[p.pos]}, ${p.age}. Valued at about ${money(valueOf(p))}. ${s ? esc(s.name) : "Your staff"} advise${s ? "s" : ""} you to <b>${x.rec}</b>. If you don't answer this week, ${s ? pr(s, "he") : "they"} will.${x.keen ? ` <b>${esc(p.name.split(" ")[0])} wants the move:</b> turn it down without a better contract and he'll be unsettled for a while.` : ` <span class="muted">${esc(p.name.split(" ")[0])} is happy where he is: turning it down won't bother him.</span>`}</p>
         ${s && !x.final ? `<p class="small muted" style="margin-top:4px">${esc(s.name)} reckons they'd go to about ${money(feeRound(negGuess(bidMax(x), x.rd ??= normal(), .2)))} (${negWord()}).</p>` : ""}
         <div class="row" style="margin-top:6px;flex-wrap:nowrap"><span class="money-in"><span>€</span><input type="text" inputmode="decimal" class="num-in" id="ctr${x.id}" value="${fmtNum(Math.round(Math.max(x.amt * 1.25, valueOf(p)) / 1000) * 1000)}" aria-label="Counter-offer"></span><button class="btn sm" data-act="bidctr" data-id="${x.id}" ${x.final ? "disabled" : ""}>Counter</button></div>
@@ -554,7 +558,7 @@ function playerModal(id) {
       ${lendable ? `<div class="sugg"><b class="small">Borrow him to the end of the season</b>${T && T.no ? `<p class="small muted">${esc(said || `${CL(p.club).name} won't lend him to you this window.`)}</p>` : `
         <div class="row" style="margin-top:6px"><label class="small">You pay <select id="lshare" data-act="lshare" data-id="${p.id}">${[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(v => `<option value="${v}" ${v === pick0 ? "selected" : ""}>${v}% · ${pw(p.wage * v / 100)}</option>`).join("")}</select></label><button class="btn sm" data-act="loanask" data-id="${p.id}">Ask</button></div><div id="lfit">${wageFitLine(p, p.wage * pick0 / 100, "card")}</div>
         <p class="small ${said ? "warn" : "muted"}">${esc(said || `${CL(p.club).name} want you to pay ${pw(loanPay(p) ?? 0)}.`)}</p>`}</div>` : ""}
-      ${(() => { const s = staffOf("recruit"); if (!s) return `<p class="small muted">Hire a head of recruitment and you can suggest players to them.</p>`; const on = suggested(p), canLoan = loanable(p), v = suggView(p, my(), false), vl = canLoan ? suggView(p, my(), true) : null;
+      ${(() => { const s = staffOf("recruit"); if (G.acadOnly) return ""; if (!s) return `<p class="small muted">Hire a head of recruitment and you can suggest players to them.</p>`; const on = suggested(p), canLoan = loanable(p), v = suggView(p, my(), false), vl = canLoan ? suggView(p, my(), true) : null;
         const cls = x => x.ok ? "good" : x.money ? "warn" : x.wait ? "" : "muted";
         return `<div class="sugg"><b class="small">${on ? `You've suggested ${on.loan ? "borrowing" : "signing"} him` : "Suggest him to your head of recruitment"}</b>
           <div class="row" style="margin-top:6px"><button class="btn sm" data-act="suggest" data-id="${p.id}">${on && !on.loan ? "Withdraw" : "Suggest signing"}</button>${canLoan ? `<button class="btn sm" data-act="suggest" data-id="${p.id}" data-loan="1">${on && on.loan ? "Withdraw" : "Suggest a loan"}</button>` : ""}</div>
@@ -619,7 +623,7 @@ function staffMoodHTML(role, s) {
 }
 /* (1.2.125) A staff member's numbers, side by side like a player's: what he's good at on the left, how he works (and
    how good he could become) on the right. Short labels, so nothing wraps; what the dials mean is spelled out underneath. */
-const STAFF_SHORT = { tac: "Tactics", mot: "Motivation", dev: "Development", judge: "Judging", reach: "Scouting", neg: "Negotiation", net: "Contacts" };
+const STAFF_SHORT = { tac: "Tactics", mot: "Motivation", dev: "Development", judge: "Judging", reach: "Scouting", neg: "Negotiation", net: "Contacts", prev: "Prevention", treat: "Treatment", cond: "Conditioning" };
 function staffGrid(s, deltas) {
   const R0 = ROLES_STAFF[s.role], row = (l, v, t) => `<div class="attr-r"${t ? ` title="${esc(t)}"` : ""}><span>${l}</span>${v}</div>`;
   const ab = Object.entries(R0.attrs).map(([k, l]) => { const d = deltas && s.prev ? sr20(s.at[k]) - sr20(s.prev[k]) : 0;
@@ -630,7 +634,7 @@ function staffGrid(s, deltas) {
 }
 function staffCard(role) {
   const s = staffOf(role), R0 = ROLES_STAFF[role];
-  if (!s) return `<section class="card"><div class="card-h"><h2>${R0.l}</h2><span class="warn">Vacant</span></div><p class="muted" style="margin-bottom:10px">${role === "manager" ? "Picks the team, sets the tactics, develops the players. Without one, the club captain does it badly." : role === "recruit" ? "Signs and sells players within your budgets, renews contracts, and advises you on bids." : "Runs the academy: the size and quality of each year's intake, and how the youngsters develop."}</p><button class="btn primary" data-act="cands" data-r="${role}">Find candidates</button></section>`;
+  if (!s) return `<section class="card"><div class="card-h"><h2>${R0.l}</h2><span class="warn">Vacant</span></div><p class="muted" style="margin-bottom:10px">${role === "manager" ? "Picks the team, sets the tactics, develops the players. Without one, the club captain does it badly." : role === "recruit" ? "Signs and sells players within your budgets, renews contracts, and advises you on bids." : role === "med" ? "Keeps the squad fit: fewer injuries, quicker recoveries, sharper players. With no signings, every fit player counts." : "Runs the academy: the size and quality of each year's intake, and how the youngsters develop."}</p><button class="btn primary" data-act="cands" data-r="${role}">Find candidates</button></section>`;
   const ph = R0.phil[s.phil], pop = role === "manager" ? mgrPop(my()) : 0;
   return `<section class="card"><div class="card-h"><h2>${R0.l}</h2><span>${word(trustWord(s.trust))} <span class="muted small">trust ${Math.round(s.trust)}</span></span></div>
     <p class="lead"><b>${esc(s.name)}</b> ${staffBadge(s)}<span class="muted">, ${s.age}${partTimeClub(my()) ? " · part-time" : ""}</span></p>
@@ -643,11 +647,11 @@ function staffCard(role) {
 }
 function pgStaff() {
   // Tabs: everyone at a glance, then one per member of staff with his card and his targets for the season.
-  const tab = SUB.staff || "all", TABS = [["all", "Overview"], ...["manager", "recruit", "youth"].map(r => [r, ROLES_STAFF[r].l])];
+  const tab = SUB.staff || "all", TABS = [["all", "Overview"], ...staffRoles().map(r => [r, ROLES_STAFF[r].l])];
   const tabs = `<div class="chips" style="margin-bottom:14px">${TABS.map(([k, l]) => `<button data-act="sub" data-k="staff" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   if (tab !== "all") return `${tabs}<div class="grid2"><div class="stack">${staffCard(tab)}</div><div class="stack">${staffTargetsCard(tab)}</div></div>`;
   return `${tabs}<p class="small muted" style="margin-bottom:12px">The job attracts staff of about reputation ${Math.round(attraction())} (division, facilities, and your fortune). Better people will come for more money; the very best won't drop this far at all. Trust falls when you overrule them or a season goes badly; below 20 they resign.</p>
-    <div class="grid3">${staffCard("manager")}${staffCard("recruit")}${staffCard("youth")}</div>`;
+    <div class="grid3">${staffRoles().map(staffCard).join("")}</div>`;
 }
 /* What a player or coach is weighing up: each factor's weight to him (his top two starred) and how you score on it. */
 function factorBars(a, factors, who) {
@@ -674,7 +678,7 @@ function staffLevels() {
   return STAFF_LV;
 }
 function staffLevelsCard(role) {
-  const t = my().tier, rows = staffLevels(), roles = Object.keys(ROLES_STAFF);
+  const t = my().tier, rows = staffLevels(), roles = staffRoles();
   return `<details style="margin-bottom:10px"><summary class="small">Typical staff ratings by division</summary>
     <div class="tbl-wrap" style="margin-top:6px"><table class="sq"><thead><tr><th style="text-align:left">Division</th>${roles.map(r => `<th>${ROLES_STAFF[r].l}</th>`).join("")}<th>Going rate (${ROLES_STAFF[role].l.toLowerCase()})</th></tr></thead><tbody>
     ${rows.map(x => `<tr${x.t === t ? ' style="font-weight:700"' : ""}><td style="text-align:left">${TIER_NAME[x.t]}${x.t === t ? " (you)" : ""}</td>${roles.map(r => `<td class="num">${x[r][0]} <span class="muted small">best ${x[r][1]}</span></td>`).join("")}<td class="num">${pw(staffWage(role, TIER_REP[x.t]))}</td></tr>`).join("")}</tbody></table></div>
@@ -692,7 +696,7 @@ function pgHire() {
   const WAGES = [0, 5e3, 10e3, 15e3, 25e3, 50e3, 100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6];
   const attrCols = Object.entries(R0.attrs).map(([k, l]) => ({ k: "a_" + k, l: { tac: "Tactics", mot: "Motiv.", dev: "Develop", judge: "Judge", reach: "Scouting", neg: "Negot.", net: "Contacts" }[k] || l, r: true, v: x => x.s.at[k], f: x => `<b class="num">${rb(sr20(x.s.at[k]))}</b>` }));
   return `<div class="stack"><section class="card"><div class="card-h"><h2>Find staff</h2><button class="lnk small" data-act="page" data-p="staff">← Staff</button></div>
-    <div class="chips" style="margin-bottom:12px">${Object.entries(ROLES_STAFF).map(([k, r]) => `<button data-act="hrole" data-k="${k}" aria-pressed="${role === k}">${r.l}</button>`).join("")}</div>
+    <div class="chips" style="margin-bottom:12px">${staffRoles().map(k => [k, ROLES_STAFF[k]]).map(([k, r]) => `<button data-act="hrole" data-k="${k}" aria-pressed="${role === k}">${r.l}</button>`).join("")}</div>
     <p class="small muted" style="margin:-4px 0 10px">Going rate for a ${R0.l.toLowerCase()} at your club: <b>${pw(jobRate(role))}</b>. Better candidates ask up to about 2.5× that; anyone working at a higher-division club wants at least what they earn now.</p>
     <p class="small" style="margin-bottom:10px">${cur ? `Now: <b>${esc(cur.name)}</b>, ${esc(R0.phil[cur.phil].l)} · average ${rb(staffAvg20(cur))} · ${pw(cur.wage)}` : `<span class="warn">Vacant</span>`}</p>
     ${staffLevelsCard(role)}
@@ -1081,6 +1085,9 @@ const isFav = id => (G.favs || []).includes(id);
 const suggPlayers = () => { const ids = new Set([...sugg().map(x => x.id), ...incoming().map(p => p.id)]); return [...ids].map(id => G.players[id]).filter(p => p && p.club !== G.club); };
 const favPlayers = () => (G.favs || []).map(id => G.players[id]).filter(p => p && p.club !== G.club);
 function pgMarket() {
+  if (G.acadOnly) return `<section class="card"><div class="card-h"><h2>Academy only</h2></div><p>This career is academy only: no signings, no loans in, no free agents and no approaches for other clubs' academy players. Your squad is the players you started with and the ones your academy brings through.</p>
+    <p class="small muted" style="margin-top:6px">Your youth manager finds the new academy players each year: their scouting and the academy level decide how many and how good. Clubs can still bid for your players, and you can still loan players out.</p>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" data-act="page" data-p="squad" data-sk="squad" data-sv="acad">Your academy</button><button class="btn sm" data-act="page" data-p="staff">Staff</button></div></section>`;
   const EMB = embargoed(my()) ? `<p class="small bad" style="margin-bottom:10px">Transfer embargo: free agents only (and pre-contracts), no fees and no loans, until the club's debts are cleared (${money(embDebt(my()))} to go).</p>` : "";
   const c = my(), F = MARKET_F, s = staffOf("recruit"), needs = squadNeeds(c), xiCache = {}, off = new Set(F.off || []);
   const TABS = [["all", "All players"], ["fa", "Free agents"], ["pt", "Part-timers"], ["acad", "Academy"], ["listed", "Transfer listed"], ["loans", "Loan targets"], ["favs", `Favourites${favPlayers().length ? ` (${favPlayers().length})` : ""}`], ["sugg", `Suggested${suggPlayers().length ? ` (${suggPlayers().length})` : ""}`]];

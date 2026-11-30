@@ -64,6 +64,9 @@ function advance() {
   if (G.ended || G.club == null) return;
   weatherWeek(); rtWeek(); try { seatWarnWeek(c); } catch (e) { console.error("seats", e); }
   for (const p of Object.values(G.players)) { if (p.inj) p.inj--; if (p.unsettled > 0) p.unsettled--; }
+  // (1.2.136) Academy-only games: how fit the squad has been this season (the head of medical's targets).
+  if (G.acadOnly && G.club != null && G.phase === "season") { const L = G.medLog && G.medLog.y === G.year ? G.medLog : (G.medLog = { y: G.year, fit: 0, tot: 0, sharp: 0 });
+    const sq = my().squad.map(P).filter(p => p && !p.acad); L.tot += sq.length; L.fit += sq.filter(p => !p.inj).length; L.sharp += sum(sq, p => p.fit ?? 100); }
   syncReg(c);
   if (G.phase === "summer") summerWeek();
   else if (G.phase === "season") seasonWeek();
@@ -124,7 +127,7 @@ function seasonWeek() {
   if (w === JAN[0] || w === JAN[2]) foreignLoans();
   chargesWeek();
   // In the Regional League's relegation places: a warning (dropping out of the pyramid ends the game).
-  if (G.phase === "season" && my().tier === 7 && [30, 38, 43].includes(G.week)) { const L = LEAGUES[my().lg], ids = table(my().lg).map(r => r.id), pos = ids.indexOf(G.club) + 1;
+  if (G.phase === "season" && my().tier === 7 && !G.noDrop && [30, 38, 43].includes(G.week)) { const L = LEAGUES[my().lg], ids = table(my().lg).map(r => r.id), pos = ids.indexOf(G.club) + 1;
     if (L.down && pos > ids.length - L.down - 1) news(`Danger: ${ord(pos)} in the ${L.name}. Finish in the bottom ${L.down} and the club drops out of the league system altogether: that's the end of your time as owner.`, true); }
   if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
@@ -225,7 +228,8 @@ function endSeason() {
     }
     if (L.down && L.tier < 7) for (const id of ids.slice(-L.down)) moves.push([id, null]);
     // The bottom of the Regional League drops out of the pyramid. If that's your club, it's the end: game over.
-    if (L.tier === 7) { if (ids.slice(-L.down).includes(G.club) && !G.noGameOver) G.ended = { y: G.year, kind: "out", pos: ids.indexOf(G.club) + 1, lg: k, n: ids.length };
+    if (L.tier === 7) { if (ids.slice(-L.down).includes(G.club) && G.noDrop) news(`${ord(ids.indexOf(G.club) + 1)} in the ${L.name}, but this career has no relegation from the bottom division: ${my().name} stay in the league.`, true);
+      if (ids.slice(-L.down).includes(G.club) && !G.noGameOver && !G.noDrop) G.ended = { y: G.year, kind: "out", pos: ids.indexOf(G.club) + 1, lg: k, n: ids.length };
       const drop = ids.filter(id => id !== G.club).slice(-L.down); for (const id of drop) moves.push([id, "OUT"]); }
     if (ids.includes(G.club)) { report.lg = k; report.pos = ids.indexOf(G.club) + 1; report.pts = t[report.pos - 1].pts; report.size = ids.length; report.tier = L.tier; }
   }
@@ -431,6 +435,8 @@ function yearTurnover() {
 function wantsRenewal(p, core) {
   const c = my(), s = staffOf("recruit");
   const useful = core || p.ovr >= TIER_LVL[c.tier] - 6 || (p.age <= 22 && potEstimate(p)[1] >= TIER_LVL[c.tier]);
+  // (1.2.136) Academy only: the manager renews the players he'd use, within the wage budget (nobody can be signed to replace them).
+  if (G.acadOnly) return (useful || pickXI(c).some(o => o.p === p) || (acadNeed(c) && p.age <= 33)) && wageBill(c) + Math.max(0, demandWage(p, c) - p.wage) <= c.budget.wages * 1.1;
   if (!s) return pickXI(c).some(o => o.p === p);
   if (s.phil === "potential" && p.age >= 30) return false;
   return useful && wageBill(c) + Math.max(0, demandWage(p, c) - p.wage) <= c.budget.wages * 1.05;
@@ -482,7 +488,8 @@ function intakeSpec(c) {
   if (isMine(c)) {
     const lvl = c.fac.acad.lvl; if (!lvl) return null;
     const y = staffOf("youth"), bf = budgetFactor(c.budget.acad, acadRef(lvl)), wide = y && y.focus === "wide";
-    return { n: Math.max(3, Math.round(2 + lvl * .45 + (y ? y.at.reach / 40 : 0) + bf * .4 + (wide ? 1 : 0))),
+    // (1.2.136) Academy only: a bigger intake (about 60% more, and one extra), since the academy is the only way in.
+    return { n: Math.round(Math.max(3, Math.round(2 + lvl * .45 + (y ? y.at.reach / 40 : 0) + bf * .4 + (wide ? 1 : 0))) * (G.acadOnly ? 1.6 : 1) + (G.acadOnly ? 1 : 0)),
       mean: youthBase(c, lvl) + vpt("youth") * .4 + (y ? (y.at.reach - 50) * .05 + (y.at.judge - 50) * .03 : -3) + bf + (wide ? 1.5 : 0),
       exc: 1 + lvl * .1 + (wide ? .5 : 0), phil: y ? y.phil : "balanced", wide };
   }
@@ -563,7 +570,7 @@ function youthScoutWeek() {
   const c = my(), y = staffOf("youth"), lvl = c.fac.acad.lvl; if (!y || !lvl) return;
   const r = YOUTH_SCOUT.find(([ph, w]) => G.phase === ph && G.week === w); if (!r) return;
   const sp = intakeSpec(c), bf = budgetFactor(c.budget.acad, acadRef(lvl)), wide = y.focus === "wide", trial = r[1] === 34;
-  const room = 14 + lvl * 2 - c.squad.filter(id => P(id).acad).length;  // a bigger academy holds more players
+  const room = 14 + lvl * 2 + (G.acadOnly ? 8 : 0) - c.squad.filter(id => P(id).acad).length;  // a bigger academy holds more players (more still in an academy-only game)
   const n = Math.min(room, clamp(Math.round(.5 + y.at.reach / 45 + bf * .3 + lvl * .15 + (wide ? .8 : 0) + rf(-.6, .6)), 1, 4)), got = [];
   if (n <= 0) return;
   const asks = [];
@@ -596,7 +603,7 @@ function yAppChance(p) {
   const home = p.nat === "ENG" && !c.abroad ? (homeOf(p) === c.region ? .15 : -.05) : -.1;
   return clamp(.35 + (mine - theirs) * .06 + ((x.abroad ? 1 : x.tier) - c.tier) * .05 + home - acadLoy(p) * 1.2, .03, .9);
 }
-const yAppOK = p => p && p.acad && p.club >= 0 && !isMine(CL(p.club)) && my().fac.acad.lvl > 0 && p.age <= 18 && p.yAsk !== G.year;
+const yAppOK = p => !G.acadOnly && p && p.acad && p.club >= 0 && !isMine(CL(p.club)) && my().fac.acad.lvl > 0 && p.age <= 18 && p.yAsk !== G.year;
 function yApproach(p) {
   if (!yAppOK(p)) return null; const c = my(), x = CL(p.club), fee = yAppFee(p), ch = yAppChance(p); p.yAsk = G.year;
   if (R() >= ch) { news(`${p.name} (${p.pos}, ${p.age}) turns down your approach: he's staying in ${x.name}'s academy.`); return { ok: false, t: `${p.name} would rather stay at ${x.name}. You can try again next season.` }; }
@@ -862,7 +869,7 @@ function aiSign(c, pos, upgrade) {
 /* ---------- inbox ---------- */
 function addMsg(m) { m.id = G.nextMsg++; m.y = G.year; m.w = whenLabel(); m.age = 0; G.inbox.unshift(m); if (G.inbox.length > 60) G.inbox.length = 60; return m; }
 const openDecisions = () => G.inbox.filter(m => (m.type === "bid" || m.type === "choice") && !m.done);
-/* Bids you don't answer within a week are decided by your head of recruitment. */
+/* Bids you don't answer within a week are decided by your head of recruitment (the manager in an academy-only game). */
 function settleInbox() {
   for (const m of G.inbox.slice()) { m.age++; if (m.done) continue;
     if (m.type === "bid" && m.age >= 2) { const p = G.players[m.pid], c = my();
@@ -881,21 +888,25 @@ function settleInbox() {
 function youthAdvice(p, c = my()) {
   const y = staffOf("youth"); if (!y) return "You have no youth manager to advise you.";
   const rates = youthRates(p, c), ready = youthReady(p);
-  return `${y.name}: ${rates ? (ready ? "rates him and thinks he's ready for a professional contract." : "rates him, though he isn't ready for the first team yet: a contract keeps him.") : "wouldn't keep him."}`;
+  return `${y.name}: ${rates ? (ready ? "rates him and thinks he's ready for a professional contract." : "rates him, though he isn't ready for the first team yet: a contract keeps him.") : acadNeed(c) ? "wouldn't normally keep him, but the first team needs the numbers: keep him." : "wouldn't keep him."}`;
 }
+// (1.2.136) Academy only: is the first team short of players? (No signings, so the academy and renewals keep it going.)
+const acadNeed = (c = my()) => !!G.acadOnly && c.squad.filter(id => P(id) && !P(id).acad && !(P(id).loan && P(id).loan.to === c.id)).length < 22;
 function turn18Ask() {
   const c = my(), y = staffOf("youth");
   for (const id of (G.turn18 || []).splice(0)) {
     const p = G.players[id]; if (!p || !p.acad || p.club !== c.id) continue;
     const rates = youthRates(p, c), ready = youthReady(p), wage = Math.round(demandWage(p, c) / 100) * 100;
     // The youth manager's view is read when the card is shown (youthAdvice), so a manager hired since still gets his say.
-    addChoice("turn18", `${p.name} has turned 18: professional contract or release?`, `${POS_NAME[p.pos]}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}.`,
-      [`Offer a professional contract (${pw(wage)}, 2 years)`, "Release him"], { pid: p.id, wage }, rates ? 0 : 1);
+    // (1.2.136) Academy only: while the first team is short of numbers (under 22), he's kept whatever his level.
+    const need = acadNeed(c);
+    addChoice("turn18", `${p.name} has turned 18: professional contract or release?`, `${POS_NAME[p.pos]}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}.${need && !rates ? " The first team is short of players: with no signings, he's kept." : ""}`,
+      [`Offer a professional contract (${pw(wage)}, 2 years)`, "Release him"], { pid: p.id, wage }, rates || need ? 0 : 1);
   }
 }
 DECIDE.turn18 = (m, i) => {
   const p = G.players[m.data.pid], c = my(); if (!p || !p.acad || p.club !== c.id) return;
-  if (!m.auto) overruleYouth(i === 0 ? "promote" : "release", [p]);
+  if (!m.auto && !(i === 0 && acadNeed(c))) overruleYouth(i === 0 ? "promote" : "release", [p]);
   if (i === 0) { const was = p.wage; p.acad = false; p.yrs = ACAD_PRO_YRS; p.wage = Math.max(p.wage, m.data.wage); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true); }
   else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released from the academy.`); }
 };

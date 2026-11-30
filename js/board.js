@@ -190,7 +190,7 @@ function myAdministration(c) {
   // goes to them, and the rest is paid back out of the club's takings before the embargo can lift.
   const owed = Math.max(0, -c.cash); c.cash = 0; const cash0 = 0;
   if (G.leagues[c.lg].tab && G.leagues[c.lg].tab[c.id]) G.leagues[c.lg].tab[c.id].pts -= 10;
-  for (const r of ["manager", "recruit", "youth"]) trust(r, -15, null, "The club going into administration");
+  for (const r of staffRoles()) trust(r, -15, null, "The club going into administration");
   moodHit(c, -20); investorMood(null, -25); bumpMedia(8);
   const sell = c.squad.map(P).filter(p => !p.acad).sort((a, b) => valueOf(b) - valueOf(a)).slice(0, 2);
   for (const p of sell) sellToAI(p, false, Math.round(valueOf(p) * .7 / 1000) * 1000);
@@ -337,6 +337,7 @@ function staffTargetLevels(c = my()) {
       assists: ["Top assister's assists", [6, 10, 14, 20]], ymin: ["Minutes for under-21s", [n * 90 * 1.5, n * 90 * 3, n * 90 * 5, n * 90 * 7].map(v => Math.round(v / 100) * 100)], grow: ["Squad growth (rating points, total)", [2, 4, 6, 9]] },
     recruit: { pos: ["Sign a player for the position, rated at least", ladder([.25, .5, .75, .9])], u21: ["Sign an under-21 with potential of at least", ladder([.5, .75, .9, .97])],
       sales: ["Player sales of at least", [.02, .05, .1, .2].map(f => Math.round(inc * f / 1e4) * 1e4)] },
+    med: { avail: ["Fit players, share of the season (%)", [86, 89, 92, 95]], sharp: ["Average sharpness (%)", [88, 91, 94, 97]] },
     youth: { find: ["A new academy player with potential of at least", ladder([.25, .5, .75, .9])], one: ["One academy player grows by (points)", [1, 1.5, 2.5, 4]], avg: ["Academy average growth (points)", [.3, .6, 1, 1.5]] },
   };
 }
@@ -353,6 +354,7 @@ function staffProgress(c = my()) {
     manager: { top: Math.max(0, ...sq.map(p => p.s.g || 0)), goals: sum(lg, r => r.gf), cs: lg.filter(r => r.ga === 0).length, assists: Math.max(0, ...sq.map(p => p.s.a || 0)), ymin: sum(sq.filter(p => p.age <= 21), mins),
       grow: r1(sum(sq.filter(p => !p.acad), p => Math.max(0, gain(p) || 0))) },
     recruit: { pos: Math.max(0, ...ins.filter(m => !pos || m.pos === pos).map(m => m.r || 0)), u21: Math.max(0, ...ins.filter(m => m.age <= 20 && G.players[m.id]).map(m => r20(G.players[m.id].pot))), sales: sum(outs, m => m.fee || 0) },
+    med: (L => ({ avail: L && L.tot ? Math.round(L.fit / L.tot * 100) : 0, sharp: L && L.tot ? Math.round(L.sharp / L.tot) : 0 }))(G.medLog && G.medLog.y === y ? G.medLog : null),
     youth: { find: Math.max(0, ...acad.filter(p => base[p.id] == null).map(p => r20(p.pot))), one: r1(Math.max(0, ...ag)), avg: ag.length ? r1(avg(ag)) : 0 },
   };
 }
@@ -360,7 +362,7 @@ function staffProgress(c = my()) {
 function staffTargets(c = my()) {
   const S = G.sobj; if (!S || S.y !== G.year) return [];
   const now = staffProgress(c), out = [];
-  for (const role of ["manager", "recruit", "youth"]) for (const [k, T] of Object.entries(S[role] || {})) {
+  for (const role of staffRoles()) for (const [k, T] of Object.entries(S[role] || {})) {
     if (!T || !T.lv || !T.v) continue; const v = now[role][k], got = T.v.filter(x => v >= x).length;
     out.push({ role, k, label: T.label + (k === "pos" && S.recruit.posK ? ` (${POS_NAME[S.recruit.posK].toLowerCase()})` : ""), lv: T.lv, v: T.v, now: v, got, met: got >= T.lv });
   }
@@ -380,7 +382,7 @@ function judgeStaffObjectives(d) {
   for (const t of list) if (staffOf(t.role)) trust(t.role, t.met ? 2 + t.lv : -2 - Math.min(3, t.lv - t.got), null, t.met ? "Meeting the targets you set" : "Missing the targets you set");
   addMsg({ type: "objectives", title: `Staff targets: ${list.filter(t => t.met).length} of ${list.length} met`,
     rows: list.map(t => [`${ROLES_STAFF[t.role].l}: ${t.label} ${fmtT(t.k, t.v[t.lv - 1])}`, `${LVL_NAME[t.lv]}${t.got > t.lv ? ` · reached ${LVL_NAME[t.got].toLowerCase()}` : ""}`, String(fmtT(t.k, t.now)), t.met, staffOf(t.role) ? `${t.met ? "+" + (2 + t.lv) : "−" + (2 + Math.min(3, t.lv - t.got))} trust` : ""]),
-    foot: ["manager", "recruit", "youth"].filter(r => staffOf(r) && G.sVerdict && G.sVerdict[r]).map(r => { const tr = sum(list.filter(t => t.role === r), t => t.met ? 2 + t.lv : -(2 + Math.min(3, t.lv - t.got)));
+    foot: staffRoles().filter(r => staffOf(r) && G.sVerdict && G.sVerdict[r]).map(r => { const tr = sum(list.filter(t => t.role === r), t => t.met ? 2 + t.lv : -(2 + Math.min(3, t.lv - t.got)));
       return `${staffOf(r).name} (${ROLES_STAFF[r].l.toLowerCase()}) had ${G.sVerdict[r]}; trust ${tr >= 0 ? "+" : "−"}${Math.abs(tr)} overall.`; }),
     body: list.map(t => `${ROLES_STAFF[t.role].l}: ${t.label}: ${t.met ? "met" : "missed"}`).join(". ") + "." });
 }
@@ -392,7 +394,7 @@ function judgeStaffObjectives(d) {
 const LVL_SCORE = [0, .25, .45, .7, 1];
 function staffSeasonVerdict(list, d) {
   G.sVerdict = {};
-  for (const role of ["manager", "recruit", "youth"]) {
+  for (const role of staffRoles()) {
     const s = staffOf(role); if (!s || !s.at) continue;
     const parts = list.filter(t => t.role === role).map(t => t.met ? LVL_SCORE[t.lv] : LVL_SCORE[t.got] * .5 - .35 * (t.lv - t.got));
     if (role === "manager" && d != null) parts.push(clamp(d / 6, -1, 1));

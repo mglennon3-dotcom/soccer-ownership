@@ -179,6 +179,7 @@ function signYears(p, c) {
   return autoYears(p, { maxY: p.age >= 32 ? 2 : p.age >= 30 ? 3 : 5 }, p.ovr >= (sen[17] ?? 0));
 }
 function signPlayer(p, fee, wage, byOwner, how) {
+  if (G.acadOnly) { if (typeof toast === "function") toast("Academy only: you can't sign players."); return false; }  // (1.2.136)
   if (fee > (G.recFee || 0) && fee > 50e6) { G.recFee = fee; story(`A record fee: you pay ${money(fee)} for ${p.name}.`, "record", 3); }
   if (embargoed(my()) && fee > 0) { news(`The deal for ${p.name} is blocked: the club is under a transfer embargo.`, true); return false; }
   const c = my(), seller = p.club >= 0 ? CL(p.club) : null, keen = tookLess(p, c, wage);
@@ -396,10 +397,12 @@ function clauseWeek(c) {
 function headAdvice(p, amt) {
   const s = staffOf("recruit"), v = valueOf(p), starter = pickXI(my()).some(o => o.p === p);
   if (p.keep || p.nfs) return "reject";  // your call: he isn't for sale (you can still accept it yourself)
-  if (my().squad.filter(id => !P(id).acad).length <= 16) return "reject";  // the squad is too thin to sell
+  if (my().squad.filter(id => !P(id).acad).length <= (G.acadOnly ? 19 : 16)) return "reject";  // the squad is too thin to sell (with no signings, a bigger margin)  // the squad is too thin to sell
   if (!coverOK(my(), p)) return "reject";  // it would leave his position short
   if (p.list && p.askP) return amt >= p.askP ? "accept" : "reject";  // your asking price
   if (p.list) return amt >= v * ((s && s.phil === "value" ? .75 : .6) + listDemand(p) * .45) ? "accept" : "reject";  // in demand: he holds out for more  // he wants him gone, at a fair price
+  // (1.2.136) Academy only: the manager answers. He keeps his starters unless it's a huge offer, and lets spare players go at a fair price.
+  if (G.acadOnly) return amt >= v * (starter ? 2 : p.age <= 21 && potEstimate(p)[1] >= TIER_LVL[my().tier] ? 1.6 : 1) ? "accept" : "reject";
   if (!s) return amt >= v * 1.4 ? "accept" : "reject";
   const r = { value: amt >= v * 1.15, potential: p.age >= 24 ? amt >= v : amt >= v * 1.6, proven: starter ? amt >= v * 1.8 : amt >= v, fit: amt >= v * 1.3 }[s.phil];
   return r ? "accept" : "reject";

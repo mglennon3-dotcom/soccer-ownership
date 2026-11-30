@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.135";
+const VERSION = "1.2.136";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -644,6 +644,9 @@ function foundClub(o) {
   // Facilities chosen at the start (1.2.35): training ground and academy levels, and for your own ground its facilities,
   // executive suites, undersoil heating and the extras (each with its usual requirement).
   c.fac.train.lvl = clamp(Math.round(o.ftrain || 0), 0, TRAIN_DESC.length - 1); c.fac.acad.lvl = clamp(Math.round(o.facad || 0), 0, ACAD_DESC.length - 1);
+  // (1.2.136) Game rules chosen at the start. Academy only: no players from outside, so the club starts with an academy (and a head of medical's job in place of recruitment).
+  if (o.acadOnly) { G.acadOnly = true; c.fac.acad.lvl = Math.max(1, c.fac.acad.lvl); delete c.staff.recruit; c.staff.med = null; }
+  if (o.noDrop) G.noDrop = true;
   if (o.own) { const S = c.fac.stadium;
     if (o.famen) S.amen = clamp(Math.round(o.famen), 1, 5);
     if (o.fsuites) S.suites = clamp(Math.round(o.fsuites), 0, suiteMax(c));

@@ -4,7 +4,9 @@
 "use strict";
 
 const DECIDE = {};
-function addChoice(key, title, body, opts, data, dflt = 0) { return addMsg({ type: "choice", key, title, body, opts, data, dflt }); }
+// (1.2.136) Academy-only games: no offers of players from outside (loans, first refusal).
+const NO_IN_KEYS = new Set(["pLoan", "fFirst", "fLoanIn", "recAsk"]);
+function addChoice(key, title, body, opts, data, dflt = 0) { if (G.acadOnly && NO_IN_KEYS.has(key)) return null; return addMsg({ type: "choice", key, title, body, opts, data, dflt }); }
 function answerChoice(m, i) { if (m.done) return; m.done = true; m.answer = m.opts[i]; const f = DECIDE[m.key]; if (f) f(m, i); }
 
 /* ---------- media ----------
