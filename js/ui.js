@@ -178,7 +178,10 @@ function render() {
   $("#app").innerHTML = mast() + `<main class="wrap gut page">${body}</main>`;
   const nav2 = document.querySelector("nav.tabs"); if (nav2) nav2.scrollLeft = NAV_X;
   freezeCols();
-  scrollTo(0, y);
+  // (1.2.113) If the page got shorter (building work hides the stands list, say), land on a real position: iPhones
+  // otherwise misplace taps until you scroll. A nudge on the next frame makes Safari line its taps up again.
+  const max = Math.max(0, document.documentElement.scrollHeight - innerHeight), to = Math.min(y, max); scrollTo(0, to);
+  if (y > max) requestAnimationFrame(() => { scrollTo(0, to + 1); scrollTo(0, to); });
 }
 // Frozen table columns (class frz) stay put when the table scrolls sideways: each sits just right of the ones before it.
 function freezeCols() {
@@ -1310,7 +1313,9 @@ function hofCard() {
 
 /* ---------- modal ---------- */
 function modal(html) { const m = $("#modal"); m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`; }
-function closeModal() { $("#modal").innerHTML = ""; }
+function closeModal() { const had = $("#modal").innerHTML !== ""; $("#modal").innerHTML = "";
+  if (had) requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); });  // (1.2.113) taps line up again once the pop-up's gone (iPhone)
+}
 
 /* Per game: what a home game brings in and costs, what runs every week whatever happens, and the net of a home week
    and an away week. Forecast for a typical home game at today's prices, and this season's actual averages. */
