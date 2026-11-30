@@ -361,6 +361,11 @@ function upgradeSave() {
   // (1.2.138) An academy-only career that hasn't kicked a ball: its founding squad becomes local lads aged 16-18.
   if (G.club != null && G.acadOnly && !G.acadKids1) { G.acadKids1 = true; const c = my();
     if (G.phase === "summer" && !(G.history || []).length && c.squad.every(id => { const p = P(id); return p && !p.tot[0] && !p.s.app; })) { acadFounders(c); syncReg(c); G.depth = {}; } }
+  // (1.2.138) Porthgwarra United (academy only): the new 10,000 ground cut to 1,000 before a ball is kicked (each stand in proportion).
+  if (G.club != null && !G.fixPU1k) { const c = my(), S = c.fac.stadium;
+    if (c.name === "Porthgwarra United" && G.acadOnly && S.own && S.cap === 10000 && S.opened === G.year && !(G.history || []).length) { G.fixPU1k = true;
+      const k0 = S.cap; for (const k in S.stands) S.stands[k].cap = Math.round(S.stands[k].cap * 1000 / k0 / 10) * 10; syncCap(S); c.cap = capacity(c);
+      news(`${S.name} is scaled down to ${S.cap.toLocaleString("en-GB")} before its first season: smaller stands, and much lower upkeep.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
