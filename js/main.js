@@ -339,6 +339,22 @@ function upgradeSave() {
   if (!G.rate3) { G.rate3 = true; for (const p of Object.values(G.players)) { if (!p || !p.at || p.pos !== "AM") continue; const was = p.ovr; setOvr(p);
       if (was != null && p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
       if (was != null && p.club === G.club && !p.rt && r20(p.ovr) < r20(was)) { delete p.restyled; delete p.retrained; } } }
+  /* (1.2.128) Retrains back, properly: your players whose rating is lower under the new weights (1.2.126-127) than it
+     would be under the old ones, by any amount, get their retrain back (the old check only counted a drop in the 1-20 figure). */
+  if (G.club != null && !G.rtback2) { G.rtback2 = true;
+    const OW = { GK: { ss: .4, han: .2, aer: .15, dis: .1, cmp: .15 }, CB: { tac: .25, mar: .25, hea: .2, str: .15, pac: .1, cmp: .05 },
+      FB: { pac: .22, tac: .2, mar: .15, sta: .15, pas: .14, dri: .14 }, DM: { tac: .25, pas: .2, mar: .15, sta: .15, str: .1, vis: .1, cmp: .05 },
+      CM: { pas: .25, vis: .18, tec: .15, sta: .15, tac: .12, cmp: .15 }, AM: { vis: .22, pas: .18, tec: .2, dri: .18, fin: .12, cmp: .1 },
+      W: { pac: .25, dri: .25, tec: .15, pas: .12, fin: .1, sta: .13 }, ST: { fin: .3, cmp: .18, pac: .14, hea: .12, dri: .12, str: .14 } };
+    const OK = { OFB: ["pac", "sta", "dri"], DLP: ["pas", "vis", "cmp"], DES: ["tac", "pac", "sta"], DW: ["pac", "dri"], WPM: ["pas", "vis", "tec"], SHS: ["fin", "cmp"] };
+    const OC = { GK: 1.6, CB: 2, FB: 1.6, DM: 1.6, CM: 1.75, AM: 1.75, W: 1.95, ST: 1.95 };
+    const old = p => { const W = OW[p.pos]; let r = 0; for (const k in W) r += (p.at[k] ?? 30) * W[k];
+      const list = ARCHETYPES[p.pos]; if (list && list.length > 1) { let sum = 0, best = -1e9, mine = null;
+        for (const x of list) { const ks = OK[x[3]] || x[1]; let t = 0; for (const k of ks) t += (p.at[k] ?? 0) - (W[k] ? 3 : -11); t /= ks.length; sum += t; if (t > best) best = t; if (p.style && x[3] === p.style) mine = t; }
+        r += .5 * ((mine ?? best) - sum / list.length) - OC[p.pos]; }
+      return r; };
+    for (const id of my().squad) { const p = G.players[id]; if (!p || !p.at || p.rt || !(p.restyled || p.retrained)) continue;
+      if (rawRole(p, p.pos) < old(p) - .25) { delete p.restyled; delete p.retrained; } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
