@@ -334,6 +334,11 @@ function upgradeSave() {
       setOvr(p); if (was != null && p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
       // Your players whose rating went down get their retrain back, even if they've already had one.
       if (was != null && p.club === G.club && !p.rt && r20(p.ovr) < r20(was)) { delete p.restyled; delete p.retrained; } } }
+  // (1.2.127) Shadow strikers: pace now counts. Attacking midfielders' ratings are worked out again (potential moves with it);
+  // yours that go down get their retrain back.
+  if (!G.rate3) { G.rate3 = true; for (const p of Object.values(G.players)) { if (!p || !p.at || p.pos !== "AM") continue; const was = p.ovr; setOvr(p);
+      if (was != null && p.pot != null) p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
+      if (was != null && p.club === G.club && !p.rt && r20(p.ovr) < r20(was)) { delete p.restyled; delete p.retrained; } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
