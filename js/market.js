@@ -237,7 +237,7 @@ function headWeek(c) {
   // the window gets players released.
   const seniors = () => c.squad.map(P).filter(p => !p.acad && !p.loan);
   const xi = new Set(pickXI(c).map(o => o.p.id)), spare = seniors().filter(q => !xi.has(q.id) && !q.keep && canSell(q)).sort((a, b) => a.ovr - b.ovr);
-  for (const p of spare.slice(0, Math.max(0, seniors().length - 26))) if (!p.list && coverOK(c, p)) { p.list = true; news(`${s.name} transfer-lists ${p.name}.`); }
+  for (const p of spare.slice(0, Math.max(0, seniors().length - 26))) if (!p.list && coverOK(c, p)) { p.list = true; p.listBy = "rec"; news(`${s.name} transfer-lists ${p.name}.`); }
 
 }
 const lastWindowWeek = () => (G.phase === "summer" && G.week === SUMMER_WEEKS - 1) || (G.phase === "season" && G.week === JAN[JAN.length - 1]);
@@ -921,7 +921,7 @@ function setNotForSale(p, on) {
   if (nfsGrudge(p, my())) { p.unsettled = Math.max(p.unsettled || 0, 4); news(`${p.name} isn't happy about being made not for sale: he thinks he deserves ${p.wage < wageAt(p.ovr, my().tier) * .8 ? "more money" : "a bigger club"}.`, true); }
 }
 function ownerList(p) {
-  p.list = !p.list; if (p.list) p.nfs = false; else delete p.askP;
+  p.list = !p.list; if (p.list) { p.nfs = false; p.listBy = "you"; } else delete p.askP;
   if (!p.list) return news(`${p.name} is taken off the transfer list.`);
   // Deciding who's for sale is the owner's call: your head of recruitment just handles the offers. Only listing one of
   // the manager's first-choice players annoys anyone.

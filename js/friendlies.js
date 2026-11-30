@@ -210,19 +210,19 @@ DECIDE.keepTerms = (m, i) => {
   else if (k === "start") { p.force = true; settle("he's promised a place in the side"); }
   else if (k === "nfs") { setNotForSale(p, false); settle("he's available again"); }
   else if (k === "ambition") { p.ambPromise = { y: G.year, tier: my().tier }; settle("you've promised him the club is going places"); }
-  else if (i === m.data.terms.length) { p.list = true; news(`${p.name} is transfer-listed at his own request.`); }
+  else if (i === m.data.terms.length) { p.list = true; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); }
   else { p.unsettled = Math.max(p.unsettled || 0, 12); moodHit(my(), -1); news(`You refuse ${p.name}'s transfer request. He's unsettled.`, true); }
 };
 DECIDE.treq = (m, i) => {
   const p = G.players[m.data.pid]; if (!p || p.club !== G.club) return;
   if (i === 3) return keepTerms(p, m.data.why || []);
-  if (i === 0) { p.list = true; news(`${p.name} is transfer-listed at his own request.`); return; }
+  if (i === 0) { p.list = true; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); return; }
   if (i === 1) {
     // Money and blocked moves are fixed by a better contract; playing time and ambition only sometimes.
     const fixable = m.data.why.every(w => w === "wages" || w === "a blocked move") || (m.data.why.some(w => /manager/.test(w)) && R() < .65) || R() < .4;
     newDeal(p);
     if (fixable) { p.req = 0; news(`${p.name} withdraws his transfer request.`); }
-    else { p.list = true; news(`${p.name} takes the new contract but still wants to leave. He's on the transfer list.`, true); }
+    else { p.list = true; p.req ||= G.year; news(`${p.name} takes the new contract but still wants to leave. He's on the transfer list.`, true); }
     return;
   }
   p.unsettled = Math.max(p.unsettled || 0, 12); moodHit(my(), -1); news(`You refuse ${p.name}'s transfer request. He's unsettled.`, true);
