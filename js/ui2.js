@@ -513,7 +513,12 @@ const DEPTH_VIEW = {};
 function depthChart() {
   const c = my(), form = mgr().form || "4-4-2", slots = FORMS[form] || FORMS["4-4-2"], xi = pickXI(c), startsAt = new Map(xi.map(o => [o.p.id, o.slot]));
   const roles = [...new Set(slots)], ps = c.squad.map(P).filter(p => p && (!p.acad || acadDepth(p, c)) && !(p.loan && p.loan.from === c.id));
-  const SHOWN = role => role === "GK" ? 6 : 7;  // how deep each list goes: seven for outfield positions
+  const SHOWN = role => role === "GK" ? 6 : 7;
+  // (1.2.145) Your first choices being rested (tired), wherever they're listed: one of the top places in your order for a
+  // position, not starting, fit and registered, but below the manager's resting line.
+  const restedAt = new Map();
+  for (const r of roles) { const L = depthSync(c, r); if (!L) continue; const n = slots.filter(s => s === r).length;
+    for (const id of L.slice(0, n)) { const q = P(id); if (q && !startsAt.has(id) && !q.inj && isReg(q, c) && (q.fit ?? 100) < restAt(c) && !restedAt.has(id)) restedAt.set(id, r); } }  // how deep each list goes: seven for outfield positions
   const cards = roles.map(role => {
     const n = slots.filter(s => s === role).length;
     const elig = ps.filter(p => (role === "GK") === (p.pos === "GK")).map(p => ({ p, r: roleRating(p, role) })).sort((a, b) => b.r - a.r);
@@ -537,6 +542,7 @@ function depthChart() {
     const rows = ranked.map(({ p, r }) => {
       const here = startsAt.get(p.id) === role, elsewhere = startsAt.has(p.id) && !here, oop = p.pos !== role;
       const tag = here ? `<span class="chip xi">STARTS</span>${minStart(p) ? ' <span class="chip acad">MINUTES TARGET</span>' : ""}`
+        : restedAt.has(p.id) ? `<span class="small warn">rested: tired${restedAt.get(p.id) !== role ? ` (first choice at ${restedAt.get(p.id)})` : ""}</span>`
         : top.has(p.id) && !p.inj && isReg(p, c) && !elsewhere && (p.fit ?? 100) < restAt(c) ? `<span class="small warn">rested: tired</span>`
         : mtStart.length && top.has(p.id) && !p.inj && isReg(p, c) && !elsewhere ? `<span class="small warn">left out for ${esc(mtStart[0].p.name.split(" ").slice(-1)[0])}'s minutes target</span>` : p.inj ? `<span class="small bad">injured ${p.inj}w</span>` : !isReg(p, c) ? `<span class="small warn">not registered</span>`
         : elsewhere ? `<span class="small muted">starts at ${startsAt.get(p.id)}</span>` : `<span class="small muted">${["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"][backup++] || "Later"} choice cover</span>`;
