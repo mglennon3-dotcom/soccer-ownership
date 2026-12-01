@@ -395,6 +395,8 @@ function upgradeSave() {
   // (1.2.141) Porthgwarra United: everyone on €20 a week keeps it until his contract ends (then renews at the going rate).
   if (G.club != null && !G.fixPUfreeze) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly) { G.fixPUfreeze = true;
       for (const p of c.squad.map(P).filter(p => p && !p.acad && p.wage <= 20 * 52)) { if (p.yrs > 3 && (p.payLog || []).some(x => x.why === "first professional contract" && x.y === G.year)) p.yrs = 3; p.payFreeze = G.year + Math.max(1, p.yrs || 1); } } }  // this summer's first contracts: three years, as from now on
+  // (1.2.142) No club comes for a head of medical (AI clubs don't have one): any such approach is withdrawn.
+  if (G.club != null && G.acadOnly) G.inbox = G.inbox.filter(m => !(m.key === "poach" && !m.done && m.data && m.data.role === "med"));
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

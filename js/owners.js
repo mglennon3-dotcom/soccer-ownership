@@ -467,7 +467,7 @@ const myHandsOn = () => clamp(Math.round(10 + (G.meddle || 0) * 15), 1, 100);
 function poachWeek() {
   const c = my();
   if (G.phase !== "season" || R() > (Object.values(my().staff).some(s => s && s.praised && G.year * 100 + G.week - s.praised < 20) ? .03 : .02)) return;
-  const role = pick(["manager", ...staffRoles()]), s = staffOf(role); if (!s) return;
+  const role = pick(["manager", ...staffRoles().filter(r => r !== "med")]), s = staffOf(role); if (!s) return;  // AI clubs have no head of medical to poach for (1.2.142)
   if (G.inbox.some(m => m.key === "poach" && !m.done)) return;
   const now = G.year * 100 + G.week; if (s.poached && now - s.poached < 100) return;  // a year's peace after an approach
   const pos = table(c.lg).findIndex(r => r.id === c.id), doingWell = pos >= 0 && pos < G.leagues[c.lg].clubs.length / 4;
