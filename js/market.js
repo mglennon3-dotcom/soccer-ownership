@@ -336,10 +336,11 @@ function bidsWeek(c) {
       if (!buyer) continue;
       amt = Math.round(valueOf(p) * rf(.9, 1.45) * (1 + form * .2) * (buyer.own ? 1 + OWNER_STYLES[buyer.own.style].poach * .3 : 1) / 1000) * 1000;
     }
+    if (DEADLINE) amt = feeRound(amt * rf(1.1, 1.25));  // (1.2.154) deadline day: clubs pay over the odds to get it done
     if (amt < 1000) amt = 1000;
     if (!canAfford(buyer, amt)) continue;  // they haven't the budget for it
     const fw = formWord(seasonForm(p)), keen = wantsMove(p, buyer, c);
-    addMsg({ type: "bid", keen, pid: p.id, club: buyer.id, amt, rec: headAdvice(p, amt), title: `${clubLabel(buyer)} bid ${money(amt)} for ${p.name}${p.list ? " (listed)" : fw ? ` after ${fw}` : ""}` });
+    addMsg({ type: "bid", keen, pid: p.id, club: buyer.id, amt, rec: headAdvice(p, amt), deadline: DEADLINE || undefined, title: `${DEADLINE ? "Deadline day: " : ""}${clubLabel(buyer)} bid ${money(amt)} for ${p.name}${p.list ? " (listed)" : fw ? ` after ${fw}` : ""}` });
   }
 }
 /* Your asking price for a listed player (1.2.20). A bidder goes as high as it would in talks (a little above its opening
@@ -414,8 +415,11 @@ function newDeal(p) {
   news(`${p.name} signs an improved ${p.yrs}-year contract: ${pw(w)}. He's happy to stay.`, true);
 }
 /* choice: true/1 accept, false/0 reject, 2 reject and offer him a new deal. */
+/* (1.2.154) A sell-on clause: accept 15% less now for 20% of whatever he's next sold for. */
+const SELL_ON = { pct: .2, cut: .15 };
 function answerBid(m, accept, auto) {
-  const deal = accept === 2; accept = accept === true || accept === 1;
+  const deal = accept === 2, sellOn = accept === 3; accept = accept === true || accept === 1 || sellOn;
+  if (sellOn) { m.amt = Math.max(1000, feeRound(m.amt * (1 - SELL_ON.cut))); m.sellOn = SELL_ON.pct; }
   m.done = true; m.answer = accept ? "accepted" : deal ? "rejected, with a new contract" : "rejected";
   const p = G.players[m.pid], buyer = CL(m.club);
   if (!p || p.club !== G.club) { m.answer = "lapsed"; return; }
@@ -431,21 +435,22 @@ function answerBid(m, accept, auto) {
   }
   if (accept && m.pre) {
     // Agreed out of the window: he joins them when the next one opens.
-    p.agreed = { club: buyer.id, amt: m.amt, auto: !!auto }; m.answer = "agreed: he joins when the window opens";
+    p.agreed = { club: buyer.id, amt: m.amt, auto: !!auto, sellOn: m.sellOn }; m.answer = "agreed: he joins when the window opens";
     news(`${p.name} will join ${clubLabel(buyer)} for ${money(m.amt)} when the transfer window opens${auto === "ask" ? " (your asking price)" : auto ? ` (${staffOf("recruit") ? staffOf("recruit").name : "the club"} accepted)` : ""}. Until then he stays and plays for you.`, true);
     return;
   }
   if (accept) {
     if (!auto && maybeWar(m, p, buyer)) return;  // word gets out and other clubs come in
-    completeSale(p, buyer, m.amt, auto);
+    completeSale(p, buyer, m.amt, auto, m.sellOn);
   } else if (auto) news(`A ${money(m.amt)} bid from ${buyer.name} for ${p.name} is turned down${m.nfs && m.amt <= valueOf(p) * NFS_MIN ? `: he's not for sale, and it's no more than ${NFS_MIN} times his value` : ""}.`);
 }
-function completeSale(p, buyer, amt, auto) {
+function completeSale(p, buyer, amt, auto, sellOn) {
   if (!auto && pickXI(my()).some(o => o.p === p)) meddled("manager", -6, `didn't want to lose ${p.name}.`, "Selling first-choice players");
   logMove("out", p, { club: clubLabel(buyer), fee: amt, wage: p.wage, by: auto && auto !== "ask" ? "recruit" : "you" });
   favSoldFans(p, my(), buyer);
   leaveClub(p); payFee(buyer, null, amt); moveTo(p, buyer); p.wage = aiWage(p, buyer); earn("sales", amt);
-  news(`${p.name} joins ${clubLabel(buyer)} for ${money(amt)}${auto === "ask" ? ", meeting your asking price" : auto ? ` (${staffOf("recruit") ? staffOf("recruit").name : "the club"} accepted)` : ""}.`, true);
+  if (sellOn) p.sellOn = { club: G.club, pct: sellOn, y: G.year };
+  news(`${p.name} joins ${clubLabel(buyer)} for ${money(amt)}${sellOn ? ` (with a ${Math.round(sellOn * 100)}% sell-on clause)` : ""}${auto === "ask" ? ", meeting your asking price" : auto ? ` (${staffOf("recruit") ? staffOf("recruit").name : "the club"} accepted)` : ""}.`, true);
 }
 
 /* ---------- negotiating a bid ----------
@@ -974,7 +979,7 @@ function offWindowBids(c = my()) {
 function completeAgreed(c = my()) {
   for (const p of c.squad.map(P)) { if (!p || !p.agreed) continue; const A = p.agreed, buyer = CL(A.club); delete p.agreed;
     if (!buyer || (buyer.gone && !buyer.abroad)) { news(`${p.name}'s move to ${buyer ? buyer.name : "his new club"} falls through: the club no longer exists.`, true); continue; }
-    completeSale(p, buyer, A.amt, A.auto); }
+    completeSale(p, buyer, A.amt, A.auto, A.sellOn); }
 }
 /* Free agents don't hang around at the top of the game: a player good enough for the Football League who nobody here
    signs soon goes abroad or drops into the game below ours. The better he is, the sooner: League One standard and up
@@ -1011,10 +1016,16 @@ function faDrain() {
     if (t <= 4 && G.phase === "summer") ch = 0;  // the summer market: out-of-contract players stay available all window
     if (ch && R() < ch) retire(p, true); }
 }
+/* (1.2.154) Transfer deadline day: the last week of each window. Clubs that haven't done their business pile in: three
+   times the usual chance of a bid for each of your players, at 10-25% over the usual price. Anything unanswered when the
+   window shuts is decided then. */
+let DEADLINE = false;
 function marketWeek() {
   const c = my();
+  if (lastWindowWeek()) { addMsg({ type: "info", title: "Transfer deadline day", body: "The window shuts at the end of this week. Clubs that haven't finished their business are making late bids, often over the odds: anything you haven't answered by then is decided when the window closes." });
+    DEADLINE = true; bidsWeek(c); bidsWeek(c); }
   if ((G.phase === "summer" && G.week === 0) || (G.phase === "season" && G.week === JAN[0])) { completeAgreed(c); completeIncoming(); }
-  headWeek(c); bidsWeek(c); clauseWeek(c); loanOffersWeek(c); faDrain();
+  headWeek(c); bidsWeek(c); DEADLINE = false; clauseWeek(c); loanOffersWeek(c); faDrain();
   if ((G.phase === "summer" && G.week === SUMMER_WEEKS - 2) || (G.phase === "season" && G.week === JAN[JAN.length - 2])) aiLoans();  // late in each window
   if ((G.phase === "summer" && G.week === 2) || (G.phase === "season" && G.week === JAN[0])) aiSellExpiring();
   if (G.phase === "season" && G.week === JAN[0]) janRecalls();

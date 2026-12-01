@@ -904,7 +904,7 @@ function settleInbox() {
   for (const m of G.inbox.slice()) { m.age++; if (m.done) continue;
     // (1.2.145) An approach for an academy player closes once he's no longer in the academy (promoted, or gone).
     if (m.key === "acadPoach") { const q = G.players[m.data.pid]; if (!q || !q.acad || q.club !== G.club) { m.done = true; m.answer = q && q.club === G.club ? "lapsed: he's in the first team now" : "lapsed"; continue; } }
-    if (m.type === "bid" && m.age >= 2) { const p = G.players[m.pid], c = my();
+    if (m.type === "bid" && (m.age >= 2 || (m.deadline && m.age >= 1))) { const p = G.players[m.pid], c = my();
       // Turning down a club the player wants to join, he offers the improved deal if the wage budget allows it.
       const deal = m.rec !== "accept" && m.keen && p && p.dealY !== G.year && wageBill(c) + newDealWage(p) - p.wage <= c.budget.wages;
       answerBid(m, m.rec === "accept" ? true : deal ? 2 : false, true); }

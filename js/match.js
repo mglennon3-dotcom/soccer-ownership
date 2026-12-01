@@ -5,7 +5,7 @@
 
 // What each slot contributes to [attack, midfield, defence].
 const SLOT_W = { GK: [0, 0, 1.6], CB: [.05, .2, 1], FB: [.25, .3, .8], DM: [.1, .9, .65], CM: [.35, 1, .3], AM: [.75, .8, .1], W: [1, .45, .1], ST: [1, .2, .03] };
-const avail = p => p && !p.inj;
+const avail = p => p && !p.inj && !(p.ban > 0);  // (1.2.154) a suspended player can't play
 // An academy player good enough for the first team (your youth manager's 'ready' bar): he's in your depth charts and can be picked.
 // (1.2.148) Your academy lads can play from 15 (it happens, more so lower down); AI clubs' from 16.
 const minPlayAge = c => c && isMine(c) ? 15 : 16;
@@ -336,6 +336,33 @@ function emergencyXI(c) {
   for (const p of fa.slice(0, need)) { logMove("in", p, { club: "Free agent", fee: 0, wage: 0, by: "emergency" }); moveTo(p, c); registerNew(p, c, true); p.wage = emergencyWage(p, c, .5); p.yrs = 1; if (isMine(c)) (G.newSign ||= []).unshift({ pid: p.id, by: "emergency", fee: 0, wage: p.wage, from: "free agency", fromId: null, lastApp: (p.s || {}).app || 0, lastG: (p.s || {}).g || 0, lastA: (p.s || {}).a || 0, statL: "This season", y: G.year, w: whenLabel() }); }
   news(`${c.name} couldn't field eleven players: ${Math.min(need, fa.length)} trialist${need > 1 ? "s" : ""} from the free agents sign short contracts to make up the side.`, true);
 }
+/* ---------- cards and suspensions (1.2.154) ----------
+   A booking: about one in eight starters a game (a centre-back or holding midfielder more, a keeper rarely); five
+   yellows in a season is a one-game ban, ten two games, fifteen three. A red: a straight one about once in 250 starts
+   (three games), or a second yellow (one game). A player's aggression scales all of it. Bans are served in the club's next competitive games. */
+const YC_P = { GK: .03, CB: .15, FB: .13, DM: .17, CM: .12, AM: .08, W: .08, ST: .1 };
+/* Aggression (1-100, about 50 on average; shown 1-20): a hard tackler or a physical player more, a defender or holding
+   midfielder more again. It scales his chance of a booking or a red: from about half the usual for the calmest to
+   about one and a half times for the most aggressive. Fixed for life once drawn. */
+const aggOf = p => p.agg ??= clamp(Math.round(42 + ((p.at.tac ?? 50) - 50) * .25 + ((p.at.str ?? 50) - 50) * .15 + (["CB", "DM"].includes(p.pos) ? 8 : p.pos === "GK" ? -10 : 0) + normal() * 16), 5, 95);
+const aggK = p => .5 + aggOf(p) / 100;
+function cardsFor(sides) {
+  const out = [];
+  for (const [xi, side] of sides) for (const { p, slot } of xi) {
+    const k = aggK(p);
+    if (R() < .004 * k) { out.push({ p, side, red: "straight", m: ri(5, 89) }); continue; }
+    if (R() < (YC_P[slot] || .1) * k) { const m = ri(10, 88); out.push({ p, side, yellow: true, m }); if (R() < .025 * k) out.push({ p, side, red: "second", m: ri(m + 1, 90) }); }
+  }
+  return out;
+}
+function applyCards(cards, clubs) {
+  // Bans already running are served by this game (for every player of these clubs who has one).
+  for (const c of clubs) for (const id of c.squad) { const q = G.players[id]; if (q && q.ban > 0 && !cards.some(k => k.p === q)) q.ban--; }
+  for (const k of cards) { const p = k.p, c = clubs[k.side], mine = isMine(c);
+    if (k.yellow) { p.s.yc = (p.s.yc || 0) + 1; if (p.s.yc % 5 === 0 && !cards.some(x => x.p === p && x.red)) { p.ban = (p.ban || 0) + p.s.yc / 5; if (mine) news(`${p.name} picks up his ${p.s.yc}th booking of the season: suspended for ${p.s.yc / 5} game${p.s.yc > 5 ? "s" : ""}.`, true); } }
+    if (k.red) { p.s.rc = (p.s.rc || 0) + 1; const n = k.red === "straight" ? 3 : 1; p.ban = (p.ban || 0) + n; if (mine) news(`${p.name} is sent off${k.red === "second" ? " (a second yellow)" : ""}: suspended for ${n} game${n > 1 ? "s" : ""}.`, true); }
+  }
+}
 function playMatch(h, a, neutral, fr, kind) {
   for (const id of [h, a]) if (isMine(CL(id))) emergencyXI(CL(id));  // fr: a friendly, kept out of players' records
   MATCH_ST = null;
@@ -370,6 +397,10 @@ function playMatch(h, a, neutral, fr, kind) {
   const pz = neutral ? null : PSIZE[psizeOf(H)];
   if (pz && pz !== PSIZE.std) { const sH = clubStyle(H), sA = clubStyle(A);
     lh *= (1 + (pz.m[sH] || 0)) * (1 - (pz.shut[sA] || 0)) * 1.02; la *= (1 + (pz.m[sA] || 0)) * (1 - (pz.shut[sH] || 0)); }
+  /* (1.2.154) Cards. Each starter may be booked (defenders and holding midfielders most, keepers least); now and then one
+     is sent off, straight or for a second yellow. A red card hurts his side for the rest of the game. */
+  const CARDS = fr ? [] : cardsFor([[xh, 0], [xa, 1]]);
+  for (const k of CARDS) if (k.red) { const left = (90 - k.m) / 90; if (k.side === 0) { lh *= 1 - .3 * left; la *= 1 + .25 * left; } else { la *= 1 - .3 * left; lh *= 1 + .25 * left; } }
   const hg = poisson(clamp(lh, .1, 6)), ag = poisson(clamp(la, .1, 6));
   const ev = [];
   for (const [xi, n, side] of [[xh, hg, 0], [xa, ag, 1]]) for (let i = 0; i < n; i++) {
@@ -408,6 +439,7 @@ function playMatch(h, a, neutral, fr, kind) {
     for (const [i, p] of subs.entries()) { tire(p, .35, fr); if (fr) continue; p.s.min = (p.s.min || 0) + 90 - (offAt[i] || 70); if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.sub = (p.s.sub || 0) + 1; if (p.club >= 0) { const b = scOf(p).by[p.club]; b[3] = (b[3] || 0) + 1; } if (R() < .4) injuryCheck(p, pq); }
   }
   if (!fr && !kind) for (const [xi, conceded] of [[xh, ag], [xa, hg]]) { const gk = xi.find(o => o.slot === "GK"); if (gk && !conceded) lsOf(gk.p).cs++; }  // a league clean sheet for the keeper
+  if (!fr) applyCards(CARDS, [H, A]);
   ev.sort((x, y) => x.m - y.m);
   MATCH_ST = null;
   return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(lh), r1(la)], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e };

@@ -717,7 +717,7 @@ const ACT = {
       return tell(won ? `${p.name} picks you` : m.answer === "lapsed" ? "The race is over" : `${p.name} decides`, msg + (won && p.toMe ? " He joins when the window opens." : "")); }
     render(); saveGame(); },
   war: el => { const w = G.inbox.find(x => x.id === +el.dataset.id); if (!w || w.done) return; const v = el.dataset.v; if (v === "sell") warSell(w, false); else if (v === "keep") warKeep(w); else { const T = warRaise(w); toast(`Best offer now: ${CL(T.id).name}, ${money(T.amt)}.`); } render(); saveGame(); },
-  bid: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (m) answerBid(m, el.dataset.v === "2" ? 2 : el.dataset.v === "1", false); render(); saveGame(); },
+  bid: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (m) answerBid(m, el.dataset.v === "2" ? 2 : el.dataset.v === "3" ? 3 : el.dataset.v === "1", false); render(); saveGame(); },
   yapproach: async el => { const p = P(+el.dataset.id); if (!yAppOK(p)) return; if (!await ask(`Approach ${p.name} for your academy? If he says yes, ${CL(p.club).name} receive ${money(yAppFee(p))} in compensation.`)) return;
     const r = yApproach(p); playerModal(p.id); render(); saveGame(); if (r) tell(r.ok ? `${p.name} joins your academy` : `${p.name} says no`, r.t); },
   rtstop: async el => { const p = P(+el.dataset.id); if (!p || !p.rt || !await ask(`Call off ${p.name}'s retraining? He stays as he is, and he keeps his one retrain for later.`)) return; delete p.rt; playerModal(p.id); render(); saveGame(); },
