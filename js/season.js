@@ -929,7 +929,7 @@ function coverAsk(c) {
   for (const pos of Object.keys(C)) if (!need[pos] || naturalFit(c, pos).length >= need[pos]) { if (C[pos].ans) news(`Enough ${POS_NAME[pos].toLowerCase()}s are fit again: the injury cover ends.`); delete C[pos]; }
   for (const [pos, n] of Object.entries(need)) {
     const have = naturalFit(c, pos).length; if (have >= n || C[pos]) continue;
-    const acs = c.squad.map(P).filter(p => p && p.acad && p.age >= 16 && avail(p) && p.pos === pos).sort((a, b) => b.ovr - a.ovr).slice(0, n - have), ac = acs[0];
+    const acs = c.squad.map(P).filter(p => p && p.acad && p.age >= minPlayAge(c) && avail(p) && p.pos === pos).sort((a, b) => b.ovr - a.ovr).slice(0, n - have), ac = acs[0];
     const xi = pickXI(c, false, { coverOff: true }), oop = xi.find(o => o.slot === pos && o.p.pos !== pos);
     C[pos] = { ans: null };
     if (!ac) continue;  // no academy player for the position: he moves someone across, as he would anyway

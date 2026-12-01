@@ -399,7 +399,7 @@ function askOddsLine(p, X) {
   return `At <b>${money(X)}</b>: <span class="${word[0]}">${word[1]}</span>, about a ${pc}% chance a club pays it within a month. ${bids}`;
 }
 function minTargetRow(p, stay) {
-  if (p.acad && p.age < 16) return "";
+  if (p.acad && p.age < minPlayAge(my())) return "";
   const got = (p.s && p.s.min) || 0, b = minBehind(p), pace = Math.round(p.minT * seasonFrac());
   const st = !p.minT ? (stay ? "" : "Tell the manager how many minutes he should get this season, starts and sub appearances together.") : got >= p.minT ? '<span class="good">target reached</span>'
     : minStart(p) ? `<span class="warn">${Math.round(Math.max(0, b))} minutes behind pace (${pace.toLocaleString("en-GB")} by now): the bench can't get him there now, so he starts</span>` : b > 0 ? `<span class="muted">${p.pos === "GK" ? "a little behind pace: he starts once he's a game behind" : "behind pace: first off the bench"}</span>` : '<span class="good">on pace</span>';
@@ -426,7 +426,7 @@ function pgSquad(loans, byPos) {  // loans: the Loans view (suggested, loan-list
       return `<div class="bulk"><button class="btn sm" data-act="fselall">${n && n === own.length ? "Clear all" : "Select all"}</button><span class="small muted">${n ? `${n} selected` : "Tick players to protect or list several at once."}</span>
         ${n ? `<span class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-act="fbulk" data-v="keep">Protect</button><button class="btn sm" data-act="fbulk" data-v="unkeep">Unprotect</button><button class="btn sm" data-act="fbulk" data-v="ll">Loan list</button><button class="btn sm" data-act="fbulk" data-v="unll">Off loan list</button><button class="btn sm" data-act="fbulk" data-v="tl">Transfer list</button><button class="btn sm" data-act="fbulk" data-v="untl">Off transfer list</button><button class="btn sm" data-act="fbulk" data-v="nfs">Not for sale</button><button class="btn sm" data-act="fbulk" data-v="unnfs">Available</button></span>` : ""}</div>`; })() : ""}
     ${tab === "acad" && ps.length ? (() => { for (const id of [...ASEL]) if (!ps.some(p => p.id === id)) ASEL.delete(id); const n = ASEL.size;
-      const yc = staffOf("youth"), picks = ps.filter(p => p.acad && p.age >= 16 && youthReady(p, c));
+      const yc = staffOf("youth"), picks = ps.filter(p => p.acad && p.age >= minPlayAge(c) && youthReady(p, c));
       return `<div class="bulk"><button class="btn sm" data-act="aselall">${n === ps.length ? "Clear all" : "Select all"}</button>${yc ? `<button class="btn sm" data-act="ypick">${esc(yc.name.split(" ").slice(-1)[0])}'s picks (${picks.length})</button>` : ""}<span class="small muted">${n ? `${n} selected` : "Tick players to act on several at once."}</span>
         ${YPICK_SAY ? `<p class="small" style="flex-basis:100%;margin:4px 0">${YPICK_SAY}</p>` : ""}
         ${n ? `<span class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-act="abulk" data-v="keep">Keep</button><button class="btn sm" data-act="abulk" data-v="unkeep">Don't keep</button><button class="btn sm" data-act="abulk" data-v="promote">Pro contract</button><button class="btn sm danger" data-act="abulk" data-v="release">Release</button></span>` : ""}</div>`; })() : ""}

@@ -7,7 +7,9 @@
 const SLOT_W = { GK: [0, 0, 1.6], CB: [.05, .2, 1], FB: [.25, .3, .8], DM: [.1, .9, .65], CM: [.35, 1, .3], AM: [.75, .8, .1], W: [1, .45, .1], ST: [1, .2, .03] };
 const avail = p => p && !p.inj;
 // An academy player good enough for the first team (your youth manager's 'ready' bar): he's in your depth charts and can be picked.
-const acadOK = (p, c) => !!p && p.acad && p.age >= 16 && typeof youthReady === "function" && youthReady(p, c);
+// (1.2.148) Your academy lads can play from 15 (it happens, more so lower down); AI clubs' from 16.
+const minPlayAge = c => c && isMine(c) ? 15 : 16;
+const acadOK = (p, c) => !!p && p.acad && p.age >= minPlayAge(c) && typeof youthReady === "function" && youthReady(p, c);
 // ...and, for each position, your best academy player (any age) even if he isn't there yet: in the depth chart, marked academy.
 const acadDepth = (p, c) => !!p && p.acad && (acadOK(p, c) || c.squad.map(P).filter(q => q && q.acad && q.pos === p.pos && !(q.loan && q.loan.from === c.id)).sort((a, b) => b.ovr - a.ovr || a.id - b.id)[0] === p);
 const clubForm = c => isMine(c) ? (mgr().form || "4-4-2") : c.coach.form;
@@ -61,7 +63,7 @@ function pickXI(c, noForce, ctx) {
   // their rating) the games: academy lads included.
   const yc = isMine(c) && ctx && !ctx.noYc && ((G.youthCups && ctx.lesser) || (G.ytie && ctx.opp && G.ytie.opp === ctx.opp.id && G.ytie.w === G.week && G.ytie.y === G.year));
   const cov = isMine(c) && !(ctx && ctx.coverOff) ? G.cover || {} : {}, covId = new Set(Object.values(cov).filter(v => v.ans === "acad").flatMap(v => v.pids || [v.pid]));  // injury cover: your academy pick
-  const pool = c.squad.map(P).filter(p => avail(p) && (!p.acad || p.emerg === absWeek() || (p.age >= 16 && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && acadDepth(p, c))) && (!isMine(c) || isReg(p, c)));
+  const pool = c.squad.map(P).filter(p => avail(p) && (!p.acad || p.emerg === absWeek() || (p.age >= minPlayAge(c) && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && acadDepth(p, c))) && (!isMine(c) || isReg(p, c)));
   // In an easy game the nudge for academy players goes to the two best of them only (the ones he thinks are nearly ready),
   // and it's worth a point or two on the shown scale: enough to choose a lad over a senior of about his level, never over
   // a clearly better one.
@@ -380,7 +382,7 @@ function playMatch(h, a, neutral, fr, kind) {
      Your own side in competitive games goes by your depth chart instead: the first-choice cover comes on. */
   const subsFor = (c, xi) => {
     const n = fr ? 5 : xi.length >= 11 ? 3 : 0; if (!n) return { off: new Set(), on: [] };
-    const used = new Set(xi.map(o => o.p.id)), bench = c.squad.map(P).filter(p => avail(p) && !used.has(p.id) && p.pos !== "GK" && (!p.acad || p.age >= 17 || (isMine(c) && p.minT && p.age >= 16)) && (!isMine(c) || isReg(p, c)) && !(p.loan && p.loan.from === c.id));
+    const used = new Set(xi.map(o => o.p.id)), bench = c.squad.map(P).filter(p => avail(p) && !used.has(p.id) && p.pos !== "GK" && (!p.acad || p.age >= 17 || (isMine(c) && p.minT && p.age >= minPlayAge(c))) && (!isMine(c) || isReg(p, c)) && !(p.loan && p.loan.from === c.id));
     const off = new Set(), on = [];
     const byFit = xi.filter(o => o.slot !== "GK").sort((a, b) => (a.p.fit ?? 100) - (b.p.fit ?? 100));
     // (1.2.132) Your players behind on a minutes target come on first: for the most tired starter in their own area of the team.
