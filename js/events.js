@@ -34,7 +34,7 @@ function pickQuestion(c) {
   const gb = c.fac.stadium.build && ["new", "move", "reground"].includes(c.fac.stadium.build.type) ? c.fac.stadium.build : null;
   if (gb) { if (gb.left > 4 && R() < .5) qs.push({ key: "pressNewGround", q: "How is the new ground coming along?", body: `About ${gb.left} weeks of work left on ${gb.name || "the new ground"}.`, opts: ["On schedule: it'll be worth the wait", "There's a lot still to do", "No comment"] }); }
   else if (!c.fac.stadium.own || c.fac.stadium.cap < STADIUM_T[c.tier] * .5) qs.push({ key: "pressGround", q: "What are your plans for the ground?", opts: ["Big plans: watch this space", "We're looking at our options", "Not a priority", "No comment"] });
-  if (c.media > 25 && !G.docu) qs.push({ key: "pressDocu", q: "A streaming service wants to film a documentary", body: "Cameras everywhere for a season. Great for the club's profile; managers tend to hate it.", opts: ["Let them film", "Decline"] });
+  if (c.media > 25 && !G.docu) qs.push({ key: "pressDocu", q: "A streaming service wants to film a documentary", body: `Cameras everywhere for a season. They'd pay ${money(DOCU_FEE[c.tier] || 25000)}, and a series wins new supporters and raises the club's profile; managers tend to hate it.`, opts: ["Let them film", "Decline"] });
   // Ambition: asked once a season early on, worded for where the club is.
   if (G.week < 6) qs.push(c.tier === 1 ? { key: "pressAmb", q: "Where will the club be in five years?", opts: ["Champions, and a force in Europe", "Established among the top clubs", "No comment"] }
     : { key: "pressAmb", q: "Where will the club be in five years?", opts: [c.tier === 2 ? "In the Premier Division, and staying there" : "In the Premier Division", c.tier <= 4 ? `Pushing for the ${TIER_NAME[c.tier - 1]}` : "Climbing, one step at a time", "No comment"] });
@@ -84,7 +84,11 @@ DECIDE.pressPrice = (m, i) => { const c = my(); if (i === 0) { c.prices.ticket =
 DECIDE.pressStar = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) { p.keep = true; moodHit(my(), 2); } else if (i === 1) { moodHit(my(), 1); p.bond = (p.bond || 0) + 1; p.unsettled = Math.max(0, (p.unsettled || 0) - 2); } else if (i === 2) { moodHit(my(), -3); investorMood(null, 1); } };
 DECIDE.pressGround = (m, i) => { if (i === 0) { moodHit(my(), 2); bumpMedia(2); G.promise = { kind: "ground", y: G.year }; } else if (i === 1) moodHit(my(), 1); else if (i === 2) moodHit(my(), -1); };
 DECIDE.pressNewGround = (m, i) => { if (i === 0) { moodHit(my(), 2); bumpMedia(1); } };
-DECIDE.pressDocu = (m, i) => { if (i === 0) { G.docu = G.year; bumpMedia(18); trust("manager", -4, "isn't keen on the cameras.", "The documentary cameras"); news("A documentary crew will follow the club all season.", true); } };
+/* (1.2.142) The streaming service pays for the access, and the series brings new supporters (about 8%, at least 25). */
+const DOCU_FEE = { 1: 4e6, 2: 1.5e6, 3: 600000, 4: 300000, 5: 150000, 6: 60000, 7: 25000 };
+DECIDE.pressDocu = (m, i) => { if (i === 0) { const c = my(), fee = DOCU_FEE[c.tier] || 25000, gain = Math.max(25, Math.round(c.fans * .08));
+  G.docu = G.year; bumpMedia(18); earn("events", fee); c.fans += gain; trust("manager", -4, "isn't keen on the cameras.", "The documentary cameras");
+  news(`A documentary crew will follow the club all season. The streaming service pays ${money(fee)}, and the series brings about ${gain.toLocaleString("en-GB")} new supporters.`, true); } };
 DECIDE.pressAmb = (m, i) => { if (i === 0) { bumpMedia(5); moodHit(my(), 3); investorMood(null, 2); G.hype = (G.hype || 0) + 1; } };
 // Your head of recruitment asked about a suggested player while the window was shut.
 DECIDE.recAsk = (m, i) => { const p = G.players[m.data.pid], s = staffOf("recruit"); const x = sugg().find(y => y.id === m.data.pid); if (!p || !s) return;
