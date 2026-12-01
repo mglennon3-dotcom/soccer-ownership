@@ -373,6 +373,7 @@ function upgradeSave() {
       const fee = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
       if (fee) spend("staff", -fee);
       c.staff.manager = null; news(`Correction: ${s.name}'s appointment as manager is cancelled at no cost to the club${fee ? ` (the ${money(fee)} compensation is refunded)` : ""}. The job is vacant.`, true); } }
+  if (G.club != null && G.acadOnly) { my().budget.transfer = 0; my().budget.scout = 0; }  // (1.2.140) academy only: always zero
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
@@ -879,7 +880,7 @@ const CHANGE = {
     c.prices[k] = v; render(); },
   ffund: el => { const f = net().feeders.find(x => x.id === +el.dataset.id); if (f) f.fund = Math.round(num(el)); render(); },
   loanout: async el => { if (!el.value) return; const p = P(+el.dataset.id), x = CL(+el.value); if (await ask(`Loan ${p.name} to ${x.name} until the end of the season?`)) { loanOut(p, x); closeModal(); render(); saveGame(); } },
-  budget: el => { const c = my(), k = el.dataset.k, v = Math.round(num(el)), old = c.budget[k]; c.budget[k] = v;
+  budget: el => { const c = my(), k = el.dataset.k; if (G.acadOnly && (k === "transfer" || k === "scout")) { c.budget[k] = 0; render(); return; } const v = Math.round(num(el)), old = c.budget[k]; c.budget[k] = v;
     // Staff notice their budgets being cut hard.
     const role = { wages: "manager", transfer: "recruit", scout: "recruit", acad: "youth" }[k]; if (v < old * .7 && staffOf(role)) meddled(role, -4, `isn't happy about the ${k === "acad" ? "academy" : k} budget being cut.`, "Budget cuts");
     render(); },

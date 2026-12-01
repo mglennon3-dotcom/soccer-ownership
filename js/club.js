@@ -514,6 +514,7 @@ function weeklyAccounts(c) {
   spend("staff", staffBill(c) / YEAR_TICKS());
   spend("fac", upkeep(c) / YEAR_TICKS());
   spend("acad", c.budget.acad / YEAR_TICKS());
+  if (G.acadOnly) { c.budget.scout = 0; c.budget.transfer = 0; }  // (1.2.140) academy only: no scouting or transfer budget, ever
   spend("scout", c.budget.scout / YEAR_TICKS());
   spend("util", utilities(c) / YEAR_TICKS()); insureWeek(c); if (G.phase === "season" && fzK(c)) moodHit(c, fzK(c) * .04); if (c.budget.comm) { spend("comm", c.budget.comm / YEAR_TICKS()); moodHit(c, commK(c) * .05); }
   earn("spons", sponsorTotal(c) / YEAR_TICKS());
