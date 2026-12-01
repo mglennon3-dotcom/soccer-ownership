@@ -433,6 +433,12 @@ function upgradeSave() {
   // (1.2.152) Porthgwarra United: a one-off chance to sign new sponsors in season (for the rest of this season).
   if (G.club != null && !G.fixPUcomm) { const c = my(); if (c.name === "Porthgwarra United") { G.fixPUcomm = true; if (G.phase === "season") { G.commExtra = { y: G.year };
         addMsg({ type: "info", title: "Commercial window open (one-off)", body: "You can ask for offers and sign or replace sponsors for the rest of this season.", go: "comm", goL: "Commercial" }); } } }
+  // (1.2.153) Porthgwarra United: Luke Ramsden and Luke Sutcliffe, released in the 2035 summer, come back on new
+  // contracts at the going rate (3 years).
+  if (G.club != null && !G.fixPUrel35) { const c = my(); if (c.name === "Porthgwarra United") { G.fixPUrel35 = true; const back = [];
+      for (const nm of ["Luke Ramsden", "Luke Sutcliffe"]) { const p = Object.values(G.players).find(q => q && q.name === nm && (q.hist || []).some(h => h[1] === c.short)); if (!p || p.club === c.id || p.retired) continue;
+        if (p.club >= 0) leaveClub(p); moveTo(p, c); registerNew(p, c, true); const was = p.wage; p.acad = false; p.wage = Math.round(demandWage(p, c) / 100) * 100; p.yrs = 3; p.dealY = G.year; p.expiring = false; logPay(p, was, "contract renewal"); back.push(`${p.name} (${pw(p.wage)})`); }
+      if (back.length) news(`Correction: ${back.join(" and ")} ${back.length > 1 ? "are" : "is"} back on ${back.length > 1 ? "new three-year contracts" : "a new three-year contract"}.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
