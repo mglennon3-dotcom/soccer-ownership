@@ -736,6 +736,7 @@ const ACT = {
   sugloan: el => { const p = P(+el.dataset.id); loanListToggle(p); render(); saveGame(); },
   loanlist: el => { const p = P(+el.dataset.id); loanListToggle(p); playerModal(p.id); render(); saveGame(); },
   fselall: () => { const c = my(), ids = c.squad.filter(id => { const p = P(id); return !p.acad && !(p.loan && p.loan.to === c.id); }); if (FSEL.size === ids.length) FSEL.clear(); else ids.forEach(id => FSEL.add(id)); render(); },
+  aim2: el => { if (!secondHalf()) return; my().aim2 = { y: G.year, k: el.dataset.v }; render(); saveGame(); },
   aim: el => { if (G.phase !== "summer") return; my().aim = { y: G.year, k: el.dataset.v }; render(); saveGame(); },
   saletgt: el => { const c = my(), v = el.dataset.clear ? 0 : Math.round(num($("#saletgt"))); c.saleT = v ? { y: G.year, amt: v } : null;
     if (!v) for (const p of c.squad.map(P).filter(p => p && p.list && p.listBy === "target")) p.list = false;

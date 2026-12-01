@@ -150,7 +150,7 @@ function seasonWeek() {
   chargesWeek();
   // (1.2.151) Mid-season: the forecast stops using your pre-season budget and follows your position. A reminder to look.
   if (G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) { const c = my(), F = seasonForecast(c);
-    addMsg({ type: "info", title: "Mid-season: check the season forecast", body: `The forecast now follows where you are (${ord(F.pos)}) instead of your pre-season budget. Projected result for the season: ${F.net < 0 ? "−" : "+"}${money(Math.abs(F.net))}.`, go: "fin", goSk: "fin", goSv: "budgets", goL: "Season forecast" }); }
+    addMsg({ type: "info", title: "Mid-season: check the season forecast", body: `The forecast now follows where you are (${ord(F.pos)}) instead of your pre-season budget; you can change what it budgets for there. Projected result for the season: ${F.net < 0 ? "−" : "+"}${money(Math.abs(F.net))}.`, go: "fin", goSk: "fin", goSv: "budgets", goL: "Season forecast" }); }
   // In the Regional League's relegation places: a warning (dropping out of the pyramid ends the game).
   if (G.phase === "season" && my().tier === 7 && !G.noDrop && [30, 38, 43].includes(G.week)) { const L = LEAGUES[my().lg], ids = table(my().lg).map(r => r.id), pos = ids.indexOf(G.club) + 1;
     if (L.down && pos > ids.length - L.down - 1) news(`Danger: ${ord(pos)} in the ${L.name}. Finish in the bottom ${L.down} and the club drops out of the league system altogether: that's the end of your time as owner.`, true); }
