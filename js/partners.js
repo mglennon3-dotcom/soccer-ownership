@@ -307,13 +307,38 @@ DECIDE.proOffer = (m, i) => {
     news(`${p.name} turns down ${x.name}'s professional contract: he's staying${m.auto ? "" : " after you talked to him"}.`, true);
     addMsg({ type: "info", pid: p.id, title: `${p.name} stays`, body: `He turned down ${x.name}'s full-time contract (${pw(m.data.theirs)}) to stay with you. He had a ${Math.round(stay * 100)}% chance of staying.` });
     return; }
-  const comp = m.data.comp, starter = pickXI(c).some(o => o.p === p);
-  logMove("out", p, { club: clubLabel(x), fee: comp, wage: m.data.theirs, by: i === 1 ? "you" : "player" });
-  favSoldFans(p, c, x); leaveClub(p); payFee(x, null, comp); moveTo(p, x); p.wage = m.data.theirs; p.yrs = 3; earn("sales", comp);
-  if (starter && i === 1) meddled("manager", -3, `would rather you'd fought to keep ${p.name}.`, "Losing first-choice players");
-  news(`${p.name} turns professional: he joins ${x.name}${i === 0 ? ", turning down your appeal to stay" : ""}. You receive ${money(comp)} in compensation.`, true);
-  addMsg({ type: "info", pid: p.id, title: `${p.name} joins ${x.name}`, body: `${i === 0 ? `You tried to talk him round, but he took ${x.name}'s full-time contract (${pw(m.data.theirs)}). He had a ${Math.round(stay * 100)}% chance of staying.` : `You let him go to ${x.name} on a full-time contract (${pw(m.data.theirs)}).`} ${money(comp)} in compensation is paid now.` });
+  // (1.2.146) Talking didn't work: you can still offer him better terms (his wage up to theirs, or a lump sum), or let him go.
+  if (i === 0 && !m.auto) { const d = m.data, W = Math.max(p.wage, d.theirs), L = Math.max(1000, Math.round(d.theirs * .5 / 1000) * 1000);
+    news(`${p.name} isn't convinced: he's still tempted by ${x.name}.`, true);
+    addChoice("proOffer2", `${p.name} is still tempted by ${x.name}`, `You talked to ${p.name}, but ${x.name}${/s$/.test(x.name) ? "'" : "'s"} full-time contract (${pw(d.theirs)}) still tempts him; he's on ${pw(p.wage)} with you. You can match their wage, pay him a lump sum to stay, or let him go.`,
+      [`Match their wage (${pw(W)}, 3 years): about ${Math.round(proBetter(stay, "wage") * 100)}% he stays`, `Pay him ${money(L)} to stay: about ${Math.round(proBetter(stay, "lump") * 100)}% he stays`, `Let him go (${money(d.comp)} compensation)`], { pid: d.pid, from: d.from, theirs: d.theirs, comp: d.comp, W, L }, 2);
+    return; }
+  proGo(p, x, m.data, i === 1 ? "let" : "talk", stay);
 };
+// Better terms after a failed talk: matching their wage helps most, a lump sum less.
+const proBetter = (stay, how) => how === "wage" ? clamp(stay + .45, .1, .95) : clamp(stay + .3, .08, .9);
+DECIDE.proOffer2 = (m, i) => {
+  const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || p.club !== c.id || !x || x.gone) { m.answer = "lapsed"; return; }
+  const base = proStay(p, x), d = m.data;
+  if (i === 0 || i === 1) { const ch = proBetter(base, i === 0 ? "wage" : "lump");
+    if (R() < ch) { if (i === 0) { const was = p.wage; p.wage = d.W; p.yrs = 3; p.dealY = G.year; delete p.payFreeze; logPay(p, was, "new deal"); } else { spend("wages", d.L); p.dealY = G.year; }
+      p.bond = Math.min(6, (p.bond || 0) + 1);
+      news(`${p.name} turns down ${x.name}: he stays ${i === 0 ? `on a new contract (${pw(d.W)})` : `for a ${money(d.L)} lump sum`}.`, true);
+      addMsg({ type: "info", pid: p.id, title: `${p.name} stays`, body: `He turned down ${x.name}'s full-time contract (${pw(d.theirs)}) ${i === 0 ? `for a new contract with you at ${pw(d.W)} for 3 years` : `after a ${money(d.L)} payment`}. He had about a ${Math.round(ch * 100)}% chance of staying.` });
+      return; }
+    proGo(p, x, d, i === 0 ? "wage" : "lump", ch); return; }
+  proGo(p, x, d, "let", base);
+};
+// He goes: full compensation, straight away.
+function proGo(p, x, d, how, ch) {
+  const c = my(), comp = d.comp, starter = pickXI(c).some(o => o.p === p);
+  logMove("out", p, { club: clubLabel(x), fee: comp, wage: d.theirs, by: how === "let" ? "you" : "player" });
+  favSoldFans(p, c, x); leaveClub(p); payFee(x, null, comp); moveTo(p, x); p.wage = d.theirs; p.yrs = 3; earn("sales", comp);
+  if (starter && how === "let") meddled("manager", -3, `would rather you'd fought to keep ${p.name}.`, "Losing first-choice players");
+  const tried = { talk: "your appeal to stay", wage: "your new contract", lump: "your offer to pay him to stay" }[how];
+  news(`${p.name} turns professional: he joins ${x.name}${tried ? `, turning down ${tried}` : ""}. You receive ${money(comp)} in compensation.`, true);
+  addMsg({ type: "info", pid: p.id, title: `${p.name} joins ${x.name}`, body: `${tried ? `He turned down ${tried} and took ${x.name}'s full-time contract (${pw(d.theirs)}). He had about a ${Math.round(ch * 100)}% chance of staying.` : `You let him go to ${x.name} on a full-time contract (${pw(d.theirs)}).`} ${money(comp)} in compensation is paid now.` });
+}
 
 /* ---------- your loan list ----------
    Make a player available for loan and clubs at his level come in during a window: a club where he'd play (its

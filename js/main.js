@@ -411,6 +411,15 @@ function upgradeSave() {
         leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && x.cash != null) x.cash += comp; }
         news(`Correction: Lewis Denton returns from ${x ? x.name : "his new club"}${comp ? ` and the ${money(comp)} compensation goes back` : ""}.`, true); }
       if (p.club === c.id) { const was = p.wage; p.acad = false; p.wage = 20 * 52; p.yrs = 3; p.dealY = G.year; p.payFreeze = G.year + 3; if (was !== p.wage) logPay(p, was, "contract reset"); } } }
+  // (1.2.146) Porthgwarra United: Liam Brook back from AFC Elmdale (the talk failed with no chance to offer better terms):
+  // €20 a week for three years, and the compensation goes back.
+  if (G.club != null && !G.fixBrook) { const c = my(), p = c && c.name === "Porthgwarra United" && Object.values(G.players).find(q => q && q.name === "Liam Brook");
+    if (p) { G.fixBrook = true;
+      if (p.club !== c.id && p.club >= 0) { const x = CL(p.club), n = (G.news || []).find(t => /Liam Brook/.test(t.t) && /compensation/.test(t.t) && x && t.t.includes(x.name)), m = n && n.t.match(/€([\d.,]+)(k|M)?/);
+        const comp = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
+        leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && !x.abroad) { x.tb = tbOf(x) + comp; x.tnet = (x.tnet || 0) + comp; } }
+        news(`Correction: Liam Brook returns from ${x ? x.name : "his new club"}${comp ? `, and the ${money(comp)} compensation goes back` : ""}.`, true); }
+      if (p.club === c.id) { const was = p.wage; p.acad = false; p.wage = 20 * 52; p.yrs = 3; p.dealY = G.year; p.payFreeze = G.year + 3; if (was !== p.wage) logPay(p, was, "contract reset"); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
