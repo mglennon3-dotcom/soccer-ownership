@@ -381,6 +381,8 @@ function upgradeSave() {
       for (const p of c.squad.map(P).filter(p => p && !p.acad)) { const was = p.wage; p.wage = 20 * 52; if (was !== p.wage) logPay(p, was, "contract reset"); p.payFreeze = G.year + 2; p.dealY = G.year; p.unsettled = 0; p.payGrudge = 0; delete p.payY; }
       const ids = new Set(c.squad); G.inbox = G.inbox.filter(m => !(m.key === "raise" && !m.done && m.data && ids.has(m.data.pid)));
       news("Correction: every player is back on €20 a week (any pay rises undone), and nobody will ask for a rise for two years.", true); } }
+  // (1.2.140) Porthgwarra United: €20k put back into the club (what the mistaken pay rises and appointment cost).
+  if (G.club != null && !G.fixPUcash) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly && G.year === 2026) { G.fixPUcash = true; c.cash += 20000; news("Correction: €20k is put back into the club's account.", true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
