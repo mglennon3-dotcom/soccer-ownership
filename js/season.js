@@ -536,6 +536,8 @@ function youthIntake(c) {
    academy budget and level, and whether he looks locally or nationally and abroad. Trialists cost nothing; players from
    other academies cost a little compensation. */
 const YOUTH_SCOUT = [["summer", 4, "Late-summer scouting"], ["season", 20, "January scouting"], ["season", 34, "Spring trial day"]];
+// (1.2.141) Academy-only careers get one more: an autumn trial day in week 10 of the season.
+const youthScoutDates = () => G.acadOnly ? [...YOUTH_SCOUT, ["season", 9, "Autumn trial day"]] : YOUTH_SCOUT;
 const YOUTH_COMP = [0, 60e3, 40e3, 25e3, 15e3, 8e3, 5e3, 3e3];
 /* What an academy player is worth in compensation, buying or selling: the division's base, rising steeply with his
    potential (each point above 8 adds one and a half times the base), so a prospect with potential 16 costs about 13
@@ -568,8 +570,8 @@ function acadLeave(p, c) {
 }
 function youthScoutWeek() {
   const c = my(), y = staffOf("youth"), lvl = c.fac.acad.lvl; if (!y || !lvl) return;
-  const r = YOUTH_SCOUT.find(([ph, w]) => G.phase === ph && G.week === w); if (!r) return;
-  const sp = intakeSpec(c), bf = budgetFactor(c.budget.acad, acadRef(lvl)), wide = y.focus === "wide", trial = r[1] === 34;
+  const r = youthScoutDates().find(([ph, w]) => G.phase === ph && G.week === w); if (!r) return;
+  const sp = intakeSpec(c), bf = budgetFactor(c.budget.acad, acadRef(lvl)), wide = y.focus === "wide", trial = r[1] === 34 || r[1] === 9;
   const room = 14 + lvl * 2 + (G.acadOnly ? 8 : 0) - c.squad.filter(id => P(id).acad).length;  // a bigger academy holds more players (more still in an academy-only game)
   const n = Math.min(room, clamp(Math.round(.5 + y.at.reach / 45 + bf * .3 + lvl * .15 + (wide ? .8 : 0) + rf(-.6, .6)), 1, 4)), got = [];
   if (n <= 0) return;
