@@ -409,7 +409,7 @@ function yearTurnover() {
   for (const c of G.clubs) {
     if (c.gone && !c.abroad) continue;  // clubs abroad have academies too
     for (const id of c.squad.slice()) { const p = P(id); if (!p.acad || p.age < 19) continue;
-      if (isMine(c)) { if (p.keep || p.ovr >= TIER_LVL[c.tier] - 8 || potEstimate(p)[0] >= TIER_LVL[c.tier] + 4) { p.acad = false; p.yrs = proYrs(p, c); p.dealY = G.year; const was = p.wage; p.wage = firstProWage(c, Math.max(p.wage, demandWage(p, c))); logPay(p, was, "first professional contract"); news(`Academy graduate ${p.name} (${p.pos}, ${r20(p.ovr)}) signs a professional contract.`, true); } else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released by the academy.`); } }
+      if (isMine(c)) { if (p.keep || p.ovr >= TIER_LVL[c.tier] - 8 || potEstimate(p)[0] >= TIER_LVL[c.tier] + 4) { p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.dealY = G.year; const was = p.wage; p.wage = firstProWage(c, Math.max(p.wage, demandWage(p, c))); logPay(p, was, "first professional contract"); news(`Academy graduate ${p.name} (${p.pos}, ${r20(p.ovr)}) signs a professional contract.`, true); } else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released by the academy.`); } }
       else if (p.ovr >= c.lvl - 12 || p.pot >= c.lvl + 3) { p.acad = false; p.yrs = aiYears(p, c); p.wage = aiWage(p, c); } else { leaveClub(p); toFreeAgent(p); } }
     youthIntake(c);
   }
@@ -876,6 +876,8 @@ const openDecisions = () => G.inbox.filter(m => (m.type === "bid" || m.type === 
 /* Bids you don't answer within a week are decided by your head of recruitment (the manager in an academy-only game). */
 function settleInbox() {
   for (const m of G.inbox.slice()) { m.age++; if (m.done) continue;
+    // (1.2.145) An approach for an academy player closes once he's no longer in the academy (promoted, or gone).
+    if (m.key === "acadPoach") { const q = G.players[m.data.pid]; if (!q || !q.acad || q.club !== G.club) { m.done = true; m.answer = q && q.club === G.club ? "lapsed: he's in the first team now" : "lapsed"; continue; } }
     if (m.type === "bid" && m.age >= 2) { const p = G.players[m.pid], c = my();
       // Turning down a club the player wants to join, he offers the improved deal if the wage budget allows it.
       const deal = m.rec !== "accept" && m.keen && p && p.dealY !== G.year && wageBill(c) + newDealWage(p) - p.wage <= c.budget.wages;
@@ -911,7 +913,7 @@ function turn18Ask() {
 DECIDE.turn18 = (m, i) => {
   const p = G.players[m.data.pid], c = my(); if (!p || !p.acad || p.club !== c.id) return;
   if (!m.auto && !(i === 0 && acadNeed(c))) overruleYouth(i === 0 ? "promote" : "release", [p]);
-  if (i === 0) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); p.wage = firstProWage(c, Math.max(p.wage, m.data.wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true); }
+  if (i === 0) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.wage = firstProWage(c, Math.max(p.wage, m.data.wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true); }
   else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released from the academy.`); }
 };
 

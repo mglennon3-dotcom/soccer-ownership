@@ -240,10 +240,12 @@ function parentPoachWeek() {
     return;
   }
 }
+// (1.2.145) He's left the academy (promoted): any approach for him closes.
+function closePoach(p) { for (const m of G.inbox) if (m.key === "acadPoach" && !m.done && m.data && m.data.pid === p.id) { m.done = true; m.answer = "lapsed: he's in the first team now"; } }
 // (1.2.145) Talking him round, at no cost: it works on a loyal lad far more often than on one who isn't.
 const poachTalk = p => clamp(.15 + loyaltyOf(p) * .45 + Math.min(6, p.bond || 0) * .02, .1, .7);
 DECIDE.acadPoach = (m, i) => {
-  const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || !p.acad || p.club !== c.id || !x || (x.gone && !x.abroad)) return;
+  const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || !p.acad || p.club !== c.id || !x || (x.gone && !x.abroad)) { m.answer = p && !p.acad ? "lapsed: he's in the first team now" : "lapsed"; return; }
   // The four-option card (1.2.145): 0 contract, 1 bonus, 2 talk, 3 let him go. Older cards had no talk (2 was let him go).
   if (m.data.talk) { if (i === 2) { const ch = poachTalk(p); if (R() < ch) { p.bond = Math.min(6, (p.bond || 0) + 1);
         news(`${p.name} turns down ${x.name}: you talked him into staying in the academy.`, true);
