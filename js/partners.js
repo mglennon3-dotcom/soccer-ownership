@@ -236,12 +236,19 @@ function parentPoachWeek() {
     p.poachY = G.year;
     const theirs = Math.max(26000, Math.round(aiWage(p, x) / 100) * 100), ours = Math.round(Math.max(theirs * 1.15, demandWage(p, c)) / 100) * 100, bonus = Math.round(theirs / 1000) * 1000, comp = poachComp(p, c), y = staffOf("youth");
     addChoice("acadPoach", `${x.name} want your academy player ${p.name}`, `${x.name}, one of your parent clubs, have approached ${p.name} (${POS_NAME[p.pos].toLowerCase()}, ${p.age}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}) with a professional contract worth ${pw(theirs)}. ${y ? `${y.name} ${youthRates(p) ? "rates him highly and wants to keep him" : "thinks he's one of the better ones, but not a must-keep"}. ` : ""}${loyaltyOf(p) >= .6 ? "He's loyal to the club." : loyaltyOf(p) <= .35 ? "He isn't the loyal type: he's tempted." : "He's weighing it up."}`,
-      [`Offer him a professional contract (${pw(ours)})`, `Pay him a ${money(bonus)} loyalty bonus to stay in the academy`, `Let him go (${money(comp)} compensation)`], { pid: p.id, from: x.id, theirs, ours, bonus, comp }, 0);
+      [`Offer him a professional contract (${pw(ours)})`, `Pay him a ${money(bonus)} loyalty bonus to stay in the academy`, `Talk to him: try to convince him to stay (about ${Math.round(poachTalk(p) * 100)}%)`, `Let him go (${money(comp)} compensation)`], { pid: p.id, from: x.id, theirs, ours, bonus, comp, talk: 1 }, 0);
     return;
   }
 }
+// (1.2.145) Talking him round, at no cost: it works on a loyal lad far more often than on one who isn't.
+const poachTalk = p => clamp(.15 + loyaltyOf(p) * .45 + Math.min(6, p.bond || 0) * .02, .1, .7);
 DECIDE.acadPoach = (m, i) => {
   const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || !p.acad || p.club !== c.id || !x || (x.gone && !x.abroad)) return;
+  // The four-option card (1.2.145): 0 contract, 1 bonus, 2 talk, 3 let him go. Older cards had no talk (2 was let him go).
+  if (m.data.talk) { if (i === 2) { const ch = poachTalk(p); if (R() < ch) { p.bond = Math.min(6, (p.bond || 0) + 1);
+        news(`${p.name} turns down ${x.name}: you talked him into staying in the academy.`, true);
+        addMsg({ type: "info", pid: p.id, title: `${p.name} stays in the academy`, body: `You talked to him and he turned down ${x.name}. He had about a ${Math.round(ch * 100)}% chance of staying.` }); return; }
+      i = 4; } else if (i === 3) i = 2; }
   const L = loyaltyOf(p), wage = m.data.offer ?? m.data.ours, stay = i === 0 ? poachChance(p, wage, m.data.theirs) : i === 1 ? clamp(.35 + L * .45, .3, .85) : 0;
   if (i < 2 && R() < stay) {
     if (i === 0) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, my()); delete p.payFreeze; p.wage = Math.max(p.wage, wage); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} turns down ${x.name}: he signs his first professional contract with you, ${pw(p.wage)} for ${p.yrs} years.`, true);
@@ -253,9 +260,10 @@ DECIDE.acadPoach = (m, i) => {
   // He goes: compensation for the club that developed him.
   leaveClub(p); NEXT_FEE = m.data.comp; moveTo(p, x); p.acad = false; p.yrs = 3; p.wage = m.data.theirs; earn("sales", m.data.comp);
   logMove("out", p, { club: x.name, fee: m.data.comp, wage: p.wage, by: i === 2 ? "you" : "academy" });
-  news(i === 2 ? `${p.name} leaves the academy for ${x.name}: ${money(m.data.comp)} compensation.` : `${p.name} turns down your ${i === 0 ? "offer" : "bonus"} and joins ${x.name}. You receive ${money(m.data.comp)} compensation.`, true);
+  const tried = i === 0 ? "offer" : i === 1 ? "bonus" : "efforts to talk him round";
+  news(i === 2 ? `${p.name} leaves the academy for ${x.name}: ${money(m.data.comp)} compensation.` : `${p.name} turns down your ${tried} and joins ${x.name}. You receive ${money(m.data.comp)} compensation.`, true);
   addMsg({ type: "info", pid: p.id, title: i === 2 ? `${p.name} joins ${x.name}` : `${p.name} turns you down: he joins ${x.name}`, body: i === 2 ? `You let him go. ${x.name} pay ${money(m.data.comp)} compensation; he earns ${pw(m.data.theirs)} there.`
-    : `He turned down your ${i === 0 ? `professional contract (${pw(wage)})` : `${money(m.data.bonus)} loyalty bonus`} and signed for ${x.name} on ${pw(m.data.theirs)}. He had a ${Math.round(stay * 100)}% chance of staying. You receive ${money(m.data.comp)} compensation.` });
+    : `He turned down your ${i === 0 ? `professional contract (${pw(wage)})` : i === 1 ? `${money(m.data.bonus)} loyalty bonus` : "efforts to talk him round"} and signed for ${x.name} on ${pw(m.data.theirs)}.${i < 2 ? ` He had a ${Math.round(stay * 100)}% chance of staying.` : ""} You receive ${money(m.data.comp)} compensation.` });
 };
 
 /* ---------- professional contracts for your part-timers (1.2.89) ----------
