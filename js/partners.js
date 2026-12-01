@@ -248,7 +248,11 @@ DECIDE.acadPoach = (m, i) => {
   if (m.data.talk) { if (i === 2) { const ch = poachTalk(p); if (R() < ch) { p.bond = Math.min(6, (p.bond || 0) + 1);
         news(`${p.name} turns down ${x.name}: you talked him into staying in the academy.`, true);
         addMsg({ type: "info", pid: p.id, title: `${p.name} stays in the academy`, body: `You talked to him and he turned down ${x.name}. He had about a ${Math.round(ch * 100)}% chance of staying.` }); return; }
-      i = 4; } else if (i === 3) i = 2; }
+      // Not convinced: he's still tempted. The approach comes back with the other choices: a contract, a bonus, or let him go.
+      const d = m.data; news(`${p.name} isn't convinced: he's still tempted by ${x.name}.`, true);
+      addChoice("acadPoach", `${p.name} is still tempted by ${x.name}`, `You talked to ${p.name}, but he's still tempted by ${x.name}'s professional contract (${pw(d.theirs)}). You can offer him a contract or a loyalty bonus, or let him go.`,
+        [`Offer him a professional contract (${pw(d.ours)})`, `Pay him a ${money(d.bonus)} loyalty bonus to stay in the academy`, `Let him go (${money(d.comp)} compensation)`], { pid: d.pid, from: d.from, theirs: d.theirs, ours: d.ours, bonus: d.bonus, comp: d.comp }, 0);
+      return; } else if (i === 3) i = 2; }
   const L = loyaltyOf(p), wage = m.data.offer ?? m.data.ours, stay = i === 0 ? poachChance(p, wage, m.data.theirs) : i === 1 ? clamp(.35 + L * .45, .3, .85) : 0;
   if (i < 2 && R() < stay) {
     if (i === 0) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, my()); delete p.payFreeze; p.wage = Math.max(p.wage, wage); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} turns down ${x.name}: he signs his first professional contract with you, ${pw(p.wage)} for ${p.yrs} years.`, true);

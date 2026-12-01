@@ -403,6 +403,14 @@ function upgradeSave() {
   if (G.club != null && !G.docuFin1) { G.docuFin1 = true; const c = my(), n = (G.news || []).find(x => x.y === G.year && /The streaming service pays €([\d.,]+)(k|M)?/.test(x.t));
     if (n && G.docu === G.year && c.fin) { const m = n.t.match(/pays €([\d.,]+)(k|M)?/), fee = Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1));
       if ((c.fin.events || 0) >= fee && !(c.fin.media > 0)) { c.fin.events -= fee; c.fin.media = (c.fin.media || 0) + fee; } } }
+  // (1.2.145) Porthgwarra United: Lewis Denton back from AFC Aldton (if he went), on €20 a week for three years; the compensation goes back.
+  if (G.club != null && !G.fixDenton) { const c = my(), p = c && c.name === "Porthgwarra United" && Object.values(G.players).find(q => q && q.name === "Lewis Denton");
+    if (p) { G.fixDenton = true;
+      if (p.club !== c.id && p.club >= 0) { const x = CL(p.club), n = (G.news || []).find(t => /Lewis Denton/.test(t.t) && /compensation/.test(t.t) && x && t.t.includes(x.name)), m = n && n.t.match(/€([\d.,]+)(k|M)?/);
+        const comp = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
+        leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && x.cash != null) x.cash += comp; }
+        news(`Correction: Lewis Denton returns from ${x ? x.name : "his new club"}${comp ? ` and the ${money(comp)} compensation goes back` : ""}.`, true); }
+      if (p.club === c.id) { const was = p.wage; p.acad = false; p.wage = 20 * 52; p.yrs = 3; p.dealY = G.year; p.payFreeze = G.year + 3; if (was !== p.wage) logPay(p, was, "contract reset"); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
