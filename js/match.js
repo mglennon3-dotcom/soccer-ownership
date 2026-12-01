@@ -52,6 +52,8 @@ const minStart = p => { if (!p.minT || p.club !== G.club) return false; const go
   if (p.pos === "GK") return minBehind(p) >= 90;
   const left = G.phase === "season" ? Math.max(0, SEASON_WEEKS - 2 - G.week) : G.phase === "playoffs" ? 0 : SEASON_WEEKS - 2;
   return minBehind(p) > 0 && p.minT - got > left * SUB_MIN; };  // ...and only while he's behind pace (ahead of it, he waits)
+// (1.2.144) The sharpness below which a manager starts resting players: about 80% for a creature of habit, 94% for a big rotator.
+const restAt = c => 80 + clamp((isMine(c) ? rotOf(staffOf("manager")) : (c.coach && c.coach.rot) || 50) / 100, 0, 1) * 14;
 function pickXI(c, noForce, ctx) {
   const slots = FORMS[clubForm(c)], youth = isMine(c) ? mgr().focus === "youth" : false, easy = easyGame(c, ctx);
   const acadMin = TIER_LVL[c.tier] - (easy ? 10 : 6) - (youth ? 2 : 0) - (embargoed(c) ? 4 : 0), acadB = !easy ? 0 : (ctx.kind === "cup" ? 8 : 5) + (youth ? 2 : 0);
@@ -86,9 +88,10 @@ function pickXI(c, noForce, ctx) {
   const dl = isMine(c) && !noForce && G.depth ? Object.fromEntries(Object.keys(G.depth).map(r => [r, depthSync(c, r)])) : {};
   // (1.2.144) The top places in your order (as many as the formation has there) start when fit and registered: a clear
   // margin over everyone below, so a slightly better-rated or fresher player further down doesn't jump in. Still below
-  // "insist he starts", a minutes target, a cup-start instruction and the youngsters in the lesser cups.
+  // "insist he starts", a minutes target, a cup-start instruction and the youngsters in the lesser cups. A tired one
+  // (below the manager's resting line, restAt) loses the margin, so he can be rested.
   const nAt = {}; for (const s of slots) nAt[s] = (nAt[s] || 0) + 1;
-  const depthB = (p, s) => { const L = dl[s]; if (!L) return 0; const i = L.indexOf(p.id); return i < 0 ? 0 : Math.max(20, 200 - i * 6) + (i < (nAt[s] || 1) ? 50 : 0); };
+  const depthB = (p, s) => { const L = dl[s]; if (!L) return 0; const i = L.indexOf(p.id); return i < 0 ? 0 : Math.max(20, 200 - i * 6) + (i < (nAt[s] || 1) && tired(p) <= 0 ? 50 : 0); };  // ...unless he's tired: the manager may rest him
   const lent = isMine(c) ? forced : (p, s) => p.loan && p.loan.to === c.id ? (p.loan.from === G.club ? (p.pos === s ? 300 : (s === "GK") === (p.pos === "GK") ? (POS_LINE[p.pos] === POS_LINE[s] ? 250 : 200) : 0) : p.pos === s ? 4 : 0) : 0;
   // Tired players get rested: below 85% sharpness a player starts losing his place to a fresh deputy.
   // How readily his manager rotates: a big rotator rests players from about 94% sharpness, a creature of habit not until
