@@ -98,7 +98,8 @@ function unhappiness(p, c) {
     const over = p.ovr - TIER_LVL[c.tier];
     if (c.tier === 1 ? !winning && over >= 6 : over >= 10 && !(winning && over < 16)) { s += 1 + Math.max(0, over - 10) / 6; why.push(c.tier === 1 ? "wanting to win trophies and play in Europe" : "ambition"); } }
   // He agreed his wage: no complaint about it until he's played a season on it.
-  if ((p.wage < wageAt(p.ovr, my().tier) * .6 && settledPay(p)) || p.payGrudge) { s += 1 + (p.payGrudge || 0) * .5; why.push("wages"); }
+  // (1.2.141) Not while his pay is frozen.
+  if (!(p.payFreeze && G.year < p.payFreeze) && ((p.wage < wageAt(p.ovr, my().tier) * .6 && settledPay(p)) || p.payGrudge)) { s += 1 + (p.payGrudge || 0) * .5; why.push("wages"); }
   if (p.blocked) { s += p.blocked * 1.2; why.push("a blocked move"); }
   if (p.mgrGrief && G.year * 100 + G.week - p.mgrGrief.t < 24 && !(p.cb && p.cb.v >= .4)) { s += 1 + p.mgrGrief.v * 2; why.push(p.mgrGrief.to != null ? "wanting to follow his old manager" : "the manager leaving"); }
   if (p.nfs && nfsGrudge(p, c)) { s += 1; why.push("being made not for sale"); }

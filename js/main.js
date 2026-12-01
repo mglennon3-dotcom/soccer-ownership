@@ -383,6 +383,11 @@ function upgradeSave() {
       news("Correction: every player is back on €20 a week (any pay rises undone), and nobody will ask for a rise for two years.", true); } }
   // (1.2.140) Porthgwarra United: €20k put back into the club (what the mistaken pay rises and appointment cost).
   if (G.club != null && !G.fixPUcash) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly && G.year === 2026) { G.fixPUcash = true; c.cash += 20000; news("Correction: €20k is put back into the club's account.", true); } }
+  // (1.2.141) Porthgwarra United: nobody unhappy about wages (grudges cleared, requests to leave over pay withdrawn).
+  if (G.club != null && !G.fixPUhappy) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly && G.year <= 2027) { G.fixPUhappy = true; const ids = new Set(c.squad);
+      for (const p of c.squad.map(P).filter(Boolean)) { p.payGrudge = 0; p.unsettled = 0; p.blocked = 0; if (p.req) { p.req = 0; if (p.list && listWho(p) !== "you") p.list = false; } if (!p.acad) p.payFreeze = Math.max(p.payFreeze || 0, 2028); }
+      G.inbox = G.inbox.filter(m => !(!m.done && ["treq", "keepTerms", "raise"].includes(m.key) && m.data && ids.has(m.data.pid)));
+      news("Correction: the squad's wage grievances are cleared; nobody is unhappy about pay.", true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
