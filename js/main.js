@@ -399,6 +399,10 @@ function upgradeSave() {
   if (G.club != null && G.acadOnly) G.inbox = G.inbox.filter(m => !(m.key === "poach" && !m.done && m.data && m.data.role === "med"));
   // (1.2.143) A documentary agreed under 1.2.142 already brought its supporters at once: it doesn't bring them again when it airs.
   if (G.docu && G.docuAired == null && (G.news || []).some(n => /and the series brings about/.test(n.t))) G.docuAired = G.docu;
+  // (1.2.143) A documentary fee booked under ventures & events (1.2.142) moves to its own line, media deals.
+  if (G.club != null && !G.docuFin1) { G.docuFin1 = true; const c = my(), n = (G.news || []).find(x => x.y === G.year && /The streaming service pays €([\d.,]+)(k|M)?/.test(x.t));
+    if (n && G.docu === G.year && c.fin) { const m = n.t.match(/pays €([\d.,]+)(k|M)?/), fee = Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1));
+      if ((c.fin.events || 0) >= fee && !(c.fin.media > 0)) { c.fin.events -= fee; c.fin.media = (c.fin.media || 0) + fee; } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

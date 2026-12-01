@@ -332,7 +332,7 @@ function balanceHalves(n, s) {
   while (S.clubs.length > size) { const id = S.clubs.filter(x => x !== G.club)[0]; S.clubs = S.clubs.filter(x => x !== id); N.clubs.push(id); const c = CL(id); c.lg = n; c.half = "N"; }
 }
 function seasonReview(r, up, down) {
-  try { docuAirs(r.y); } catch (e) { console.error("documentary", e); }
+  try { docuAirs(r.y, r, up, down); } catch (e) { console.error("documentary", e); }
   const c = my(), h = G.history[0];
   addMsg({ type: "review", title: `${seasonLabel(r.y)} in review`, body: `${ord(r.pos)} of ${r.size} in the ${LEAGUES[r.lg].name}, ${r.pts} points${up ? " — promoted" : down ? " — relegated" : ""}. Average crowd ${h.att.toLocaleString("en-GB")}. Income ${money(h.inc)}, costs ${money(h.cost)}.` });
   // Staff react to the season against what the club could expect.
