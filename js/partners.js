@@ -244,7 +244,7 @@ DECIDE.acadPoach = (m, i) => {
   const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || !p.acad || p.club !== c.id || !x || (x.gone && !x.abroad)) return;
   const L = loyaltyOf(p), wage = m.data.offer ?? m.data.ours, stay = i === 0 ? poachChance(p, wage, m.data.theirs) : i === 1 ? clamp(.35 + L * .45, .3, .85) : 0;
   if (i < 2 && R() < stay) {
-    if (i === 0) { const was = p.wage; p.acad = false; p.yrs = ACAD_PRO_YRS; p.wage = firstProWage(my(), Math.max(p.wage, wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} turns down ${x.name}: he signs his first professional contract with you, ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true);
+    if (i === 0) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, my()); p.wage = firstProWage(my(), Math.max(p.wage, wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} turns down ${x.name}: he signs his first professional contract with you, ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true);
       addMsg({ type: "info", pid: p.id, title: `${p.name} stays: he signs for you`, body: `He turned down ${x.name} and signed his first professional contract with you: ${pw(p.wage)} for ${ACAD_PRO_YRS} years (they offered ${pw(m.data.theirs)}). He had a ${Math.round(stay * 100)}% chance of staying at that wage.` }); }
     else { spend("acad", m.data.bonus); news(`${p.name} takes the ${money(m.data.bonus)} loyalty bonus and stays in the academy, turning down ${x.name}.`, true);
       addMsg({ type: "info", pid: p.id, title: `${p.name} stays in the academy`, body: `He took the ${money(m.data.bonus)} loyalty bonus and turned down ${x.name}. He had a ${Math.round(stay * 100)}% chance of staying.` }); }

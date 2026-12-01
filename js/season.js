@@ -408,7 +408,7 @@ function yearTurnover() {
   for (const c of G.clubs) {
     if (c.gone && !c.abroad) continue;  // clubs abroad have academies too
     for (const id of c.squad.slice()) { const p = P(id); if (!p.acad || p.age < 19) continue;
-      if (isMine(c)) { if (p.keep || p.ovr >= TIER_LVL[c.tier] - 8 || potEstimate(p)[0] >= TIER_LVL[c.tier] + 4) { p.acad = false; p.yrs = ACAD_PRO_YRS; p.dealY = G.year; const was = p.wage; p.wage = firstProWage(c, Math.max(p.wage, demandWage(p, c))); logPay(p, was, "first professional contract"); news(`Academy graduate ${p.name} (${p.pos}, ${r20(p.ovr)}) signs a professional contract.`, true); } else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released by the academy.`); } }
+      if (isMine(c)) { if (p.keep || p.ovr >= TIER_LVL[c.tier] - 8 || potEstimate(p)[0] >= TIER_LVL[c.tier] + 4) { p.acad = false; p.yrs = proYrs(p, c); p.dealY = G.year; const was = p.wage; p.wage = firstProWage(c, Math.max(p.wage, demandWage(p, c))); logPay(p, was, "first professional contract"); news(`Academy graduate ${p.name} (${p.pos}, ${r20(p.ovr)}) signs a professional contract.`, true); } else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released by the academy.`); } }
       else if (p.ovr >= c.lvl - 12 || p.pot >= c.lvl + 3) { p.acad = false; p.yrs = aiYears(p, c); p.wage = aiWage(p, c); } else { leaveClub(p); toFreeAgent(p); } }
     youthIntake(c);
   }
@@ -672,6 +672,7 @@ function contractSwitch(c, ft) {
   const before = isMine(c) ? wageBill(c) : 0, quit = []; let n = 0;
   for (const p of ps) {
     const std = aiWage(p, ref), was = p.wage;
+    if (ft && G.acadOnly && isMine(c) && p.payFreeze && G.year < p.payFreeze) continue;  // (1.2.141) academy only: his contract stands until it ends
     if (ft ? p.wage < std : p.wage > std) { p.wage = std; n++; logPay(p, was, ft ? "full-time contract" : "part-time contract"); }
     if (!ft && was > std * 1.15 && !p.keep && !p.req) { const pr = prefsOf(p, P_FACTORS), cut = 1 - std / was;
       if (R() < clamp(cut * 1.2 + (pr.top.includes("money") ? .25 : 0) - (loyaltyOf(p) - .5) * .5, 0, .85)) { p.req = G.year; p.list = true; if (isMine(c)) { p.unsettled = Math.max(p.unsettled || 0, 6); quit.push(p.name); } } }
@@ -909,7 +910,7 @@ function turn18Ask() {
 DECIDE.turn18 = (m, i) => {
   const p = G.players[m.data.pid], c = my(); if (!p || !p.acad || p.club !== c.id) return;
   if (!m.auto && !(i === 0 && acadNeed(c))) overruleYouth(i === 0 ? "promote" : "release", [p]);
-  if (i === 0) { const was = p.wage; p.acad = false; p.yrs = ACAD_PRO_YRS; p.wage = firstProWage(c, Math.max(p.wage, m.data.wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true); }
+  if (i === 0) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); p.wage = firstProWage(c, Math.max(p.wage, m.data.wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true); }
   else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released from the academy.`); }
 };
 

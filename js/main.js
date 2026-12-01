@@ -392,6 +392,9 @@ function upgradeSave() {
   if (G.club != null && !G.fixPUpro) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly) { G.fixPUpro = true; const fixed = [];
       for (const p of c.squad.map(P).filter(p => p && !p.acad && (p.payLog || []).some(x => x.why === "first professional contract"))) { const was = p.wage; if (was > 20 * 52) { p.wage = 20 * 52; logPay(p, was, "contract reset"); fixed.push(p.name); } p.payFreeze = Math.max(p.payFreeze || 0, 2028); p.payGrudge = 0; }
       if (fixed.length) news(`Correction: first professional contracts are €20 a week: ${fixed.join(", ")} move onto it.`, true); } }
+  // (1.2.141) Porthgwarra United: everyone on €20 a week keeps it until his contract ends (then renews at the going rate).
+  if (G.club != null && !G.fixPUfreeze) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly) { G.fixPUfreeze = true;
+      for (const p of c.squad.map(P).filter(p => p && !p.acad && p.wage <= 20 * 52)) { if (p.yrs > 3 && (p.payLog || []).some(x => x.why === "first professional contract" && x.y === G.year)) p.yrs = 3; p.payFreeze = G.year + Math.max(1, p.yrs || 1); } } }  // this summer's first contracts: three years, as from now on
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
@@ -731,7 +734,7 @@ const ACT = {
     if (["release", "promote", "keep"].includes(v)) overruleYouth(v, ps);
     for (const p of ps) {
       if (v === "keep") p.keep = true; else if (v === "unkeep") p.keep = false;
-      else if (v === "promote") { const was = p.wage; p.acad = false; p.yrs = ACAD_PRO_YRS; p.dealY = G.year; p.wage = firstProWage(c, Math.max(p.wage, Math.round(demandWage(p, c) / 100) * 100)); logPay(p, was, "first professional contract"); }
+      else if (v === "promote") { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); p.dealY = G.year; p.wage = firstProWage(c, Math.max(p.wage, Math.round(demandWage(p, c) / 100) * 100)); logPay(p, was, "first professional contract"); }
       else if (v === "release") { leaveClub(p); toFreeAgent(p); }
     }
     const names = ps.map(p => p.name).join(", ");
@@ -746,7 +749,7 @@ const ACT = {
   sendback: async el => { const p = P(+el.dataset.id); if (!p || !p.loan || p.loan.to !== G.club) return; if (!await ask(`Send ${p.name} back to ${CL(p.loan.from).name}? His loan ends now and the loan place is free.`)) return; returnLoan(p, "you"); closeModal(); render(); saveGame(); },
   recall: async el => { const p = P(+el.dataset.id); if (!p || !p.loan) return; if (!await ask(`Recall ${p.name} from ${CL(p.club).name}?${recallFee(p) ? ` They're owed ${money(recallFee(p))} for the trouble.` : ""}`)) return; recallLoan(p); closeModal(); render(); saveGame(); },
   keep: el => { const p = P(+el.dataset.id); p.keep = !p.keep; if (p.keep && p.acad) overruleYouth("keep", [p]); toast(p.keep ? `${p.name} is protected: not for sale, and he'll be offered a new contract.` : `${p.name} is no longer protected.`); playerModal(p.id); render(); },
-  promote: el => { const p = P(+el.dataset.id), c = my(), was = p.wage; overruleYouth("promote", [p]); p.acad = false; p.yrs = ACAD_PRO_YRS; p.dealY = G.year; p.wage = firstProWage(c, Math.max(p.wage, Math.round(demandWage(p, c) / 100) * 100)); logPay(p, was, "first professional contract"); news(`${p.name} is promoted from the academy on a professional contract.`, true); closeModal(); render(); },
+  promote: el => { const p = P(+el.dataset.id), c = my(), was = p.wage; overruleYouth("promote", [p]); p.acad = false; p.yrs = proYrs(p, c); p.dealY = G.year; p.wage = firstProWage(c, Math.max(p.wage, Math.round(demandWage(p, c) / 100) * 100)); logPay(p, was, "first professional contract"); news(`${p.name} is promoted from the academy on a professional contract.`, true); closeModal(); render(); },
   askp: el => { const p = P(+el.dataset.id), v = el.dataset.clear ? 0 : Math.round(num($("#askp" + p.id))); if (v > 0) p.askP = v; else delete p.askP;
     toast(v > 0 ? `${p.name}: asking ${money(v)}. A club that pays it buys him.` : `${p.name}: no asking price.`); playerModal(p.id); render(); saveGame(); },
   fweek2: el => { SUB.fw = +el.dataset.v; render(); const s = document.querySelector('[data-act="fweek"]'); if (s) s.scrollIntoView({ block: "center" }); },

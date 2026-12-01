@@ -496,11 +496,14 @@ function acadFounders(c) {
     const age = ri(16, 18), pot = Math.round(oldToNew(drawPotential(mean, 1, 1))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
     const p = makePlayer({ pos, ovr, age, nat: "ENG", club: c.id, pot, wage: 1000 });
     // dealY: a new contract, so no pay rise asked for two years (1.2.140)
-    p.yrs = ri(2, 3); p.dealY = G.year; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
+    p.yrs = ri(2, 3); p.dealY = G.year; p.payFreeze = G.year + p.yrs; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
   }
 }
 // (1.2.141) Academy only: a first professional contract pays €20 a week (w is what it would otherwise be).
 const firstProWage = (c, w) => G.acadOnly && isMine(c) ? 20 * 52 : w;
+/* (1.2.141) Academy only: a first professional contract runs three years, and his pay stays as it is until it ends (no rise
+   asked for, no grievance about it, not even when the club goes full-time). Renewing it is at the going rate. */
+const proYrs = (p, c) => { if (G.acadOnly && isMine(c)) { p.payFreeze = G.year + 3; return 3; } return ACAD_PRO_YRS; };
 // (1.2.138) Academy only: every academy player is a local lad (from the club's own region and area).
 function acadLocal(p, c) { if (!G.acadOnly || !isMine(c)) return; p.nat = "ENG"; p.reg = c.region; if (c.area) p.near = c.area; }
 function newWorld(o) {
