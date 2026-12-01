@@ -628,7 +628,7 @@ function staffGrid(s, deltas) {
   const R0 = ROLES_STAFF[s.role], row = (l, v, t) => `<div class="attr-r"${t ? ` title="${esc(t)}"` : ""}><span>${l}</span>${v}</div>`;
   const ab = Object.entries(R0.attrs).map(([k, l]) => { const d = deltas && s.prev ? sr20(s.at[k]) - sr20(s.prev[k]) : 0;
     return row(`${STAFF_SHORT[k] || l}${d ? ` <span class="${d > 0 ? "good" : "bad"} small">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : ""}`, rb(sr20(s.at[k])), l); }).join("");
-  const ap = row("Hands-on", rb(s20(tolOf(s))), "With a hands-on owner: " + tolWord(s)[0]) + (s.role === "manager" ? row("Rotation", rb(s20(rotOf(s))), rotWord(s)) : "") + row("Potential", range20(staffPotRange(s).map(sr20)), "The average he could reach (an estimate)");
+  const ap = row("Hands-on", rb(s20(tolOf(s))), "With a hands-on owner: " + tolWord(s)[0]) + (s.role === "manager" ? row("Rotation", rb(s20(rotOf(s))), rotWord(s)) : "") + row("Potential", range20(staffPot20r(s)), "The average he could reach (an estimate)");
   return `<div class="attr-groups"><div class="attr-g"><h4>Ability</h4>${ab}</div><div class="attr-g"><h4>Approach</h4>${ap}</div></div>
     <p class="small muted" style="margin-top:2px">Hands-on owner: <span class="${tolWord(s)[1]}">${tolWord(s)[0].toLowerCase()}</span>${s.role === "manager" ? ` · rotation: ${rotWord(s).toLowerCase()}` : ""} · potential is ${pr(s, "his")} likely best, estimated.</p>`;
 }
@@ -716,7 +716,7 @@ function pgHire() {
       { k: "age", l: "Age", r: true, v: x => x.s.age, f: x => x.s.age },
       { k: "rep", l: "Rep", r: true, v: x => x.s.rep, f: x => x.s.rep },
       { k: "avg", l: "Avg", r: true, v: x => staffAvg20(x.s) * 1000 + x.avg, f: x => `${rb(staffAvg20(x.s))}` },
-      { k: "pot", l: "Pot.", r: true, v: x => { const [a, b] = staffPotRange(x.s); return a + b; }, f: x => `${range20(staffPotRange(x.s).map(sr20))}` },
+      { k: "pot", l: "Pot.", r: true, v: x => { const [a, b] = staffPotRange(x.s); return a + b; }, f: x => `${range20(staffPot20r(x.s))}` },
       ...attrCols,
       { k: "tol", l: "Hands-on", r: true, v: x => tolOf(x.s), f: x => `<span title="${esc(tolWord(x.s)[0])}">${rb(s20(tolOf(x.s)))}</span>` },
       ...(role === "manager" ? [{ k: "rot", l: "Rotation", r: true, v: x => rotOf(x.s), f: x => `<span title="${rotWord(x.s)}">${rb(s20(rotOf(x.s)))}</span>` },

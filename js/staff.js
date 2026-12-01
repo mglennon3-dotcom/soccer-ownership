@@ -154,7 +154,10 @@ function staffPotRange(s) {
   const est = clamp(pot + s.pn * sd * .6, avgNow, 99);
   return [Math.round(Math.max(avgNow, est - sd)), Math.round(Math.min(99, est + sd))];
 }
-const staffPot20 = s => { const [a, b] = staffPotRange(s).map(sr20); return a === b ? `${a}` : `${a}–${b}`; };
+// (1.2.152) Never shown below his average: the average is of the shown 1-20 figures, the potential of the underlying
+// numbers, so the two can round apart.
+const staffPot20r = s => { const av = staffAvg20(s); let [a, b] = staffPotRange(s).map(sr20); a = Math.max(a, av); b = Math.max(b, a); return [a, b]; };
+const staffPot20 = s => { const [a, b] = staffPot20r(s); return a === b ? `${a}` : `${a}–${b}`; };
 // A trust hit caused by you stepping in, scaled by his tolerance.
 // A promise to leave him to it (made from his card) holds for the season: stepping in after it costs twice as much.
 function meddled(role, d, why, k) { const s = staffOf(role); if (!s) return; const broke = d < 0 && s.promise === G.year;
