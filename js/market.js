@@ -410,7 +410,7 @@ function headAdvice(p, amt) {
 /* The improved contract that keeps a wanted player happy: about 30% more, for three or four years. */
 const newDealWage = p => Math.round(Math.max(p.wage * 1.3, demandWage(p, my()) * 1.15) / 100) * 100;
 function newDeal(p) {
-  const w = newDealWage(p), was = p.wage; p.wage = w; logPay(p, was, "new deal"); p.yrs = ri(3, 4); p.unsettled = 0; p.blocked = 0; p.payGrudge = 0; p.dealY = G.year;
+  const w = newDealWage(p), was = p.wage; p.wage = w; delete p.payFreeze; logPay(p, was, "new deal"); p.yrs = ri(3, 4); p.unsettled = 0; p.blocked = 0; p.payGrudge = 0; p.dealY = G.year;
   news(`${p.name} signs an improved ${p.yrs}-year contract: ${pw(w)}. He's happy to stay.`, true);
 }
 /* choice: true/1 accept, false/0 reject, 2 reject and offer him a new deal. */
@@ -419,7 +419,8 @@ function answerBid(m, accept, auto) {
   m.done = true; m.answer = accept ? "accepted" : deal ? "rejected, with a new contract" : "rejected";
   const p = G.players[m.pid], buyer = CL(m.club);
   if (!p || p.club !== G.club) { m.answer = "lapsed"; return; }
-  if (!accept && m.keen && p.dealY !== G.year) {
+  if (!accept && deal && G.acadOnly && !(m.keen && p.dealY !== G.year)) newDeal(p);  // (1.2.141) academy only: you can always answer a bid with a better contract
+  else if (!accept && m.keen && p.dealY !== G.year) {
     if (deal) newDeal(p);
     else if (p.goPromise && G.year <= p.goPromise && bigClubFor(buyer)) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
     else { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; news(`${p.name} wanted the move to ${buyer.name} and is unsettled${p.blocked >= 2 ? ". He's been blocked before and it shows" : ""}.`, p.blocked >= 2); }
@@ -576,7 +577,7 @@ function suggView(p, c = my(), loan = false) {
 // nobody) is guessing. n is a stable draw for the deal (it doesn't change each time you look); spread the size of the miss.
 const negRead = () => { const s = staffOf("recruit"); return s ? clamp(s.at.neg / 100, 0, 1) : .1; };
 const negGuess = (v, n, spread) => v * (1 + clamp(n || 0, -2, 2) * spread * (1 - negRead()));
-const negWord = () => { const r = negRead(), s = staffOf("recruit"); return !s ? "a guess: you have no head of recruitment" : r >= .75 ? "a sharp read" : r >= .5 ? "a fair read, give or take" : "only a rough guess"; };
+const negWord = () => { const r = negRead(), s = staffOf("recruit"); return !s ? (G.acadOnly ? "the manager's guess" : "a guess: you have no head of recruitment") : r >= .75 ? "a sharp read" : r >= .5 ? "a fair read, give or take" : "only a rough guess"; };
 function negotiate(p, c = my()) {
   const s = staffOf("recruit"), neg = s ? s.at.neg : 30, min = playerAsk(p, c); if (min == null) return null;
   const w = windowId(); if (!p.ng || p.ng.w !== w) p.ng = { w, n: normal(), m: normal() };
