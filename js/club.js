@@ -445,7 +445,7 @@ const brandMult = () => (1 + brandGood() * .35) * (1 - brandWary() * .35);
 function makeOffers(slot) {
   const c = my(), w = brandWary(), base = commercialValue(c) * SLOTS[slot].share * brandMult(), out = [], n = Math.max(1, 3 - Math.round(w * 3) + (brandGood() >= .25 && w < .1 ? 1 : 0));
   // A sponsor whose deal is ending (or has just ended) offers to carry on, a little above the going rate.
-  const cur = c.deals.find(d => d.slot === slot && (d.yrs <= 1 || dealGrowth(c, d) >= 1.25)), past = (G.lastBrand || {})[slot], renew = cur ? cur.brand : past && past.y >= G.year - 1 ? past.brand : null;
+  const cur = c.deals.find(d => d.slot === slot && (d.yrs <= 1 || dealGrowth(c, d) >= 1.25 || commExtraOn())), past = (G.lastBrand || {})[slot], renew = cur ? cur.brand : past && past.y >= G.year - 1 ? past.brand : null;
   if (renew && w < .5) { const yrs = ri(2, 4), amt = Math.round(base * rf(1.05, 1.15) * (1 - (yrs - 1) * .04) / 500) * 500; out.push({ slot, brand: renew, amt, yrs, bonus: Math.round(amt * rf(.15, .4) / 500) * 500, exp: 6, renew: true }); }
   for (let i = 0; i < n; i++) {
     const yrs = ri(1, 4), amt = Math.round(base * rf(.7, 1.12) * (1 - (yrs - 1) * .04) / 500) * 500;  // longer deals pay a little less a year
@@ -455,7 +455,9 @@ function makeOffers(slot) {
   return out.sort((a, b) => b.amt - a.amt);
 }
 // Commercial deals are done in the off-season only: offers, signings and replacing a sponsor all wait for pre-season.
-const commOpen = () => G.phase === "summer";
+// (1.2.152) A one-off in-season commercial window (G.commExtra, this season only) opens it too.
+const commExtraOn = () => !!G.commExtra && G.commExtra.y === G.year && G.phase === "season";
+const commOpen = () => G.phase === "summer" || commExtraOn();
 function refreshOffers(c, force) {
   if (!commOpen()) return;
   for (const s of Object.keys(SLOTS)) {
@@ -464,7 +466,7 @@ function refreshOffers(c, force) {
     // Offers come when the slot is free, and on request in a deal's last year or once you've outgrown it by a quarter
     // (a new deal replaces the old one from signing). Outgrow it by half and brands come to you.
     const grown = deal && deal.yrs > 0 ? dealGrowth(c, deal) : 0;
-    if (((!deal || deal.yrs <= 0) && !have.length) || (force === s && (!deal || deal.yrs <= 1 || grown >= 1.25))) { c.offers = c.offers.filter(o => o.slot !== s).concat(makeOffers(s)); }
+    if (((!deal || deal.yrs <= 0) && !have.length) || (force === s && (!deal || deal.yrs <= 1 || grown >= 1.25 || commExtraOn()))) { c.offers = c.offers.filter(o => o.slot !== s).concat(makeOffers(s)); }
     else if (!force && grown >= 1.5 && !have.length && G.phase !== "playoffs" && R() < .08 * (1 - brandWary()) * (1 + brandGood() * 2)) { c.offers = c.offers.concat(makeOffers(s)); news(`Brands have noticed how the club has grown: there are new offers for your ${SLOTS[s].l.toLowerCase()} deal, worth about ${Math.round((grown - 1) * 100)}% more than ${deal.brand} pay.`, true); }
   }
 }
@@ -472,7 +474,7 @@ function refreshOffers(c, force) {
    counted from where the season is). */
 const breakFee = d => { if (!d || d.yrs <= 0) return 0; const left = Math.max(0, d.yrs - 1) + (G.phase === "season" ? 1 - G.week / SEASON_WEEKS : 1); return Math.round(d.amt * left * .5 / 500) * 500; };
 function acceptOffer(o) {
-  const c = my(), old = c.deals.find(d => d.slot === o.slot && d.yrs > 0), fee = old && old.brand === o.brand ? 0 : breakFee(old);  // renewing with the same brand breaks nothing
+  const c = my(), old = c.deals.find(d => d.slot === o.slot && d.yrs > 0), fee = old && old.brand === o.brand || commExtraOn() ? 0 : breakFee(old);  // renewing with the same brand breaks nothing; nor does the one-off in-season window (1.2.152)
   if (old && fee) { spend("breaks", fee); news(`${o.brand} replace ${old.brand}. Breaking ${old.brand}'s deal costs ${money(fee)} in compensation, and other brands take note.`, true);
     const left = fee / Math.max(1, old.amt * .5);  // years of the deal walked out on
     G.wary = clamp((G.wary || 0) + .12 + left * .08, 0, 1); G.goodwill = (G.goodwill || 0) * .5; (G.broken ||= []).unshift({ y: G.year, brand: old.brand, slot: old.slot }); G.broken.length = Math.min(G.broken.length, 10); }
