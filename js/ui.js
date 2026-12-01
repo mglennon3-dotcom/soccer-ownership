@@ -777,7 +777,7 @@ function pgFin() {
       <div class="row">${[1e5, 1e6, 1e7].map(v => `<button class="btn sm" data-act="invest" data-v="${v}" ${G.owner.wealth < v ? "disabled" : ""}>Put in ${money(v)}</button>`).join("")}</div>
       <div class="row" style="margin-top:8px"><input type="text" inputmode="decimal" class="num-in" id="inv-amt" placeholder="Amount"><button class="btn sm" data-act="investx">Put in</button><button class="btn sm" data-act="withdraw">Take out</button></div></section></div><div class="stack"><section class="card"><div class="card-h"><h3>A year at a glance</h3></div><dl class="ledger">
       <dt>Player wages</dt><dd>${money(wageBill(c))}</dd><dt>Staff wages</dt><dd>${money(staffBill(c))}</dd><dt>Upkeep</dt><dd>${money(upkeep(c))}</dd><dt>Academy + scouting</dt><dd>${money(c.budget.acad + c.budget.scout)}</dd>
-      <dt>Sponsors</dt><dd>${money(sponsorTotal(c))}</dd><dt>Central money</dt><dd>${money(TV[T])}</dd><dt>Matchday (est.)</dt><dd>${money((f.gate + f.conc - f.rent - f.ops) * G.leagues[c.lg].clubs.length - 1)}</dd></dl></section>${loanWagesCard(c)}</div></div>`,
+      <dt>Sponsors</dt><dd>${money(sponsorTotal(c))}</dd><dt>Central money</dt><dd>${money(TV[T] * TV_EQUAL)} + merit ${money(tvMerit(T, 20, 20))}–${money(tvMerit(T, 1, 20))}</dd><dt>Matchday (est.)</dt><dd>${money((f.gate + f.conc - f.rent - f.ops) * G.leagues[c.lg].clubs.length - 1)}</dd></dl></section>${loanWagesCard(c)}</div></div>`,
     game: () => perGameHTML(c),
     prices: () => `<section class="card"><div class="card-h"><h2>Prices</h2></div><div class="settings">
       ${priceIn("ticket", "Match ticket", ticketRef(c), 1, `Forecast crowd ${f.crowd.toLocaleString("en-GB")} of ${capacity(c).toLocaleString("en-GB")}${f.hold ? `, ${f.hold.toLocaleString("en-GB")} of them season-ticket holders` : ""}: ${money(f.gate)} a game on the day.`)}
@@ -1376,7 +1376,7 @@ function closeModal() { const had = $("#modal").innerHTML !== ""; $("#modal").in
 function perGameHTML(c) {
   const f = matchdayForecast(c), vg = ventureGame(c, f.crowd) + (fzK(c) === .5 ? fzGame(c, f.crowd, .5) : 0), H = c.hgs || { n: 0 }, n = H.n, inSeason = G.phase !== "summer";
   const ventWeek = atHome(c) ? sum(Object.keys(c.fac.stadium.vent || {}), k => VENTURES[k].week ? VENTURES[k].week(c) : 0) : 0;
-  const weekIn = [["Sponsors", sponsorTotal(c) / YEAR_TICKS()], ["Merchandise", merchFor(c)], ["Central (TV) money", TV[c.tier] / 46], ["Executive suites", suitesLet(c) * c.prices.suite / 46], ["Stadium ventures", ventWeek]].filter(x => x[1] > 0);
+  const weekIn = [["Sponsors", sponsorTotal(c) / YEAR_TICKS()], ["Merchandise", merchFor(c)], ["Central (TV) money", TV[c.tier] * TV_EQUAL / 46], ["Executive suites", suitesLet(c) * c.prices.suite / 46], ["Stadium ventures", ventWeek]].filter(x => x[1] > 0);
   const weekOut = [["Player wages", wageBill(c) / YEAR_TICKS()], ["Staff wages", staffBill(c) / YEAR_TICKS()], ["Facility upkeep", upkeep(c) / YEAR_TICKS()],
     ["Academy", c.budget.acad / YEAR_TICKS()], ["Scouting", c.budget.scout / YEAR_TICKS()], ["Utilities", utilities(c) / YEAR_TICKS()], ["Insurance", wageBill(c) * INSURE / YEAR_TICKS()], ["Community foundation", (c.budget.comm || 0) / YEAR_TICKS()], ["Feeder funding", feederFunding() / YEAR_TICKS()], ["Loan repayments", sum(G.loans || [], l => l.weekly)], ["Overdraft interest", c.cash < 0 ? -c.cash * .1 / YEAR_TICKS() : 0]].filter(x => x[1] > 0);
   const stPer = f.hold ? (stHolders(c) || stDemand(c)) * stPrice(c) / homeGames(c) : 0;

@@ -258,6 +258,7 @@ function endSeason() {
   // Merit money and sponsor bonuses
   const pos = report.pos, size = report.size, merit = Math.round(PRIZE_TOP[mine.tier] * (1 - (pos - 1) / size) / 1000) * 1000;
   earn("prize", merit);
+  { const tm = tvMerit(mine.tier, pos, size); if (tm) { earn("tv", tm); news(`TV merit payment for finishing ${ord(pos)}: ${money(tm)}.`, true); report.tvm = tm; } }
   const wentUp = moves.some(([id, to]) => id === G.club && to && to !== "OUT");
   const wentDown = moves.some(([id, to]) => id === G.club && to === null);
   if (wentUp) { const b = sum(mine.deals, d => d.bonus); if (b) { earn("spons", b); news(`Sponsors pay ${money(b)} in promotion bonuses.`); } }

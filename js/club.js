@@ -5,6 +5,10 @@ function news(t, hi) { G.news.unshift({ t, hi: !!hi, y: G.year, w: whenLabel() }
 const whenLabel = () => G.phase === "summer" ? `Pre-season wk ${G.week + 1}` : G.phase === "playoffs" ? "Play-offs" : `Wk ${G.week + 1}`;
 const seasonLabel = y => `${y}–${String((y + 1) % 100).padStart(2, "0")}`;
 function book(k, amt) { const c = my(); c.fin[k] = (c.fin[k] || 0) + amt; }
+/* (1.2.150) Central (TV) money: three-quarters is an equal share, paid weekly through the season; the rest is a merit
+   payment at the end of it, by league position (half as much again for the champions, half for the bottom club). */
+const TV_EQUAL = .75;
+const tvMerit = (tier, pos, size) => Math.round(TV[tier] * (1 - TV_EQUAL) * (1.5 - (pos - 1) / Math.max(1, size - 1)) / 1000) * 1000;
 function earn(k, amt) { my().cash += amt; book(k, amt); }
 function spend(k, amt) { my().cash -= amt; book(k, amt); }
 function invest(amt, quiet) {
@@ -522,7 +526,7 @@ function weeklyAccounts(c) {
   ventureBuildWeek(c); earn("events", ventureWeek(c)); concertWeek(c); plotWeek(c); coachBondWeek(c);
   if (G.phase === "season") earn("suites", suitesLet(c) * c.prices.suite / SEASON_WEEKS);
   corpWeek(c);
-  if (G.phase === "season") { earn("tv", TV[c.tier] / 46); if (paraOf(c)) earn("para", paraOf(c) / 46); }
+  if (G.phase === "season") { earn("tv", TV[c.tier] * TV_EQUAL / 46); if (paraOf(c)) earn("para", paraOf(c) / 46); }
   if (c.cash < 0) spend("interest", -c.cash * .1 / YEAR_TICKS());  // an overdraft at 10% a year
   feedersWeek(); loansWeek(c);
 }
@@ -1296,7 +1300,7 @@ function seasonForecast(c = my()) {
     "Gate, food & drink": home * perGame,
     "Partner club fees": sum(partners(), p => CL(p.id) ? affilFee(CL(p.id), c) : 0) / YEAR_TICKS() * W,
     "Season tickets": summer && !(c.st && c.st.y === G.year) ? stDemand(c) * stPrice(c) : 0,
-    "Sponsorship": sponsorTotal(c) / YEAR_TICKS() * W, "Merchandise": merchFor(c) * W, "TV money": (TV[c.tier] + paraOf(c)) / 46 * se,
+    "Sponsorship": sponsorTotal(c) / YEAR_TICKS() * W, "Merchandise": merchFor(c) * W, "TV money": (TV[c.tier] * TV_EQUAL + paraOf(c)) / 46 * se,
     "Suites & ventures": suitesLet(c) * c.prices.suite / SEASON_WEEKS * se + ventWeek * W,
     "League merit money": G.phase === "playoffs" ? 0 : PRIZE_TOP[c.tier] * (1 - (pos - 1) / Math.max(1, ids.length)),
   };
