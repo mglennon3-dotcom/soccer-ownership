@@ -71,8 +71,8 @@ function friendlyWeek() {
   const r = playMatch(h, a, false, true);
   const gf = f.home ? r.hg : r.ag, ga = f.home ? r.ag : r.hg, res = gf > ga ? "W" : gf < ga ? "L" : "D";
   let crowd = null;
-  if (f.home) { const m = homeFriendly(x); crowd = m.crowd; earn("gate", m.gate); if (m.fee) spend("rent", m.fee); }
-  else earn("gate", f.fee);
+  if (f.home) { const m = homeFriendly(x); crowd = m.crowd; earn("friendly", m.gate); if (m.fee) spend("rent", m.fee); }  // (1.2.149) its own line
+  else earn("friendly", f.fee);
   c.morale = clamp(c.morale + (res === "W" ? 1.5 : res === "L" ? -1 : 0), 20, 95);
   if (res === "W" && x.tier < c.tier - 1) { moodHit(c, 2); news(`A pre-season win over ${x.name} has the supporters dreaming.`); }
   c.prep = (c.prep || 0) + 1;
