@@ -420,6 +420,13 @@ function upgradeSave() {
         leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && !x.abroad) { x.tb = tbOf(x) + comp; x.tnet = (x.tnet || 0) + comp; } }
         news(`Correction: Liam Brook returns from ${x ? x.name : "his new club"}${comp ? `, and the ${money(comp)} compensation goes back` : ""}.`, true); }
       if (p.club === c.id) { const was = p.wage; p.acad = false; p.wage = 20 * 52; p.yrs = 3; p.dealY = G.year; p.payFreeze = G.year + 3; if (was !== p.wage) logPay(p, was, "contract reset"); } } }
+  // (1.2.147) Porthgwarra United: a one-off trial day for goalkeepers (only one in the squad): two local lads join the academy.
+  if (G.club != null && !G.fixPUgk) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly && c.fac.acad.lvl) { G.fixPUgk = true;
+      const sp = intakeSpec(c), got = [];
+      for (let i = 0; i < 2; i++) { const age = ri(15, 16), pot = Math.round(oldToNew(drawPotential(sp.mean, sp.exc, gemMult(c)))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
+        const p = makePlayer({ pos: "GK", ovr, age, nat: "ENG", club: -3, pot, acad: true, lean: LEAN[sp.phil], wage: 500 }); p.yrs = 3; joinAcademy(p, c); acadLocal(p, c); growthType(p); got.push(p); }
+      addMsg({ type: "intake", title: "Goalkeeper trial: 2 players join the academy", body: got.map(p => `${p.name} (GK, ${p.age}), potential ${est20(potEstimate(p))}`).join("; ") + ".", pid: got[0].id });
+      news(`A goalkeeper trial day: ${got.map(p => p.name).join(" and ")} join the academy.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
