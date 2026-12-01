@@ -499,6 +499,8 @@ function acadFounders(c) {
     p.yrs = ri(2, 3); p.dealY = G.year; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
   }
 }
+// (1.2.141) Academy only: a first professional contract pays €20 a week (w is what it would otherwise be).
+const firstProWage = (c, w) => G.acadOnly && isMine(c) ? 20 * 52 : w;
 // (1.2.138) Academy only: every academy player is a local lad (from the club's own region and area).
 function acadLocal(p, c) { if (!G.acadOnly || !isMine(c)) return; p.nat = "ENG"; p.reg = c.region; if (c.area) p.near = c.area; }
 function newWorld(o) {
