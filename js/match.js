@@ -65,7 +65,7 @@ function pickXI(c, noForce, ctx) {
   // a clearly better one.
   const acadPick = new Set(acadB ? pool.filter(p => p.acad).sort((a, b) => b.ovr - a.ovr).slice(0, 2).map(p => p.id) : []);
   // Your minutes target: a game or more behind pace and he starts (in his own position, or the same area of the team).
-  const minB = isMine(c) && !noForce ? (p, s) => { const b = minBehind(p); return !minStart(p) ? 0 : (s === "GK") !== (p.pos === "GK") ? 0 : !(p.pos === s || POS_LINE[p.pos] === POS_LINE[s]) ? 0 : (p.pos === s ? 300 : POS_LINE[p.pos] === POS_LINE[s] ? 250 : 0) + Math.min(20, Math.max(0, b) / 90 * 5); } : () => 0;  // (1.2.132) once he must start, he starts, like "insist he starts" (a weak lad used to lose out to your depth chart)
+  const minB = isMine(c) && !noForce ? (p, s) => { const b = minBehind(p); return !minStart(p) ? 0 : (s === "GK") !== (p.pos === "GK") ? 0 : !(p.pos === s || POS_LINE[p.pos] === POS_LINE[s]) ? 0 : (p.pos === s ? 350 : POS_LINE[p.pos] === POS_LINE[s] ? 320 : 0) + Math.min(20, Math.max(0, b) / 90 * 5); } : () => 0;  // (1.2.132) once he must start, he starts, like "insist he starts" (a weak lad used to lose out to your depth chart)
   /* Managers know their own players: they pick on ability in each position, prefer a player in his own position (worth
      one point on the 100 scale, about a tenth of a shown point at the top). */
   // A youth-minded manager reads his side on the shown 20-point ratings: a youngster (21 or under) in his own position
@@ -84,7 +84,11 @@ function pickXI(c, noForce, ctx) {
   const forced = isMine(c) && !noForce ? (p, s) => p.force ? (p.pos === s ? 300 : (s === "GK") === (p.pos === "GK") ? (POS_LINE[p.pos] === POS_LINE[s] ? 250 : 0) : 0) : 0 : () => 0;
   // Your depth chart: the higher you've put a player for a position, the stronger his claim to it (below "insist he starts").
   const dl = isMine(c) && !noForce && G.depth ? Object.fromEntries(Object.keys(G.depth).map(r => [r, depthSync(c, r)])) : {};
-  const depthB = (p, s) => { const L = dl[s]; if (!L) return 0; const i = L.indexOf(p.id); return i < 0 ? 0 : Math.max(20, 200 - i * 6); };
+  // (1.2.144) The top places in your order (as many as the formation has there) start when fit and registered: a clear
+  // margin over everyone below, so a slightly better-rated or fresher player further down doesn't jump in. Still below
+  // "insist he starts", a minutes target, a cup-start instruction and the youngsters in the lesser cups.
+  const nAt = {}; for (const s of slots) nAt[s] = (nAt[s] || 0) + 1;
+  const depthB = (p, s) => { const L = dl[s]; if (!L) return 0; const i = L.indexOf(p.id); return i < 0 ? 0 : Math.max(20, 200 - i * 6) + (i < (nAt[s] || 1) ? 50 : 0); };
   const lent = isMine(c) ? forced : (p, s) => p.loan && p.loan.to === c.id ? (p.loan.from === G.club ? (p.pos === s ? 300 : (s === "GK") === (p.pos === "GK") ? (POS_LINE[p.pos] === POS_LINE[s] ? 250 : 200) : 0) : p.pos === s ? 4 : 0) : 0;
   // Tired players get rested: below 85% sharpness a player starts losing his place to a fresh deputy.
   // How readily his manager rotates: a big rotator rests players from about 94% sharpness, a creature of habit not until
