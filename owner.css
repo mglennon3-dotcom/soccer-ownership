@@ -160,3 +160,7 @@ table.sq.tight label.small{white-space:nowrap}
 table.sq.tight .small{font-size:11px}
 table.sq.tight .chip{font-size:9.5px;padding:0 4px}
 table.sq.tight td:has(> .lnk[data-act="player"]) > .muted.small,table.sq.tight td:has(> .lnk[data-act="player"]) > br,table.sq.tight td:has(> .lnk[data-act="player"]) > br + .small{display:none}
+/* (1.2.154) Aggression on the player card: a plain badge, tinted only at the extremes (high isn't "better"). */
+.attr-r .ovr.agg-mid, .attr-r .ovr.agg-good, .attr-r .ovr.agg-warn, .attr-r .ovr.agg-bad { background: color-mix(in srgb, var(--ink, #fff) 14%, transparent); color: var(--ink, #fff); }
+.attr-r .ovr.agg-warn { box-shadow: inset 0 0 0 2px #e3b23c; }
+.attr-r .ovr.agg-bad { box-shadow: inset 0 0 0 2px #d9473f; }

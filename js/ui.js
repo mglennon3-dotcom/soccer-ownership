@@ -534,7 +534,10 @@ function playerModal(id) {
   const grp = ([t, ks]) => `<div class="attr-g"><h4>${t}</h4>${ks.filter(k => k in p.at).map(attrRow).join("")}</div>`;
   // (1.2.154) Temperament: his aggression (1-20), which sets how often he's booked or sent off.
   const ag20 = clamp(Math.round(aggOf(p) / 5), 1, 20), agW = ag20 >= 15 ? ["hot-headed", "bad", "booked often, and a red-card risk"] : ag20 >= 11 ? ["combative", "warn", "picks up his share of bookings"] : ag20 >= 6 ? ["level-headed", "", "an average number of bookings"] : ["calm", "good", "rarely booked"];
-  const attrs = `<div class="attr-groups"><div>${grp(AG[0])}</div><div>${AG.slice(1).map(grp).join("")}</div></div><p class="small" style="margin-top:6px"><b>Temperament:</b> <span class="${agW[1]}">${agW[0]}</span> <span class="muted">(aggression ${ag20}/20: ${agW[2]})</span></p>`;
+  // Aggression sits with the defensive ratings, in a plain badge (high isn't better: it's how often he's booked).
+  const aggRow = `<div class="attr-r" title="Aggression: ${agW[0]}, ${agW[2]}"><span>Aggression</span><span class="ovr agg-${agW[1] || "mid"}">${ag20}</span></div>`;
+  const grpA = ([t, ks]) => `<div class="attr-g"><h4>${t}</h4>${ks.filter(k => k in p.at).map(attrRow).join("")}${t === "Defensive" || (p.pos === "GK" && t === "On the ball") ? aggRow : ""}</div>`;
+  const attrs = `<div class="attr-groups"><div>${grpA(AG[0])}</div><div>${AG.slice(1).map(grpA).join("")}</div></div><p class="small muted" style="margin-top:6px">Aggression: <span class="${agW[1]}">${agW[0]}</span>, ${agW[2]}.</p>`;
   let acts = "";
   if (p.loan && p.loan.ai && !mine) acts = `<div class="sugg"><b class="small">On loan at ${esc(c.name)} from ${esc(CL(p.loan.from).name)} until the end of the season</b></div>`;
   else if (lentOut) acts = `<div class="sugg"><b class="small">On loan at ${esc(c.name)} until the end of the season</b><p class="small muted">${p.s.app} games there this season. You pay ${Math.round((1 - p.loan.share) * 100)}% of his wages (${pw(p.wage * (1 - p.loan.share))}).</p><div class="row" style="margin-top:6px"><button class="btn sm" data-act="recall" data-id="${p.id}">Recall him${recallFee(p) ? ` (${money(recallFee(p))})` : ""}</button></div></div>`;
