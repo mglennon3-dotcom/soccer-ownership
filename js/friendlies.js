@@ -97,7 +97,7 @@ function unhappiness(p, c) {
     const winning = c.tier === 1 ? (inEurope(c) || H.slice(0, 2).some(h => h.club === c.name && h.tier === 1 && h.pos <= 4) || (pos && pos <= 4)) : (H[0] && H[0].up) || (pos && pos <= 2);
     const over = p.ovr - TIER_LVL[c.tier];
     // (1.2.144) Not while he holds your promise that the club is going places: it's judged at the end of the season.
-    const promised = p.ambPromise && p.ambPromise.y === G.year;
+    const promised = (p.ambPromise && p.ambPromise.y === G.year) || (p.yAcad === c.id && p.age <= 18);  // (1.2.148) nor a lad from your own academy, 18 or under
     if (!promised && (c.tier === 1 ? !winning && over >= 6 : over >= 10 && !(winning && over < 16))) { s += 1 + Math.max(0, over - 10) / 6; why.push(c.tier === 1 ? "wanting to win trophies and play in Europe" : "ambition"); } }
   // He agreed his wage: no complaint about it until he's played a season on it.
   // (1.2.141) Not while his pay is frozen.
