@@ -96,15 +96,37 @@ function youthTieAsk(c) {
   }
 }
 DECIDE.ytie = (m, i) => { G.ytie = i === 0 ? { opp: m.data.opp, w: m.data.w, y: G.year } : null; news(i === 0 ? `The youngsters get their chance against ${CL(m.data.opp).name}.` : `The strongest side for the tie against ${CL(m.data.opp).name}.`); };
+/* (1.2.149) Your summer sales target: set an amount, and while the window's open your spare players (not starting, not in
+   the top places of your depth chart, not protected or not-for-sale, no academy players) go on the transfer list until the
+   listed players' worth covers what's still to raise. Bids for them come in as usual. Once it's met, the rest come off. */
+const saleRaised = c => (c.fin && c.fin.sales) || 0;  // the ledger starts afresh each summer
+function salesTargetWeek() {
+  const c = my(), T = c.saleT; if (!T || T.y !== G.year || !T.amt) return;
+  const left = T.amt - saleRaised(c), mine = c.squad.map(P).filter(p => p && p.list && p.listBy === "target");
+  if (left <= 0) { if (mine.length) { for (const p of mine) { p.list = false; delete p.askP; } news(`Summer sales target met (${money(saleRaised(c))} of ${money(T.amt)}): ${mine.map(p => p.name).join(", ")} come off the transfer list.`, true); } return; }
+  let cover = sum(mine, p => valueOf(p) * .8); if (cover >= left) return;
+  const xi = new Set(pickXI(c).map(o => o.p.id)), F = FORMS[clubForm(c)] || [], topD = new Set();
+  for (const r of new Set(F)) { const L = depthSync(c, r); if (L) L.slice(0, F.filter(s => s === r).length).forEach(id => topD.add(id)); }
+  const spare = c.squad.map(P).filter(p => p && !p.acad && !p.list && !p.keep && !p.nfs && !p.loan && !xi.has(p.id) && !topD.has(p.id) && canSell(p) && coverOK(c, p)).sort((a, b) => valueOf(b) - valueOf(a));
+  const added = []; for (const p of spare) { if (cover >= left) break; p.list = true; p.listBy = "target"; added.push(p); cover += valueOf(p) * .8; }
+  if (added.length) news(`To reach your ${money(T.amt)} summer sales target (${money(Math.max(0, left))} to go), ${added.map(p => p.name).join(", ")} ${added.length > 1 ? "are" : "is"} put on the transfer list.`, true);
+}
+function salesTargetEnd() { const c = my(), T = c.saleT; if (!T || T.y !== G.year) return;
+  for (const p of c.squad.map(P).filter(p => p && p.list && p.listBy === "target")) { p.list = false; delete p.askP; }
+  addMsg({ type: "info", title: `Summer sales: ${money(saleRaised(c))} of your ${money(T.amt)} target`, body: saleRaised(c) >= T.amt ? "Target met." : "The window has closed short of the target: the players listed for it come off the transfer list." }); }
 function summerWeek() {
   if (G.week === 0) summerRelay();
+  // (1.2.149) Season tickets go on sale as pre-season starts: the money's in at the end of its first week.
+  if (G.week === 0 && !(my().st && my().st.y === G.year)) sellSeasonTickets(my());
+  salesTargetWeek();
   if (G.week === 1) partnerWindow();
   if (G.week === 2 || G.week === 5) foreignLoans();
   friendlyWeek();
   marketWeek(); youthScoutWeek();
   G.week++;
   if (G.week >= SUMMER_WEEKS) {
-    G.phase = "season"; G.week = 0; trimVeterans(); sellSeasonTickets(my());
+    G.phase = "season"; G.week = 0; trimVeterans(); if (!(my().st && my().st.y === G.year)) sellSeasonTickets(my());
+    salesTargetEnd();
     if (my().offers.length) { my().offers = []; news("The commercial window closes for the season: offers not taken have lapsed. Sponsors can be signed again next pre-season."); }
     for (const c of G.clubs) if (!c.gone && !isMine(c)) aiSquadCheck(c, true);
     news(`The ${seasonLabel(G.year)} season begins. ${my().name} are in the ${LEAGUES[my().lg].name}.`, true);

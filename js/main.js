@@ -736,6 +736,10 @@ const ACT = {
   sugloan: el => { const p = P(+el.dataset.id); loanListToggle(p); render(); saveGame(); },
   loanlist: el => { const p = P(+el.dataset.id); loanListToggle(p); playerModal(p.id); render(); saveGame(); },
   fselall: () => { const c = my(), ids = c.squad.filter(id => { const p = P(id); return !p.acad && !(p.loan && p.loan.to === c.id); }); if (FSEL.size === ids.length) FSEL.clear(); else ids.forEach(id => FSEL.add(id)); render(); },
+  saletgt: el => { const c = my(), v = el.dataset.clear ? 0 : Math.round(num($("#saletgt"))); c.saleT = v ? { y: G.year, amt: v } : null;
+    if (!v) for (const p of c.squad.map(P).filter(p => p && p.list && p.listBy === "target")) p.list = false;
+    else if (G.phase === "summer") salesTargetWeek();
+    toast(v ? `Summer sales target: ${money(v)}.` : "Sales target removed."); render(); saveGame(); },
   fbulk: async el => {
     const c = my(), v = el.dataset.v, ps = [...FSEL].map(P).filter(p => p && !p.acad && p.club === c.id && !(p.loan && p.loan.to === c.id)); if (!ps.length) return;
     if (v === "tl" && !await ask(`Put ${ps.length} player${ps.length > 1 ? "s" : ""} on the transfer list? ${ps.map(p => p.name).join(", ")}.`)) return;

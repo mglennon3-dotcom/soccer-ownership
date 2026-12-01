@@ -525,8 +525,8 @@ function newWorld(o) {
 const absWeek = () => G.year * 100 + (G.phase === "summer" ? G.week : SUMMER_WEEKS + G.week);
 const faFresh = q => q && q.faAt != null && absWeek() - q.faAt < 3;
 // (1.2.134) Who put him on the transfer list: he asked (req), your head of recruitment (rec), or you.
-const listWho = p => p.req ? "req" : p.listBy === "rec" ? "rec" : "you";
-const LIST_WHO = { you: ["BY YOU", "TL·YOU", "Transfer-listed by you"], req: ["HIS REQUEST", "TL·REQ", "Transfer-listed at his own request"], rec: ["RECRUITMENT", "TL·REC", "Transfer-listed by your head of recruitment"] };
+const listWho = p => p.req ? "req" : p.listBy === "rec" ? "rec" : p.listBy === "target" ? "target" : "you";
+const LIST_WHO = { target: ["SALES TARGET", "TL·TGT", "Transfer-listed to meet your summer sales target"], you: ["BY YOU", "TL·YOU", "Transfer-listed by you"], req: ["HIS REQUEST", "TL·REQ", "Transfer-listed at his own request"], rec: ["RECRUITMENT", "TL·REC", "Transfer-listed by your head of recruitment"] };
 function toFreeAgent(p) { if (p.club >= 0) p.faAt = absWeek(); leaveClub(p); p.club = -1; p.acad = false; p.yrs = 0; p.list = false; p.keep = false; p.nfs = false; p.force = false; p.faY = G.year; if (!G.fa.includes(p.id)) G.fa.push(p.id); }
 /* A transfer embargo (after administration): no fees, no loans in. Free agents (and pre-contracts, which cost no
    fee) and the club's own academy only, until the debts are cleared. */
