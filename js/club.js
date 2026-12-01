@@ -1294,7 +1294,8 @@ function seasonForecast(c = my()) {
   const m = matchdayForecast(c), vg = ventureGame(c, m.crowd) + (fzK(c) === .5 ? fzGame(c, m.crowd, .5) : 0), H = c.hgs || { n: 0 };
   // Once a few home games are played, this season's real takings per game replace the typical-crowd estimate.
   const perGame = H.n >= 3 ? (H.gate + H.conc + H.vent) / H.n : m.gate + m.conc + vg;
-  const ids = table(c.lg).map(r => r.id), pos = G.phase === "summer" ? Math.ceil(ids.length / 2) : ids.indexOf(c.id) + 1;
+  // (1.2.150) Budgeted on finishing last; from mid-season (week 23) on where you are now.
+  const ids = table(c.lg).map(r => r.id), pos = G.phase === "summer" || (G.phase === "season" && G.week < SEASON_WEEKS / 2) ? ids.length : ids.indexOf(c.id) + 1;
   const ventWeek = atHome(c) ? sum(Object.keys(c.fac.stadium.vent || {}), k => VENTURES[k].week ? VENTURES[k].week(c) : 0) : 0;
   const rest = {
     "Gate, food & drink": home * perGame,
@@ -1303,6 +1304,7 @@ function seasonForecast(c = my()) {
     "Sponsorship": sponsorTotal(c) / YEAR_TICKS() * W, "Merchandise": merchFor(c) * W, "TV money": (TV[c.tier] * TV_EQUAL + paraOf(c)) / 46 * se,
     "Suites & ventures": suitesLet(c) * c.prices.suite / SEASON_WEEKS * se + ventWeek * W,
     "League merit money": G.phase === "playoffs" ? 0 : PRIZE_TOP[c.tier] * (1 - (pos - 1) / Math.max(1, ids.length)),
+    "TV merit payment": G.phase === "playoffs" ? 0 : tvMerit(c.tier, pos, ids.length),
   };
   const out = {
     "Player wages": bill / YEAR_TICKS() * W, "Staff wages": staffBill(c) / YEAR_TICKS() * W,
