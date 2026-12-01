@@ -86,9 +86,14 @@ DECIDE.pressGround = (m, i) => { if (i === 0) { moodHit(my(), 2); bumpMedia(2); 
 DECIDE.pressNewGround = (m, i) => { if (i === 0) { moodHit(my(), 2); bumpMedia(1); } };
 /* (1.2.142) The streaming service pays for the access, and the series brings new supporters (about 8%, at least 25). */
 const DOCU_FEE = { 1: 4e6, 2: 1.5e6, 3: 600000, 4: 300000, 5: 150000, 6: 60000, 7: 25000 };
-DECIDE.pressDocu = (m, i) => { if (i === 0) { const c = my(), fee = DOCU_FEE[c.tier] || 25000, gain = Math.max(25, Math.round(c.fans * .08));
-  G.docu = G.year; bumpMedia(18); earn("events", fee); c.fans += gain; trust("manager", -4, "isn't keen on the cameras.", "The documentary cameras");
-  news(`A documentary crew will follow the club all season. The streaming service pays ${money(fee)}, and the series brings about ${gain.toLocaleString("en-GB")} new supporters.`, true); } };
+DECIDE.pressDocu = (m, i) => { if (i === 0) { const c = my(), fee = DOCU_FEE[c.tier] || 25000;
+  G.docu = G.year; bumpMedia(18); earn("events", fee); trust("manager", -4, "isn't keen on the cameras.", "The documentary cameras");
+  news(`A documentary crew will follow the club all season. The streaming service pays ${money(fee)}; the series airs after the season, and should win the club new supporters.`, true); } };
+// (1.2.143) The series airs once the season's over: the new supporters it brings (about 8% more, at least 25), counted.
+function docuAirs(y = G.year) { const c = my(); if (!c || G.docu !== y || G.docuAired === y) return; G.docuAired = y;
+  const gain = Math.max(25, Math.round(c.fans * .08)); c.fans += gain; bumpMedia(4);
+  addMsg({ type: "info", title: `The documentary airs: ${gain.toLocaleString("en-GB")} new supporters`, body: `The streaming series about ${c.name}'s ${seasonLabel(y)} season has gone out. It won the club about ${gain.toLocaleString("en-GB")} new supporters (${c.fans.toLocaleString("en-GB")} now).` });
+  news(`The documentary series airs: about ${gain.toLocaleString("en-GB")} new supporters for ${c.name}.`, true); }
 DECIDE.pressAmb = (m, i) => { if (i === 0) { bumpMedia(5); moodHit(my(), 3); investorMood(null, 2); G.hype = (G.hype || 0) + 1; } };
 // Your head of recruitment asked about a suggested player while the window was shut.
 DECIDE.recAsk = (m, i) => { const p = G.players[m.data.pid], s = staffOf("recruit"); const x = sugg().find(y => y.id === m.data.pid); if (!p || !s) return;
