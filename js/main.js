@@ -374,6 +374,13 @@ function upgradeSave() {
       if (fee) spend("staff", -fee);
       c.staff.manager = null; news(`Correction: ${s.name}'s appointment as manager is cancelled at no cost to the club${fee ? ` (the ${money(fee)} compensation is refunded)` : ""}. The job is vacant.`, true); } }
   if (G.club != null && G.acadOnly) { my().budget.transfer = 0; my().budget.scout = 0; }  // (1.2.140) academy only: always zero
+  // (1.2.140) Porthgwarra United: the founding lads asked for pay rises straight away. Any granted are undone, everyone is on
+  // €20 a week, and nobody asks for a rise for two years.
+  if (G.club != null && !G.fixPUpay) { const c = my();
+    if (c.name === "Porthgwarra United" && G.acadOnly && G.year === 2026) { G.fixPUpay = true;
+      for (const p of c.squad.map(P).filter(p => p && !p.acad)) { const was = p.wage; p.wage = 20 * 52; if (was !== p.wage) logPay(p, was, "contract reset"); p.payFreeze = G.year + 2; p.dealY = G.year; p.unsettled = 0; p.payGrudge = 0; delete p.payY; }
+      const ids = new Set(c.squad); G.inbox = G.inbox.filter(m => !(m.key === "raise" && !m.done && m.data && ids.has(m.data.pid)));
+      news("Correction: every player is back on €20 a week (any pay rises undone), and nobody will ask for a rise for two years.", true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

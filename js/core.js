@@ -495,7 +495,8 @@ function acadFounders(c) {
   for (const [pos, n] of Object.entries({ GK: 2, CB: 3, FB: 3, DM: 1, CM: 3, AM: 1, W: 2, ST: 3 })) for (let i = 0; i < n; i++) {
     const age = ri(16, 18), pot = Math.round(oldToNew(drawPotential(mean, 1, 1))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
     const p = makePlayer({ pos, ovr, age, nat: "ENG", club: c.id, pot, wage: 1000 });
-    p.yrs = ri(2, 3); p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
+    // dealY: a new contract, so no pay rise asked for two years (1.2.140)
+    p.yrs = ri(2, 3); p.dealY = G.year; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
   }
 }
 // (1.2.138) Academy only: every academy player is a local lad (from the club's own region and area).
