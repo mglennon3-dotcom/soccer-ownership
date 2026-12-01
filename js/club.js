@@ -1284,6 +1284,8 @@ function euroForecast(c) {
   }
   return R;
 }
+const BUDGET_AIMS = [["low", "Relegation battle"], ["mid", "Mid-table"], ["top", "Title / promotion push"]];
+const budgetAim = c => c.aim && c.aim.y === G.year ? c.aim.k : "low";
 function seasonForecast(c = my()) {
   const f = c.fin, summer = G.phase === "summer", sw = summer ? Math.max(0, SUMMER_WEEKS - G.week) : 0;
   const se = summer ? SEASON_WEEKS : G.phase === "season" ? Math.max(0, SEASON_WEEKS - G.week) : 0, W = sw + se;
@@ -1294,8 +1296,9 @@ function seasonForecast(c = my()) {
   const m = matchdayForecast(c), vg = ventureGame(c, m.crowd) + (fzK(c) === .5 ? fzGame(c, m.crowd, .5) : 0), H = c.hgs || { n: 0 };
   // Once a few home games are played, this season's real takings per game replace the typical-crowd estimate.
   const perGame = H.n >= 3 ? (H.gate + H.conc + H.vent) / H.n : m.gate + m.conc + vg;
-  // (1.2.150) Budgeted on finishing last; from mid-season (week 23) on where you are now.
-  const ids = table(c.lg).map(r => r.id), pos = G.phase === "summer" || (G.phase === "season" && G.week < SEASON_WEEKS / 2) ? ids.length : ids.indexOf(c.id) + 1;
+  // (1.2.150) Budgeted on the finish you plan for in pre-season (a relegation battle: last; mid-table; a title or promotion
+  // push: first), last if you haven't chosen; from mid-season (week 23) on where you are now.
+  const ids = table(c.lg).map(r => r.id), aim = budgetAim(c), pos = G.phase === "summer" || (G.phase === "season" && G.week < SEASON_WEEKS / 2) ? (aim === "top" ? 1 : aim === "mid" ? Math.ceil(ids.length / 2) : ids.length) : ids.indexOf(c.id) + 1;
   const ventWeek = atHome(c) ? sum(Object.keys(c.fac.stadium.vent || {}), k => VENTURES[k].week ? VENTURES[k].week(c) : 0) : 0;
   const rest = {
     "Gate, food & drink": home * perGame,
