@@ -588,7 +588,7 @@ function bestPrice(c, k) {
    Running one (cleaning, catering staff, heating) costs about a twelfth of its rent, at least €1,000 a season. */
 const boxCost = (c, cap) => Math.round((20000 + suiteRef(c) * 6 + cap * 2) / 1e3) * 1e3;
 const boxUpkeep = c => Math.round(clamp(suiteRef(c) / 12, 1000, 20000));
-function suiteQuote(c, n = 4) { const room = suiteMax(c) - (c.fac.stadium.suites || 0); if (room <= 0) return null; n = Math.min(n, room); return { add: n, cost: Math.round(n * boxCost(c, c.fac.stadium.cap) / 1e4) * 1e4, weeks: 10 + n * 2 }; }
+function suiteQuote(c, n = 4) { const room = suiteMax(c) - (c.fac.stadium.suites || 0); if (room <= 0) return null; n = Math.min(n, room); return { add: n, cost: Math.round(n * boxCost(c, c.fac.stadium.cap) / 1e4) * 1e4, weeks: 10 + Math.round(Math.sqrt(n) * 4) }; }  // (1.2.163) a bigger batch takes longer, but not in proportion
 
 /* ---------- pitch size ----------
    Within the laws a ground can mark out a tight pitch or an expansive one. Both teams play on it, but some styles love
