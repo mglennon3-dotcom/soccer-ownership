@@ -40,6 +40,10 @@ function loveSeason() {
 function favLeaves(p) {
   if (G.club == null || p.club !== G.club || p._retiring) return;
   const lv = favLevel(p, G.club); if (!lv) return;
+  // (1.2.158) A favourite well past his best goes with the fans' blessing.
+  // (Not in the side, and either hardly playing this season or clearly below it: 10% under its average rating, or 3 shown points.)
+  const xi = pickXI(my()), avg = xi.length ? xi.reduce((s, o) => s + o.p.ovr, 0) / xi.length : 0, avg20 = xi.length ? xi.reduce((s, o) => s + r20(o.p.ovr), 0) / xi.length : 0;
+  if (!xi.some(o => o.p === p) && ((p.s.app || 0) < 10 || p.ovr <= avg * .9 || r20(p.ovr) <= avg20 - 3)) { news(lv === 2 ? `Club legend ${p.name} moves on. His best days here are behind him, and supporters give him a warm send-off.` : `Fan favourite ${p.name} moves on, with the supporters' best wishes.`, lv === 2); recordLegend(p, my()); return; }
   moodHit(my(), lv === 2 ? -10 : -4);
   news(lv === 2 ? `Supporters are furious that club legend ${p.name} is leaving.` : `Supporters are sorry to see fan favourite ${p.name} go.`, lv === 2);
   recordLegend(p, my());
@@ -57,10 +61,16 @@ function onRetire(p) {
   for (const [cid, l] of Object.entries(p.love || {})) {
     const c = G.clubs[+cid]; if (!c || c.gone || l < LEGEND) continue;
     recordLegend(p, c);
-    if (isMine(c)) { const gate = Math.round(c.fans * 1.4 * REF_TICKET[c.tier] / 1000) * 1000; earn("gate", gate); moodHit(c, 3); news(`Club legend ${p.name} retires. His testimonial match raises ${money(gate)} for the club.`, true); }
+    // (1.2.158) Your legend retires (wherever he finished): you choose whether to hold a testimonial. The bigger the legend, the bigger the crowd.
+    if (isMine(c)) { const gate = Math.round(c.fans * 1.4 * REF_TICKET[c.tier] * (1 + Math.min(1, (l - LEGEND) / 400)) / 1000) * 1000;
+      addChoice("testimonial", `Club legend ${p.name} retires: hold a testimonial?`, `${p.name} has hung up his boots${p.club !== c.id ? ` (he finished his career at ${p.club >= 0 && CL(p.club) ? CL(p.club).name : "another club"})` : ""}. A testimonial match at your ground would bring the supporters out to say goodbye: about ${money(gate)} for the club, and a lift for the fans. Turning it down would disappoint them.`,
+        ["Hold a testimonial match", "No testimonial"], { name: p.name, gate }, 0); }
   }
   becomeStaff(p);
 }
+DECIDE.testimonial = (m, i) => { const c = my(), d = m.data || {};
+  if (i === 0) { earn("events", d.gate || 0); moodHit(c, 4); news(`${d.name}'s testimonial: a full house says goodbye, and it raises ${money(d.gate || 0)} for the club.`, true); }
+  else { moodHit(c, -3); news(`No testimonial for ${d.name}: supporters are disappointed.`); } };
 function becomeStaff(p) {
   const legendOf = Object.entries(p.love || {}).filter(([, l]) => l >= LEGEND).map(([c]) => +c), favOf = Object.entries(p.love || {}).filter(([, l]) => l >= FAV).map(([c]) => +c);
   const mine = G.club != null && (legendOf.includes(G.club) || favOf.includes(G.club));
