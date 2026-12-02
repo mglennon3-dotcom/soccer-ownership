@@ -579,7 +579,7 @@ function suggView(p, c = my(), loan = false) {
    toward that floor. Settled once per window, so the figures don't jump about each time you look. */
 // How well your head of recruitment reads the other side: a strong negotiator sees close to the truth, a poor one (or
 // nobody) is guessing. n is a stable draw for the deal (it doesn't change each time you look); spread the size of the miss.
-const negRead = () => { const s = staffOf("recruit"); return s ? clamp(s.at.neg / 100, 0, 1) : .1; };
+const negRead = () => { const s = staffOf(G.acadOnly ? "manager" : "recruit"); return s ? clamp((s.at.neg ?? s.at.mot) / 100, 0, 1) : .1; };
 const negGuess = (v, n, spread) => v * (1 + clamp(n || 0, -2, 2) * spread * (1 - negRead()));
 const negWord = () => { const r = negRead(), s = staffOf("recruit"); return !s ? (G.acadOnly ? "the manager's guess" : "a guess: you have no head of recruitment") : r >= .75 ? "a sharp read" : r >= .5 ? "a fair read, give or take" : "only a rough guess"; };
 function negotiate(p, c = my()) {
@@ -645,13 +645,14 @@ function stayMin(S, floor, m) {
 }
 function renewTerms(p, cm = 0) {
   const c = my(), k = "R" + G.year; if (!p.rn || p.rn.k !== k || p.rn.m == null) p.rn = { k, tries: 0, n: normal(), m: clamp(normal(), -2, 2) * .03, off: false };
-  const s = staffOf("recruit"), maxY = p.age >= 32 ? 2 : p.age >= 30 ? 3 : 5, S0 = stayScore(p), S = cm ? { ...S0, s0: S0.s0 + clauseLift(p, cm) } : S0;
+  // (1.2.155) Academy only: the manager advises on contracts (his motivation stands in for a negotiator's read).
+  const s = staffOf(G.acadOnly ? "manager" : "recruit"), maxY = p.age >= 32 ? 2 : p.age >= 30 ? 3 : 5, S0 = stayScore(p), S = cm ? { ...S0, s0: S0.s0 + clauseLift(p, cm) } : S0;
   // No pay cut mid-contract; and a new deal is paid by his loyalty: a mercenary wants up to a quarter over his going
   // rate, an average player about the going rate (95-105%), a loyal one takes as little as 75% (a little less again
   // if the fans love him, but never under 75%).
   const worthF = clamp(1.25 - S.L * .5 - S.love * .05, .75, 1.25);
   const floor = Math.ceil(Math.max(p.yrs <= 1 ? p.wage * .9 : p.wage, S.dem * worthF) / 100) * 100;
-  let min = stayMin(S, floor, p.rn.m); const read = s ? clamp(s.at.neg / 100, 0, 1) : 0;
+  let min = stayMin(S, floor, p.rn.m); const read = s ? clamp((s.at.neg ?? s.at.mot) / 100, 0, 1) : 0;
   // Her read of his mood: a good negotiator sees most of it, a poor one guesses.
   const guess = p.rn.m * read + clamp(p.rn.n, -2, 2) * .03 * (1 - read);
   let advice = s ? stayMin(S, floor, guess) : null;
