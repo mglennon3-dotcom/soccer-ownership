@@ -225,14 +225,24 @@ function qualify() {
   const t = table("L1").map(r => r.id).filter(id => CL(id).euroBan !== G.year + 1), nc = G.cups && G.cups.NC && G.cups.NC.win;  // a club UEFA has banned is passed over
   const cc = t.slice(0, 4), cs = t.slice(4, 6);
   if (nc != null && !cc.includes(nc) && !cs.includes(nc)) cs.push(nc); else cs.push(t[6]);
-  G.qual = { CC: cc, CS: cs, y: G.year + 1 };
-  for (const id of [...cc, ...cs]) if (id === G.club) news(`${my().name} have qualified for next season's ${cc.includes(id) ? "Champions Cup" : "Continental Shield"}!`, true);
+  // (1.2.156) The holders defend their trophy: an English winner of either competition is in it again next season, wherever
+  // they finished (and whichever division they're in). Winning the Champions Cup lifts a club out of the Shield into it.
+  for (const k of ["CC", "CS"]) { const w = G.cont && G.cont[k] && G.cont[k].win; if (w == null) continue; const x = CL(w); if (!x || x.gone || x.abroad || x.euroBan === G.year + 1) continue;
+    if (k === "CC" && !cc.includes(w)) { const i = cs.indexOf(w); if (i >= 0) cs.splice(i, 1); cc.push(w); if (isMine(x)) news(`As holders, ${x.name} are back in next season's Champions Cup.`, true); }
+    if (k === "CS" && !cc.includes(w) && !cs.includes(w)) { cs.push(w); if (isMine(x)) news(`As holders, ${x.name} are back in next season's Continental Shield.`, true); } }
+  G.qual = { CC: cc, CS: cs, y: G.year + 1, hold: { CC: G.cont && G.cont.CC ? G.cont.CC.win : null, CS: G.cont && G.cont.CS ? G.cont.CS.win : null } };
+  for (const id of [...cc, ...cs]) if (id === G.club && !(G.cont && [G.cont.CC && G.cont.CC.win, G.cont.CS && G.cont.CS.win].includes(id) && t.indexOf(id) > 6)) news(`${my().name} have qualified for next season's ${cc.includes(id) ? "Champions Cup" : "Continental Shield"}!`, true);
 }
 function foreignEntrants() {
   const byC = {}; for (const id of G.foreign) { const c = CL(id); (byC[c.country] ||= []).push(c); }
   const out = { CC: [], CS: [] };
   for (const [code, [, , ncc, ncs]] of Object.entries(FOREIGN)) { const T = G.ftab && G.ftab.t && G.ftab.t[code], L = (T ? T.map(r => CL(r.id)).filter(Boolean) : (byC[code] || []).sort((a, b) => b.lvl - a.lvl)).filter(c => c.euroBan !== G.year); out.CC.push(...L.slice(0, ncc).map(c => c.id)); out.CS.push(...L.slice(ncc, ncc + ncs).map(c => c.id)); }
   // Entrants come in ranking order (country by country, best first), so the play-offs fall to the lower-ranked ones.
+  // (1.2.156) Holders from abroad defend their trophy too (a Champions Cup winner is never left in the Shield).
+  const H = (G.qual && G.qual.hold) || {};
+  for (const k of ["CC", "CS"]) { const w = H[k], x = w != null && CL(w); if (!x || !x.abroad || x.euroBan === G.year) continue;
+    if (k === "CC") { out.CS = out.CS.filter(id => id !== w); if (!out.CC.includes(w)) out.CC.unshift(w); }
+    else if (!out.CC.includes(w) && !out.CS.includes(w)) out.CS.unshift(w); }
   const slots = { CC: 32 - ((G.qual || {}).CC || []).length, CS: 32 - ((G.qual || {}).CS || []).length };
   G.cqual = [];
   for (const k of ["CC", "CS"]) out[k] = contQualify(k, out[k], slots[k]);
@@ -244,7 +254,8 @@ function foreignEntrants() {
    against worst, round after round until the competition is down to 32. */
 const CONT_DIRECT = new Set(["ITA", "ESP", "GER", "FRA", "POR"]);
 function contQualify(k, ids, slots) {
-  const direct = ids.filter(id => CONT_DIRECT.has(CL(id).country)); let pool = ids.filter(id => !CONT_DIRECT.has(CL(id).country));
+  const hold = ((G.qual && G.qual.hold) || {})[k], isDirect = id => CONT_DIRECT.has(CL(id).country) || id === hold;  // the holders skip qualifying
+  const direct = ids.filter(isDirect); let pool = ids.filter(id => !isDirect(id));
   while (direct.length + pool.length > slots && pool.length >= 2) {
     const ties = Math.min(direct.length + pool.length - slots, Math.floor(pool.length / 2));
     pool.sort((a, b) => CL(b).lvl - CL(a).lvl);
