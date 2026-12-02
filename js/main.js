@@ -439,6 +439,19 @@ function upgradeSave() {
       for (const nm of ["Luke Ramsden", "Luke Sutcliffe"]) { const p = Object.values(G.players).find(q => q && q.name === nm && (q.hist || []).some(h => h[1] === c.short)); if (!p || p.club === c.id || p.retired) continue;
         if (p.club >= 0) leaveClub(p); moveTo(p, c); registerNew(p, c, true); const was = p.wage; p.acad = false; p.wage = Math.round(demandWage(p, c) / 100) * 100; p.yrs = 3; p.dealY = G.year; p.expiring = false; logPay(p, was, "contract renewal"); back.push(`${p.name} (${pw(p.wage)})`); }
       if (back.length) news(`Correction: ${back.join(" and ")} ${back.length > 1 ? "are" : "is"} back on ${back.length > 1 ? "new three-year contracts" : "a new three-year contract"}.`, true); } }
+  // (1.2.156) Porthgwarra United: as last season's Continental Shield winners, into this season's Shield. Before the draw,
+  // they're added to the entrants; during the group stage they take the place (and record) of the weakest foreign entrant.
+  if (G.club != null && !G.fixPUcs) { const c = my(); if (c.name === "Porthgwarra United") { const K = G.cont && G.cont.CS, inCC = G.cont && G.cont.CC && G.cont.CC.teams.includes(c.id);
+      if (inCC || (K && K.teams.includes(c.id))) G.fixPUcs = true;
+      else if (!K && G.qual && G.qual.y === G.year) { G.fixPUcs = true; if (!G.qual.CS.includes(c.id)) G.qual.CS.push(c.id); news(`As holders, ${c.name} are in this season's Continental Shield.`, true); }
+      else if (K && K.win == null) { G.fixPUcs = true;
+        // Who to replace: in the group stage the weakest foreign entrant; in the knockouts the weakest foreign club still in.
+        const RD = K.round >= 0 ? K.ko[K.round] : null, alive = RD ? RD.ties.flatMap(t => t.w != null ? [t.w] : [t.h, t.a]) : K.teams;
+        const out = alive.filter(id => CL(id).abroad).sort((a, b) => CL(a).lvl - CL(b).lvl)[0];
+        if (out != null) { const sw = id => id === out ? c.id : id; K.teams = K.teams.map(sw); K.groups = K.groups.map(g => g.map(sw)); for (const r of K.gres) { r.h = sw(r.h); r.a = sw(r.a); }
+          for (const R0 of K.ko) if (R0) for (const t of R0.ties) { t.h = sw(t.h); t.a = sw(t.a); if (t.w != null) t.w = sw(t.w); }
+          earn("prize", CONT.CS.join); const g = K.groups.findIndex(x => x.includes(c.id));
+          news(`As holders, ${c.name} take their place in the Continental Shield${RD ? ` in the ${RD.n.toLowerCase()}` : `: Group ${"ABCDEFGH"[g]}`}, in place of ${CL(out).name}${RD || K.md ? ", with their results so far" : ""}.`, true); } } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
