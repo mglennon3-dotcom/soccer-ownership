@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.156";
+const VERSION = "1.2.157";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -300,8 +300,12 @@ function valueOf(p) {
 
 /* ---------- players ---------- */
 function nameFor(nat) { const N = NAMES[nat] || NAMES.ENG; return pick(N[0]) + " " + pick(N[1]); }
+// (1.2.157) A new player at a club doesn't share a surname with anyone already there (a few tries, then anything goes).
+function freshName(nat, club) { const c = club >= 0 && G.clubs ? G.clubs[club] : null; let n = nameFor(nat); if (!c) return n;
+  const taken = new Set(c.squad.map(id => G.players[id] && G.players[id].name.split(" ").slice(1).join(" ")));
+  for (let i = 0; i < 8 && taken.has(n.split(" ").slice(1).join(" ")); i++) n = nameFor(nat); return n; }
 function makePlayer(o) {
-  const p = { id: G.nextPid++, name: nameFor(o.nat || "ENG"), nat: o.nat || "ENG", pos: o.pos, age: o.age, club: o.club ?? -1,
+  const p = { id: G.nextPid++, name: freshName(o.nat || "ENG", o.club ?? -1), nat: o.nat || "ENG", pos: o.pos, age: o.age, club: o.club ?? -1,
     at: genAttrs(o.pos, o.ovr, o.lean), ovr: 0, pot: 0, peak: 0, gs: clamp(Math.round(50 + normal() * 15), 10, 95),  // gs: professionalism, how well he uses his chances to develop
     wage: 0, yrs: ri(1, 3), inj: 0, acad: !!o.acad, s: { app: 0, g: 0, a: 0 }, tot: [0, 0], hist: [], pn: normal(), list: false, keep: false };
   // (1.2.104) A player's type is random, not necessarily what his attributes suit best: getting it right is the coach's job.
