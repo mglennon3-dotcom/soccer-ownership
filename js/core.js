@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.161";
+const VERSION = "1.2.162";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -503,6 +503,11 @@ function acadFounders(c) {
     p.yrs = ri(2, 3); p.dealY = G.year; p.payFreeze = G.year + p.yrs; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
   }
 }
+// (1.2.162) A club's league, as kept in a player's season row: the league key at home, "@" and the country abroad.
+const lgKey = c => !c ? null : c.abroad ? "@" + c.country : c.lg || null;
+// The league a club played the season just ended in (before promotions and relegations moved it).
+const lgKeyWas = c => !c ? null : c.abroad ? "@" + c.country : (G.lgWas && G.lgWas.y === G.year && G.lgWas.m[c.id]) || c.lg || null;
+const lgName = k => !k ? "" : k[0] === "@" ? (COUNTRY[k.slice(1)] ? COUNTRY[k.slice(1)].name : k.slice(1)) : LEAGUES[k] ? LEAGUES[k].name : "";
 // (1.2.141) Academy only: a first professional contract pays €20 a week (w is what it would otherwise be).
 const firstProWage = (c, w) => G.acadOnly && isMine(c) ? 20 * 52 : w;
 /* (1.2.141) Academy only: a first professional contract runs three years, and his pay stays as it is until it ends (no rise

@@ -509,17 +509,19 @@ function transfersHTML(p) {
 const pastPay = (p, r) => { const L = p.payLog || []; if (!L.length || r[3] !== my().short) return 0; const e = L.find(x => x.y <= r[0]); return e ? e.to : L[L.length - 1].from || 0; };
 function progressionHTML(p, mine, exact) {
   const by = p.sc && p.sc.y === G.year ? Object.entries(p.sc.by).filter(([cid]) => +cid !== p.club) : [], here = p.club >= 0 && by.length ? seasonAt(p, p.club) : [p.s.app, p.s.g, p.s.a];
-  const now = [G.year, p.age, p.ovr, p.club >= 0 ? CL(p.club).short : p.club === -2 ? "ABR" : "FA", here[0], here[1], here[2], p.pot, true, p.club === -1 ? 0 : p.wage];
-  const earlier = by.slice().reverse().map(([cid, v]) => [G.year, p.age, p.ovr, CL(+cid) ? CL(+cid).short : "—", v[0], v[1], v[2], p.pot, "early", null]);
+  const now = [G.year, p.age, p.ovr, p.club >= 0 ? CL(p.club).short : p.club === -2 ? "ABR" : "FA", here[0], here[1], here[2], p.pot, true, p.club === -1 ? 0 : p.wage, lgKey(p.club >= 0 ? CL(p.club) : null)];
+  const earlier = by.slice().reverse().map(([cid, v]) => [G.year, p.age, p.ovr, CL(+cid) ? CL(+cid).short : "—", v[0], v[1], v[2], p.pot, "early", null, lgKey(CL(+cid))]);
+  // (1.2.162) The league each season: kept from 1.2.162 on; before that, known for seasons at your club (its season history).
+  const lgOf = r => r[10] !== undefined ? lgName(r[10]) : (G.club != null && String(r[3]).replace(" (loan)", "") === my().short ? lgName(((G.history || []).find(h => h.y === r[0] && (!h.club || h.club === my().name)) || {}).lg) : "");
   const rows = [now, ...earlier, ...(p.prog || []).slice().reverse()];
   if (rows.length < 2 && !p.s.app) return "";
   const pts = rows.slice().reverse().map(r => to20(r[2])), w = 220, h = 46, lo = Math.max(1, Math.floor(Math.min(...pts)) - 1), hi = Math.min(20, Math.ceil(Math.max(...pts)) + 1);
   const xy = pts.map((v, i) => [pts.length === 1 ? w / 2 : 6 + i * (w - 12) / (pts.length - 1), h - 6 - (v - lo) / Math.max(1, hi - lo) * (h - 12)]);
   const spark = exact && pts.length > 1 ? `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Rating by season"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${xy.map(q => q.map(n => n.toFixed(1)).join(",")).join(" ")}"/>${xy.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="var(--accent)"/>`).join("")}<text x="2" y="10" font-size="9" fill="var(--muted)">${hi}</text><text x="2" y="${h - 2}" font-size="9" fill="var(--muted)">${lo}</text></svg>` : "";
   return `<details class="prog" ${mine ? "open" : ""}><summary class="small"><b>Progression</b></summary>${spark}
-    <div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left">Season</th><th>Age</th><th style="text-align:left">Club</th>${exact ? "<th>Rating</th>" : ""}<th>Apps</th><th>Gls</th><th>Ast</th><th>Wage</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left">Season</th><th>Age</th><th style="text-align:left">Club</th><th style="text-align:left">League</th>${exact ? "<th>Rating</th>" : ""}<th>Apps</th><th>Gls</th><th>Ast</th><th>Wage</th></tr></thead><tbody>
     ${rows.map((r, i) => { const prev = rows[i + 1], d = prev ? r20(r[2]) - r20(prev[2]) : 0;
-      return `<tr><td style="text-align:left" class="small">${r[8] === "early" ? "This season" : r[8] ? "Now" : seasonLabel(r[0])}</td><td>${r[1]}</td><td style="text-align:left" class="small">${esc(r[3])}</td>${exact ? `<td>${rb(r20(r[2]))}${d ? ` <span class="small ${d > 0 ? "good" : "bad"}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : ""}</td>` : ""}<td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td class="small" style="white-space:nowrap">${r[9] ? pw(r[9]) : pastPay(p, r) ? pw(pastPay(p, r)) : "—"}</td></tr>`; }).join("")}
+      return `<tr><td style="text-align:left" class="small">${r[8] === "early" ? "This season" : r[8] ? "Now" : seasonLabel(r[0])}</td><td>${r[1]}</td><td style="text-align:left" class="small">${esc(r[3])}</td><td style="text-align:left" class="small muted">${esc(lgOf(r) || "—")}</td>${exact ? `<td>${rb(r20(r[2]))}${d ? ` <span class="small ${d > 0 ? "good" : "bad"}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : ""}</td>` : ""}<td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td class="small" style="white-space:nowrap">${r[9] ? pw(r[9]) : pastPay(p, r) ? pw(pastPay(p, r)) : "—"}</td></tr>`; }).join("")}
     </tbody></table></div>${exact ? "" : `<p class="small muted">Ratings aren't known for players outside your league.</p>`}</details>`;
 }
 let PCARD = { id: null, tab: "ratings" };  // the player card's open tab (kept while you act on the same player)

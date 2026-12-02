@@ -305,6 +305,7 @@ function endSeason() {
       else if (e <= 4 && pos > n - (L.down || 3) - 2) story(`${c.name}, expected to finish around ${ord(e)}, ${pos > n - (L.down || 3) ? "are relegated" : "end up in a relegation fight"} (${ord(pos)}).`, "shock", 3);
       else if (e >= n - 5 && pos <= (L.tier === 1 ? 4 : 2)) story(`${c.name}, tipped to struggle, finish ${ord(pos)} in the ${L.name}.`, "shock", 2); }); }
   // Apply the moves
+  G.lgWas = { y: G.year, m: Object.fromEntries(G.clubs.filter(x => x.lg).map(x => [x.id, x.lg])) };  // (1.2.162) the leagues the season was played in, for players' season rows
   for (const [id, to] of moves) {
     const c = CL(id), from = c.lg;
     if (!from || !LEAGUES[from] || (to !== "OUT" && !LEAGUES[to || leagueFor(LEAGUES[from].tier + 1, c.half)])) continue;  // (a club already moved, or with nowhere to go)
@@ -412,9 +413,10 @@ function yearTurnover() {
     const club = p.loanedAt && p.loanedAt.y === G.year && !splitLoan ? `${p.loanedAt.short} (loan)` : p.club >= 0 ? CL(p.club).short : p.club === -2 ? "ABR" : "FA";
     const by = p.sc && p.sc.y === G.year ? Object.entries(p.sc.by).filter(([cid]) => +cid !== p.club) : [];  // moved mid-season: a row for each club
     const lo = p.loanedAt && p.loanedAt.y === G.year ? p.loanedAt.short : null;  // a loan club's row is marked as the loan
-    for (const [cid, v] of by) { const sh = CL(+cid) ? CL(+cid).short : "—"; (p.prog ||= []).push([G.year, p.age, p.ovr, sh === lo ? `${sh} (loan)` : sh, v[0], v[1], v[2], p.pot, 0, null]); }
+    for (const [cid, v] of by) { const sh = CL(+cid) ? CL(+cid).short : "—"; (p.prog ||= []).push([G.year, p.age, p.ovr, sh === lo ? `${sh} (loan)` : sh, v[0], v[1], v[2], p.pot, 0, null, lgKeyWas(CL(+cid))]); }
     const here = by.length && p.club >= 0 ? seasonAt(p, p.club) : [p.s.app, p.s.g, p.s.a];
-    (p.prog ||= []).push([G.year, p.age, p.ovr, club, here[0], here[1], here[2], p.pot, 0, p.wage]);  // [8] spare, [9] his wage that season if (p.prog.length > 10) p.prog.shift();
+    const lgClub = p.loanedAt && p.loanedAt.y === G.year && !splitLoan ? G.clubs.find(x => x.short === p.loanedAt.short && (!x.gone || x.abroad)) : p.club >= 0 ? CL(p.club) : null;
+    (p.prog ||= []).push([G.year, p.age, p.ovr, club, here[0], here[1], here[2], p.pot, 0, p.wage, lgKeyWas(lgClub)]);  // [10] the league that season (1.2.162)  // [8] spare, [9] his wage that season if (p.prog.length > 10) p.prog.shift();
     wrecSeason(p);  // (1.2.159) all-time season records, before the numbers are cleared
     p.tot[0] += p.s.app; p.tot[1] += p.s.g; p.age++;
     if (p.acad && p.age === 18 && p.club === G.club) (G.turn18 ||= []).push(p.id);  // your academy players turning 18: you're asked (see turn18Ask)
