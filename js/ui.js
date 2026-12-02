@@ -1302,9 +1302,20 @@ function clubRecords(c) {
   return [...byName.values()];
 }
 // (1.2.159) All-time records across the whole game: careers (the retired and everyone still playing) and single seasons.
+// (1.2.160) A retired record-holder's slim card.
+function retiredModal(id) {
+  const r = G.arch && G.arch[id]; if (!r) return;
+  const tbl = (head, rows) => rows.length ? `<div class="tbl-wrap" style="margin-top:6px"><table class="sq"><thead><tr>${head.map((h, i) => `<th${i ? "" : ' style="text-align:left"'}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(row => `<tr>${row.map((v, i) => `<td${i ? ' class="num"' : ' style="text-align:left"'}>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+  modal(`<div class="modal-h"><div><p class="small muted">${esc(POS_NAME[r.pos] || r.pos)} · ${esc(NAT_NAME[r.nat] || r.nat)} · retired ${seasonLabel(r.y)} at ${r.age}${r.hof ? ' · <span class="good">Hall of Fame</span>' : ""}</p><h2>${esc(r.n)}</h2></div><button class="btn sm" data-act="close" aria-label="Close">✕</button></div>
+    <div class="modal-b"><dl class="facts"><div><dt>Peak rating</dt><dd>${r.peak != null ? rating(r.peak) : "—"}</dd></div><div><dt>Career</dt><dd>${r.app.toLocaleString("en-GB")} games, ${r.g.toLocaleString("en-GB")} goals, ${r.a.toLocaleString("en-GB")} assists${r.cs ? `, ${r.cs} clean sheets` : ""}</dd></div></dl>
+      <h4 style="margin-top:10px">Clubs</h4>${tbl(["Club", "Games", "Goals", "Assists"], r.clubs.map(c => [esc(c[0]), c[1], c[2], c[3]]))}
+      ${r.tx.length ? `<h4 style="margin-top:10px">Transfers</h4>${tbl(["Season", "From", "To", "Fee"], r.tx.map(t => [`${seasonLabel(t[0])}${t[1] ? " (Jan)" : ""}`, esc(t[2]), esc(t[3]), t[4] ? money(t[4]) : "free"]))}` : ""}
+      ${r.prog.length ? `<h4 style="margin-top:10px">Season by season</h4>${tbl(["Season", "Club", "Games", "Goals", "Assists"], r.prog.map(s => [seasonLabel(s[0]), esc(s[1] || ""), s[2] || 0, s[3] || 0, s[4] || 0]))}` : ""}
+      ${r.acc.length ? `<h4 style="margin-top:10px">Honours</h4><ul class="small" style="margin:4px 0 0 18px">${r.acc.map(a => `<li>${esc(a[1])}</li>`).join("")}</ul>` : ""}</div>`);
+}
 function worldRecordsHTML() {
   const W = wrec(), flag = e => e.nat && e.nat !== "ENG" ? ` <span class="small muted">${esc(e.nat)}</span>` : "";
-  const who = e => `${e.id != null && G.players[e.id] ? `<button class="lnk" data-act="player" data-id="${e.id}">${esc(e.n)}</button>` : esc(e.n)} <span class="pos">${e.pos}</span>${flag(e)}${e.now ? ' <span class="small good">active</span>' : ""}`;
+  const who = e => `${e.id != null && G.players[e.id] ? `<button class="lnk" data-act="player" data-id="${e.id}">${esc(e.n)}</button>` : e.id != null && G.arch && G.arch[e.id] ? `<button class="lnk" data-act="retired" data-id="${e.id}">${esc(e.n)}</button>` : esc(e.n)} <span class="pos">${e.pos}</span>${flag(e)}${e.now ? ' <span class="small good">active</span>' : ""}`;
   const board = (title, list, k, sub) => `<div><p class="small" style="margin:0 0 4px"><b>${title}</b></p>${list.length ? list.slice(0, 10).map((e, i) => `<div class="row between small" style="gap:8px;padding:2px 0"><span>${i + 1}. ${who(e)}<br><span class="muted">${sub(e)}</span></span><span class="num"><b>${e[k].toLocaleString("en-GB")}</b></span></div>`).join("") : `<p class="small muted">None yet.</p>`}</div>`;
   const car = e => `${e.club ? esc(e.club) : ""}${e.now ? "" : e.y ? ` · retired ${seasonLabel(e.y)}` : ""}`, sea = e => `${seasonLabel(e.y)}${e.club ? ` · ${esc(e.club)}` : ""}`;
   return `<section class="card"><div class="card-h"><h3>All-time records</h3><span class="small muted">every player in the game</span></div>

@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.159";
+const VERSION = "1.2.160";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -591,6 +591,7 @@ function retire(p, cull) {
       mine: !!cs[G.club] || (G.club != null && p.hist.some(h => h[1] === my().short)), leg: G.club != null && typeof favLevel === "function" && favLevel(p, G.club) === 2 }); }
   // Every club keeps its record book: what each retiring player did there.
   if (p.cs) for (const [cid, v] of Object.entries(p.cs)) if (v && v[0] > 0) alumAdd(+cid, { name: p.name, pos: p.pos, apps: v[0], g: v[1], a: v[2] || 0, peak: p.peak, y: G.year });
+  if (typeof wrecArchive === "function") wrecArchive(p);  // (1.2.160) record-holders keep a slim card
   leaveClub(p); G.fa = G.fa.filter(id => id !== p.id); delete G.players[p.id];
 }
 

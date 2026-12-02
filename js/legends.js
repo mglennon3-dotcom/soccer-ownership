@@ -163,9 +163,26 @@ function wrecSeason(p) { const cs = p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0
 const careerAst = p => sum(Object.values(p.cs || {}), v => v[2] || 0);
 // A career that's over.
 function wrecRetire(p) { const W = wrec(); W.car.cs ||= []; W.car.gpg ||= [];
-  const e = { n: p.name, pos: p.pos, nat: p.nat, y: G.year, club: [...new Set((p.hist || []).map(h => h[1]))].slice(-3).join(", "), g: p.tot[1] || 0, app: p.tot[0] || 0, a: careerAst(p), cs: p.cst || 0 }; e.gpg = e.app >= 100 ? Math.round(e.g / e.app * 100) / 100 : 0;
+  const e = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, y: G.year, club: [...new Set((p.hist || []).map(h => h[1]))].slice(-3).join(", "), g: (p.tot[1] || 0) + ((p.s && p.s.g) || 0), app: (p.tot[0] || 0) + ((p.s && p.s.app) || 0), a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0) };  // this season counts too (it isn't folded in until the summer) e.gpg = e.app >= 100 ? Math.round(e.g / e.app * 100) / 100 : 0;
   if (W.car.g.concat(W.car.app, W.car.a).some(x => x.n === e.n && x.y === e.y)) return; for (const k of ["g", "app", "a", "cs", "gpg"]) wrecList(W.car[k], { ...e }, k); }
 // The career boards: the retired, plus everyone still playing (this season included).
 function wrecCareer(k) { const W = wrec(), live = Object.values(G.players).filter(p => p && p.tot).map(p => { const e = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, now: true, club: p.club >= 0 && CL(p.club) ? CL(p.club).short : "", g: (p.tot[1] || 0) + (p.s.g || 0), app: (p.tot[0] || 0) + (p.s.app || 0), a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0) };
     e.gpg = e.app >= 100 ? Math.round(e.g / e.app * 100) / 100 : 0; return e; });
   const out = []; for (const e of [...(W.car[k] || []), ...live]) wrecList(out, e, k); return out; }
+
+/* (1.2.160) A slim card for a retired player who's on a record list (or in the Hall of Fame): his career numbers, his
+   clubs, his transfers, his seasons and his honours. Cards no record list points to any more are let go. */
+function wrecArchive(p) {
+  const W = wrec(), lists = [...Object.values(W.sea), ...Object.values(W.car)], onList = lists.some(L => L.some(e => e.id === p.id));
+  const hof = typeof hofWorthy === "function" && hofWorthy(p.peak, p.tot[0]); if (!onList && !hof) return;
+  const nm = id => id >= 0 && G.clubs[id] ? G.clubs[id].name : id === -2 ? "abroad" : "free agent";
+  const A = (G.arch ||= {});
+  A[p.id] = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, age: p.age, y: G.year, peak: p.peak, app: (p.tot[0] || 0) + ((p.s && p.s.app) || 0), g: (p.tot[1] || 0) + ((p.s && p.s.g) || 0), a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0), hof,
+    clubs: Object.entries(p.cs || {}).filter(([, v]) => v && v[0]).sort((a, b) => b[1][0] - a[1][0]).map(([id, v]) => [nm(+id), v[0], v[1], v[2] || 0]),
+    tx: (p.tx || []).map(t => [t[0], t[1], nm(t[2]), nm(t[3]), t[4] || 0]),
+    prog: (p.prog || []).map(r => [r[0], r[3], r[4], r[5], r[6]]),
+    acc: (p.acc || []).map(a => [a[0], a[2]]) };
+  // Let go of cards no list points to (the Hall of Fame's stay).
+  const ids = new Set(lists.flatMap(L => L.map(e => e.id)));
+  for (const k of Object.keys(A)) if (!ids.has(+k) && !A[k].hof) delete A[k];
+}
