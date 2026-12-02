@@ -1276,12 +1276,13 @@ function buyModal(id) {
 /* ---------- History ---------- */
 function pgHist() {
   const c = my(), tab = SUB.hist || "seasons";
-  const TABS = [["seasons", "Seasons"], ["honours", "Honours"], ["clubhof", "Club hall of fame"], ["hof", "Hall of fame"], ["save", "Save"]];
+  const TABS = [["seasons", "Seasons"], ["honours", "Honours"], ["clubhof", "Club hall of fame"], ["hof", "Hall of fame"], ["records", "All-time records"], ["save", "Save"]];
   const panes = {
     seasons: () => `<section class="card"><div class="card-h"><h2>Seasons</h2></div>${G.history.length ? `<div class="tbl-wrap"><table class="histtbl"><thead><tr><th>Season</th><th style="text-align:left">Division</th><th>Pos</th><th>Pts</th><th>Crowd</th><th>Season tickets</th><th>Income</th><th>Costs</th><th style="text-align:left">Manager</th></tr></thead><tbody>
     ${G.history.map(h => `<tr><td>${seasonLabel(h.y)}</td><td style="text-align:left">${G.career && G.career.length ? `<b>${esc(h.club || "")}</b> · ` : ""}${LEAGUES[h.lg].name}</td><td class="num">${ord(h.pos)}${h.up ? ' <span class="good">▲</span>' : h.down ? ' <span class="bad">▼</span>' : ""}</td><td class="num">${h.pts}</td><td class="num">${h.att.toLocaleString("en-GB")}</td><td class="num">${h.st != null ? `${h.st.toLocaleString("en-GB")}${h.stp ? `<br><span class="small muted">at ${money(h.stp)}</span>` : ""}` : "—"}</td><td class="num">${money(h.inc)}</td><td class="num">${money(h.cost)}</td><td style="text-align:left" class="small">${esc(h.mgr)}</td></tr>${(h.cups || []).length || (h.obj || []).length ? `<tr class="hist-sub"><td colspan="9"><div class="small">${(h.cups || []).length ? `<span class="muted">Cups:</span> ${h.cups.map(esc).join(" · ")}` : ""}${(h.cups || []).length && (h.obj || []).length ? "<br>" : ""}${(h.obj || []).length ? `<span class="muted">Targets:</span> ${h.obj.map(esc).join(" · ")}` : ""}</div></td></tr>` : ""}`).join("")}</tbody></table></div>` : "<p class='muted'>Your first season is under way.</p>"}</section>`,
     honours: () => `<section class="card"><div class="card-h"><h3>Honours</h3></div>${c.trophies.length ? c.trophies.map(t => `<p>🏆 ${t[0]} ${esc(t[1])}</p>`).join("") : "<p class='muted'>None yet.</p>"}</section>`,
     clubhof: () => clubRecordsHTML(c) + clubHofCard(c),
+    records: () => worldRecordsHTML(),
     hof: () => hofCard(),
     save: () => `<section class="card"><div class="card-h"><h3>Save</h3></div><div class="row"><button class="btn sm" data-act="export">Export save file</button><label class="btn sm">Import<input type="file" id="imp" accept=".json" hidden></label><button class="btn sm" data-act="quit">Back to start</button></div></section>`,
   };
@@ -1299,6 +1300,17 @@ function clubRecords(c) {
   for (const l of c.legends || []) if (l.here) add({ name: l.name, pos: l.pos, apps: l.here[0], g: l.here[1], a: l.here[2] || 0, peak: l.peak, gone: true });
   for (const h of G.hof || []) for (const [, a, g, id] of h.cs || []) if (id === c.id && a) add({ name: h.name, pos: h.pos, apps: a, g, a: byName.get(h.name)?.a ?? null, peak: h.peak, gone: true });
   return [...byName.values()];
+}
+// (1.2.159) All-time records across the whole game: careers (the retired and everyone still playing) and single seasons.
+function worldRecordsHTML() {
+  const W = wrec(), flag = e => e.nat && e.nat !== "ENG" ? ` <span class="small muted">${esc(e.nat)}</span>` : "";
+  const who = e => `${e.id != null && G.players[e.id] ? `<button class="lnk" data-act="player" data-id="${e.id}">${esc(e.n)}</button>` : esc(e.n)} <span class="pos">${e.pos}</span>${flag(e)}${e.now ? ' <span class="small good">active</span>' : ""}`;
+  const board = (title, list, k, sub) => `<div><p class="small" style="margin:0 0 4px"><b>${title}</b></p>${list.length ? list.slice(0, 10).map((e, i) => `<div class="row between small" style="gap:8px;padding:2px 0"><span>${i + 1}. ${who(e)}<br><span class="muted">${sub(e)}</span></span><span class="num"><b>${e[k].toLocaleString("en-GB")}</b></span></div>`).join("") : `<p class="small muted">None yet.</p>`}</div>`;
+  const car = e => `${e.club ? esc(e.club) : ""}${e.now ? "" : e.y ? ` · retired ${seasonLabel(e.y)}` : ""}`, sea = e => `${seasonLabel(e.y)}${e.club ? ` · ${esc(e.club)}` : ""}`;
+  return `<section class="card"><div class="card-h"><h3>All-time records</h3><span class="small muted">every player in the game</span></div>
+    <p class="small muted" style="margin-bottom:8px">All competitions. Careers count the players still playing (this season included) and every retirement recorded; seasons are finished seasons. Players who retired before these records began are only here if they're in the Hall of Fame.</p>
+    <h4 style="margin:6px 0">Career</h4><div class="grid2" style="gap:12px">${board("Most goals", wrecCareer("g"), "g", car)}${board("Most appearances", wrecCareer("app"), "app", car)}${board("Most assists", wrecCareer("a"), "a", car)}</div>
+    <h4 style="margin:12px 0 6px">In a season</h4><div class="grid2" style="gap:12px">${board("Most goals", W.sea.g, "g", sea)}${board("Most assists", W.sea.a, "a", sea)}</div></section>`;
 }
 function clubRecordsHTML(c) {
   const R = clubRecords(c); if (!R.length) return "";

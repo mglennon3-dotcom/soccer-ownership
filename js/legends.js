@@ -136,3 +136,30 @@ function seasonForm(p) {
   return clamp((cpg / exp - 1) * Math.min(1, s.app / 25), -1, 2);
 }
 const formWord = f => f >= 1.2 ? "an exceptional season" : f >= .5 ? "a very good season" : null;
+
+/* ---------- all-time records (1.2.159) ----------
+   Every player in the game: the most goals, appearances and assists in a career, and the most goals and assists in a
+   single season (all competitions). Finished seasons and retired careers are kept here (the top 15 of each); players
+   still playing are read live. The first time it runs, the seasons of everyone still playing and the careers of the
+   Hall of Fame are filled in from what the game already holds. */
+const WREC_N = 15;
+function wrecList(L, e, k) { if (!e[k]) return; if (L.length >= WREC_N && e[k] <= L[L.length - 1][k]) return; L.push(e); L.sort((a, b) => b[k] - a[k]); if (L.length > WREC_N) L.length = WREC_N; }
+function wrec() {
+  if (G.wrec) return G.wrec;
+  const W = G.wrec = { sea: { g: [], a: [] }, car: { g: [], app: [], a: [] } };
+  for (const p of Object.values(G.players)) { if (!p || !p.prog) continue; const by = {};
+    for (const r of p.prog) { const o = (by[r[0]] ||= { y: r[0], app: 0, g: 0, a: 0, clubs: [] }); o.app += r[4] || 0; o.g += r[5] || 0; o.a += r[6] || 0; if (r[3]) o.clubs.push(r[3]); }
+    for (const o of Object.values(by)) { const e = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, y: o.y, club: o.clubs.join(", "), g: o.g, a: o.a }; wrecList(W.sea.g, { ...e }, "g"); wrecList(W.sea.a, { ...e }, "a"); } }
+  for (const h of G.hof || []) { const e = { n: h.name, pos: h.pos, nat: h.nat, y: h.y, club: (h.clubs || []).join(", "), g: h.goals || 0, app: h.apps || 0, a: h.ast || 0 }; for (const k of ["g", "app", "a"]) wrecList(W.car[k], { ...e }, k); }
+  return W;
+}
+// A finished season (all competitions), before the season's numbers are cleared.
+function wrecSeason(p) { if (!p.s || (!p.s.g && !p.s.a)) return; const W = wrec(), e = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, y: G.year, club: p.club >= 0 && CL(p.club) ? CL(p.club).short : p.club === -2 ? "ABR" : "FA", g: p.s.g || 0, a: p.s.a || 0 };
+  wrecList(W.sea.g, { ...e }, "g"); wrecList(W.sea.a, { ...e }, "a"); }
+const careerAst = p => sum(Object.values(p.cs || {}), v => v[2] || 0);
+// A career that's over.
+function wrecRetire(p) { const W = wrec(), e = { n: p.name, pos: p.pos, nat: p.nat, y: G.year, club: [...new Set((p.hist || []).map(h => h[1]))].slice(-3).join(", "), g: p.tot[1] || 0, app: p.tot[0] || 0, a: careerAst(p) };
+  if (W.car.g.concat(W.car.app, W.car.a).some(x => x.n === e.n && x.y === e.y)) return; for (const k of ["g", "app", "a"]) wrecList(W.car[k], { ...e }, k); }
+// The career boards: the retired, plus everyone still playing (this season included).
+function wrecCareer(k) { const W = wrec(), live = Object.values(G.players).filter(p => p && p.tot).map(p => ({ id: p.id, n: p.name, pos: p.pos, nat: p.nat, now: true, club: p.club >= 0 && CL(p.club) ? CL(p.club).short : "", g: (p.tot[1] || 0) + (p.s.g || 0), app: (p.tot[0] || 0) + (p.s.app || 0), a: careerAst(p) }));
+  const out = []; for (const e of [...W.car[k], ...live]) wrecList(out, e, k); return out; }

@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.158";
+const VERSION = "1.2.159";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -583,7 +583,7 @@ function alumAdd(cid, o) {
 function retire(p, cull) {
   if (p.toMe && p.age < 40) return;  // he's agreed to join you: he isn't hanging up his boots yet
   if (!cull) newcomerFor(p);
-  p._retiring = true; onRetire(p);
+  p._retiring = true; onRetire(p); wrecRetire(p);
   if (hofWorthy(p.peak, p.tot[0])) { const cs = p.cs || {};
     G.hof.push({ name: p.name, pos: p.pos, nat: p.nat, peak: p.peak, age: p.age, apps: p.tot[0], goals: p.tot[1], ast: sum(Object.values(cs), v => v[2] || 0), y: G.year,
       clubs: [...new Set(p.hist.map(h => h[1]))],

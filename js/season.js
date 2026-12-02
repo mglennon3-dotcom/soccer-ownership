@@ -415,6 +415,7 @@ function yearTurnover() {
     for (const [cid, v] of by) { const sh = CL(+cid) ? CL(+cid).short : "—"; (p.prog ||= []).push([G.year, p.age, p.ovr, sh === lo ? `${sh} (loan)` : sh, v[0], v[1], v[2], p.pot, 0, null]); }
     const here = by.length && p.club >= 0 ? seasonAt(p, p.club) : [p.s.app, p.s.g, p.s.a];
     (p.prog ||= []).push([G.year, p.age, p.ovr, club, here[0], here[1], here[2], p.pot, 0, p.wage]);  // [8] spare, [9] his wage that season if (p.prog.length > 10) p.prog.shift();
+    wrecSeason(p);  // (1.2.159) all-time season records, before the numbers are cleared
     p.tot[0] += p.s.app; p.tot[1] += p.s.g; p.age++;
     if (p.acad && p.age === 18 && p.club === G.club) (G.turn18 ||= []).push(p.id);  // your academy players turning 18: you're asked (see turn18Ask)
     // AI wages drift toward what the club pays for the player's rating: about a third of the gap a year, down as he declines, up as he improves.
