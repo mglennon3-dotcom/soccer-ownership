@@ -1309,8 +1309,8 @@ function worldRecordsHTML() {
   const car = e => `${e.club ? esc(e.club) : ""}${e.now ? "" : e.y ? ` · retired ${seasonLabel(e.y)}` : ""}`, sea = e => `${seasonLabel(e.y)}${e.club ? ` · ${esc(e.club)}` : ""}`;
   return `<section class="card"><div class="card-h"><h3>All-time records</h3><span class="small muted">every player in the game</span></div>
     <p class="small muted" style="margin-bottom:8px">All competitions. Careers count the players still playing (this season included) and every retirement recorded; seasons are finished seasons. Players who retired before these records began are only here if they're in the Hall of Fame.</p>
-    <h4 style="margin:6px 0">Career</h4><div class="grid2" style="gap:12px">${board("Most goals", wrecCareer("g"), "g", car)}${board("Most appearances", wrecCareer("app"), "app", car)}${board("Most assists", wrecCareer("a"), "a", car)}</div>
-    <h4 style="margin:12px 0 6px">In a season</h4><div class="grid2" style="gap:12px">${board("Most goals", W.sea.g, "g", sea)}${board("Most assists", W.sea.a, "a", sea)}</div></section>`;
+    <h4 style="margin:6px 0">Career</h4><div class="grid2" style="gap:12px">${board("Most goals", wrecCareer("g"), "g", car)}${board("Most appearances", wrecCareer("app"), "app", car)}${board("Most assists", wrecCareer("a"), "a", car)}${board("Best goals per game <span class=\"muted\">(100+ games)</span>", wrecCareer("gpg"), "gpg", car)}${board("Most clean sheets <span class=\"muted\">(league, counted from this update)</span>", wrecCareer("cs"), "cs", car)}</div>
+    <h4 style="margin:12px 0 6px">Best seasons</h4><div class="grid2" style="gap:12px">${board("Most goals", W.sea.g, "g", sea)}${board("Most assists", W.sea.a, "a", sea)}${board("Most appearances", W.sea.app || [], "app", sea)}${board("Most clean sheets <span class=\"muted\">(league)</span>", W.sea.cs || [], "cs", sea)}</div></section>`;
 }
 function clubRecordsHTML(c) {
   const R = clubRecords(c); if (!R.length) return "";
