@@ -465,6 +465,9 @@ function upgradeSave() {
     for (const [b, l, r] of [["FB", "LB", "RB"], ["W", "LW", "RW"]]) for (const T of [G.depth, G.depthX, G.depthCards, G.depthOpen]) { if (!T || T[b] == null) continue;
       if (Array.isArray(T[b])) { for (const [k, sd] of [[l, "L"], [r, "R"]]) T[k] = T === G.depth ? T[b].slice().sort((x, y) => (G.players[x] ? sidePen(G.players[x], sd) : 0) - (G.players[y] ? sidePen(G.players[y], sd) : 0)) : T[b].slice(); }
       else { T[l] = T[b]; T[r] = T[b]; } delete T[b]; } }
+  // (1.2.185) Lundy FC: this summer's pitch re-lay moves from Construction to its own line.
+  if (G.club != null && !G.fixLundyPitch) { G.fixLundyPitch = true; const c = my(), f = c.fin || {};
+    if (c.name === "Lundy FC" && G.year === 2031 && c.fac.stadium.relay && (f.build || 0) >= 283000) { f.build -= 283000; f.pitch = (f.pitch || 0) + 283000; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

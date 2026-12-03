@@ -564,7 +564,7 @@ function homeGameMoney(c, opp, league) {
   return crowd;
 }
 const ledgerIncome = f => (f.para || 0) + (f.insclaim || 0) + (f.oldground || 0) + f.gate + (f.stix || 0) + f.conc + (f.suites || 0) + (f.events || 0) + (f.media || 0) + (f.friendly || 0) + (f.sellon || 0) + f.merch + f.spons + f.tv + f.prize + f.sales + (f.network || 0);
-const ledgerCosts = f => f.wages + f.staff + f.fac + f.rent + (f.mdops || 0) + (f.travel || 0) + (f.refunds || 0) + (f.medical || 0) + (f.insure || 0) + (f.util || 0) + (f.grading || 0) + (f.comm || 0) + (f.tax || 0) + f.acad + f.scout + (f.amort || 0) + (f.writeoff || 0) + f.build + f.interest + (f.dividend || 0) + (f.feeders || 0) + (f.directors || 0) + (f.breaks || 0);
+const ledgerCosts = f => f.wages + f.staff + f.fac + f.rent + (f.mdops || 0) + (f.travel || 0) + (f.refunds || 0) + (f.medical || 0) + (f.insure || 0) + (f.util || 0) + (f.grading || 0) + (f.comm || 0) + (f.tax || 0) + f.acad + f.scout + (f.amort || 0) + (f.writeoff || 0) + f.build + (f.pitch || 0) + f.interest + (f.dividend || 0) + (f.feeders || 0) + (f.directors || 0) + (f.breaks || 0);
 
 /* What a sensible academy and scouting budget looks like at each academy level / tier: below it, intakes and
    reports suffer; well above it, they improve a little. */
@@ -627,7 +627,7 @@ const psizeOf = c => isMine(c) && atHome(c) && c.fac.stadium.own && c.tier > PSI
 const psizeCost = c => Math.round(PITCH.grass.cost(c) * .4 / 1000) * 1000;
 const psizeOK = (c, k) => c.fac.stadium.own && c.tier > PSIZE_STD_TIER && G.phase === "summer" && k !== (c.fac.stadium.psize || "std") && (!PSIZE[k].room || siteRoom(c.fac.stadium) >= PSIZE[k].room);
 function setPsize(k) {
-  const c = my(), S = c.fac.stadium, cost = psizeCost(c); spend("build", cost); S.psize = k;
+  const c = my(), S = c.fac.stadium, cost = psizeCost(c); spend("pitch", cost); S.psize = k;
   news(`The pitch is marked out again: ${PSIZE[k].l.toLowerCase()} (${PSIZE[k].dim}), for ${money(cost)}.`, true);
   // The manager's view: does it suit the way he plays?
   const m = staffOf("manager"); if (m) { const f = (PSIZE[k].m[m.phil] || 0); if (f > 0) trust("manager", 4, `likes the ${PSIZE[k].l.toLowerCase()} pitch: it suits his ${STYLES[m.phil].l.toLowerCase()} football.`);
@@ -658,7 +658,7 @@ function pitchWeek(c, homeGame) {
 }
 function relayPitch(type, auto) {
   const c = my(), S = c.fac.stadium, cost = PITCH[type].cost(c);
-  spend("build", cost); S.relay = { type, left: G.phase === "summer" ? 2 : 3 };
+  spend("pitch", cost); S.relay = { type, left: G.phase === "summer" ? 2 : 3 };  // (1.2.185) its own line in the accounts
   news(`The pitch is being re-laid with ${PITCH[type].l.toLowerCase()} (${money(cost)})${auto ? " as it is every summer, ready for the new season" : ""}.`, true);
 }
 
@@ -1353,7 +1353,7 @@ function seasonForecast(c = my()) {
   // Corporation tax on a profit, after losses carried forward (see seasonTax).
   { const pre = sofar + inc - sum(Object.values(out), v => v); out["Corporation tax"] = pre > 0 ? Math.max(0, pre - (G.taxLoss || 0)) * TAX : 0; }
   const cost = sum(Object.values(out), v => v), net = sofar + inc - cost;
-  const ratio = c.tier <= 4 ? spendRolling(c, ledgerIncome(f) + inc - (ledgerCosts(f) - f.build - f.acad + cost - (c.budget.acad / YEAR_TICKS() * W)), ledgerIncome(f) + inc).ratio : 0;
+  const ratio = c.tier <= 4 ? spendRolling(c, ledgerIncome(f) + inc - (ledgerCosts(f) - f.build - (f.pitch || 0) - f.acad + cost - (c.budget.acad / YEAR_TICKS() * W)), ledgerIncome(f) + inc).ratio : 0;
   return { sofar, rest, out, inc, cost, net, W, home, pos, windowAhead, ratio };
 }
 

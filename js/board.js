@@ -273,7 +273,7 @@ function cupMet(key, v, id) {
 function clubAchieved(c, report, o) {
   const { K, mine, far } = cupFurthest("NC", c.id), cupV = key => { const r = cupFurthest(key, c.id); if (!r.mine.length) return null; return r.K && r.K.win === c.id ? 8 : Math.max(r.far, r.mine.some(x => x.w === c.id) ? 1 : 0); };
   const EK = Object.values(G.cont || {}).find(K => K.teams && K.teams.includes(c.id)), euFar = EK ? Math.max(-1, ...EK.ko.map((R, i) => R.ties.some(t => t.h === c.id || t.a === c.id) ? i : -1)) : null;
-  const f = c.finLast, inc = f ? ledgerIncome(f) : 0, net = f ? inc - ledgerCosts(f) + (f.build || 0) : 0;  // building work isn't counted against you
+  const f = c.finLast, inc = f ? ledgerIncome(f) : 0, net = f ? inc - ledgerCosts(f) + (f.build || 0) + (f.pitch || 0) : 0;  // building work isn't counted against you
   const debuts = c.squad.map(P).filter(p => p.age <= 21 && p.hist.length && p.hist[0][1] === c.short && p.debut === report.y).length;
   return {
     lg: report.up ? Math.min(report.pos, Math.max(1, LEAGUES[report.lg].auto)) : report.pos,

@@ -442,7 +442,7 @@ function takeover(c) {
 /* Impatient owners sack managers mid-season when the team is in the bottom third. */
 function ownersCheck(w) {
   if (![10, 20, 30].includes(w)) return;
-  { const c = my(), f = c.fin, inc = ledgerIncome(f), net = inc - (ledgerCosts(f) - f.build - f.acad);
+  { const c = my(), f = c.fin, inc = ledgerIncome(f), net = inc - (ledgerCosts(f) - f.build - (f.pitch || 0) - f.acad);
     const r = spendRolling(c, net, inc);
     if (w >= 20 && c.tier <= 4 && inc > 0 && r.ratio > SPEND_LIMIT) news(`Spending rule warning: counting this season so far, you've lost ${Math.round(r.ratio * 100)}% of your income over three seasons. Above 35% at the season's end, the club will be docked points (stadium, training ground and academy spending don't count).`, true); }
   for (const k of LG_KEYS) {
