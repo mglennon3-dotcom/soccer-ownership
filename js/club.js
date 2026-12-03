@@ -638,7 +638,9 @@ function setPsize(k) {
    Your own pitch wears with every home game (a hybrid surface about half as fast) and recovers slowly, faster over
    the summer. A worn pitch blunts passing football at home (and suits direct sides), causes more injuries and annoys supporters, until you
    re-lay it. (While you rent a ground, the pitch is the landlord's problem.) */
-const PITCH = { grass: { l: "Natural grass", wear: 2.4, cost: c => 40000 + c.fac.stadium.cap * 4 }, hybrid: { l: "Hybrid (reinforced) grass", wear: 1.1, cost: c => 250000 + c.fac.stadium.cap * 22 } };
+// (1.2.184) A re-lay costs by the pitch's area (its size setting), not the ground's capacity: a pitch is a pitch.
+const pitchArea = c => ({ tight: 100 * 64, std: 105 * 68, wide: 110 * 72 })[(c.fac.stadium && c.fac.stadium.psize) || "std"] / (105 * 68);
+const PITCH = { grass: { l: "Natural grass", wear: 2.4, cost: c => Math.round(42000 * pitchArea(c) / 1000) * 1000 }, hybrid: { l: "Hybrid (reinforced) grass", wear: 1.1, cost: c => Math.round(200000 * pitchArea(c) / 1000) * 1000 } };
 const pitchWord = q => q >= 80 ? ["Excellent", "good"] : q >= 65 ? ["Good", "good"] : q >= 50 ? ["Worn", "warn"] : q >= 35 ? ["Poor", "bad"] : ["Mudbath", "bad"];
 const pitchOf = c => atHome(c) ? c.fac.stadium.pitch : null;
 function pitchWeek(c, homeGame) {
@@ -1366,9 +1368,9 @@ function dealsSeasonEnd(c = my()) {
   c.deals = c.deals.filter(d => d.yrs > 0);
 }
 
-/* Every summer the pitch is re-laid with the same surface unless it's still in excellent condition (80+), paid for and
+/* Every summer the pitch is re-laid with the same surface if it's below 60 (1.2.184; it was 80), paid for and
    ready before the season starts. */
 function summerRelay(c = my()) {
-  const S = c.fac.stadium; if (!S.own || S.relay || S.pitch >= 80 || S.rebuilding) return;
+  const S = c.fac.stadium; if (!S.own || S.relay || S.pitch >= 60 || S.rebuilding) return;
   relayPitch(S.ptype || "grass", true);
 }
