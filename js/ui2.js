@@ -531,7 +531,7 @@ function depthChart() {
     const elig = ps.filter(p => (role === "GK") === (p.pos === "GK") && (!p.acad || acadOK(p, c) || acadIn(p, c, role))).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => b.r - a.r);
     const all = elig.filter(x => depthLine(x.p, role) || startsAt.get(x.p.id) === role);
     // Players from other lines who could do a job here: not in the list unless you add them.
-    const added = (G.depthX || {})[role] || [], others = elig.filter(x => !all.includes(x)).slice(0, 8);
+    const added = (G.depthX || {})[role] || [], others = ps.filter(p => (role === "GK") === (p.pos === "GK") && !all.some(x => x.p === p)).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => b.r - a.r);  // (1.2.191) anyone in the squad can be added
     // Your order if you've set one (everyone eligible, as you ranked them); otherwise the manager's: starters here, then
     // the best of everyone not starting anywhere (players starting in other positions aren't cover).
     const mineL = depthSync(c, role), byId = new Map(all.map(x => [x.p.id, x]));
@@ -567,7 +567,7 @@ function depthChart() {
     const oRow = (x, inList) => `<div class="row between small" style="padding:3px 0;gap:8px"><span>${rating(x.r)} <button class="lnk" data-act="player" data-id="${x.p.id}">${esc(x.p.name)}</button> <span class="pos">${x.p.pos}</span> <span class="muted">${x.p.inj ? `injured ${x.p.inj}w` : startsAt.has(x.p.id) ? `starts at ${startsAt.get(x.p.id)}` : x.r > coverR ? "better than your cover" : ""}</span></span><button class="btn sm" data-act="${inList ? "depthdrop" : "depthadd"}" data-role="${role}" data-id="${x.p.id}">${inList ? "Remove" : "Add"}</button></div>`;
         const addedX = all.filter(x => added.includes(x.p.id) && x.p.pos !== base);
     const opts = others.length || addedX.length ? `<details class="small" style="margin-top:8px" open><summary class="muted">Best of the other positions${others.some(x => x.r > coverR && !x.p.inj) ? ` <span class="warn">· ${others.filter(x => x.r > coverR && !x.p.inj).length} rated above your cover</span>` : ""}</summary>
-      <p class="muted" style="margin:4px 0">Your best players at ${esc(roleName(role).toLowerCase())} who normally play somewhere else. They're left out of the list above unless you add them.</p>${addedX.map(x => oRow(x, true)).join("")}${others.map(x => oRow(x, false)).join("")}</details>` : "";
+      <p class="muted" style="margin:4px 0">Your best players at ${esc(roleName(role).toLowerCase())} who normally play somewhere else. They're left out of the list above unless you add them.</p>${addedX.map(x => oRow(x, true)).join("")}${others.slice(0, 8).map(x => oRow(x, false)).join("")}${others.length > 8 ? `<details><summary class="muted">Everyone else (${others.length - 8})</summary>${others.slice(8).map(x => oRow(x, false)).join("")}</details>` : ""}</details>` : "";
     // Each position folds away: the heading shows who starts there and whether there's cover, so a closed card still says enough.
     const starters = ranked.filter(x => startsAt.get(x.p.id) === role).map(x => esc(x.p.name.split(" ").slice(-1)[0])), open = (G.depthCards || {})[role] ?? false;
     return `<details class="card depth-card" data-dcard="${role}"${open ? " open" : ""}><summary class="card-h" style="cursor:pointer"><h3>${esc(roleName(role))}</h3><span class="small muted">${starters.length ? `<b>${starters.join(", ")}</b> · ` : ""}${ranked.length} in the list${thin ? ' · <span class="warn">thin</span>' : ""}${mineL ? " · your order" : ""}</span></summary>

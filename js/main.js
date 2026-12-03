@@ -692,7 +692,7 @@ const ACT = {
     if (!await ask(`Make your ${chem ? "best-chemistry" : "best-fitting"} XI the starters? ${xi.map(x => `${x.p.name.split(" ").slice(-1)[0]} (${x.slot})`).join(", ")}.${extra} Each position's depth chart puts them first; the rest follow as they are.`)) return;
     const F = FORMS[clubForm(c)], key = (x, k) => depthKey(F, x.i ?? k), keys = [...new Set(xi.map(key))];
     G.depth ||= {}; for (const role of keys) { const top = xi.filter((x, k) => key(x, k) === role).sort((a, b) => depthRating(b.p, role) - depthRating(a.p, role)).map(x => x.p.id);
-      const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; (G.depthX ||= {}); for (const id of top) if (!depthLine(P(id), role)) (G.depthX[role] ||= []).includes(id) || G.depthX[role].push(id); }
+      const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; }
     toast(`Your ${chem ? "best-chemistry" : "best-fitting"} XI are now the starters.`); render(); saveGame(); },
   depthreset: el => { if (G.depth) delete G.depth[el.dataset.role]; render(); saveGame(); },
   praise: el => { praiseDo(+el.dataset.id, el.dataset.t, el.dataset.how); render(); saveGame(); },
