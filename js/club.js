@@ -314,7 +314,9 @@ function crowdFor(c, opp, price = c.prices.ticket) {
    depends on the support: about 7% of a crowd under 12 and 8% aged 12-18, more with a community following, more again
    with a family stand. ticketYield is what an average head in the crowd pays, as a share of the adult price. */
 const kidShare = c => { const comm = fanShare(c, "comm") || 0, fam = c.fac && familyOn(c) ? 1 : 0; return { u12: .07 + comm * .06 + fam * .04, teen: .08 + comm * .04 + fam * .02 }; };
-const ticketYield = c => { if (!c || c.abroad || c.tier < 6) return 1; const k = kidShare(c); return 1 - k.u12 - k.teen * .5; };
+// (1.2.171) Up to the Football League's level children already pay less; above it, half-price under-18s (your choice) cost the teenagers' half.
+const u18On = c => isMine(c) && !!(G.sTrust && G.sTrust.u18);
+const ticketYield = c => { if (!c || c.abroad) return 1; const k = kidShare(c); if (c.tier < 6) return u18On(c) ? 1 - k.teen * .5 : 1; return 1 - k.u12 - k.teen * .5; };
 function concessionsFor(c, crowd, price = c.prices.conc) {
   const am = ground(c).amen, buy = clamp(1.6 * Math.pow(REF_CONC[c.tier] / Math.max(.3, price), 1.4), 0, 2.6) * (.65 + am * .12);
   const lc = (atHome(c) ? LOC(c).conc : 1) * (c.fac && c.fac.stadium.own && atHome(c) ? 1 + sum(Object.values(standsOf(c.fac.stadium)), x => (x.cap || 0) * (stStyle(x).spend || 0)) / Math.max(1, c.fac.stadium.cap) : 1), gross = crowd * buy * price * lc, cut = atHome(c) ? 1 : .5;  // a landlord keeps half the bar takings

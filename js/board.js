@@ -112,12 +112,17 @@ DECIDE.trustAsk = (m, i) => {
   if (i === 1) { trustRel(-8); moodHit(c, -2); (G.sTrust.no ||= {})[k] = G.year; return; }
   trustRel(10); moodHit(c, 3);
   if (k === "freeze") { G.sTrust.freeze = G.year + 1; G.sTrust.fp = c.prices.ticket; news(`Match tickets are frozen at ${eur(c.prices.ticket)} until the end of ${seasonLabel(G.year + 1)}.`, true); }
-  if (k === "u18") { G.sTrust.u18 = true; }
+  if (k === "u18") { G.sTrust.u18 = true; G.sTrust.u18Ask = true; }
   if (k === "fanzone") { if (c.fac.stadium.own) buildVenture("fanzone"); else { c.fac.stadium.popup = true; news("A pop-up fan zone will run at home games."); } moodHit(c, 4); }
   if (k === "accounts") { investorMood("pe", -6); G.sTrust.books = G.year; news("The club's accounts will be published every year: the supporters can see where the money goes.", true); }
   if (k === "seat") { G.sTrust.seat = true; news("A supporters' trust director joins the board.", true); }
   if (k === "stake") { const amt = Math.round(valuation(c) * .05 / 1e4) * 1e4; sellStake({ type: "fans", pct: 5, amt, name: `${c.town} Supporters' Trust` }); }
 };
+/* (1.2.171) Half-price under-18 tickets: yours to switch on or off, once a season. Bringing them in pleases the fans;
+   taking them away angers them, more so if the trust asked for them. */
+function toggleU18() { const T = G.sTrust, c = my(); if (T.u18Y === G.year) return; T.u18Y = G.year;
+  if (!T.u18) { T.u18 = true; trustRel(4); moodHit(c, 1); news("Under-18s pay half price for match tickets from now on.", true); }
+  else { T.u18 = false; trustRel(T.u18Ask ? -12 : -6); moodHit(c, T.u18Ask ? -3 : -2); news(`Half-price tickets for under-18s are scrapped.${T.u18Ask ? " The supporters' trust, who asked for them, are furious." : " Families aren't happy."}`, true); bumpMedia(1); } }
 function meetTrust() { const T = G.sTrust; T.met = G.year; trustRel(6, "You meet the supporters' trust. They appreciate being heard."); }
 
 /* ---------- loans ----------
