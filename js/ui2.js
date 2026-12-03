@@ -238,19 +238,19 @@ function myPlayerLine(p) {
    or rotation. */
 function bestXI(c = my()) {
   const slots = FORMS[clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c)));
-  const fits = (p, s) => (s === "GK") === (p.pos === "GK"), val = (p, s) => fits(p, s) ? roleRating(p, s) : -999;
+  const fits = (p, s) => (s === "GK") === (p.pos === "GK"), val = (p, s, i) => fits(p, s) ? roleRating(p, s) - sidePen(p, slotSideAt(slots, i)) : -999;  // (1.2.178) his wrong side costs a little
   const pick = new Array(slots.length).fill(null), used = new Set();
-  const pairs = []; slots.forEach((s, i) => pool.forEach(p => pairs.push([val(p, s), i, p]))); pairs.sort((a, b) => b[0] - a[0]);
+  const pairs = []; slots.forEach((s, i) => pool.forEach(p => pairs.push([val(p, s, i), i, p]))); pairs.sort((a, b) => b[0] - a[0]);
   for (const [v, i, p] of pairs) if (!pick[i] && !used.has(p.id) && v > -999) { pick[i] = p; used.add(p.id); }
   for (let pass = 0, better = true; better && pass < 20; pass++) { better = false;
     for (let i = 0; i < slots.length; i++) {
       for (let j = i + 1; j < slots.length; j++) { const a = pick[i], b = pick[j]; if (!a || !b) continue;  // swap two starters' positions
-        if (val(b, slots[i]) + val(a, slots[j]) > val(a, slots[i]) + val(b, slots[j]) + 1e-9) { pick[i] = b; pick[j] = a; better = true; } }
+        if (val(b, slots[i], i) + val(a, slots[j], j) > val(a, slots[i], i) + val(b, slots[j], j) + 1e-9) { pick[i] = b; pick[j] = a; better = true; } }
       for (const q of pool) { if (used.has(q.id)) continue; const a = pick[i];  // bring in someone from the bench
-        if (val(q, slots[i]) > (a ? val(a, slots[i]) : -999) + 1e-9) { if (a) used.delete(a.id); pick[i] = q; used.add(q.id); better = true; } }
+        if (val(q, slots[i], i) > (a ? val(a, slots[i], i) : -999) + 1e-9) { if (a) used.delete(a.id); pick[i] = q; used.add(q.id); better = true; } }
     }
   }
-  return slots.map((s, i) => ({ slot: s, p: pick[i] })).filter(x => x.p);
+  return slots.map((s, i) => ({ slot: s, p: pick[i], i })).filter(x => x.p);
 }
 /* The best-chemistry XI (1.2.34): starting from the best XI, swaps and changes that raise the side's chemistry (player
    pairings, the playing style, the side's balance), using only players within three points (shown scale) of the best
@@ -261,14 +261,15 @@ function chemXI(c = my()) {
   const pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c)));
   const fits = (p, s) => (s === "GK") === (p.pos === "GK"), top = {}; for (const o of base) top[o.slot] = Math.max(top[o.slot] || 0, ...pool.filter(p => fits(p, o.slot)).map(p => roleRating(p, o.slot)));
   const ok = (p, s) => fits(p, s) && r20(roleRating(p, s)) >= r20(top[s]) - 3;
-  const score = xi => chemScore(xi, c) + xi.reduce((t, o) => t + roleRating(o.p, o.slot), 0) * .002;  // rating only breaks ties
+  // (1.2.178) A full-back or winger on his wrong side costs what it costs in a game (about .06 of team strength a point)
+  const score = xi => { const sd = xiSides(xi); return chemScore(xi, c) - xi.reduce((t, o) => t + sidePen(o.p, sd.get(o)), 0) * .06 + xi.reduce((t, o) => t + roleRating(o.p, o.slot), 0) * .002; };  // rating only breaks ties
   let cur = base.slice(), best = score(cur);
   for (let pass = 0, better = true; better && pass < 12; pass++) { better = false;
     for (let i = 0; i < cur.length; i++) {
       for (let j = i + 1; j < cur.length; j++) { const a = cur[i], b = cur[j]; if (!ok(b.p, a.slot) || !ok(a.p, b.slot)) continue;
-        const t = cur.slice(); t[i] = { slot: a.slot, p: b.p }; t[j] = { slot: b.slot, p: a.p }; const v = score(t); if (v > best + 1e-9) { cur = t; best = v; better = true; } }
+        const t = cur.slice(); t[i] = { slot: a.slot, p: b.p, i: a.i ?? i }; t[j] = { slot: b.slot, p: a.p, i: b.i ?? j }; const v = score(t); if (v > best + 1e-9) { cur = t; best = v; better = true; } }
       for (const q of pool) { if (cur.some(o => o.p === q) || !ok(q, cur[i].slot)) continue;
-        const t = cur.slice(); t[i] = { slot: cur[i].slot, p: q }; const v = score(t); if (v > best + 1e-9) { cur = t; best = v; better = true; } }
+        const t = cur.slice(); t[i] = { slot: cur[i].slot, p: q, i: cur[i].i ?? i }; const v = score(t); if (v > best + 1e-9) { cur = t; best = v; better = true; } }
     }
   }
   return cur;
@@ -591,8 +592,9 @@ function tacticsShape() {
   const c = my(), M = mgr(), hired = !!staffOf("manager"), form = M.form || "4-4-2", xi = pickXI(c), st = STYLES[M.phil], fit = styleFit(xi, M.phil);
   const pos = FORM_XY[form] || FORM_XY["4-4-2"];
   const CH = archChem(xi, M.phil);  // the usual style
-  const slots = xi.map(({ p, slot, i }) => { const [x, y] = pos[i], r = r20(roleRating(p, slot)), oop = p.pos !== slot, sg = CH.seg[p.id];
-    return `<button class="slot${oop ? " oop" : ""}" style="left:clamp(39px, ${x}%, calc(100% - 39px));top:clamp(32px, ${y}%, calc(100% - 40px))" data-act="player" data-id="${p.id}" title="${esc(p.name)}: ${POS_NAME[slot]}${oop ? ` (normally ${POS_NAME[p.pos].toLowerCase()})` : ""}"><span class="disc rb${RBAND[clamp(r, 1, 20)]}">${chemRing(sg)}${r}</span><span class="nm">${esc(p.name.split(" ").slice(1).join(" ") || p.name)}</span><span class="rl" title="${(a => a ? esc(a[0]) : "")(archetypeAt(p, slot))}">${(a => a ? a[3] : slot)(archetypeAt(p, slot))}</span></button>`; }).join("");  // (1.2.62) his type for this slot; condition left off (rotation is the manager's call)
+  const SD = xiSides(xi);
+  const slots = xi.map(o => { const { p, slot, i } = o, [x, y] = pos[i], side = SD.get(o), wrong = sidePen(p, side) > 0, r = r20(roleRating(p, slot) - sidePen(p, side)), oop = p.pos !== slot || wrong, sg = CH.seg[p.id];
+    return `<button class="slot${oop ? " oop" : ""}" style="left:clamp(39px, ${x}%, calc(100% - 39px));top:clamp(32px, ${y}%, calc(100% - 40px))" data-act="player" data-id="${p.id}" title="${esc(p.name)}: ${POS_NAME[slot]}${p.pos !== slot ? ` (normally ${POS_NAME[p.pos].toLowerCase()})` : ""}${wrong ? ` on his wrong side (${FOOT_NAME[footOf(p)].toLowerCase()})` : ""}"><span class="disc rb${RBAND[clamp(r, 1, 20)]}">${chemRing(sg)}${r}</span><span class="nm">${esc(p.name.split(" ").slice(1).join(" ") || p.name)}</span><span class="rl" title="${(a => a ? esc(a[0]) : "")(archetypeAt(p, slot))}">${(a => a ? a[3] : slot)(archetypeAt(p, slot))}</span></button>`; }).join("");  // (1.2.62) his type for this slot; condition left off (rotation is the manager's call)
   const missing = 11 - xi.length;
   // The style's four attributes across the outfield XI, against their own average.
   const outf = xi.filter(o => o.p.pos !== "GK").map(o => o.p), allAvg = avg(outf.map(p => avg(OUT_KEYS.map(k => p.at[k]))));

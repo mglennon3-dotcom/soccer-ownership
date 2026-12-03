@@ -106,9 +106,11 @@ function pickXI(c, noForce, ctx) {
   const score = youth
     ? (p, s) => r20(roleRating(p, s)) * 10 + roleRating(p, s) / 50 + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10 + depthB(p, s) * 10 + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
     : (p, s) => roleRating(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s) + depthB(p, s) + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
+  // (1.2.178) ...less a little for a full-back or winger on his wrong side
+  const sc = (p, i) => score(p, slots[i]) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);
   // The strongest player-position pairs first, across the whole formation (not slot by slot)...
   const pairs = [];
-  for (let i = 0; i < slots.length; i++) for (const p of pool) pairs.push([score(p, slots[i]), i, p]);
+  for (let i = 0; i < slots.length; i++) for (const p of pool) pairs.push([sc(p, i), i, p]);
   pairs.sort((a, b) => b[0] - a[0]);
   const out = Array(11).fill(null), used = new Set();
   for (const [, i, p] of pairs) { if (out[i] || used.has(p.id)) continue; out[i] = p; used.add(p.id); }
@@ -117,11 +119,11 @@ function pickXI(c, noForce, ctx) {
     better = false;
     for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) {
       const pa = out[a], pb = out[b]; if (!pa || !pb) continue;
-      if (score(pa, slots[b]) + score(pb, slots[a]) > score(pa, slots[a]) + score(pb, slots[b]) + 1e-9) { out[a] = pb; out[b] = pa; better = true; }
+      if (sc(pa, b) + sc(pb, a) > sc(pa, a) + sc(pb, b) + 1e-9) { out[a] = pb; out[b] = pa; better = true; }
     }
     for (let a = 0; a < 11; a++) for (const q of pool) {
       if (used.has(q.id)) continue;
-      if (!out[a] || score(q, slots[a]) > score(out[a], slots[a]) + 1e-9) { if (out[a]) used.delete(out[a].id); out[a] = q; used.add(q.id); better = true; }
+      if (!out[a] || sc(q, a) > sc(out[a], a) + 1e-9) { if (out[a]) used.delete(out[a].id); out[a] = q; used.add(q.id); better = true; }
     }
   }
   return out.map((p, i) => p ? { p, slot: slots[i], i } : null).filter(Boolean);
@@ -187,8 +189,23 @@ const pairW = (a, b) => a === b ? .5 : SLOT_LINE[a] === SLOT_LINE[b] ? .35 : Mat
    player, the ring on the tactics board: seg[pid] = { tl, tr, br, st }: an attacker's top left is the other attackers, a
    defender's (or the keeper's) the other defenders, top right the midfielders; a midfielder's top left the attackers, top
    right the midfielders, bottom right the defence; st the style. */
+/* (1.2.178) Sides. Every player has a stronger side: most are right-sided, about two in five full-backs and wingers
+   left-sided, and a few are happy on either. In a formation the first full-back (and the first winger) plays on the left.
+   On the wrong flank a full-back or winger plays a little below his rating (4 on the 100 scale, under a shown point). */
+const footOf = p => { const h = ((p.id + 7) * 2654435761 >>> 0) % 100, wide = p.pos === "FB" || p.pos === "W"; return h < (wide ? 40 : 22) ? "L" : h < (wide ? 88 : 92) ? "R" : "B"; };
+const FOOT_NAME = { L: "Left-sided", R: "Right-sided", B: "Either side" };
+const WIDE_SLOT = s => s === "FB" || s === "W";
+const slotSideAt = (slots, i) => WIDE_SLOT(slots[i]) ? (slots.slice(0, i).includes(slots[i]) ? "R" : "L") : null;
+function xiSides(xi) { const m = new Map(), seen = {};
+  xi.map((o, k) => [o, o.i ?? k]).sort((a, b) => a[1] - b[1]).forEach(([o]) => { if (WIDE_SLOT(o.slot)) { m.set(o, seen[o.slot] ? "R" : "L"); seen[o.slot] = 1; } }); return m; }
+const sidePen = (p, side) => side && footOf(p) !== "B" && footOf(p) !== side ? 4 : 0;
+/* Flank partnerships: a full-back and the winger on his side. Clicks: an overlapping full-back outside an inside forward
+   (or behind a winger who covers or passes), a defensive or inverted full-back behind a winger who holds the width.
+   Clashes: two attack-minded players on one flank leave it exposed; two who both come inside leave it empty. */
+const FLANK = {}; for (const [a, b, v] of [["OFB", "IF", 1], ["OFB", "WW", 1], ["OFB", "WPM", 1], ["DFB", "DW", 1], ["DFB", "TW", 1], ["IFB", "DW", 1], ["IFB", "TW", 1],
+  ["OFB", "DW", -1], ["OFB", "TW", -1], ["IFB", "IF", -1], ["DFB", "WW", -1]]) { FLANK[a + "|" + b] = v; FLANK[b + "|" + a] = v; }
 function archChem(xi, style) {
-  const n = {}, A = xi.map(o => ({ ...o, a: archetypeAt(o.p, o.slot) })), seg = {}; for (const o of A) if (o.a) n[o.a[3]] = (n[o.a[3]] || 0) + 1;
+  const sd = xiSides(xi), n = {}, A = xi.map(o => ({ ...o, a: archetypeAt(o.p, o.slot), side: sd.get(o) })), seg = {}; for (const o of A) if (o.a) n[o.a[3]] = (n[o.a[3]] || 0) + 1;
   const has = (...k) => k.reduce((s, x) => s + (n[x] || 0), 0), lab = o => `${o.p.name.split(" ").slice(-1)[0]} (${o.a[0].toLowerCase()})`;
   let atk = 0, def = 0; const good = [], bad = [], seen = new Set();
   for (const o of A) seg[o.p.id] = { tl: 0, tr: 0, br: 0, st: 0, mid: ringLine(o.slot) === "mid", why: [] };
@@ -197,7 +214,13 @@ function archChem(xi, style) {
     const k = L === "mid" ? { att: "tl", mid: "tr", def: "br" }[OL] : OL === "mid" ? "tr" : OL === L ? "tl" : null; if (k) s[k] += v; s.why.push([v > 0, t]); };
   // pairs
   for (let x = 0; x < A.length; x++) for (let y = x + 1; y < A.length; y++) { const p = A[x], q = A[y]; if (!p.a || !q.a) continue;
-    const kp = p.a[3], kq = q.a[3], v = CHEM_PAIR[kp + "|" + kq]; if (!v) continue;
+    const kp = p.a[3], kq = q.a[3];
+    // (1.2.178) A full-back and a winger only pair up on the same flank
+    if (WIDE_SLOT(p.slot) && WIDE_SLOT(q.slot) && p.slot !== q.slot) { const fv = FLANK[kp + "|" + kq]; if (!fv || p.side !== q.side) continue;
+      const side = p.side === "L" ? "left" : "right", t = `${lab(p)} and ${lab(q)}${fv > 0 ? " click" : " clash"} on the ${side}`;
+      // on the ring with his own line
+      for (const o of [p, q]) { seg[o.p.id].tl += fv; seg[o.p.id].why.push([fv > 0, t]); } split(fv * .35, p.slot, q.slot); (fv > 0 ? good : bad).push(t); continue; }
+    const v = CHEM_PAIR[kp + "|" + kq]; if (!v) continue;
     // A pairing is open to the lines that work together: attackers don't pair with defenders or the keeper.
     if (Math.abs(SLOT_LINE[p.slot] - SLOT_LINE[q.slot]) > 1 && !(Math.min(SLOT_LINE[p.slot], SLOT_LINE[q.slot]) === 0 && Math.max(SLOT_LINE[p.slot], SLOT_LINE[q.slot]) === 2)) continue;
     const t = `${lab(p)} and ${lab(q)}${v > 0 ? " click" : " clash"}`, key = [kp, kq].sort().join("|");
@@ -300,7 +323,8 @@ function matchPlan(c, opp, xi) {
 }
 function teamPower(c, xi) {
   let a = 0, m = 0, d = 0, wa = 0, wm = 0, wd = 0;
-  for (const { p, slot } of xi) { const r = roleRating(p, slot) - (p.unsettled > 0 ? 3 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = SLOT_W[slot]; a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
+  const sd = xiSides(xi);
+  for (const o of xi) { const { p, slot } = o, r = roleRating(p, slot) - sidePen(p, sd.get(o)) - (p.unsettled > 0 ? 3 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = SLOT_W[slot]; a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
   const missing = 11 - xi.length;  // a side short of players is badly weakened
   const A = a / (wa || 1), M = m / (wm || 1), D = d / (wd || 1);
   const morale = ((isMine(c) ? c.morale : 55) - 55) / 15;  // about +-3
