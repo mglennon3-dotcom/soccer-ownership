@@ -496,7 +496,8 @@ const staffBill = c => sum(Object.values(c.staff).filter(Boolean), s => s.wage);
    comes out of your books for it until you reach full-time football, when his funding ends. */
 const acadFunded = c => isMine(c) && !!G.acadPatron && partTimeClub(c);
 // (1.2.137) Academy-only careers: no academy upkeep outside the Football League (below the Third Division).
-const acadFree = c => isMine(c) && !!G.acadOnly && c.tier >= 5;
+// (1.2.165) The 'free academy' new-game toggle makes it free at every level, for the whole career.
+const acadFree = c => isMine(c) && !!G.acadOnly && (!!G.acadFreeAll || c.tier >= 5);
 const acadUpkeep = c => acadFunded(c) || acadFree(c) ? 0 : facUpkeep("acad", c.fac.acad.lvl);
 const upkeep = c => c.fac.stadium.soldOld ? facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c) : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c) + facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c);
 /* Transfer fees are amortised, as real clubs account for them: the cash goes when you pay, but the accounts (and the
