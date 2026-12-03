@@ -202,7 +202,8 @@ const pairW = (a, b) => a === b ? .5 : SLOT_LINE[a] === SLOT_LINE[b] ? .35 : Mat
 /* (1.2.178) Sides. Every player has a stronger side: most are right-sided, about two in five full-backs and wingers
    left-sided, and a few are happy on either. In a formation the first full-back (and the first winger) plays on the left.
    On the wrong flank a full-back or winger plays a little below his rating (4 on the 100 scale, under a shown point). */
-const footOf = p => { const h = ((p.id + 7) * 2654435761 >>> 0) % 100, wide = p.pos === "FB" || p.pos === "W"; return h < (wide ? 40 : 22) ? "L" : h < (wide ? 88 : 92) ? "R" : "B"; };
+// (1.2.182) Kept once worked out, so a retrained player keeps his foot.
+const footOf = p => { if (p.foot) return p.foot; const h = ((p.id + 7) * 2654435761 >>> 0) % 100, wide = p.pos === "FB" || p.pos === "W"; return (p.foot = h < (wide ? 40 : 22) ? "L" : h < (wide ? 88 : 92) ? "R" : "B"); };
 const FOOT_NAME = { L: "Left-footed", R: "Right-footed", B: "Two-footed" };
 const WIDE_SLOT = s => s === "FB" || s === "W";
 const slotSideAt = (slots, i) => WIDE_SLOT(slots[i]) ? (slots.slice(0, i).includes(slots[i]) ? "R" : "L") : null;
