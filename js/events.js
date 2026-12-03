@@ -93,14 +93,27 @@ DECIDE.pressDocu = (m, i) => { if (i === 0) { const c = my(), fee = DOCU_FEE[c.t
 // (1.2.143) The series airs once the season's over: the new supporters it brings (about 8% more, at least 25), counted.
 /* How many it wins depends on the season it shows: about 8% more supporters plus 40 for a middling one, nearly twice that
    for a promotion, half for a relegation (a small club gains most, relative to its size). */
+/* (1.2.173) The stories that make a series a hit: trophies won in the season (a European one, or two or more), or a
+   surprise cup run (a semi-final or better, knocking out a side from a higher division on the way). */
+function docuStory(c, y) {
+  const won = (c.trophies || []).filter(t => t[0] === y).map(t => t[1]), EU = new Set(Object.values(CONT).map(D => D.name)), eu = won.find(n => EU.has(n));
+  const n = won.length, multi = n >= 4 ? "a quadruple" : n === 3 ? "a treble" : n === 2 ? "a double" : "";
+  let cup = "";
+  for (const [k, K] of Object.entries(G.cupsLast || {})) { const mine = (K.log || []).filter(l => l.h === c.id || l.a === c.id); if (!mine.length) continue;
+    const far = mine.some(l => /Semi|Final/.test(l.r)), gk = mine.some(l => l.w === c.id && CL(l.w === l.h ? l.a : l.h).tier < c.tier);
+    if (far && gk) { cup = K.win === c.id ? `a giant-killing run to win the ${CUP_DEF[k].name}` : `a surprise run to the ${CUP_DEF[k].name} ${mine.some(l => l.r === "Final") ? "final" : "semi-finals"}`; break; } }
+  const bits = [multi && `${multi} (${won.join(", ")})`, eu && !multi && `winning the ${eu}`, eu && multi && `European glory`, cup].filter(Boolean);
+  return bits.length ? { text: bits.join(" and "), k: (n >= 2 ? .3 * (n - 1) : 0) + (eu ? .5 : 0) + (cup ? .4 : 0) } : null;
+}
 function docuAirs(y = G.year, r = null, up = false, down = false) { const c = my(); if (!c || G.docu !== y || G.docuAired === y) return; G.docuAired = y;
-  const k = up ? 1.8 : down ? .5 : r && r.size > 1 ? .6 + (1 - (r.pos - 1) / (r.size - 1)) * .8 : 1, gain = Math.max(10, Math.round((c.fans * .08 + 40) * k)); c.fans += gain; bumpMedia(4);
-  const how = up ? "a promotion season made for great television" : down ? "a relegation season was hard viewing" : r ? (k >= 1.1 ? `a ${ord(r.pos)}-place finish made it a good watch` : k >= .85 ? `a ${ord(r.pos)}-place finish` : `a ${ord(r.pos)}-place finish didn't win many over`) : "";
+  const st = docuStory(c, y);
+  const k = (up ? 1.8 : down ? .5 : r && r.size > 1 ? .6 + (1 - (r.pos - 1) / (r.size - 1)) * .8 : 1) + (st ? st.k : 0), gain = Math.max(10, Math.round((c.fans * .08 + 40) * k)); c.fans += gain; bumpMedia(4);
+  const how = st ? `${st.text}${up ? ", and promotion," : ""} made it a huge hit` : up ? "a promotion season made for great television" : down ? "a relegation season was hard viewing" : r ? (k >= 1.1 ? `a ${ord(r.pos)}-place finish made it a good watch` : k >= .85 ? `a ${ord(r.pos)}-place finish` : `a ${ord(r.pos)}-place finish didn't win many over`) : "";
   addMsg({ type: "info", title: `The documentary airs: ${gain.toLocaleString("en-GB")} new supporters`, body: `The streaming series about ${c.name}'s ${seasonLabel(y)} season has gone out${how ? ` (${how})` : ""}. It won the club about ${gain.toLocaleString("en-GB")} new supporters (${c.fans.toLocaleString("en-GB")} now).` });
   news(`The documentary series airs: about ${gain.toLocaleString("en-GB")} new supporters for ${c.name}.`, true);
   // (1.2.172) A huge hit (a promotion, or a finish near the top) and they want a second series straight away, for more money.
-  if (up || k >= 1.3) { const fee = Math.round((DOCU_FEE[c.tier] || 25000) * 1.5 / 1000) * 1000;
-    addChoice("docuAgain", "The streaming service wants another series", `The ${seasonLabel(y)} series was a huge hit, and they want to film again this season. They'd pay ${money(fee)}, half as much again as a first series at this level. More new supporters when it airs; the manager won't be pleased to have the cameras back.`, ["Let them film", "Decline"], { fee }, 0); } }
+  if (up || st || k >= 1.3) { const fee = Math.round((DOCU_FEE[c.tier] || 25000) * 1.5 / 1000) * 1000;
+    addChoice("docuAgain", "The streaming service wants another series", `The ${seasonLabel(y)} series was a huge hit${st ? ` (${st.text})` : ""}, and they want to film again this season. They'd pay ${money(fee)}, half as much again as a first series at this level. More new supporters when it airs; the manager won't be pleased to have the cameras back.`, ["Let them film", "Decline"], { fee }, 0); } }
 DECIDE.docuAgain = (m, i) => { if (i !== 0 || G.docu === G.year) return; const fee = m.data.fee;
   G.docu = G.year; bumpMedia(12); earn("media", fee); trust("manager", -5, "is fed up with the cameras.", "The documentary cameras");
   news(`The documentary crew are back for a second series. The streaming service pays ${money(fee)}.`, true); };
