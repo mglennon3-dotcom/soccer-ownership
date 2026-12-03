@@ -163,7 +163,16 @@ const AFFIL_FEE = [0, 1.5e6, 750e3, 350e3, 150e3, 60e3, 30e3, 15e3];
 const AFFIL_STYLE = { multiclub: 1.25, sugar: 1.2, celebrity: 1.15, crypto: 1.1, gambler: 1.05, moneyball: .85, fanowned: .8, academy: .9 };
 const affilFee = (x, c = my()) => Math.round(AFFIL_FEE[c.tier] * (x.abroad || x.tier === 1 ? 1.5 : x.tier <= c.tier - 3 ? 1 : .6)
   * clamp(.7 + ((x.rep || 50) - 60) / 80, .6, 1.4) * (AFFIL_STYLE[(x.own || {}).style] || 1) / 1000) * 1000;
-function partnersWeek() { const c = my(), t = sum(partners(), p => CL(p.id) ? affilFee(CL(p.id), c) : 0); if (t) earn("network", t / YEAR_TICKS()); }
+const partnerFees = (c = my()) => sum(partners(), p => CL(p.id) ? affilFee(CL(p.id), c) : 0);
+const netPaid = k => { const c = my(); return c.preN && c.preN.y === G.year ? c.preN[k] || 0 : 0; };
+function partnersWeek() {
+  const c = my(), fee = partnerFees(c), fund = net().feeders.length ? feederFunding() : 0, left = Math.max(0, 1 - yearTick() / YEAR_TICKS());
+  if (!c.preN || c.preN.y !== G.year) { c.preN = { y: G.year, net: fee, feed: fund };
+    if (fee) earn("network", fee * left); if (fund) spend("feeders", fund * left);
+    if (fee || fund) news(`${seasonLabel(G.year)}: network settled up front${fee ? `, partner fees in ${money(fee * left)}` : ""}${fund ? `; feeder funding paid ${money(fund * left)}` : ""}.`); return; }
+  if (Math.abs(fee - c.preN.net) >= 1) { earn("network", (fee - c.preN.net) * left); c.preN.net = fee; }
+  if (Math.abs(fund - c.preN.feed) >= 1) { spend("feeders", (fund - c.preN.feed) * left); c.preN.feed = fund; }
+}
 function endPartner(id) { net().partners = partners().filter(x => x.id !== id); news(`The partnership with ${CL(id).name} ends.`); }
 function partnerWindow() {
   const c = my(), myXI = avg(pickXI(c).map(o => o.p.ovr));
@@ -212,7 +221,7 @@ function feedersSummer() {
 }
 DECIDE.fFirst = (m, i) => { const p = G.players[m.data.pid]; if (i !== 0 || !p || p.club !== m.data.from) return; signPlayer(p, m.data.fee, Math.max(p.wage, demandWage(p, my())), false, "first refusal"); };
 // What's spent on feeders each week.
-function feedersWeek() { if (net().feeders.length) spend("feeders", feederFunding() / YEAR_TICKS()); partnersWeek(); parentPoachWeek(); proOfferWeek(); }
+function feedersWeek() { partnersWeek(); parentPoachWeek(); proOfferWeek(); }
 
 /* ---------- a parent club after one of your academy players ----------
    Every six weeks or so a parent club may come for your best academy prospect (16-18, good enough for their plans),

@@ -1327,7 +1327,7 @@ function seasonForecast(c = my()) {
   const ventWeek = atHome(c) ? sum(Object.keys(c.fac.stadium.vent || {}), k => VENTURES[k].week ? VENTURES[k].week(c) : 0) : 0;
   const rest = {
     "Gate, food & drink": home * perGame,
-    "Partner club fees": sum(partners(), p => CL(p.id) ? affilFee(CL(p.id), c) : 0) / YEAR_TICKS() * W,
+    "Partner club fees": (partnerFees(c) - netPaid("net")) / YEAR_TICKS() * W,
     "Season tickets": summer && !(c.st && c.st.y === G.year) ? stDemand(c) * stPrice(c) : 0,
     "Sponsorship": (sponsorTotal(c) - prePaid(c, "sp")) / YEAR_TICKS() * W, "Merchandise": merchFor(c) * W, "TV money": (TV[c.tier] * TV_EQUAL + paraOf(c)) / 46 * se,
     "Suites & ventures": suitesLet(c) * c.prices.suite / SEASON_WEEKS * se + ventWeek * W,
@@ -1344,7 +1344,7 @@ function seasonForecast(c = my()) {
     "Ground: rent, match-day staff, upkeep": home * (m.rent + m.ops) + (upkeep(c) - prePaid(c, "up")) / YEAR_TICKS() * W, "Utilities & insurance": (utilities(c) + bill * INSURE) / YEAR_TICKS() * W,
     // Deals agreed for January that you made yourself (club cash, outside the budgets): the fee, and his wages from then on.
     "Agreed signings for January": G.phase === "season" ? sum(incoming().filter(p => toMeWhen(p) === "jan" && !p.toMe.rec), p => p.toMe.fee / 3 * Math.max(0, SEASON_WEEKS - Math.max(G.week, JAN[0])) / YEAR_TICKS() + p.toMe.wage / YEAR_TICKS() * Math.max(0, SEASON_WEEKS - Math.max(G.week, JAN[0]))) : 0,
-    "Away travel": away * TRAVEL[c.tier], "Feeder funding": feederFunding() / YEAR_TICKS() * W, "Interest": Math.max(0, -c.cash) * .1 / YEAR_TICKS() * W + sum(G.loans || [], l => (l.rate || 0) * (l.left || 0)) / YEAR_TICKS() * W,
+    "Away travel": away * TRAVEL[c.tier], "Feeder funding": (feederFunding() - netPaid("feed")) / YEAR_TICKS() * W, "Interest": Math.max(0, -c.cash) * .1 / YEAR_TICKS() * W + sum(G.loans || [], l => (l.rate || 0) * (l.left || 0)) / YEAR_TICKS() * W,
   };
   // Europe: the group games still to play (home gates, an even share of the results money, away travel). Knockout
   // rounds aren't forecast: they count once you're through, as they happen.
