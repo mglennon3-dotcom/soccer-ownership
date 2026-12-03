@@ -23,13 +23,23 @@ const clubTac = c => isMine(c) ? mgr().at.tac : c.coach.tac;
    set. Players who join later, or come up from the academy, slot in by their rating there; players who leave drop out. */
 /* Only players from that line of the team (defence, midfield, attack) go in a position's depth chart, unless you've
    added one from another line yourself (G.depthX[role]): no strikers at centre-back by default. */
-const depthLine = (p, role) => POS_LINE[p.pos] === POS_LINE[role] || ((G.depthX || {})[role] || []).includes(p.id);
+/* (1.2.181) The flanks have their own depth charts: left back, right back, left wing, right wing (one place each in a
+   back four or a front three). A player's rating there allows for his foot. */
+const SIDE_ROLE = { LB: ["FB", "L"], RB: ["FB", "R"], LW: ["W", "L"], RW: ["W", "R"] };
+const baseRole = r => SIDE_ROLE[r] ? SIDE_ROLE[r][0] : r;
+const roleSide = r => SIDE_ROLE[r] ? SIDE_ROLE[r][1] : null;
+const ROLE_NAME = { LB: "Left back", RB: "Right back", LW: "Left wing", RW: "Right wing" };
+const roleName = r => ROLE_NAME[r] || POS_NAME[r];
+const depthKey = (slots, i) => { const s = slotSideAt(slots, i); return !s ? slots[i] : slots[i] === "FB" ? (s === "L" ? "LB" : "RB") : (s === "L" ? "LW" : "RW"); };
+const depthRating = (p, r) => roleRating(p, baseRole(r)) - sidePen(p, roleSide(r));
+const depthRoleOf = p => p.pos === "FB" ? (footOf(p) === "R" ? "RB" : "LB") : p.pos === "W" ? (footOf(p) === "R" ? "RW" : "LW") : p.pos;
+const depthLine = (p, role) => POS_LINE[p.pos] === POS_LINE[baseRole(role)] || ((G.depthX || {})[role] || []).includes(p.id);
 function depthSync(c, role) {
   const L = (G.depth || {})[role]; if (!L) return null;
-  const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || (acadDepth(p, c) && p.pos === role));
+  const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || (acadDepth(p, c) && p.pos === baseRole(role)));
   const keep = L.filter(id => ok(G.players[id]));
-  for (const p of c.squad.map(P).filter(p => ok(p) && !keep.includes(p.id)).sort((a, b) => roleRating(b, role) - roleRating(a, role))) {
-    const r = roleRating(p, role), at = keep.findIndex(id => roleRating(G.players[id], role) < r); keep.splice(at < 0 ? keep.length : at, 0, p.id);
+  for (const p of c.squad.map(P).filter(p => ok(p) && !keep.includes(p.id)).sort((a, b) => depthRating(b, role) - depthRating(a, role))) {
+    const r = depthRating(p, role), at = keep.findIndex(id => depthRating(G.players[id], role) < r); keep.splice(at < 0 ? keep.length : at, 0, p.id);
   }
   return (G.depth[role] = keep);
 }
@@ -92,7 +102,7 @@ function pickXI(c, noForce, ctx) {
   // margin over everyone below, so a slightly better-rated or fresher player further down doesn't jump in. Still below
   // "insist he starts", a minutes target, a cup-start instruction and the youngsters in the lesser cups. A tired one
   // (below the manager's resting line, restAt) loses the margin, so he can be rested.
-  const nAt = {}; for (const s of slots) nAt[s] = (nAt[s] || 0) + 1;
+  const nAt = {}; slots.forEach((s, i) => { const k = depthKey(slots, i); nAt[k] = (nAt[k] || 0) + 1; });
   const depthB = (p, s) => { const L = dl[s]; if (!L) return 0; const i = L.indexOf(p.id); return i < 0 ? 0 : Math.max(20, 200 - i * 6) + (i < (nAt[s] || 1) && tired(p) <= 0 ? 50 : 0); };  // ...unless he's tired: the manager may rest him
   const lent = isMine(c) ? forced : (p, s) => p.loan && p.loan.to === c.id ? (p.loan.from === G.club ? (p.pos === s ? 300 : (s === "GK") === (p.pos === "GK") ? (POS_LINE[p.pos] === POS_LINE[s] ? 250 : 200) : 0) : p.pos === s ? 4 : 0) : 0;
   // Tired players get rested: below 85% sharpness a player starts losing his place to a fresh deputy.
@@ -104,10 +114,10 @@ function pickXI(c, noForce, ctx) {
   // youth rotation or other pick: in his own position, or failing that in the same area of the team.
   const cupB = isMine(c) && !noForce && (MATCH_CT === "C" || MATCH_CT === "E") ? (p, s) => (MATCH_CT === "C" ? p.cupStart : p.euroStart) ? (p.pos === s ? 5000 : (s === "GK") === (p.pos === "GK") && POS_LINE[p.pos] === POS_LINE[s] ? 4000 : 0) : 0 : () => 0;
   const score = youth
-    ? (p, s) => r20(roleRating(p, s)) * 10 + roleRating(p, s) / 50 + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10 + depthB(p, s) * 10 + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
-    : (p, s) => roleRating(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s) + depthB(p, s) + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
+    ? (p, s) => r20(roleRating(p, s)) * 10 + roleRating(p, s) / 50 + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
+    : (p, s) => roleRating(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
-  const sc = (p, i) => score(p, slots[i]) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);
+  const sc = (p, i) => score(p, slots[i]) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);  // (1.2.181) your depth chart for this side
   // The strongest player-position pairs first, across the whole formation (not slot by slot)...
   const pairs = [];
   for (let i = 0; i < slots.length; i++) for (const p of pool) pairs.push([sc(p, i), i, p]);
@@ -446,7 +456,7 @@ function playMatch(h, a, neutral, fr, kind) {
     for (const o of byFit) {
       if (on.length >= n) break; if (off.has(o.p.id)) continue;
       // Your side in a competitive game follows the depth chart: the first-choice cover for that position comes on.
-      const dep = isMine(c) && !fr ? (depthSync(c, o.slot) || bench.slice().sort((a, b) => roleRating(b, o.slot) - roleRating(a, o.slot)).map(q => q.id)) : null;
+      const dep = isMine(c) && !fr ? (depthSync(c, o.i != null ? depthKey(FORMS[clubForm(c)], o.i) : o.slot) || bench.slice().sort((a, b) => roleRating(b, o.slot) - roleRating(a, o.slot)).map(q => q.id)) : null;
       const behind = isMine(c) && !fr ? bench.filter(q => !on.includes(q) && minBehind(q) > 0 && (o.slot === "GK") === (q.pos === "GK") && POS_LINE[q.pos] === POS_LINE[o.slot]).sort((a, b) => minBehind(b) - minBehind(a))[0] : null;
       const pick = behind || (dep && bench.filter(q => !on.includes(q) && (o.slot === "GK") === (q.pos === "GK")).sort((a, b) => (dep.indexOf(a.id) + 1 || 999) - (dep.indexOf(b.id) + 1 || 999))[0])
         || bench.filter(q => !on.includes(q) && POS_LINE[q.pos] === POS_LINE[o.slot]).sort((a, b) => (b.ovr - b.s.app * .5) - (a.ovr - a.s.app * .5))[0]

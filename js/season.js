@@ -106,7 +106,7 @@ function salesTargetWeek() {
   if (left <= 0) { if (mine.length) { for (const p of mine) { p.list = false; delete p.askP; } news(`Summer sales target met (${money(saleRaised(c))} of ${money(T.amt)}): ${mine.map(p => p.name).join(", ")} come off the transfer list.`, true); } return; }
   let cover = sum(mine, p => valueOf(p) * .8); if (cover >= left) return;
   const xi = new Set(pickXI(c).map(o => o.p.id)), F = FORMS[clubForm(c)] || [], topD = new Set();
-  for (const r of new Set(F)) { const L = depthSync(c, r); if (L) L.slice(0, F.filter(s => s === r).length).forEach(id => topD.add(id)); }
+  const K = F.map((s, i) => depthKey(F, i)); for (const r of new Set(K)) { const L = depthSync(c, r); if (L) L.slice(0, K.filter(s => s === r).length).forEach(id => topD.add(id)); }
   const spare = c.squad.map(P).filter(p => p && !p.acad && !p.list && !p.keep && !p.nfs && !p.loan && !xi.has(p.id) && !topD.has(p.id) && canSell(p) && coverOK(c, p)).sort((a, b) => valueOf(b) - valueOf(a));
   const added = []; for (const p of spare) { if (cover >= left) break; p.list = true; p.listBy = "target"; added.push(p); cover += valueOf(p) * .8; }
   if (added.length) news(`To reach your ${money(T.amt)} summer sales target (${money(Math.max(0, left))} to go), ${added.map(p => p.name).join(", ")} ${added.length > 1 ? "are" : "is"} put on the transfer list.`, true);

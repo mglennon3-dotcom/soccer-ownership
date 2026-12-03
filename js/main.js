@@ -460,6 +460,11 @@ function upgradeSave() {
   if (G.club != null && !G.fixLundyDocu) { G.fixLundyDocu = true; const c = my();
     if (c.name === "Lundy FC" && G.docu === 2029 && G.year === 2030 && G.phase === "summer") { const fee = Math.round((DOCU_FEE[c.tier] || 25000) * 1.5 / 1000) * 1000;
       addChoice("docuAgain", "The streaming service wants another series", `The ${seasonLabel(2029)} series was a huge hit (promotion made for great television), and they want to film again this season. They'd pay ${money(fee)}, half as much again as a first series at this level. More new supporters when it airs; the manager won't be pleased to have the cameras back.`, ["Let them film", "Decline"], { fee }, 0); } }
+  // (1.2.181) Depth charts for the flanks: your full-back and winger orders become left and right lists (same order, players on their stronger side first).
+  if (!G.depthSides) { G.depthSides = true;
+    for (const [b, l, r] of [["FB", "LB", "RB"], ["W", "LW", "RW"]]) for (const T of [G.depth, G.depthX, G.depthCards, G.depthOpen]) { if (!T || T[b] == null) continue;
+      if (Array.isArray(T[b])) { for (const [k, sd] of [[l, "L"], [r, "R"]]) T[k] = T === G.depth ? T[b].slice().sort((x, y) => (G.players[x] ? sidePen(G.players[x], sd) : 0) - (G.players[y] ? sidePen(G.players[y], sd) : 0)) : T[b].slice(); }
+      else { T[l] = T[b]; T[r] = T[b]; } delete T[b]; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
@@ -675,7 +680,8 @@ const ACT = {
     const roles = [...new Set(xi.map(x => x.slot))], now = pickXI(c), sum = x => x.reduce((t, o) => t + roleRating(o.p, o.slot), 0) / 10, fmt = v => (v >= 0 ? "+" : "") + v.toFixed(1);
     const extra = ` Chemistry ${fmt(chemScore(now, c))} now, ${fmt(chemScore(xi, c))} with this side; combined rating ${(sum(xi) - sum(now) >= 0 ? "+" : "") + (sum(xi) - sum(now)).toFixed(1)} on the current XI.`;
     if (!await ask(`Make your ${chem ? "best-chemistry" : "best-fitting"} XI the starters? ${xi.map(x => `${x.p.name.split(" ").slice(-1)[0]} (${x.slot})`).join(", ")}.${extra} Each position's depth chart puts them first; the rest follow as they are.`)) return;
-    G.depth ||= {}; for (const role of roles) { const top = xi.filter(x => x.slot === role).sort((a, b) => roleRating(b.p, role) - roleRating(a.p, role)).map(x => x.p.id);
+    const F = FORMS[clubForm(c)], key = (x, k) => depthKey(F, x.i ?? k), keys = [...new Set(xi.map(key))];
+    G.depth ||= {}; for (const role of keys) { const top = xi.filter((x, k) => key(x, k) === role).sort((a, b) => depthRating(b.p, role) - depthRating(a.p, role)).map(x => x.p.id);
       const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; (G.depthX ||= {}); for (const id of top) if (!depthLine(P(id), role)) (G.depthX[role] ||= []).includes(id) || G.depthX[role].push(id); }
     toast(`Your ${chem ? "best-chemistry" : "best-fitting"} XI are now the starters.`); render(); saveGame(); },
   depthreset: el => { if (G.depth) delete G.depth[el.dataset.role]; render(); saveGame(); },
