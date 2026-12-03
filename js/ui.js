@@ -1421,8 +1421,8 @@ function closeModal() { const had = $("#modal").innerHTML !== ""; $("#modal").in
 function perGameHTML(c) {
   const f = matchdayForecast(c), vg = ventureGame(c, f.crowd) + (fzK(c) === .5 ? fzGame(c, f.crowd, .5) : 0), H = c.hgs || { n: 0 }, n = H.n, inSeason = G.phase !== "summer";
   const ventWeek = atHome(c) ? sum(Object.keys(c.fac.stadium.vent || {}), k => VENTURES[k].week ? VENTURES[k].week(c) : 0) : 0;
-  const weekIn = [["Sponsors", sponsorTotal(c) / YEAR_TICKS()], ["Merchandise", merchFor(c)], ["Central (TV) money", TV[c.tier] * TV_EQUAL / 46], ["Executive suites", suitesLet(c) * c.prices.suite / 46], ["Stadium ventures", ventWeek]].filter(x => x[1] > 0);
-  const weekOut = [["Player wages", wageBill(c) / YEAR_TICKS()], ["Staff wages", staffBill(c) / YEAR_TICKS()], ["Facility upkeep", upkeep(c) / YEAR_TICKS()],
+  const weekIn = [["Sponsors", (sponsorTotal(c) - prePaid(c, "sp")) / YEAR_TICKS()], ["Merchandise", merchFor(c)], ["Central (TV) money", TV[c.tier] * TV_EQUAL / 46], ["Executive suites", suitesLet(c) * c.prices.suite / 46], ["Stadium ventures", ventWeek]].filter(x => x[1] > 0);
+  const weekOut = [["Player wages", wageBill(c) / YEAR_TICKS()], ["Staff wages", staffBill(c) / YEAR_TICKS()], ["Facility upkeep", (upkeep(c) - prePaid(c, "up")) / YEAR_TICKS()],
     ["Academy", c.budget.acad / YEAR_TICKS()], ["Scouting", c.budget.scout / YEAR_TICKS()], ["Utilities", utilities(c) / YEAR_TICKS()], ["Insurance", wageBill(c) * INSURE / YEAR_TICKS()], ["Community foundation", (c.budget.comm || 0) / YEAR_TICKS()], ["Feeder funding", feederFunding() / YEAR_TICKS()], ["Loan repayments", sum(G.loans || [], l => l.weekly)], ["Overdraft interest", c.cash < 0 ? -c.cash * .1 / YEAR_TICKS() : 0]].filter(x => x[1] > 0);
   const stPer = f.hold ? (stHolders(c) || stDemand(c)) * stPrice(c) / homeGames(c) : 0;
   const tin = sum(weekIn, x => x[1]), tout = sum(weekOut, x => x[1]), match = f.gate + stPer + f.conc + vg - f.rent - f.ops, eur0 = v => money(v).replace(/^€0$/, "—");

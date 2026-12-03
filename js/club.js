@@ -517,17 +517,30 @@ function amortWeek(c) {
 }
 // He leaves your books (sold, released, retired, gone at the end of his contract): write off what's left.
 function amortLeave(p) { if (bookValue(p) && G.club != null) book("writeoff", p.am.book); delete p.am; }
+/* (1.2.177) Your club pays the year's facility upkeep and receives the year's sponsorship up front, at the start of
+   each summer. Anything that changes during the year (an upgrade, a new deal) is settled up front too, for the rest of the year. */
+const prePaid = (c, k) => isMine(c) && c.pre && c.pre.y === G.year ? c.pre[k] : 0;
+function prepayYear(c) {
+  if (!isMine(c)) return;
+  const up = upkeep(c), sp = sponsorTotal(c), left = Math.max(0, 1 - yearTick() / YEAR_TICKS());
+  if (!c.pre || c.pre.y !== G.year) { c.pre = { y: G.year, up, sp };
+    if (up) spend("fac", up * left); if (sp) earn("spons", sp * left);
+    if (up || sp) news(`${seasonLabel(G.year)}: paid up front for the year${up ? `, facility upkeep ${money(up * left)}` : ""}${sp ? `; sponsors' money in, ${money(sp * left)}` : ""}.`); return; }
+  if (Math.abs(up - c.pre.up) >= 1) { spend("fac", (up - c.pre.up) * left); c.pre.up = up; }
+  if (Math.abs(sp - c.pre.sp) >= 1) { const d = (sp - c.pre.sp) * left; earn("spons", d); c.pre.sp = sp; if (d > 0) news(`The sponsors pay ${money(d)} up front for the rest of the year.`); }
+}
 function weeklyAccounts(c) {
   if (G.acadPatron && isMine(c) && !partTimeClub(c)) { G.acadPatron = false; news(`${G.acadPatronName || "The academy's patron"} stops paying for the academy now the club is full-time: its upkeep (${money(facUpkeep("acad", c.fac.acad.lvl))} a year) is the club's again.`, true); }
   amortWeek(c);
   spend("wages", wageBill(c) / YEAR_TICKS());
   spend("staff", staffBill(c) / YEAR_TICKS());
-  spend("fac", upkeep(c) / YEAR_TICKS());
+  prepayYear(c);
+  spend("fac", (upkeep(c) - prePaid(c, "up")) / YEAR_TICKS());
   spend("acad", c.budget.acad / YEAR_TICKS());
   if (G.acadOnly) { c.budget.scout = 0; c.budget.transfer = 0; }  // (1.2.140) academy only: no scouting or transfer budget, ever
   spend("scout", c.budget.scout / YEAR_TICKS());
   spend("util", utilities(c) / YEAR_TICKS()); insureWeek(c); if (G.phase === "season" && fzK(c)) moodHit(c, fzK(c) * .04); if (c.budget.comm) { spend("comm", c.budget.comm / YEAR_TICKS()); moodHit(c, commK(c) * .05); }
-  earn("spons", sponsorTotal(c) / YEAR_TICKS());
+  earn("spons", (sponsorTotal(c) - prePaid(c, "sp")) / YEAR_TICKS());
   earn("merch", merchFor(c));
   ventureBuildWeek(c); earn("events", ventureWeek(c)); concertWeek(c); plotWeek(c); coachBondWeek(c);
   if (G.phase === "season") earn("suites", suitesLet(c) * c.prices.suite / SEASON_WEEKS);
@@ -1314,7 +1327,7 @@ function seasonForecast(c = my()) {
     "Gate, food & drink": home * perGame,
     "Partner club fees": sum(partners(), p => CL(p.id) ? affilFee(CL(p.id), c) : 0) / YEAR_TICKS() * W,
     "Season tickets": summer && !(c.st && c.st.y === G.year) ? stDemand(c) * stPrice(c) : 0,
-    "Sponsorship": sponsorTotal(c) / YEAR_TICKS() * W, "Merchandise": merchFor(c) * W, "TV money": (TV[c.tier] * TV_EQUAL + paraOf(c)) / 46 * se,
+    "Sponsorship": (sponsorTotal(c) - prePaid(c, "sp")) / YEAR_TICKS() * W, "Merchandise": merchFor(c) * W, "TV money": (TV[c.tier] * TV_EQUAL + paraOf(c)) / 46 * se,
     "Suites & ventures": suitesLet(c) * c.prices.suite / SEASON_WEEKS * se + ventWeek * W,
     "League merit money": G.phase === "playoffs" ? 0 : PRIZE_TOP[c.tier] * (1 - (pos - 1) / Math.max(1, ids.length)),
     "TV merit payment": G.phase === "playoffs" ? 0 : tvMerit(c.tier, pos, ids.length),
@@ -1326,7 +1339,7 @@ function seasonForecast(c = my()) {
     "Transfer fees (spread over contracts)": sum(c.squad.map(P).concat((G.loanList || []).map(id => G.players[id]).filter(p => p && p.loan && p.loan.from === c.id)), p => Math.min(bookValue(p), amortPer(p) * W))
       + (windowAhead ? Math.max(0, c.budget.transfer - (c.spentT || 0) - pendFees()) / 3 * W / YEAR_TICKS() : 0),
     "Academy & scouting": (c.budget.acad + c.budget.scout) / YEAR_TICKS() * W, "Community foundation": (c.budget.comm || 0) / YEAR_TICKS() * W,
-    "Ground: rent, match-day staff, upkeep": home * (m.rent + m.ops) + upkeep(c) / YEAR_TICKS() * W, "Utilities & insurance": (utilities(c) + bill * INSURE) / YEAR_TICKS() * W,
+    "Ground: rent, match-day staff, upkeep": home * (m.rent + m.ops) + (upkeep(c) - prePaid(c, "up")) / YEAR_TICKS() * W, "Utilities & insurance": (utilities(c) + bill * INSURE) / YEAR_TICKS() * W,
     // Deals agreed for January that you made yourself (club cash, outside the budgets): the fee, and his wages from then on.
     "Agreed signings for January": G.phase === "season" ? sum(incoming().filter(p => toMeWhen(p) === "jan" && !p.toMe.rec), p => p.toMe.fee / 3 * Math.max(0, SEASON_WEEKS - Math.max(G.week, JAN[0])) / YEAR_TICKS() + p.toMe.wage / YEAR_TICKS() * Math.max(0, SEASON_WEEKS - Math.max(G.week, JAN[0]))) : 0,
     "Away travel": away * TRAVEL[c.tier], "Feeder funding": feederFunding() / YEAR_TICKS() * W, "Interest": Math.max(0, -c.cash) * .1 / YEAR_TICKS() * W + sum(G.loans || [], l => (l.rate || 0) * (l.left || 0)) / YEAR_TICKS() * W,
