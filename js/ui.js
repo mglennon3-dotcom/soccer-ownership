@@ -61,7 +61,15 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = fals
 
 /* ---------- start screen: the club you start with ---------- */
 // The catchment line under region and setting.
-const areaOpts = (region, cur) => `<option value="">Anywhere in the region</option>` + (AREAS[region] || []).map(a => `<option value="${esc(a[0])}" ${a[0] === cur ? "selected" : ""}>${esc(a[0])}</option>`).join("");
+// (1.2.167) Each place option names the catchment it would give, with the other two choices as they stand.
+const sizeW = c => catchWord(c).replace(/^an? /, "").replace(" catchment", "") + " (" + Math.round(catchment(c) * 100) + "%)";
+const areaOpts = (region, cur, loc = "sub") => `<option value="">Anywhere in the region · ${sizeW({ region, loc, area: "" })}</option>` + (AREAS[region] || []).map(a => `<option value="${esc(a[0])}" ${a[0] === cur ? "selected" : ""}>${esc(a[0])} · ${sizeW({ region, loc, area: a[0] })}</option>`).join("");
+function placeSizes() {
+  const r = $("#f-region"), a = $("#f-area"), l = $("#f-loc"); if (!r || !a || !l) return;
+  for (const o of r.options) o.textContent = o.dataset.l + " · " + sizeW({ region: o.value, loc: l.value, area: "" });
+  a.innerHTML = areaOpts(r.value, a.value, l.value);
+  for (const o of l.options) o.textContent = LOCS[o.value].l + " · " + sizeW({ region: r.value, loc: o.value, area: a.value });
+}
 function startHint(region, loc, area) { const c = { region, loc, area }; return `<b>${esc(area || region)}, ${esc(LOCS[loc].l.toLowerCase())}: ${catchWord(c)}</b> <span class="muted">(${Math.round(catchment(c) * 100)}% of average). ${esc(LOCS[loc].d)}</span>`; }
 const START_TIERS = [[7, "Regional League", "the bottom of the pyramid (the classic start)"], [6, "National Division North/South", "semi-professional, a step up"], [5, "National Division", "one step below the Football League"]];
 const START_REP = { unknown: ["Unknown", "Nobody's heard of you yet."], local: ["A local name", "Known around town."], proud: ["Proud history", "Decades of tradition and a respected name."], giant: ["Fallen giant", "Once a big club: low down now, but a huge, loyal support waiting to come back."] };
@@ -147,9 +155,9 @@ function renderStart(saves) {
       <label>Your name<input id="f-owner" maxlength="30" placeholder="Chair"></label>
     </div>
     <h3 style="margin:16px 0 8px">Region</h3>
-    <div class="form-grid"><label>Where the club is<select id="f-region" data-act="fhint">${COUNTRY.ENG.regions.map(r => `<option value="${esc(r[0])}" ${r[0] === "London" ? "selected" : ""}>${esc(r[0])} (${r[3] === "N" ? "North" : "South"})</option>`).join("")}</select></label>
+    <div class="form-grid"><label>Where the club is<select id="f-region" data-act="fhint">${COUNTRY.ENG.regions.map(r => `<option value="${esc(r[0])}" data-l="${esc(r[0])} (${r[3] === "N" ? "North" : "South"})" ${r[0] === "London" ? "selected" : ""}>${esc(r[0])} (${r[3] === "N" ? "North" : "South"}) · ${sizeW({ region: r[0], loc: "sub", area: "" })}</option>`).join("")}</select></label>
       <label>Area<select id="f-area" data-act="fhint">${areaOpts("London", "")}</select></label>
-      <label>Setting<select id="f-loc" data-act="fhint">${Object.entries(LOCS).map(([k, L]) => `<option value="${k}" ${k === "sub" ? "selected" : ""}>${esc(L.l)}</option>`).join("")}</select></label></div>
+      <label>Setting<select id="f-loc" data-act="fhint">${Object.entries(LOCS).map(([k, L]) => `<option value="${k}" ${k === "sub" ? "selected" : ""}>${esc(L.l)} · ${sizeW({ region: "London", loc: k, area: "" })}</option>`).join("")}</select></label></div>
     <p class="small" id="f-hint" style="margin-top:6px">${startHint("London", "sub")}</p>
     <p class="small muted" style="margin-top:4px">The region sets your local derbies, away trips and which players count as local lads; the area, if you pick one, how far away the rest of the country is, and the land prices and catchment there. The two together set your catchment: how big a support the club can grow, and how fast, as well as land prices, crowds and atmosphere.</p>
     <h3 style="margin:16px 0 8px">Colours</h3>

@@ -952,7 +952,8 @@ const CHANGE = {
   fctry: el => { SUB.fctry = el.value; render(); },
   fq: el => { SUB.fq = el.value; SUB.fmore = 40; render(); const x = document.querySelector('[data-act="fq"]'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } },
   froom: () => { const s = $("#f-groom"), cap = num($("#f-gcap") || { value: "" }) || 1500; if (!s) return; const want = roomExtra(cap, s.dataset.pre || s.value); delete s.dataset.pre; s.innerHTML = roomSel(cap, want); },
-  fhint: () => { const a = $("#f-area"), r = $("#f-region").value; if (a && a.dataset.r !== r) { a.innerHTML = areaOpts(r, ""); a.dataset.r = r; }
+  fhint: () => { const a = $("#f-area"), r = $("#f-region").value; if (a && a.dataset.r !== r) { a.innerHTML = areaOpts(r, "", $("#f-loc").value); a.dataset.r = r; }
+    placeSizes();
     const h = $("#f-hint"); if (h) h.innerHTML = startHint(r, $("#f-loc").value, a ? a.value : ""); },
   renewtick: el => { const p = P(+el.dataset.id); p.keep = el.checked; if (p.keep) { p.list = false; } news(p.keep ? `${p.name} will be offered a new contract when his runs out.` : `${p.name} is no longer marked to be kept.`); render(); saveGame(); },
 
