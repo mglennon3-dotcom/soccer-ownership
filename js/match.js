@@ -12,6 +12,8 @@ const minPlayAge = c => c && isMine(c) ? 15 : 16;
 const acadOK = (p, c) => !!p && p.acad && p.age >= minPlayAge(c) && typeof youthReady === "function" && youthReady(p, c);
 // ...and, for each position, your best academy player (any age) even if he isn't there yet: in the depth chart, marked academy.
 const acadDepth = (p, c) => !!p && p.acad && (acadOK(p, c) || c.squad.map(P).filter(q => q && q.acad && q.pos === p.pos && !(q.loan && q.loan.from === c.id)).sort((a, b) => b.ovr - a.ovr || a.id - b.id)[0] === p);
+// (1.2.188) Academy players you've added to a depth chart yourself, ready or not.
+const acadAdded = (p, c, role) => !!p && p.acad && isMine(c) && p.age >= minPlayAge(c) && (role ? ((G.depthX || {})[role] || []).includes(p.id) : Object.values(G.depthX || {}).some(L => L.includes(p.id)));
 const clubForm = c => isMine(c) ? (mgr().form || "4-4-2") : c.coach.form;
 const baseStyle = c => isMine(c) ? mgr().phil : c.coach.style;
 const clubStyle = c => (MATCH_ST && MATCH_ST[c.id]) || baseStyle(c);  // the style for this game (the manager's plan), else his usual one
@@ -36,7 +38,7 @@ const depthRoleOf = p => p.pos === "FB" ? (footOf(p) === "R" ? "RB" : "LB") : p.
 const depthLine = (p, role) => POS_LINE[p.pos] === POS_LINE[baseRole(role)] || ((G.depthX || {})[role] || []).includes(p.id);
 function depthSync(c, role) {
   const L = (G.depth || {})[role]; if (!L) return null;
-  const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || (acadDepth(p, c) && p.pos === baseRole(role)));
+  const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadAdded(p, c, role) || (acadDepth(p, c) && p.pos === baseRole(role)));
   const keep = L.filter(id => ok(G.players[id]));
   for (const p of c.squad.map(P).filter(p => ok(p) && !keep.includes(p.id)).sort((a, b) => depthRating(b, role) - depthRating(a, role))) {
     const r = depthRating(p, role), at = keep.findIndex(id => depthRating(G.players[id], role) < r); keep.splice(at < 0 ? keep.length : at, 0, p.id);
@@ -73,7 +75,7 @@ function pickXI(c, noForce, ctx) {
   // their rating) the games: academy lads included.
   const yc = isMine(c) && ctx && !ctx.noYc && ((G.youthCups && ctx.lesser) || (G.ytie && ctx.opp && G.ytie.opp === ctx.opp.id && G.ytie.w === G.week && G.ytie.y === G.year));
   const cov = isMine(c) && !(ctx && ctx.coverOff) ? G.cover || {} : {}, covId = new Set(Object.values(cov).filter(v => v.ans === "acad").flatMap(v => v.pids || [v.pid]));  // injury cover: your academy pick
-  const pool = c.squad.map(P).filter(p => avail(p) && (!p.acad || p.emerg === absWeek() || (p.age >= minPlayAge(c) && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && acadDepth(p, c))) && (!isMine(c) || isReg(p, c)));
+  const pool = c.squad.map(P).filter(p => avail(p) && (!p.acad || p.emerg === absWeek() || (p.age >= minPlayAge(c) && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && (acadDepth(p, c) || acadAdded(p, c)))) && (!isMine(c) || isReg(p, c)));
   // In an easy game the nudge for academy players goes to the two best of them only (the ones he thinks are nearly ready),
   // and it's worth a point or two on the shown scale: enough to choose a lad over a senior of about his level, never over
   // a clearly better one.
