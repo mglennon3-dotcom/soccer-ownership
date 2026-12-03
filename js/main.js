@@ -456,6 +456,10 @@ function upgradeSave() {
   if (G.club != null && !G.fixLundyAcad) { G.fixLundyAcad = true; const c = my();
     if (c.name === "Lundy FC" && G.acadOnly && !G.acadFreeAll) { const n = (G.history || []).filter(h => h.y >= 2026 && h.y < G.year).length, amt = Math.round(facUpkeep("acad", Math.max(1, c.fac.acad.lvl)) * n);
       if (amt > 0) { spend("fac", amt); news(`Correction: ${money(amt)} of academy upkeep the club should have paid over the last ${n} seasons has been charged.`, true); } } }
+  // (1.2.176) Lundy FC: the 2029-30 series (a promotion season) came before second-series offers existed; the offer, once.
+  if (G.club != null && !G.fixLundyDocu) { G.fixLundyDocu = true; const c = my();
+    if (c.name === "Lundy FC" && G.docu === 2029 && G.year === 2030 && G.phase === "summer") { const fee = Math.round((DOCU_FEE[c.tier] || 25000) * 1.5 / 1000) * 1000;
+      addChoice("docuAgain", "The streaming service wants another series", `The ${seasonLabel(2029)} series was a huge hit (promotion made for great television), and they want to film again this season. They'd pay ${money(fee)}, half as much again as a first series at this level. More new supporters when it airs; the manager won't be pleased to have the cameras back.`, ["Let them film", "Decline"], { fee }, 0); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
