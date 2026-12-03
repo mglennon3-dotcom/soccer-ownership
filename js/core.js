@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.165";
+const VERSION = "1.2.166";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -498,9 +498,9 @@ function acadFounders(c) {
   const mean = youthBase(c, c.fac.acad.lvl) - 2;
   for (const [pos, n] of Object.entries({ GK: 2, CB: 3, FB: 3, DM: 1, CM: 3, AM: 1, W: 2, ST: 3 })) for (let i = 0; i < n; i++) {
     const age = ri(16, 18), pot = Math.round(oldToNew(drawPotential(mean, 1, 1))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
-    const p = makePlayer({ pos, ovr, age, nat: "ENG", club: c.id, pot, wage: 1000 });
+    const p = makePlayer({ pos, ovr, age, nat: "ENG", club: c.id, pot, wage: G.cheapPro === false ? Math.max(1000, Math.round(wageAt(ovr, c.tier) / 100) * 100) : 1000 });
     // dealY: a new contract, so no pay rise asked for two years (1.2.140)
-    p.yrs = ri(2, 3); p.dealY = G.year; p.payFreeze = G.year + p.yrs; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
+    p.yrs = ri(2, 3); p.dealY = G.year; if (G.cheapPro !== false) p.payFreeze = G.year + p.yrs; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
   }
 }
 // (1.2.162) A club's league, as kept in a player's season row: the league key at home, "@" and the country abroad.
@@ -509,10 +509,12 @@ const lgKey = c => !c ? null : c.abroad ? "@" + c.country : c.lg || null;
 const lgKeyWas = c => !c ? null : c.abroad ? "@" + c.country : (G.lgWas && G.lgWas.y === G.year && G.lgWas.m[c.id]) || c.lg || null;
 const lgName = k => !k ? "" : k[0] === "@" ? (COUNTRY[k.slice(1)] ? COUNTRY[k.slice(1)].name : k.slice(1)) : LEAGUES[k] ? LEAGUES[k].name : "";
 // (1.2.141) Academy only: a first professional contract pays €20 a week (w is what it would otherwise be).
-const firstProWage = (c, w) => G.acadOnly && isMine(c) ? 20 * 52 : w;
+// (1.2.166) Cheap first contracts are a new-game toggle for academy-only careers (older saves keep them).
+const cheapPro = c => !!G.acadOnly && isMine(c) && G.cheapPro !== false;
+const firstProWage = (c, w) => cheapPro(c) ? 20 * 52 : w;
 /* (1.2.141) Academy only: a first professional contract runs three years, and his pay stays as it is until it ends (no rise
    asked for, no grievance about it, not even when the club goes full-time). Renewing it is at the going rate. */
-const proYrs = (p, c) => { if (G.acadOnly && isMine(c)) { p.payFreeze = G.year + 3; return 3; } return ACAD_PRO_YRS; };
+const proYrs = (p, c) => { if (cheapPro(c)) { p.payFreeze = G.year + 3; return 3; } return ACAD_PRO_YRS; };
 // (1.2.138) Academy only: every academy player is a local lad (from the club's own region and area).
 function acadLocal(p, c) { if (!G.acadOnly || !isMine(c)) return; p.nat = "ENG"; p.reg = c.region; if (c.area) p.near = c.area; }
 function newWorld(o) {
@@ -680,6 +682,7 @@ function foundClub(o) {
   // executive suites, undersoil heating and the extras (each with its usual requirement).
   c.fac.train.lvl = clamp(Math.round(o.ftrain || 0), 0, TRAIN_DESC.length - 1); c.fac.acad.lvl = clamp(Math.round(o.facad || 0), 0, ACAD_DESC.length - 1);
   // (1.2.136) Game rules chosen at the start. Academy only: no players from outside, so the club starts with an academy (and a head of medical's job in place of recruitment).
+  if (o.acadOnly) G.cheapPro = !!o.cheapPro;
   if (o.acadOnly) { G.acadOnly = true; c.budget.transfer = 0; c.budget.scout = 0; c.fac.acad.lvl = Math.max(1, c.fac.acad.lvl); delete c.staff.recruit; c.staff.med = null; acadFounders(c); }
   if (o.noDrop) G.noDrop = true;
   if (o.acadOnly && o.acadFreeAll) G.acadFreeAll = true;

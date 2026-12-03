@@ -702,7 +702,7 @@ function contractSwitch(c, ft) {
   const before = isMine(c) ? wageBill(c) : 0, quit = []; let n = 0;
   for (const p of ps) {
     const std = aiWage(p, ref), was = p.wage;
-    if (ft && G.acadOnly && isMine(c) && p.payFreeze && G.year < p.payFreeze) continue;  // (1.2.141) academy only: his contract stands until it ends
+    if (ft && cheapPro(c) && p.payFreeze && G.year < p.payFreeze) continue;  // (1.2.141) academy only: his contract stands until it ends
     if (ft ? p.wage < std : p.wage > std) { p.wage = std; n++; logPay(p, was, ft ? "full-time contract" : "part-time contract"); }
     if (!ft && was > std * 1.15 && !p.keep && !p.req) { const pr = prefsOf(p, P_FACTORS), cut = 1 - std / was;
       if (R() < clamp(cut * 1.2 + (pr.top.includes("money") ? .25 : 0) - (loyaltyOf(p) - .5) * .5, 0, .85)) { p.req = G.year; p.list = true; if (isMine(c)) { p.unsettled = Math.max(p.unsettled || 0, 6); quit.push(p.name); } } }

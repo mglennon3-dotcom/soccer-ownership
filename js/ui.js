@@ -159,6 +159,7 @@ function renderStart(saves) {
     <h3 style="margin:16px 0 8px">Game rules</h3>
     <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="f-acadonly"> <b>Academy only</b>: no signings, loans or free agents. You play with the squad you start with and the players your own academy brings through. There's no head of recruitment; you hire a head of medical instead, and the manager handles bids and contracts. Your club starts with an academy.</label>
     <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-acadfree"> <b>Free academy</b> (academy only): no academy upkeep for the whole career. Without it, the academy is free only until you reach the Football League.</label>
+    <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-cheappro"> <b>Cheap first contracts</b> (academy only): your academy graduates sign their first pro deal for €20 a week for 3 years, and that pay holds even once the club goes full-time. Without it, they sign for the going rate.</label>
     <label class="small" style="display:block"><input type="checkbox" id="f-nodrop"> <b>No relegation from the bottom division</b>: finish last in the lowest division and you stay up.</label>
     ${visionCard(START_V, true)}
     ${startMore()}
