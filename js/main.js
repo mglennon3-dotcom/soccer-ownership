@@ -452,6 +452,10 @@ function upgradeSave() {
           for (const R0 of K.ko) if (R0) for (const t of R0.ties) { t.h = sw(t.h); t.a = sw(t.a); if (t.w != null) t.w = sw(t.w); }
           earn("prize", CONT.CS.join); const g = K.groups.findIndex(x => x.includes(c.id));
           news(`As holders, ${c.name} take their place in the Continental Shield${RD ? ` in the ${RD.n.toLowerCase()}` : `: Group ${"ABCDEFGH"[g]}`}, in place of ${CL(out).name}${RD || K.md ? ", with their results so far" : ""}.`, true); } } } }
+  // (1.2.175) Lundy FC: the academy upkeep missed for 2026-27 to 2029-30 (the free academy box wasn't ticked), charged once.
+  if (G.club != null && !G.fixLundyAcad) { G.fixLundyAcad = true; const c = my();
+    if (c.name === "Lundy FC" && G.acadOnly && !G.acadFreeAll) { const n = (G.history || []).filter(h => h.y >= 2026 && h.y < G.year).length, amt = Math.round(facUpkeep("acad", Math.max(1, c.fac.acad.lvl)) * n);
+      if (amt > 0) { spend("fac", amt); news(`Correction: ${money(amt)} of academy upkeep the club should have paid over the last ${n} seasons has been charged.`, true); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
