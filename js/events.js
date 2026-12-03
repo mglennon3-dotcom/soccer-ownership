@@ -97,7 +97,13 @@ function docuAirs(y = G.year, r = null, up = false, down = false) { const c = my
   const k = up ? 1.8 : down ? .5 : r && r.size > 1 ? .6 + (1 - (r.pos - 1) / (r.size - 1)) * .8 : 1, gain = Math.max(10, Math.round((c.fans * .08 + 40) * k)); c.fans += gain; bumpMedia(4);
   const how = up ? "a promotion season made for great television" : down ? "a relegation season was hard viewing" : r ? (k >= 1.1 ? `a ${ord(r.pos)}-place finish made it a good watch` : k >= .85 ? `a ${ord(r.pos)}-place finish` : `a ${ord(r.pos)}-place finish didn't win many over`) : "";
   addMsg({ type: "info", title: `The documentary airs: ${gain.toLocaleString("en-GB")} new supporters`, body: `The streaming series about ${c.name}'s ${seasonLabel(y)} season has gone out${how ? ` (${how})` : ""}. It won the club about ${gain.toLocaleString("en-GB")} new supporters (${c.fans.toLocaleString("en-GB")} now).` });
-  news(`The documentary series airs: about ${gain.toLocaleString("en-GB")} new supporters for ${c.name}.`, true); }
+  news(`The documentary series airs: about ${gain.toLocaleString("en-GB")} new supporters for ${c.name}.`, true);
+  // (1.2.172) A huge hit (a promotion, or a finish near the top) and they want a second series straight away, for more money.
+  if (up || k >= 1.3) { const fee = Math.round((DOCU_FEE[c.tier] || 25000) * 1.5 / 1000) * 1000;
+    addChoice("docuAgain", "The streaming service wants another series", `The ${seasonLabel(y)} series was a huge hit, and they want to film again this season. They'd pay ${money(fee)}, half as much again as a first series at this level. More new supporters when it airs; the manager won't be pleased to have the cameras back.`, ["Let them film", "Decline"], { fee }, 0); } }
+DECIDE.docuAgain = (m, i) => { if (i !== 0 || G.docu === G.year) return; const fee = m.data.fee;
+  G.docu = G.year; bumpMedia(12); earn("media", fee); trust("manager", -5, "is fed up with the cameras.", "The documentary cameras");
+  news(`The documentary crew are back for a second series. The streaming service pays ${money(fee)}.`, true); };
 DECIDE.pressAmb = (m, i) => { if (i === 0) { bumpMedia(5); moodHit(my(), 3); investorMood(null, 2); G.hype = (G.hype || 0) + 1; } };
 // Your head of recruitment asked about a suggested player while the window was shut.
 DECIDE.recAsk = (m, i) => { const p = G.players[m.data.pid], s = staffOf("recruit"); const x = sugg().find(y => y.id === m.data.pid); if (!p || !s) return;
