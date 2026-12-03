@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.167";
+const VERSION = "1.2.168";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -499,8 +499,8 @@ function acadFounders(c) {
   for (const [pos, n] of Object.entries({ GK: 2, CB: 3, FB: 3, DM: 1, CM: 3, AM: 1, W: 2, ST: 3 })) for (let i = 0; i < n; i++) {
     const age = ri(16, 18), pot = Math.round(oldToNew(drawPotential(mean, 1, 1))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
     const p = makePlayer({ pos, ovr, age, nat: "ENG", club: c.id, pot, wage: G.cheapPro === false ? Math.max(1000, Math.round(wageAt(ovr, c.tier) / 100) * 100) : 1000 });
-    // dealY: a new contract, so no pay rise asked for two years (1.2.140)
-    p.yrs = ri(2, 3); p.dealY = G.year; if (G.cheapPro !== false) p.payFreeze = G.year + p.yrs; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
+    // dealY: a new contract, so no pay rise asked for two years (1.2.140). Founders all sign four-year deals (1.2.168).
+    p.yrs = 4; p.dealY = G.year; if (G.cheapPro !== false) p.payFreeze = G.year + p.yrs; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]);
   }
 }
 // (1.2.162) A club's league, as kept in a player's season row: the league key at home, "@" and the country abroad.
