@@ -473,6 +473,8 @@ function upgradeSave() {
     if (c.name === "Lundy FC" && G.year === 2031) { c.cash += 283000; f.pitch = Math.max(0, (f.pitch || 0) - 283000);
       if (S.relay) { delete S.relay; S.pitch = Math.max(S.pitch, 77); }
       news("The summer pitch re-lay is cancelled and its €283k refunded: the pitch didn't need it.", true); } }
+  /* (1.2.190) Depth charts hold only players of that position now: the players you'd added from other positions come out. */
+  if (G.club != null && !G.depthOwn) { G.depthOwn = true; delete G.depthX; }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
@@ -690,7 +692,7 @@ const ACT = {
     if (!await ask(`Make your ${chem ? "best-chemistry" : "best-fitting"} XI the starters? ${xi.map(x => `${x.p.name.split(" ").slice(-1)[0]} (${x.slot})`).join(", ")}.${extra} Each position's depth chart puts them first; the rest follow as they are.`)) return;
     const F = FORMS[clubForm(c)], key = (x, k) => depthKey(F, x.i ?? k), keys = [...new Set(xi.map(key))];
     G.depth ||= {}; for (const role of keys) { const top = xi.filter((x, k) => key(x, k) === role).sort((a, b) => depthRating(b.p, role) - depthRating(a.p, role)).map(x => x.p.id);
-      const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; (G.depthX ||= {}); for (const id of top) if (!depthLine(P(id), role)) (G.depthX[role] ||= []).includes(id) || G.depthX[role].push(id); }
+      const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; }
     toast(`Your ${chem ? "best-chemistry" : "best-fitting"} XI are now the starters.`); render(); saveGame(); },
   depthreset: el => { if (G.depth) delete G.depth[el.dataset.role]; render(); saveGame(); },
   praise: el => { praiseDo(+el.dataset.id, el.dataset.t, el.dataset.how); render(); saveGame(); },

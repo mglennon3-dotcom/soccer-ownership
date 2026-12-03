@@ -237,8 +237,9 @@ function myPlayerLine(p) {
    highest (greedy, then swaps until no swap improves it). Ratings only: not the manager's youth focus, minutes targets
    or rotation. */
 function bestXI(c = my()) {
-  const slots = FORMS[clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c)));
-  const fits = (p, s) => (s === "GK") === (p.pos === "GK"), val = (p, s, i) => fits(p, s) ? roleRating(p, s) - sidePen(p, slotSideAt(slots, i)) : -999;  // (1.2.178) his wrong side costs a little
+  const slots = FORMS[clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, p.pos)));
+  // (1.2.190) Players in their own positions first (academy lads of that position included): out of position only to fill a gap.
+  const fits = (p, s) => (s === "GK") === (p.pos === "GK"), val = (p, s, i) => fits(p, s) ? roleRating(p, s) - sidePen(p, slotSideAt(slots, i)) + (p.pos === s ? 500 : 0) : -999;  // (1.2.178) his wrong side costs a little
   const pick = new Array(slots.length).fill(null), used = new Set();
   const pairs = []; slots.forEach((s, i) => pool.forEach(p => pairs.push([val(p, s, i), i, p]))); pairs.sort((a, b) => b[0] - a[0]);
   for (const [v, i, p] of pairs) if (!pick[i] && !used.has(p.id) && v > -999) { pick[i] = p; used.add(p.id); }
@@ -258,8 +259,10 @@ function bestXI(c = my()) {
 const chemScore = (xi, c = my()) => { const ch = archChem(xi.map((o, i) => ({ ...o, i })), clubStyle(c)); return ch.atk + ch.def; };
 function chemXI(c = my()) {
   const base = bestXI(c); if (base.length < 11) return base;
-  const pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c)));
-  const fits = (p, s) => (s === "GK") === (p.pos === "GK"), top = {}; for (const o of base) top[o.slot] = Math.max(top[o.slot] || 0, ...pool.filter(p => fits(p, o.slot)).map(p => roleRating(p, o.slot)));
+  const pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, p.pos)));
+  // (1.2.190) Only players of that position (unless there's none in the side's best XI there).
+  const own = new Set(base.filter(o => o.p.pos === o.slot).map(o => o.slot));
+  const fits = (p, s) => (s === "GK") === (p.pos === "GK") && (p.pos === s || !own.has(s)), top = {}; for (const o of base) top[o.slot] = Math.max(top[o.slot] || 0, ...pool.filter(p => fits(p, o.slot)).map(p => roleRating(p, o.slot)));
   const ok = (p, s) => fits(p, s) && r20(roleRating(p, s)) >= r20(top[s]) - 3;
   // (1.2.178) A full-back or winger on his wrong side costs what it costs in a game (about .06 of team strength a point)
   const score = xi => { const sd = xiSides(xi); return chemScore(xi, c) - xi.reduce((t, o) => t + sidePen(o.p, sd.get(o)), 0) * .06 + xi.reduce((t, o) => t + roleRating(o.p, o.slot), 0) * .002; };  // rating only breaks ties
@@ -561,10 +564,9 @@ function depthChart() {
     const lentOut = (G.loanList || []).map(id => G.players[id]).filter(q => q && q.loan && q.loan.from === c.id && q.pos === base);
     const away = lentOut.length ? `<p class="small muted">Out on loan: ${lentOut.map(q => `<button class="lnk" data-act="player" data-id="${q.id}">${esc(q.name)}</button> (${rb(r20(q.ovr))}, at ${esc(CL(q.club).name)})`).join(", ")}.</p>` : "";
     const also = alsoHere.length ? `<p class="small muted">Better here than the cover, but starting elsewhere: ${alsoHere.map(x => `${esc(x.p.name)} (${rb(r20(x.r))}, starts at ${startsAt.get(x.p.id)})`).join(", ")}.</p>` : "";
-    const oRow = (x, inList) => `<div class="row between small" style="padding:3px 0;gap:8px"><span>${rating(x.r)} <button class="lnk" data-act="player" data-id="${x.p.id}">${esc(x.p.name)}</button> <span class="pos">${x.p.pos}</span> <span class="muted">${x.p.inj ? `injured ${x.p.inj}w` : startsAt.has(x.p.id) ? `starts at ${startsAt.get(x.p.id)}` : x.r > coverR ? "better than your cover" : ""}</span></span><button class="btn sm" data-act="${inList ? "depthdrop" : "depthadd"}" data-role="${role}" data-id="${x.p.id}">${inList ? "Remove" : "Add"}</button></div>`;
-    const addedX = all.filter(x => added.includes(x.p.id) && x.p.pos !== base);
-    const opts = others.length || addedX.length ? `<details class="small" style="margin-top:8px" open><summary class="muted">Best of the other positions${others.some(x => x.r > coverR && !x.p.inj) ? ` <span class="warn">· ${others.filter(x => x.r > coverR && !x.p.inj).length} rated above your cover</span>` : ""}</summary>
-      <p class="muted" style="margin:4px 0">Your best players at ${esc(roleName(role).toLowerCase())} who normally play somewhere else. They're left out of the list above unless you add them.</p>${addedX.map(x => oRow(x, true)).join("")}${others.map(x => oRow(x, false)).join("")}</details>` : "";
+    const oRow = x => `<div class="row between small" style="padding:3px 0;gap:8px"><span>${rating(x.r)} <button class="lnk" data-act="player" data-id="${x.p.id}">${esc(x.p.name)}</button> <span class="pos">${x.p.pos}</span> <span class="muted">${x.p.inj ? `injured ${x.p.inj}w` : startsAt.has(x.p.id) ? `starts at ${startsAt.get(x.p.id)}` : x.r > coverR ? "better than your cover" : ""}</span></span></div>`;
+        const opts = others.length ? `<details class="small" style="margin-top:8px" open><summary class="muted">Best of the other positions${others.some(x => x.r > coverR && !x.p.inj) ? ` <span class="warn">· ${others.filter(x => x.r > coverR && !x.p.inj).length} rated above your cover</span>` : ""}</summary>
+      <p class="muted" style="margin:4px 0">Your best players at ${esc(roleName(role).toLowerCase())} who normally play somewhere else. To list one of them here, retrain him to this position.</p>${others.map(oRow).join("")}</details>` : "";
     // Each position folds away: the heading shows who starts there and whether there's cover, so a closed card still says enough.
     const starters = ranked.filter(x => startsAt.get(x.p.id) === role).map(x => esc(x.p.name.split(" ").slice(-1)[0])), open = (G.depthCards || {})[role] ?? false;
     return `<details class="card depth-card" data-dcard="${role}"${open ? " open" : ""}><summary class="card-h" style="cursor:pointer"><h3>${esc(roleName(role))}</h3><span class="small muted">${starters.length ? `<b>${starters.join(", ")}</b> · ` : ""}${ranked.length} in the list${thin ? ' · <span class="warn">thin</span>' : ""}${mineL ? " · your order" : ""}</span></summary>
