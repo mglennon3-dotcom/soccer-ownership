@@ -39,6 +39,8 @@ const depthRating = (p, r) => roleRating(p, baseRole(r)) - sidePen(p, roleSide(r
 const depthRoleOf = p => p.pos === "FB" ? (footOf(p) === "R" ? "RB" : "LB") : p.pos === "W" ? (footOf(p) === "R" ? "RW" : "LW") : p.pos;
 // (1.2.190) A position's depth chart holds players of that position, and anyone you've added to it yourself.
 const depthLine = (p, role) => p.pos === baseRole(role) || ((G.depthX || {})[role] || []).includes(p.id);
+// (1.2.192) Available for a position: in its depth chart (his own position, or you added him), academy lads included.
+const depthOK = (p, c, role) => !!p && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && (!p.acad || acadOK(p, c) || acadIn(p, c, role));
 function depthSync(c, role) {
   const L = (G.depth || {})[role]; if (!L) return null;
   const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, role));
@@ -124,9 +126,10 @@ function pickXI(c, noForce, ctx) {
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
   // (1.2.190) Yours play in their own positions (or where you've added them to the depth chart): someone else only when
   // there's no one of that position to play.
-  // Adding him to another position's chart doesn't take him out of his own: he's available in both.
-  const ownB = isMine(c) ? (p, i) => p.pos === slots[i] || ((G.depthX || {})[depthKey(slots, i)] || []).includes(p.id) ? 500 : 0 : () => 0;
-  const sc = (p, i) => score(p, slots[i]) + ownB(p, i) * (youth ? 10 : 1) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);  // (1.2.181) your depth chart for this side
+  // (1.2.192) Yours are picked for a position only from its depth chart (his own position, or where you've added him):
+  // anyone else only if no one in it can play.
+  const ownB = isMine(c) ? (p, i) => depthOK(p, c, depthKey(slots, i)) ? 0 : -1e6 : () => 0;
+  const sc = (p, i) => score(p, slots[i]) + ownB(p, i) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);  // (1.2.181) your depth chart for this side
   // The strongest player-position pairs first, across the whole formation (not slot by slot)...
   const pairs = [];
   for (let i = 0; i < slots.length; i++) for (const p of pool) pairs.push([sc(p, i), i, p]);

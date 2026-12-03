@@ -237,9 +237,9 @@ function myPlayerLine(p) {
    highest (greedy, then swaps until no swap improves it). Ratings only: not the manager's youth focus, minutes targets
    or rotation. */
 function bestXI(c = my()) {
-  const slots = FORMS[clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, p.pos)));
-  // (1.2.190) Players in their own positions first (academy lads of that position included): out of position only to fill a gap.
-  const fits = (p, s) => (s === "GK") === (p.pos === "GK"), val = (p, s, i) => fits(p, s) ? roleRating(p, s) - sidePen(p, slotSideAt(slots, i)) + (p.pos === s ? 500 : 0) : -999;  // (1.2.178) his wrong side costs a little
+  const slots = FORMS[clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || p.age >= minPlayAge(c)));
+  // (1.2.192) Only players in that position's depth chart (his own position, or where you've added him): anyone else only to fill a gap.
+  const fits = (p, s) => (s === "GK") === (p.pos === "GK"), val = (p, s, i) => fits(p, s) ? roleRating(p, s) - sidePen(p, slotSideAt(slots, i)) + (depthOK(p, c, depthKey(slots, i)) ? 0 : -500) : -999;  // (1.2.178) his wrong side costs a little
   const pick = new Array(slots.length).fill(null), used = new Set();
   const pairs = []; slots.forEach((s, i) => pool.forEach(p => pairs.push([val(p, s, i), i, p]))); pairs.sort((a, b) => b[0] - a[0]);
   for (const [v, i, p] of pairs) if (!pick[i] && !used.has(p.id) && v > -999) { pick[i] = p; used.add(p.id); }
@@ -259,19 +259,19 @@ function bestXI(c = my()) {
 const chemScore = (xi, c = my()) => { const ch = archChem(xi.map((o, i) => ({ ...o, i })), clubStyle(c)); return ch.atk + ch.def; };
 function chemXI(c = my()) {
   const base = bestXI(c); if (base.length < 11) return base;
-  const pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, p.pos)));
-  // (1.2.190) Only players of that position (unless there's none in the side's best XI there).
-  const own = new Set(base.filter(o => o.p.pos === o.slot).map(o => o.slot));
-  const fits = (p, s) => (s === "GK") === (p.pos === "GK") && (p.pos === s || !own.has(s)), top = {}; for (const o of base) top[o.slot] = Math.max(top[o.slot] || 0, ...pool.filter(p => fits(p, o.slot)).map(p => roleRating(p, o.slot)));
-  const ok = (p, s) => fits(p, s) && r20(roleRating(p, s)) >= r20(top[s]) - 3;
+  const slots = FORMS[clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || p.age >= minPlayAge(c)));
+  // (1.2.192) Only players in that position's depth chart (unless the best XI had to fill a gap there).
+  const kOf = o => depthKey(slots, o.i), gap = new Set(base.filter(o => !depthOK(o.p, c, kOf(o))).map(kOf));
+  const fits = (p, o) => (o.slot === "GK") === (p.pos === "GK") && (gap.has(kOf(o)) || depthOK(p, c, kOf(o))), top = {}; for (const o of base) top[kOf(o)] = Math.max(top[kOf(o)] || 0, ...pool.filter(p => fits(p, o)).map(p => roleRating(p, o.slot)));
+  const ok = (p, o) => fits(p, o) && r20(roleRating(p, o.slot)) >= r20(top[kOf(o)]) - 3;
   // (1.2.178) A full-back or winger on his wrong side costs what it costs in a game (about .06 of team strength a point)
   const score = xi => { const sd = xiSides(xi); return chemScore(xi, c) - xi.reduce((t, o) => t + sidePen(o.p, sd.get(o)), 0) * .06 + xi.reduce((t, o) => t + roleRating(o.p, o.slot), 0) * .002; };  // rating only breaks ties
   let cur = base.slice(), best = score(cur);
   for (let pass = 0, better = true; better && pass < 12; pass++) { better = false;
     for (let i = 0; i < cur.length; i++) {
-      for (let j = i + 1; j < cur.length; j++) { const a = cur[i], b = cur[j]; if (!ok(b.p, a.slot) || !ok(a.p, b.slot)) continue;
+      for (let j = i + 1; j < cur.length; j++) { const a = cur[i], b = cur[j]; if (!ok(b.p, { ...a, i: a.i ?? i }) || !ok(a.p, { ...b, i: b.i ?? j })) continue;
         const t = cur.slice(); t[i] = { slot: a.slot, p: b.p, i: a.i ?? i }; t[j] = { slot: b.slot, p: a.p, i: b.i ?? j }; const v = score(t); if (v > best + 1e-9) { cur = t; best = v; better = true; } }
-      for (const q of pool) { if (cur.some(o => o.p === q) || !ok(q, cur[i].slot)) continue;
+      for (const q of pool) { if (cur.some(o => o.p === q) || !ok(q, { ...cur[i], i: cur[i].i ?? i })) continue;
         const t = cur.slice(); t[i] = { slot: cur[i].slot, p: q, i: cur[i].i ?? i }; const v = score(t); if (v > best + 1e-9) { cur = t; best = v; better = true; } }
     }
   }
