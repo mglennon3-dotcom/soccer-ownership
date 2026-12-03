@@ -124,7 +124,9 @@ function pickXI(c, noForce, ctx) {
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
   // (1.2.190) Yours play in their own positions (or where you've added them to the depth chart): someone else only when
   // there's no one of that position to play.
-  const ownB = isMine(c) ? (p, i) => p.pos === slots[i] || ((G.depthX || {})[depthKey(slots, i)] || []).includes(p.id) ? 500 : 0 : () => 0;
+  // Added to another position's chart, he stays there: his own position only gets him when there's no one else for it.
+  const X = isMine(c) ? G.depthX || {} : {}, movedP = new Set(Object.values(X).flat());
+  const ownB = isMine(c) ? (p, i) => (X[depthKey(slots, i)] || []).includes(p.id) || (p.pos === slots[i] && !movedP.has(p.id)) ? 500 : 0 : () => 0;
   const sc = (p, i) => score(p, slots[i]) + ownB(p, i) * (youth ? 10 : 1) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);  // (1.2.181) your depth chart for this side
   // The strongest player-position pairs first, across the whole formation (not slot by slot)...
   const pairs = [];
