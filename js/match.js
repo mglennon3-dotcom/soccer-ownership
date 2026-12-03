@@ -37,8 +37,8 @@ const roleName = r => ROLE_NAME[r] || POS_NAME[r];
 const depthKey = (slots, i) => { const s = slotSideAt(slots, i); return !s ? slots[i] : slots[i] === "FB" ? (s === "L" ? "LB" : "RB") : (s === "L" ? "LW" : "RW"); };
 const depthRating = (p, r) => roleRating(p, baseRole(r)) - sidePen(p, roleSide(r));
 const depthRoleOf = p => p.pos === "FB" ? (footOf(p) === "R" ? "RB" : "LB") : p.pos === "W" ? (footOf(p) === "R" ? "RW" : "LW") : p.pos;
-// (1.2.190) A position's depth chart holds only players of that position: to list someone there, retrain him.
-const depthLine = (p, role) => p.pos === baseRole(role);
+// (1.2.190) A position's depth chart holds players of that position, and anyone you've added to it yourself.
+const depthLine = (p, role) => p.pos === baseRole(role) || ((G.depthX || {})[role] || []).includes(p.id);
 function depthSync(c, role) {
   const L = (G.depth || {})[role]; if (!L) return null;
   const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, role));
@@ -122,9 +122,10 @@ function pickXI(c, noForce, ctx) {
     ? (p, s) => r20(roleRating(p, s)) * 10 + roleRating(p, s) / 50 + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
     : (p, s) => roleRating(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
-  // (1.2.190) Yours play in their own positions: someone out of position only when there's no one of that position to play.
-  const ownB = isMine(c) ? (p, s) => p.pos === s ? 500 : 0 : () => 0;
-  const sc = (p, i) => score(p, slots[i]) + ownB(p, slots[i]) * (youth ? 10 : 1) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);  // (1.2.181) your depth chart for this side
+  // (1.2.190) Yours play in their own positions (or where you've added them to the depth chart): someone else only when
+  // there's no one of that position to play.
+  const ownB = isMine(c) ? (p, i) => p.pos === slots[i] || ((G.depthX || {})[depthKey(slots, i)] || []).includes(p.id) ? 500 : 0 : () => 0;
+  const sc = (p, i) => score(p, slots[i]) + ownB(p, i) * (youth ? 10 : 1) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);  // (1.2.181) your depth chart for this side
   // The strongest player-position pairs first, across the whole formation (not slot by slot)...
   const pairs = [];
   for (let i = 0; i < slots.length; i++) for (const p of pool) pairs.push([sc(p, i), i, p]);
