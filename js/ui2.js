@@ -278,7 +278,7 @@ function chemXI(c = my()) {
 // (starters there, then everyone else in that area of the team by rating, then those starting elsewhere).
 function depthOrder(c, role) {
   const F = FORMS[clubForm(c)], xi = pickXI(c), startsAt = new Map(xi.map(o => [o.p.id, depthKey(F, o.i)]));
-  const all = c.squad.map(P).filter(p => p && (!p.acad || acadDepth(p, c) || acadAdded(p, c, role)) && !(p.loan && p.loan.from === c.id) && (role === "GK") === (p.pos === "GK") && (depthLine(p, role) || startsAt.get(p.id) === role))
+  const all = c.squad.map(P).filter(p => p && (!p.acad || acadOK(p, c) || acadIn(p, c, role)) && !(p.loan && p.loan.from === c.id) && (role === "GK") === (p.pos === "GK") && (depthLine(p, role) || startsAt.get(p.id) === role))
     .sort((a, b) => depthRating(b, role) - depthRating(a, role)).map(p => p.id);
   const mine = depthSync(c, role);
   if (mine) return [...mine.filter(id => all.includes(id)), ...all.filter(id => !mine.includes(id))];
@@ -516,7 +516,7 @@ function retrainList() {
 const DEPTH_VIEW = {};
 function depthChart() {
   const c = my(), form = mgr().form || "4-4-2", slots = FORMS[form] || FORMS["4-4-2"], xi = pickXI(c), startsAt = new Map(xi.map(o => [o.p.id, depthKey(slots, o.i)])), keys = slots.map((s, i) => depthKey(slots, i));
-  const roles = [...new Set(keys)], psAll = c.squad.map(P).filter(p => p && !(p.loan && p.loan.from === c.id)), ps = psAll.filter(p => !p.acad || acadDepth(p, c) || acadAdded(p, c));
+  const roles = [...new Set(keys)], psAll = c.squad.map(P).filter(p => p && !(p.loan && p.loan.from === c.id)), ps = psAll.filter(p => !p.acad || p.age >= minPlayAge(c));
   const SHOWN = role => role === "GK" ? 6 : 7;
   // (1.2.145) Your first choices being rested (tired), wherever they're listed: one of the top places in your order for a
   // position, not starting, fit and registered, but below the manager's resting line.
@@ -525,18 +525,16 @@ function depthChart() {
     for (const id of L.slice(0, n)) { const q = P(id); if (q && !startsAt.has(id) && !q.inj && isReg(q, c) && (q.fit ?? 100) < restAt(c) && !restedAt.has(id)) restedAt.set(id, r); } }  // how deep each list goes: seven for outfield positions
   const cards = roles.map(role => {
     const n = keys.filter(s => s === role).length, base = baseRole(role);
-    const elig = ps.filter(p => (role === "GK") === (p.pos === "GK") && (!p.acad || acadDepth(p, c) || acadAdded(p, c, role))).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => b.r - a.r);
+    const elig = ps.filter(p => (role === "GK") === (p.pos === "GK") && (!p.acad || acadOK(p, c) || acadIn(p, c, role))).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => b.r - a.r);
     const all = elig.filter(x => depthLine(x.p, role) || startsAt.get(x.p.id) === role);
     // Players from other lines who could do a job here: not in the list unless you add them.
-    const added = (G.depthX || {})[role] || [], others = elig.filter(x => !all.includes(x) && !x.p.acad).slice(0, 5);
+    const added = (G.depthX || {})[role] || [], others = elig.filter(x => !all.includes(x)).slice(0, 8);
     // Your order if you've set one (everyone eligible, as you ranked them); otherwise the manager's: starters here, then
     // the best of everyone not starting anywhere (players starting in other positions aren't cover).
     const mineL = depthSync(c, role), byId = new Map(all.map(x => [x.p.id, x]));
     const ranked = mineL ? mineL.map(id => byId.get(id)).filter(Boolean)
       : [...all.filter(x => startsAt.get(x.p.id) === role), ...all.filter(x => !startsAt.has(x.p.id)), ...all.filter(x => startsAt.has(x.p.id) && startsAt.get(x.p.id) !== role)];
     for (const x of all) if (!ranked.includes(x)) ranked.push(x);  // anyone your order doesn't have yet goes at the foot
-    // Your best academy player for the position (and any ready ones) always show, at the foot of the list if need be.
-    for (const x of all.filter(x => x.p.acad && x.p.pos === base && !ranked.includes(x))) ranked.push(x);
     DEPTH_VIEW[role] = mineL ? mineL.slice() : [...ranked.map(x => x.p.id), ...all.filter(x => !ranked.includes(x)).map(x => x.p.id)];
     const coverR = (ranked.find(x => !startsAt.has(x.p.id) && !x.p.inj) || { r: 0 }).r;
     const alsoHere = all.filter(x => POS_LINE[x.p.pos] === POS_LINE[base] && startsAt.has(x.p.id) && startsAt.get(x.p.id) !== role && x.r > coverR).slice(0, 3);
@@ -556,7 +554,7 @@ function depthChart() {
       const arch = archetypeAt(p, base), sh = p.fit ?? 100;
       const facts = [`${p.age}`, ...(WIDE_SLOT(base) ? [FOOT_NAME[footOf(p)].toLowerCase()] : []), `<span class="${sh < restAt(c) ? "warn" : sh >= 95 ? "good" : ""}" title="Sharpness: below ${Math.round(restAt(c))}% the manager may rest him">${Math.round(sh)}% sharp</span>`, `potential ${range(potEstimate(p))}`,
         p.loan && p.loan.to === c.id ? `on loan from ${esc(CL(p.loan.from).name)}` : ""].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join(" · ");
-      return `<tr class="${p.inj || elsewhere ? "muted" : ""}"><td class="num">${mv}${rating(r)}</td><td style="text-align:left"><div class="dname"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${acaChip(p)}${p.acad ? ` <span class="chip acad" title="${acadOK(p, c) ? "Ready for the first team" : acadAdded(p, c, role) ? "Added by you: not ready for the first team yet" : "Your best academy player here: not ready for the first team yet"}">ACADEMY</span>` : ""}${oop ? ` <span class="pos" title="Normally ${esc(POS_NAME[p.pos].toLowerCase())}">${p.pos}</span>` : ""}</div>${flags.length ? `<div class="dflags">${flags.join("")}</div>` : ""}${arch ? `<div class="small muted">${esc(arch[0])}${oop ? " here" : ""}</div>` : ""}<div class="small muted">${facts}</div><div class="dtag">${tag}</div></td></tr>`;
+      return `<tr class="${p.inj || elsewhere ? "muted" : ""}"><td class="num">${mv}${rating(r)}</td><td style="text-align:left"><div class="dname"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${acaChip(p)}${p.acad ? ` <span class="chip acad" title="${acadOK(p, c) ? "Ready for the first team" : "Not ready for the first team yet"}">ACADEMY</span>` : ""}${oop ? ` <span class="pos" title="Normally ${esc(POS_NAME[p.pos].toLowerCase())}">${p.pos}</span>` : ""}</div>${flags.length ? `<div class="dflags">${flags.join("")}</div>` : ""}${arch ? `<div class="small muted">${esc(arch[0])}${oop ? " here" : ""}</div>` : ""}<div class="small muted">${facts}</div><div class="dtag">${tag}</div></td></tr>`;
     }), cut = Math.max(SHOWN(role), n + 3);
     const cover = ranked.filter(x => startsAt.get(x.p.id) !== role && !startsAt.has(x.p.id) && !x.p.inj && isReg(x.p, c));
     const thin = !cover.length ? `<p class="small bad">No cover: an injury here means someone plays out of position.</p>` : !cover.some(x => x.p.pos === base && !sidePen(x.p, roleSide(role))) ? `<p class="small warn">No natural ${esc(roleName(role).toLowerCase())} as cover.</p>` : "";
@@ -564,18 +562,13 @@ function depthChart() {
     const away = lentOut.length ? `<p class="small muted">Out on loan: ${lentOut.map(q => `<button class="lnk" data-act="player" data-id="${q.id}">${esc(q.name)}</button> (${rb(r20(q.ovr))}, at ${esc(CL(q.club).name)})`).join(", ")}.</p>` : "";
     const also = alsoHere.length ? `<p class="small muted">Better here than the cover, but starting elsewhere: ${alsoHere.map(x => `${esc(x.p.name)} (${rb(r20(x.r))}, starts at ${startsAt.get(x.p.id)})`).join(", ")}.</p>` : "";
     const oRow = (x, inList) => `<div class="row between small" style="padding:3px 0;gap:8px"><span>${rating(x.r)} <button class="lnk" data-act="player" data-id="${x.p.id}">${esc(x.p.name)}</button> <span class="pos">${x.p.pos}</span> <span class="muted">${x.p.inj ? `injured ${x.p.inj}w` : startsAt.has(x.p.id) ? `starts at ${startsAt.get(x.p.id)}` : x.r > coverR ? "better than your cover" : ""}</span></span><button class="btn sm" data-act="${inList ? "depthdrop" : "depthadd"}" data-role="${role}" data-id="${x.p.id}">${inList ? "Remove" : "Add"}</button></div>`;
-    const addedX = all.filter(x => added.includes(x.p.id) && POS_LINE[x.p.pos] !== POS_LINE[base]);
-    const opts = others.length || addedX.length ? `<details class="small" style="margin-top:8px"${addedX.length ? " open" : ""}><summary class="muted">Out-of-position options${others.some(x => x.r > coverR && !x.p.inj) ? ` <span class="warn">· ${others.filter(x => x.r > coverR && !x.p.inj).length} rated above your cover</span>` : ""}</summary>
-      <p class="muted" style="margin:4px 0">Players from other areas of the team who could play ${esc(roleName(role).toLowerCase())}. They're left out of this list unless you add them.</p>${addedX.map(x => oRow(x, true)).join("")}${others.map(x => oRow(x, false)).join("")}</details>` : "";
-    // (1.2.188) Academy players who aren't ready yet: yours to add here if you want him getting minutes.
-    const kidsIn = all.filter(x => acadAdded(x.p, c, role) && !acadOK(x.p, c)), kidsOut = psAll.filter(p => p.acad && p.age >= minPlayAge(c) && (role === "GK") === (p.pos === "GK") && POS_LINE[p.pos] === POS_LINE[base] && !all.some(x => x.p === p))
-      .map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => b.r - a.r);
-    const kids = kidsIn.length || kidsOut.length ? `<details class="small" style="margin-top:8px"${kidsIn.length ? " open" : ""}><summary class="muted">Academy players not ready yet (${kidsIn.length + kidsOut.length})</summary>
-      <p class="muted" style="margin:4px 0">Not up to the first team's level yet, so the manager leaves them out. Add one and he's ranked here by his rating, and plays when he's high enough in your order.</p>${kidsIn.map(x => oRow(x, true)).join("")}${kidsOut.map(x => oRow(x, false)).join("")}</details>` : "";
+    const addedX = all.filter(x => added.includes(x.p.id) && x.p.pos !== base);
+    const opts = others.length || addedX.length ? `<details class="small" style="margin-top:8px" open><summary class="muted">Best of the other positions${others.some(x => x.r > coverR && !x.p.inj) ? ` <span class="warn">· ${others.filter(x => x.r > coverR && !x.p.inj).length} rated above your cover</span>` : ""}</summary>
+      <p class="muted" style="margin:4px 0">Your best players at ${esc(roleName(role).toLowerCase())} who normally play somewhere else. They're left out of the list above unless you add them.</p>${addedX.map(x => oRow(x, true)).join("")}${others.map(x => oRow(x, false)).join("")}</details>` : "";
     // Each position folds away: the heading shows who starts there and whether there's cover, so a closed card still says enough.
     const starters = ranked.filter(x => startsAt.get(x.p.id) === role).map(x => esc(x.p.name.split(" ").slice(-1)[0])), open = (G.depthCards || {})[role] ?? false;
     return `<details class="card depth-card" data-dcard="${role}"${open ? " open" : ""}><summary class="card-h" style="cursor:pointer"><h3>${esc(roleName(role))}</h3><span class="small muted">${starters.length ? `<b>${starters.join(", ")}</b> · ` : ""}${ranked.length} in the list${thin ? ' · <span class="warn">thin</span>' : ""}${mineL ? " · your order" : ""}</span></summary>
-      <p class="small muted" style="margin:0 0 6px">${n} in the ${form}${mineL ? ` · <b>your order</b> · <button class="lnk" data-act="depthreset" data-role="${role}">let the manager pick</button>` : ""}</p><table class="tbl depth"><tbody>${rows.slice(0, cut).join("")}</tbody></table>${rows.length > cut ? `<details${G.depthOpen && G.depthOpen[role] ? " open" : ""} data-act="depthfold" data-role="${role}"><summary class="small muted">More players (${rows.length - cut})</summary><table class="tbl depth"><tbody>${rows.slice(cut).join("")}</tbody></table></details>` : ""}${thin}${also}${away}${opts}${kids}</details>`;
+      <p class="small muted" style="margin:0 0 6px">${n} in the ${form}${mineL ? ` · <b>your order</b> · <button class="lnk" data-act="depthreset" data-role="${role}">let the manager pick</button>` : ""}</p><table class="tbl depth"><tbody>${rows.slice(0, cut).join("")}</tbody></table>${rows.length > cut ? `<details${G.depthOpen && G.depthOpen[role] ? " open" : ""} data-act="depthfold" data-role="${role}"><summary class="small muted">More players (${rows.length - cut})</summary><table class="tbl depth"><tbody>${rows.slice(cut).join("")}</tbody></table></details>` : ""}${thin}${also}${away}${opts}</details>`;
   }).join("");
   return `<p class="small muted" style="margin-bottom:10px">Every position in the ${form}, with your squad ranked by their rating there (out of 20, as the manager picks). A position badge means he'd be playing out of position. Injured players are greyed. Use ▲ ▼ to set your own order: the top players start there (when fit and registered), the next come in first. \"Insist he starts\" on a player's card still comes first.</p><div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">${G.depth && Object.keys(G.depth).length ? `<button class="btn sm primary" data-act="depthresetall">Manager's order everywhere</button>` : `<span class="small muted" style="align-self:center">Every position is in the manager's order.</span>`}<button class="btn sm" data-act="bestxi">Best XI as starters</button><button class="btn sm" data-act="bestxi" data-chem="1">Best chemistry XI</button><button class="btn sm" data-act="dcardall" data-v="1">Open all</button><button class="btn sm" data-act="dcardall" data-v="0">Close all</button></div><div class="grid2 depth-grid">${cards}</div>`;
 }
