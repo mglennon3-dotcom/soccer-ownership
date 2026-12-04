@@ -1246,7 +1246,7 @@ let RENEW_SAY = null;
 // (1.2.196) Every contract he's had with you: when, what for, the wage and how long it ran for.
 function contractHistoryHTML(p) {
   const L = p.payLog || [], WHY = { signed: "Signed", "new deal": "New contract", "contract renewal": "Contract renewed", "first professional contract": "First professional contract", "pay rise": "Pay rise",
-    "contract reset": "Contract reset", "full-time contract": "Moved to a full-time contract", "part-time contract": "Moved to a part-time contract", "promotion clause": "Promotion clause (+25%)", "relegation clause": "Relegation clause (−25%)" };
+    "contract reset": "Contract reset", "full-time contract": "Moved to a full-time contract", "part-time contract": "Moved to a part-time contract", "promotion clause": "Promotion clause (+25%)", "relegation clause": "Relegation clause (−25%)", "contract at the start": "Already under contract at the start" };
   const when = x => `${seasonLabel(x.y)}${x.ph ? `<br><span class="muted">${x.ph === "summer" ? "summer" : x.ph === "season" ? `week ${x.w}` : esc(x.ph)}</span>` : ""}`;
   // Lengths weren't kept before 1.2.196: his latest deal's is known from the contract he's on now.
   const last = L.find(x => DEAL_WHY.includes(x.why)), len = x => x.yrs || (x === last && p.club === G.club ? (p.yrs || 0) + (G.year - x.y) : 0);

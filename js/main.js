@@ -485,6 +485,7 @@ function upgradeSave() {
       G.inbox = G.inbox.filter(m => !(m.type === "ach" && /Club-record sale/.test(m.title) && /Bramwell/.test(m.body)));
       if (G.achRec && G.achRec.feeOut === amt) delete G.achRec.feeOut;
       news(`Lucas Bramwell's move to Slovan Ostky is called off: he stays, on a new deal of €24,900 a week. The €23.6M goes back.`, true); } }
+  if (!G.payStart) { G.payStart = true; if (G.club != null) logStart(); }  // (1.2.210) deals players were already on go into contract history
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

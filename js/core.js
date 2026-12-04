@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.209";
+const VERSION = "1.2.210";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -541,7 +541,7 @@ const proYrs = (p, c) => { if (cheapPro(c)) { p.payFreeze = G.year + 3; return 3
 // (1.2.138) Academy only: every academy player is a local lad (from the club's own region and area).
 function acadLocal(p, c) { if (!G.acadOnly || !isMine(c)) return; p.nat = "ENG"; p.reg = c.region; if (c.area) p.near = c.area; }
 function newWorld(o) {
-  G = { t18a: true, tk1: true, csfix2: true, csfix1: true, sc2: true, sc1: true, back1: true, acc1: true, chof1: true, hof4: true, hof3: true, hof2: true, am1: true, rtd1: true, treq2: true, raise2: true, lon2: true, ilk1: true, reg1: true, fix1: true, fix2: true, ask2: true, fd2: true, fdrop1: true, fa4: true, foreign4: true, stunCap: true, sgrace1: true, brk1: true, list2: true, pay13: true, foreign2: true, intake2: true, fa2: true, pay2: true, pay3: true, pay4: true, pay5: true, pay6: true, pay7: true, fans2: true, foreign3: true, pay8: true, retro40: true, site2: true, reroll1: true, pay9: true, pay10: true, low1: true, pay11: true, pay12: true, spay2: true, spay3: true, aistaff2: true, emerg1: true, v: 1, year: 2026, phase: "summer", week: 0, club: null, nextPid: 1, players: {}, clubs: [], towns: {}, leagues: {}, fa: [],
+  G = { payStart: true, t18a: true, tk1: true, csfix2: true, csfix1: true, sc2: true, sc1: true, back1: true, acc1: true, chof1: true, hof4: true, hof3: true, hof2: true, am1: true, rtd1: true, treq2: true, raise2: true, lon2: true, ilk1: true, reg1: true, fix1: true, fix2: true, ask2: true, fd2: true, fdrop1: true, fa4: true, foreign4: true, stunCap: true, sgrace1: true, brk1: true, list2: true, pay13: true, foreign2: true, intake2: true, fa2: true, pay2: true, pay3: true, pay4: true, pay5: true, pay6: true, pay7: true, fans2: true, foreign3: true, pay8: true, retro40: true, site2: true, reroll1: true, pay9: true, pay10: true, low1: true, pay11: true, pay12: true, spay2: true, spay3: true, aistaff2: true, emerg1: true, v: 1, year: 2026, phase: "summer", week: 0, club: null, nextPid: 1, players: {}, clubs: [], towns: {}, leagues: {}, fa: [],
     news: [], inbox: [], nextMsg: 1, history: [], hof: [], wonders: [], cand: null, owner: null, seed: R() };
   for (const k of LG_KEYS) { const ids = []; for (let i = 0; i < LEAGUES[k].size; i++) ids.push(newClub(k, i).id); G.leagues[k] = { key: k, clubs: ids }; }
   for (const c of G.clubs) genSquad(c);
@@ -551,7 +551,7 @@ function newWorld(o) {
   buildDerbies();
   // A pool of unattached players: the trialists and journeymen a new club can sign.
   for (let i = 0; i < 160; i++) { const ovr = ri(30, 62), age = ri(19, 34); const p = makePlayer({ pos: pick(POS), ovr, age, nat: R() < .75 ? "ENG" : pickNat("ENG"), pot: seniorPot(ovr, age) }); toFreeAgent(p); }
-  if (o) foundClub(o);
+  if (o) { foundClub(o); logStart(); }
   return G;
 }
 // Released or out of contract: for his first three weeks on the market he weighs up offers, and AI clubs can't sign him
@@ -758,7 +758,12 @@ function archetypeOf(p, pos = p.pos) {
 // Your players' pay history: each change (signing, rise, new deal, renewal, clause), newest first, the last eight kept.
 // (1.2.196) Every contract change for your players is kept (it was the last 8), with its length; a renewal on the same
 // money counts too. The length is read once the deal is done (it's often set just after).
-const DEAL_WHY = ["signed", "new deal", "contract renewal", "first professional contract"];
+const DEAL_WHY = ["signed", "new deal", "contract renewal", "first professional contract", "contract at the start"];
+// (1.2.210) The deals your players were already on when the game began go into their contract history too.
+function logStart(c = my(), y = G.year) {
+  for (const id of c.squad) { const p = G.players[id]; if (!p || p.acad || !(p.wage > 0) || (p.payLog || []).length || (p.loan && p.loan.to === c.id)) continue;
+    p.payLog = [{ y: p.dealY ?? y, w: 0, ph: "summer", from: 0, to: p.wage, why: "contract at the start", yrs: p.yrs }]; }
+}
 function logPay(p, from, why) { if (!p || p.club !== G.club || (p.wage === from && !DEAL_WHY.includes(why))) return;
   const e = { y: G.year, w: G.week, ph: G.phase, from: Math.round(from || 0), to: p.wage, why, yrs: p.yrs }; (p.payLog ||= []).unshift(e);
   if (typeof setTimeout === "function") setTimeout(() => { e.yrs = p.yrs; }, 0); }
