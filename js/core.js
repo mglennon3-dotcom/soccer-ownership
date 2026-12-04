@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.199";
+const VERSION = "1.2.200";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -409,8 +409,19 @@ function challengeF(p, c = p.club >= 0 ? CL(p.club) : null) {
   if (!c || p.acad || isMine(c) || (!c.abroad && c.tier === 1) || (c.abroad && divLevel20(c) >= to20(TIER_XI[1]) - .5)) return 1; const gap = to20(p.ovr) - divLevel20(c) - 2;
   return gap > 0 ? Math.max(.6, 1 - gap * .09) : 1;
 }
+/* (1.2.200) Reach: a hidden chance (0, 25, 50, 75 or 100%) that a boy ever gets to his potential, given to each one
+   18 or younger (older players are already who they are). It's rolled at 17: if it fails he tops out somewhere between
+   half and nine tenths of the way from where he began to his ceiling, though his ceiling still looks the same to
+   everyone. Tested over 15-year sims: each division's average starter holds without any offset (clubs sort players by
+   level), so there are just fewer stars and more who fall short. */
+const REACH = [0, .25, .5, .75, 1];
+function reachCap(p) {
+  if (p.rc == null) p.rc = p.age <= 18 ? pick(REACH) : 1;
+  if (p.tcF == null && p.age >= 17) p.tcF = p.rc >= 1 || R() < p.rc ? 1 : rf(.5, .9);
+  return p.tcF ?? 1;
+}
 function develop(p, dt, teamGames) {
-  const c = p.club >= 0 ? CL(p.club) : null, e = envOf(c), gt = growthType(p);
+  const c = p.club >= 0 ? CL(p.club) : null, e = envOf(c), gt = growthType(p), tf = reachCap(p);
   if ((p.age <= 27 || (gt === "late" && p.age <= 29)) && p.pot > p.ovr) {
     let play;
     if (p.acad) play = .55 + e.acad * .03;  // academy football: better at a better academy
@@ -423,7 +434,7 @@ function develop(p, dt, teamGames) {
     const s0 = to20(p.ovr + (p.frac || 0)), cap = to20(p.pot), base = Math.min(p.dvb ??= s0, s0), span = Math.max(.5, cap - base);
     // A longer journey is travelled a little faster, so getting the last half-point is as likely for a 6-to-17 prospect
     // as for a 4-to-8 one.
-    const f = (s0 - base) / span, rr = rate * Math.pow(span / 6, GROW_B), s1 = Math.min(cap, base + Math.min(1, f + Math.max(0, 1 + GROW_M - f) * rr) * span);
+    const f = (s0 - base) / span, rr = rate * Math.pow(span / 6, GROW_B), s1 = Math.min(cap, base + tf * span, base + Math.min(1, f + Math.max(0, 1 + GROW_M - f) * rr) * span);
     const gain = Math.max(0, from20(s1) - (p.ovr + (p.frac || 0)));
     p.frac = (p.frac || 0) + gain;
     const whole = Math.trunc(p.frac);
