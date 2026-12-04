@@ -82,6 +82,8 @@ function askingFee(p, xi, buyer = my()) {
     if (!leaving && xiSet(c, xi).has(p.id)) { f *= 1.3; if (bestOf(c) === p) f *= 1.2; }
     if (!leaving && p.yrs >= 4) f *= 1.1;
     if (p.list) f *= .8;
+    // (1.2.213) An AI club's player who has asked to go: 15% less for each window he's gone unsold (to 55% at most).
+    if (!mine && p.req && p.reqK === p.req && p.reqN) f *= Math.max(.55, 1 - .15 * p.reqN);
     f *= [1, 1.25, 1.5][derbyLevel(buyer, c)];  // selling to a rival: only at a premium (more for a fierce one)
     // Part-time football (National North/South and the Regional League): a player under contract at a part-time club
     // costs another part-time club a fee; a club offering him a professional contract (the National Division and up)

@@ -507,7 +507,12 @@ function aiListings() {
     const S = ownStyle(c), xi = new Set(pickXI(c).map(o => o.p.id));
     for (const id of c.squad) { const p = P(id); if (p.acad || p.loan) continue;
       // (1.2.198) A player who has asked to go stays listed; unsold by the next window, he refuses to play until he's sold.
-      if (p.req) { if (p.list && G.phase === "season") { if (!p.strike) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } } p.list = true; continue; }
+      // (1.2.213) The strike lasts one window: by the next he's back playing (still wanting to go), and won't strike again
+      // over the same request. Each window he goes unsold, his club asks less for him (aiAskCut).
+      if (p.req) { if (p.reqK !== p.req) { p.reqK = p.req; p.reqN = 0; } else p.reqN = (p.reqN || 0) + 1;
+        if (p.strike) delete p.strike;
+        else if (p.list && G.phase === "season" && p.struck !== p.req) { p.strike = true; p.struck = p.req; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); }
+        p.list = true; continue; }
       const spare = !xi.has(p.id) && (p.ovr < c.lvl - 5 || p.age >= 31);
       p.list = spare ? R() < .5 : xi.has(p.id) ? R() < S.sells * .03 : false; }
   }
@@ -774,11 +779,17 @@ const reckless = c => !!c.cook || ["gambler", "crypto", "hostile"].includes((c.o
    standard, 29 or under) usually asks to move up as soon as it happens, so he's sold on while still rising rather than
    staying until he's worth a fortune at that level. A loyal one, or one at a club going up, may stay a while. Not in the
    Premier Division (there's nowhere higher at home). */
+// Would he be an upgrade on one of club x's regulars in his position (the weakest of its first-choice players there)?
+function upgradeFor(x, p) { const ps = x.squad.map(P).filter(q => q && !q.acad && !q.loan && q.pos === p.pos).sort((a, b) => b.ovr - a.ovr), weak = ps[Math.ceil(SQUAD_MIX[p.pos] / 2) - 1];
+  return !weak || p.ovr > weak.ovr + 1; }
 function aiOutgrown(c) {
   if (c.abroad || c.gone || isMine(c) || c.tier === 1) return;
   for (const p of c.squad.map(P)) { if (!p || p.acad || p.loan || p.age > 29 || p.list || p.keep || p.nfs) continue;
     const gap = r20(p.ovr) - r20(c.lvl || p.ovr); if (gap < 3) continue;
-    if (R() < clamp(.55 + (gap - 3) * .15 - loyaltyOf(p) * .3 - (c.chase ? .2 : 0), .15, .9)) { p.req = G.year; p.list = true; if (gap >= 6 && (c.lg === my().lg || c.tier <= 2)) news(`${p.name} (${c.name}) has outgrown the club and is pushing for a move.`); }
+    // (1.2.213) Only if a club in a higher division would have him: he'd be an upgrade on one of its regulars in his
+    // position, and it can pay the fee.
+    if (!G.clubs.some(x => !x.gone && !x.abroad && !isMine(x) && !x.emb && x.tier < c.tier && upgradeFor(x, p) && canAfford(x, aiFee(p, x)))) continue;
+    if (R() < clamp(.55 + (gap - 3) * .15 - loyaltyOf(p) * .3 - (c.chase ? .2 : 0), .15, .9)) { p.req = G.year; p.outg = G.year; p.list = true; if (gap >= 6 && (c.lg === my().lg || c.tier <= 2)) news(`${p.name} (${c.name}) has outgrown the club and is pushing for a move.`); }
   }
 }
 /* Pay reviews at AI clubs (1.2.39), as at yours, each summer: a player coming off a big season wants paying like it (up

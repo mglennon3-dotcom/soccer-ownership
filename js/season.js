@@ -499,10 +499,13 @@ function playerChooses(p, clubs, feeF = 1, reach = 0) {
    and clubs abroad at his level. A club can stretch past its budget with the owner's help. He picks the one he likes
    best; if none can afford him or he wants none of them, he stays (and asks again). */
 function starMoves() {
-  const stars = Object.values(G.players).filter(p => p.club >= 0 && !p.acad && !p.loan && p.age <= 31 && (p.req || p.list) && r20(p.ovr) >= 13 && CL(p.club) && !isMine(CL(p.club))).sort((a, b) => b.ovr - a.ovr);
+  // (1.2.213) Also a player of any rating who has outgrown his club: offered to the English clubs above it that he'd improve.
+  const outg = p => p.req && p.outg === p.req && r20(p.ovr) < 13;
+  const stars = Object.values(G.players).filter(p => p.club >= 0 && !p.acad && !p.loan && p.age <= 31 && CL(p.club) && !isMine(CL(p.club)) && ((p.req || p.list) && r20(p.ovr) >= 13 || outg(p))).sort((a, b) => b.ovr - a.ovr);
   for (const p of stars) {
     const from = CL(p.club), fee = c => aiFee(p, c);
-    const cands = G.clubs.filter(c => c !== from && !isMine(c) && !c.emb && (c.abroad ? c.lvl >= p.ovr - 12 : !c.gone && (c.tier === 1 || (c.tier === 2 && r20(p.ovr) <= 15))) && p.ovr >= (c.lvl || 0) - 1 && R() > [0, .7, .9][derbyLevel(from, c)]);
+    const cands = outg(p) ? G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && !c.emb && c.tier < from.tier && upgradeFor(c, p) && R() > [0, .7, .9][derbyLevel(from, c)])
+      : G.clubs.filter(c => c !== from && !isMine(c) && !c.emb && (c.abroad ? c.lvl >= p.ovr - 12 : !c.gone && (c.tier === 1 || (c.tier === 2 && r20(p.ovr) <= 15))) && p.ovr >= (c.lvl || 0) - 1 && R() > [0, .7, .9][derbyLevel(from, c)]);
     const offers = [];
     for (const c of cands) {
       const f = fee(c);
