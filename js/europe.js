@@ -96,13 +96,15 @@ let FB_MEMO = null;
 const neutralBudget = (x, lt) => { const inc = aiIncome(x); return inc * (TB_SHARE(x) + lt * .6); };
 const foreignBudget = c => {
   if (!FB_MEMO || FB_MEMO.k !== G.year + G.phase) { const cs = G.clubs.filter(x => !x.abroad && !x.gone && x.tier <= 4 && x.own && x.squad.length >= 11), lts = cs.map(x => Math.max(0, spendTarget(x))).sort((a, b) => a - b), lt = lts[lts.length >> 1] || 0;
-    FB_MEMO = { k: G.year + G.phase, E: cs.map(x => ({ xi: avg(pickXI(x).map(o => o.p.ovr)), tb: neutralBudget(x, lt) })).sort((a, b) => b.xi - a.xi) }; }
+    FB_MEMO = { k: G.year + G.phase, E: cs.map(x => ({ t: x.tier, xi: avg(pickXI(x).map(o => o.p.ovr)), tb: neutralBudget(x, lt) })).sort((a, b) => a.t - b.t || b.xi - a.xi) }; }
   const E = FB_MEMO.E; if (E.length < 9) return Math.round(40e6 * Math.pow(1.12, c.lvl - 82) * fStr(c) / .6 / 1e5) * 1e5;
-  // The curve by rank: the median around each rank, then evened out (pooling neighbours that are out of order) so it
-  // never rises as the standard falls, without any one club pulling the rest down.
-  if (!FB_MEMO.cur) { const m = E.map((_, k) => { const a = Math.max(0, Math.min(E.length - 9, k - 4)); return E.slice(a, a + 9).map(x => x.tb).sort((x, y) => x - y)[4]; });
-    const B = []; for (const v of m) { B.push([v, 1]); while (B.length > 1 && B[B.length - 2][0] < B[B.length - 1][0]) { const [v2, n2] = B.pop(), [v1, n1] = B.pop(); B.push([(v1 * n1 + v2 * n2) / (n1 + n2), n1 + n2]); } }
-    FB_MEMO.cur = B.flatMap(([v, n]) => Array(n).fill(v)); }
+  // The curve by rank (the Premier Division's clubs by strength, then the First's, and so on, as FOREIGN_RANK counts
+  // them): within each division the typical budgets are sorted, biggest first, and handed out in order of strength, so
+  // the curve falls steadily from the top of each division to the bottom and no one club sits out of place; it never
+  // rises from one division to the next.
+  if (!FB_MEMO.cur) { const cur = []; let lo = Infinity;
+    for (let t = 1; t <= 4; t++) for (const v of E.filter(x => x.t === t).map(x => x.tb).sort((a, b) => b - a)) cur.push(lo = Math.min(lo, v));
+    FB_MEMO.cur = cur; }
   // (1.2.206) Its rank comes from its place in its own league, read off the league's pegging to England (FOREIGN_RANK),
   // so Italy's and Spain's 6th-best clubs spend alike, whichever happens to be stronger this year.
   const R0 = FOREIGN_RANK[c.country], mates = (G.foreign || []).map(CL).filter(x => x && x.country === c.country).sort((a, b) => b.lvl - a.lvl);
