@@ -648,15 +648,19 @@ async function loadSave(id) { const s = await dbDo("readonly", st => st.get(id))
 async function start() { G = null; renderStart(await listSaves()); }
 
 let busy = false;
+// (1.2.195) Deadline-day bids must be answered before the game moves on.
+const deadlinePending = () => G.inbox.filter(m => !m.done && m.deadline && (m.type === "bid" || m.type === "war") && G.players[m.pid] && G.players[m.pid].club === G.club);
 async function advanceN(n, until) {
-  if (busy) return; busy = true; $("#busy").hidden = false;
+  if (busy) return;
+  if (deadlinePending().length) { const k = deadlinePending().length; PAGE = "home"; SUB.office = "today"; render(); toast(`Deadline day: answer the ${k === 1 ? "bid" : `${k} bids`} in your inbox before you continue.`); return; }
+  busy = true; $("#busy").hidden = false;
   await new Promise(r => setTimeout(r, 20));
   try {
     for (let i = 0; i < n; i++) {
       const before = G.phase; advance();
       if (until && until(before)) break;
       if ((openDecisions().length || G.inbox.some(m => m.type === "choice" && !m.done && m.age === 1 && G.set?.stop !== false)) && i > 0) break;  // stop for something that needs your answer
-      if (G.ended) break;
+      if (G.ended || deadlinePending().length) break;
       if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { console.error(e); toast("Error: " + e.message); }
