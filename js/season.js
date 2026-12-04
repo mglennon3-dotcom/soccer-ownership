@@ -448,6 +448,7 @@ function yearTurnover() {
   // over below the National Division's standard are trimmed (the best 600 of them stay); anyone better stays on the
   // market through the summer (faDrain moves them on once the window shuts), and under-24s still have a chance to make it.
   { const weak = G.fa.map(P).filter(p => p && p.age >= 24 && naturalTier(p) >= 6).sort((a, b) => b.ovr - a.ovr); for (const p of weak.slice(600)) retire(p, true); }
+  starMoves();
   // Talent moves up: players far better than their club are bought by a club at their level.
   for (const p of Object.values(G.players)) {
     if (p.club < 0 || p.acad || p.age > 30 || p.loan) continue; const c = CL(p.club); if (isMine(c)) continue;
@@ -461,7 +462,7 @@ function yearTurnover() {
   for (const p of G.fa.map(P).filter(p => p && !faFresh(p) && p.ovr >= 55 && p.age <= 33)) { const b = buyerFor(p, 8); if (b) { moveTo(p, b); p.wage = aiWage(p, b); p.yrs = aiYears(p, b); } }
   for (const c of G.clubs) if (!c.gone && !isMine(c)) aiSquadCheck(c, false);
   freshFreeAgents();
-  foreignSummer(); aiListings();
+  foreignSummer(); aiListings(); starMoves();  // (1.2.202) and anyone who has just asked to go gets his chance at once
   wonderWatch();
 }
 function wantsRenewal(p, core) {
@@ -491,6 +492,28 @@ function playerChooses(p, clubs, feeF = 1, reach = 0) {
   const offers = [...near, ...rich].filter(x => canAfford(x, aiFee(p, x) * feeF) && fitsRules(x, offerWage(p, x), aiFee(p, x) * feeF, 3) && (x.abroad || x.tier > 4 || reckless(x) || ruleRoom(x)))
     .map(x => [x, aiAppeal(p, x, offerWage(p, x)) + normal() * .03]).filter(([, a]) => a > -1);
   return offers.length ? offers.sort((a, b) => b[1] - a[1])[0][0] : null;
+}
+/* (1.2.202) Stars on the market go first. Before anything else in the summer, every AI player rated 13 or better who has
+   asked to leave or been listed (best first) is looked at by the clubs he'd walk into: the Premier and First Divisions
+   and clubs abroad at his level. A club can stretch past its budget with the owner's help. He picks the one he likes
+   best; if none can afford him or he wants none of them, he stays (and asks again). */
+function starMoves() {
+  const stars = Object.values(G.players).filter(p => p.club >= 0 && !p.acad && !p.loan && p.age <= 31 && (p.req || p.list) && r20(p.ovr) >= 13 && CL(p.club) && !isMine(CL(p.club))).sort((a, b) => b.ovr - a.ovr);
+  for (const p of stars) {
+    const from = CL(p.club), fee = c => aiFee(p, c);
+    const cands = G.clubs.filter(c => c !== from && !isMine(c) && !c.emb && (c.abroad ? c.lvl >= p.ovr - 12 : !c.gone && (c.tier === 1 || (c.tier === 2 && r20(p.ovr) <= 15))) && p.ovr >= (c.lvl || 0) - 1 && R() > [0, .7, .9][derbyLevel(from, c)]);
+    const offers = [];
+    for (const c of cands) {
+      const f = fee(c);
+      if (c.abroad) { if (homeBound(p) || !canAfford(c, f) || !acceptsMove(p, c)) continue; offers.push([c, 1 + normal() * .03]); continue; }
+      if (wageCap(c) < wageAt(p.ovr, naturalTier(p)) * .6 || !fitsRules(c, offerWage(p, c), f, 3) || (!canAfford(c, f) && !ownerTopUp(c, f))) continue;
+      const a = aiAppeal(p, c, offerWage(p, c)) + normal() * .03; if (a > -1) offers.push([c, a + (c.rep || 0) / 100]);
+    }
+    if (!offers.length) continue;
+    const to = offers.sort((a, b) => b[1] - a[1])[0][0], f = fee(to);
+    aiTransfer(p, to, f); p.wage = to.abroad ? aiWage(p, to) : offerWage(p, to); p.yrs = aiYears(p, to);
+    if (from.lg === my().lg || to.lg === my().lg || r20(p.ovr) >= 16) news(`${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}) gets his move: ${from.name} sell him to ${to.name}${to.abroad ? ` (${COUNTRY[to.country].name})` : ""} for ${money(f)}.`);
+  }
 }
 function buyerFor(p, belowTier, feeF = 1, reach = 0) {
   // Clubs in the divisions above (rivals of his club rarely deal with it); he chooses among those that want him.

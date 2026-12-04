@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.201";
+const VERSION = "1.2.202";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -197,7 +197,9 @@ function drawPotential(mean, excMult = 1, gemMult = 1) {
 const WAGE_TOP = [[68, 222e3], [70.5, 1.3e6], [73.5, 3.9e6], [78, 6e6], [83, 8.3e6], [88, 11.5e6], [91, 14.3e6], [95, 19e6], [100, 26e6]];
 // Transfer values follow their own curve (the pay scale from before First Division wages rose), so higher wages in the
 // First Division don't make its players worth five times more.
-const VALUE_TOP = [[72, 350e3], [78, 2.2e6], [83, 5.2e6], [88, 10.5e6], [91, 14.3e6], [95, 19e6], [100, 26e6]];
+// (1.2.202) The top of the scale flattened: a 25-year-old 15 is worth about €50M, a 17 €67M, a 19 €90M and a 20 €110M
+// (it was €68M, €118M, €173M and €225M), so even with a selling club's full mark-up a 20 costs about €200M.
+const VALUE_TOP = [[72, 350e3], [78, 2.2e6], [83, 5.2e6], [87, 6.7e6], [91, 8.1e6], [95, 9.9e6], [97.5, 11.3e6], [100, 11.6e6]];
 function valueBase(ovr) {
   if (ovr <= 72) return 3000 * Math.pow(1.12, ovr - 30);
   for (let i = 1; i < VALUE_TOP.length; i++) { const [a, x] = VALUE_TOP[i - 1], [b, y] = VALUE_TOP[i]; if (ovr <= b) return x * Math.pow(y / x, (ovr - a) / (b - a)); }
