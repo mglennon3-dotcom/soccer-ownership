@@ -871,12 +871,10 @@ function aiSign(c, pos, upgrade) {
   // costs a fee, so they only shop now and then (a spender more often), and only for a player clearly better (1.2.26).
   const pt = partTimeClub(c);
   if (R() < (pt ? clamp(.12 + sp * .04, .05, .3) : clamp(.55 + sp * .07, .2, .92))) {
-    // The four professional divisions also shop abroad, from clubs no bigger than they are: imports cost a fee that leaves the country.
-    // At home they buy from their own division, the one above (only a player who isn't first choice there) and the two below; a seller keeps
-    // at least 20 players.
-    // A big-spending owner (benefactor, gambler, celebrity) reaches two divisions up, first-choice players included.
-    const big = sp >= 3, lower = G.clubs.filter(x => !isMine(x) && x !== c && (x.abroad ? c.tier <= 4 && x.rep <= c.rep + 3 : !x.gone && x.tier >= c.tier - (big ? 2 : 1) && x.tier <= c.tier + 2 && x.squad.length >= 20));
-    const pool = []; for (const x of lower) for (const id of x.squad) { const q = P(id); if (q.pos === pos && (x.abroad || x.tier > c.tier || (x.tier === c.tier && q.ovr >= (c.lvl || 0) + 2) || big || !xiSet(x).has(q.id) && q.ovr <= (c.lvl || 0) + 2) && q.ovr >= feeFloor(c) && !q.acad && !q.loan && q.inW !== windowId() && !q.toMe && q.ovr >= target - 2 && q.ovr <= target + 5 && q.age <= 30) pool.push(q); }
+    // (1.2.197) Anyone can buy anyone: a club looks at players in every division (and abroad), at its own level or better,
+    // as long as it can afford him and he'll come. A seller keeps at least 20 players.
+    const lower = G.clubs.filter(x => !isMine(x) && x !== c && !x.gone && x.squad.length >= 20);
+    const pool = []; for (const x of lower) for (const id of x.squad) { const q = P(id); if (q && q.pos === pos && q.ovr >= feeFloor(c) && !q.acad && !q.loan && q.inW !== windowId() && !q.toMe && q.ovr >= target - 2 && q.age <= 30) pool.push(q); }
     const willing = pool.filter(q => !wont(q) && fits(q, aiFee(q, c))), scored = willing.map(q => [q, q.ovr + tf(q) + pref(q, aiFee(q, c)) + normal() * 2]).sort((a, b) => b[1] - a[1]);
     const best = scored.find(([q]) => canAfford(c, aiFee(q, c)));
     // The one he really wants is beyond the budget: the owner may find the money.
