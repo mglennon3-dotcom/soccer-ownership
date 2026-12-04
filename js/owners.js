@@ -168,7 +168,8 @@ function aiEstimate(x) {
   const pf = priceFactor(ticket, ticketRef(x), 1.3 + fanShare(x, "comm") * .8), sw = 1 + fanShare(x, "loyal") * .15 + fanShare(x, "fair") * (x.push ? .3 : -.15);
   const att = Math.round(Math.min(x.cap || 1e9, (x.fans * .8 * pf + x.fans * .35 * pf * .9) * sw * (1 + .1 * honey(x)) * LOC(x).att));
   const staff = staffWage("manager", x.rep) * aiCoachPayF(x) + staffWage("youth", x.rep) * aiYouthPayF(x) + staffWage("recruit", x.rep);
-  const comm = COMM_T[x.tier] * (.6 + x.rep / 60) * Math.sqrt(Math.max(.15, x.fans / FAN_T[x.tier])) * (1 + (S.media || 0) * .02);
+  // (1.2.198) The biggest Premier clubs are global brands: commercial income climbs steeply with standing at the top.
+  const comm = COMM_T[x.tier] * (.6 + x.rep / 60) * Math.sqrt(Math.max(.15, x.fans / FAN_T[x.tier])) * (1 + (S.media || 0) * .02) * (x.tier === 1 ? 1 + Math.max(0, x.rep - 75) / 5 : 1);
   const merch = x.fans * .007 * 52 * REF_SHIRT[x.tier] * .55 * clubPop(x);  // a year's shirt profit: supporters times popularity
   return { ticket, att, staff, comm, merch };
 }
@@ -501,6 +502,8 @@ function aiListings() {
     if ((c.gone && !c.abroad) || isMine(c)) continue;
     const S = ownStyle(c), xi = new Set(pickXI(c).map(o => o.p.id));
     for (const id of c.squad) { const p = P(id); if (p.acad || p.loan) continue;
+      // (1.2.198) A player who has asked to go stays listed; unsold by the next window, he refuses to play until he's sold.
+      if (p.req && p.req >= G.year - 1) { if (p.list && G.phase === "season") { if (!p.strike) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } } p.list = true; continue; }
       const spare = !xi.has(p.id) && (p.ovr < c.lvl - 5 || p.age >= 31);
       p.list = spare ? R() < .5 : xi.has(p.id) ? R() < S.sells * .03 : false; }
   }
@@ -771,7 +774,7 @@ function aiOutgrown(c) {
   if (c.abroad || c.gone || isMine(c) || c.tier === 1) return;
   for (const p of c.squad.map(P)) { if (!p || p.acad || p.loan || p.age > 29 || p.list || p.keep || p.nfs) continue;
     const gap = r20(p.ovr) - r20(c.lvl || p.ovr); if (gap < 3) continue;
-    if (R() < clamp(.55 + (gap - 3) * .15 - loyaltyOf(p) * .3 - (c.chase ? .2 : 0), .15, .9)) { p.req = G.year; p.list = true; }
+    if (R() < clamp(.55 + (gap - 3) * .15 - loyaltyOf(p) * .3 - (c.chase ? .2 : 0), .15, .9)) { p.req = G.year; p.list = true; if (gap >= 6 && (c.lg === my().lg || c.tier <= 2)) news(`${p.name} (${c.name}) has outgrown the club and is pushing for a move.`); }
   }
 }
 /* Pay reviews at AI clubs (1.2.39), as at yours, each summer: a player coming off a big season wants paying like it (up
@@ -814,7 +817,9 @@ function aiTransferBudget(c) {
   if (c.abroad || !c.own) return 0;
   const S = ownStyle(c), inc = aiIncome(c), lt = Math.max(0, spendTarget(c));
   const own = S.spend > 0 ? Math.min(c.own.wealth * .02 * S.spend / 6, inc * 2) : 0;
-  return Math.round((inc * (.12 + lt * .6) + own) * squeeze(c) * (c.cut ? .5 : 1) * (c.splash ? 2 : 1) / 1e4) * 1e4;
+  // (1.2.198) The biggest Premier clubs spend like it: up to about €150-200M a summer.
+  const big = c.tier === 1 ? inc * .3 * clamp((c.rep - 75) / 10, 0, 1) : 0;
+  return Math.round((inc * (.12 + lt * .6) + own + big) * squeeze(c) * (c.cut ? .5 : 1) * (c.splash ? 2 : 1) / 1e4) * 1e4;
 }
 /* ---------- real transfer budgets ----------
    Each AI club gets its transfer budget (aiTransferBudget) every summer, to last the season. Fees between clubs are paid

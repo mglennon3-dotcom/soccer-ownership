@@ -27,7 +27,7 @@ const REF_TICKET = [0, 55, 32, 25, 21, 17, 12, 8];
 const REF_CONC = [0, 6, 5, 4.5, 4, 3.5, 3, 2.5];
 const REF_SHIRT = [0, 80, 65, 58, 52, 48, 44, 40];
 // Central and merit money are pitched so a typical club, paying typical wages, roughly breaks even.
-const TV = [0, 28e6, 18e6, 2e6, 150e3, 84e3, 45e3, 8e3];  // central money per season
+const TV = [0, 120e6, 18e6, 2e6, 150e3, 84e3, 45e3, 8e3];  // central money per season (1.2.198: the Premier's is €120M a club, as in real life; it was €28M)
 const PRIZE_TOP = [0, 12e6, 500e3, 100e3, 50e3, 42e3, 20e3, 6e3];  // merit money for finishing top; scales down the table
 /* Match-day operations: stewards, policing, turnstiles, cleaning and ground staff. Every home game costs about 30% of
    the going ticket price per person through the gate, whatever you charge. */
@@ -431,7 +431,7 @@ function commercialValue(c) {
   const t = G.leagues[c.lg] && G.leagues[c.lg].tab && G.leagues[c.lg].tab[c.id] && G.leagues[c.lg].tab[c.id].p >= 6 ? table(c.lg) : null;
   const posF = t ? 1 + (.5 - t.findIndex(r => r.id === c.id) / (t.length - 1)) * .3 : 1;  // top +15%, bottom -15%
   const att = (c.att || []).length ? avg(c.att.slice(-8)) : 0, attF = att ? clamp(Math.sqrt(att / Math.max(1, FAN_T[c.tier] * .6)), .8, 1.25) : 1;
-  return (1 + vpt("commercial") * .025) * (1 + commK(c) * .03) * mediaMult(c) * commMult() * sponsorSqueeze(c) * COMM_T[c.tier] * (.6 + c.rep / 60) * Math.sqrt(Math.max(.15, c.fans / FAN_T[c.tier])) * (.85 + c.mood / 333) * posF * attF;
+  return (1 + vpt("commercial") * .025) * (1 + commK(c) * .03) * mediaMult(c) * commMult() * sponsorSqueeze(c) * COMM_T[c.tier] * (.6 + c.rep / 60) * Math.sqrt(Math.max(.15, c.fans / FAN_T[c.tier])) * (.85 + c.mood / 333) * posF * attF * (c.tier === 1 ? 1 + Math.max(0, c.rep - 75) / 5 : 1);  // (1.2.198) a global brand at the top
 }
 // How far you've outgrown a deal: what the slot would fetch now against what it pays.
 const dealGrowth = (c, d) => commercialValue(c) * SLOTS[d.slot].share / Math.max(1, d.amt);

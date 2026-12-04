@@ -435,6 +435,7 @@ function yearTurnover() {
   if (R() < .14) { const cs = G.clubs.filter(x => !x.gone && !x.abroad && (isMine(x) ? x.fac.acad.lvl : x.acadLvl) > 0);
     if (cs.length) G.genClub = wpick(cs, x => ((isMine(x) ? x.fac.acad.lvl : x.acadLvl) + 1) * (1 + Math.max(0, youthPedigree(x)) / 3)).id; }
   // Academy graduates: AI clubs keep the good ones; yours are decided by your youth manager (or you, on the Academy page).
+  const pid0 = G.nextPid;
   for (const c of G.clubs) {
     if (c.gone && !c.abroad) continue;  // clubs abroad have academies too
     for (const id of c.squad.slice()) { const p = P(id); if (!p.acad || p.age < 19) continue;
@@ -442,6 +443,7 @@ function yearTurnover() {
       else if (p.ovr >= c.lvl - 12 || p.pot >= c.lvl + 3) { p.acad = false; p.yrs = aiYears(p, c); p.wage = aiWage(p, c); } else { leaveClub(p); toFreeAgent(p); } }
     youthIntake(c);
   }
+  capIntakes(pid0);
   // The free-agent pool is kept to a sensible size: the least employable drift out of the game. Only players 24 and
   // over below the National Division's standard are trimmed (the best 600 of them stay); anyone better stays on the
   // market through the summer (faDrain moves them on once the window shuts), and under-24s still have a chance to make it.
@@ -533,6 +535,19 @@ const isolated = c => { const A = areaOf(c), K = A && COUNTRY.ENG.regions.find(r
 function localKid(p, c, share) {
   if (p.nat !== "ENG" || c.abroad) return;
   if (R() < share) { p.reg = c.region; if (c.area) p.near = c.area; } else p.reg = pick(ENG_REGIONS().filter(r => r !== c.region));
+}
+/* (1.2.198) The world's intakes, taken together, hold about as many top prospects each year as the game began with
+   (its stars last about a decade): roughly one ceiling of 20 every seven years, one of 19 every two, one 18 and three 17s a
+   year, and so on. Above that, the best boys' ceilings are trimmed to the next level down. A generational talent is
+   apart from this (his own rare draw). Without it, top-level players multiplied year on year. */
+const INTAKE_TOP = { 20: .15, 19: .5, 18: 1, 17: 3, 16: 8, 15: 14, 14: 22 };
+function capIntakes(pid0) {
+  const kids = []; for (let id = pid0; id < G.nextPid; id++) { const p = G.players[id]; if (p && p.acad && p.gt !== "wonder") kids.push(p); }
+  kids.sort((a, b) => b.pot - a.pot);
+  const cum = {}; let n = 0; for (let b = 20; b >= 14; b--) { n += Math.floor(INTAKE_TOP[b] + R()); cum[b] = n; }
+  kids.forEach((p, i) => { let top = 13; for (let b = 20; b >= 14; b--) if (i < cum[b]) { top = b; break; }
+    if (r20(p.pot) > top) { p.pot = Math.round(from20(top + rf(0, .45))); p.ovr = Math.min(p.ovr, p.pot); } });
+  G.wonders = (G.wonders || []).filter(w => { const p = G.players[w.id]; return !p || p.pot >= 95; });
 }
 function youthIntake(c) {
   const s = intakeSpec(c); if (!s) return;

@@ -80,7 +80,8 @@ function pickXI(c, noForce, ctx) {
   // their rating) the games: academy lads included.
   const yc = isMine(c) && ctx && !ctx.noYc && ((G.youthCups && ctx.lesser) || (G.ytie && ctx.opp && G.ytie.opp === ctx.opp.id && G.ytie.w === G.week && G.ytie.y === G.year));
   const cov = isMine(c) && !(ctx && ctx.coverOff) ? G.cover || {} : {}, covId = new Set(Object.values(cov).filter(v => v.ans === "acad").flatMap(v => v.pids || [v.pid]));  // injury cover: your academy pick
-  const pool = c.squad.map(P).filter(p => avail(p) && (!p.acad || p.emerg === absWeek() || (p.age >= minPlayAge(c) && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && (acadDepth(p, c) || p.age >= minPlayAge(c)))) && (!isMine(c) || isReg(p, c)));
+  // (1.2.198) At an AI club, a player on strike for a move is left out.
+  const pool = c.squad.map(P).filter(p => avail(p) && (isMine(c) || !p.strike) && (!p.acad || p.emerg === absWeek() || (p.age >= minPlayAge(c) && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && (acadDepth(p, c) || p.age >= minPlayAge(c)))) && (!isMine(c) || isReg(p, c)));
   // In an easy game the nudge for academy players goes to the two best of them only (the ones he thinks are nearly ready),
   // and it's worth a point or two on the shown scale: enough to choose a lad over a senior of about his level, never over
   // a clearly better one.

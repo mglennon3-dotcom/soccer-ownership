@@ -88,7 +88,12 @@ function askingFee(p, xi, buyer = my()) {
     // can take him at any time, paying his club compensation.
     // (1.2.36) The fee or compensation is what he's worth: his value (rating, potential, age and contract), no discount,
     // at least €1,000. A raw 19-year-old with real potential costs far more than a journeyman of the same rating.
-    if (!c.abroad && partTimeClub(c) && buyer && !buyer.abroad) f = Math.max(f, 1000, feeRound(valueOf(p)));
+    // (1.2.198) A club well below the buyer can't hold out for his full price: two divisions down it takes about half,
+    // part-time clubs a small part of it.
+    const down = buyer && !buyer.abroad && !c.abroad && c.tier > buyer.tier ? [1, .7, .45, .3, .2, .15, .12][Math.min(6, c.tier - buyer.tier)] : 1;
+    if (!c.abroad && partTimeClub(c) && buyer && !buyer.abroad) f = Math.max(f * down, 1000, feeRound(valueOf(p) * down)); else f *= down;
+    // A player forcing a move (a transfer request) knocks his price down, more so once he's refusing to play.
+    if (!mine && p.req) f *= p.strike ? .6 : .8;
     // A release clause: a bigger club (standing well above his club's) can take him for the set fee.
     if (p.clause && !mine && buyer && (buyer.rep || 0) >= p.clause.rep) f = Math.min(f, p.clause.fee);
   }
