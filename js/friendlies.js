@@ -178,7 +178,7 @@ function requestsCheck() {
     if (!u || R() > clamp(u.s * .07 * stay, 0, .35 * Math.max(1, stay))) continue;
     p.req = G.year;
     addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He's unhappy about ${u.why.join(" and ")}.`,
-      ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Refuse", "Ask what it would take to keep him"], { pid: p.id, why: u.why }, 0);
+      ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: u.why }, 0);
     return;  // one at a time
   }
 }
@@ -203,7 +203,7 @@ function keepTerms(p, why) {
   if (why.some(w => /trophies|ambition/.test(w))) T.push({ k: "ambition", l: c.tier === 1 ? "A promise of a title challenge and Europe" : "A promise of promotion", d: "he'll judge you on it at the end of the season" });
   if (!T.length) T.push({ k: "pay", l: `A new contract at ${pw(keepWage)}`, d: "a fresh start" });
   addChoice("keepTerms", `${p.name}: what it would take to keep me`, `He tells you straight. ${T.map(t => `${t.l} (${t.d})`).join("; ")}.`,
-    [...T.map(t => t.l), "Let him go: put him on the transfer list", "Can't do it: refuse him"], { pid: p.id, terms: T.map(t => t.k), wage: keepWage }, T.length + 1);
+    [...T.map(t => t.l), "Let him go: put him on the transfer list"], { pid: p.id, terms: T.map(t => t.k), wage: keepWage }, T.length);
 }
 DECIDE.keepTerms = (m, i) => {
   const p = G.players[m.data.pid]; if (!p || p.club !== G.club) return; const k = m.data.terms[i];
@@ -213,14 +213,15 @@ DECIDE.keepTerms = (m, i) => {
   else if (k === "start") { p.force = true; settle("he's promised a place in the side"); }
   else if (k === "nfs") { setNotForSale(p, false); settle("he's available again"); }
   else if (k === "ambition") { p.ambPromise = { y: G.year, tier: my().tier }; settle("you've promised him the club is going places"); }
-  else if (i === m.data.terms.length) { p.list = true; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); }
-  else { p.unsettled = Math.max(p.unsettled || 0, 12); moodHit(my(), -1); news(`You refuse ${p.name}'s transfer request. He's unsettled.`, true); }
+  else { p.list = true; p.nfs = false; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); }
 };
+// (1.2.199) A transfer request can't be refused: he goes on the list unless he withdraws it (a new deal that answers him,
+// or terms that keep him). Cards from before have a "Refuse": that now lists him too.
 DECIDE.treq = (m, i) => {
-  const p = G.players[m.data.pid]; if (!p || p.club !== G.club) return;
-  if (i === 3) return keepTerms(p, m.data.why || []);
-  if (i === 0) { p.list = true; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); return; }
-  if (i === 1) {
+  const p = G.players[m.data.pid]; if (!p || p.club !== G.club) return; const o = (m.opts || [])[i] || "";
+  if (/^Ask what/.test(o)) return keepTerms(p, m.data.why || []);
+  if (!/^Offer a new deal/.test(o)) { p.list = true; p.nfs = false; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); return; }
+  {
     // Money and blocked moves are fixed by a better contract; playing time and ambition only sometimes.
     const fixable = m.data.why.every(w => w === "wages" || w === "a blocked move") || (m.data.why.some(w => /manager/.test(w)) && R() < .65) || R() < .4;
     newDeal(p);
@@ -228,5 +229,4 @@ DECIDE.treq = (m, i) => {
     else { p.list = true; p.req ||= G.year; news(`${p.name} takes the new contract but still wants to leave. He's on the transfer list.`, true); }
     return;
   }
-  p.unsettled = Math.max(p.unsettled || 0, 12); moodHit(my(), -1); news(`You refuse ${p.name}'s transfer request. He's unsettled.`, true);
 };

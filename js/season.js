@@ -777,7 +777,7 @@ function relegationExodus(ids) {
         const ch = clamp(.55 - L * .5 - love * .25 + (pr.top.includes("prest") ? .2 : 0) + Math.min(.2, (p.ovr - TIER_LVL[c.tier] - 8) * .02), .05, .85);
         if (R() > ch) continue; n++; p.req = G.year; p.unsettled = Math.max(p.unsettled || 0, 10);
         addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He doesn't want to play in the ${LEAGUES[c.lg].name}: he's unhappy about ambition after relegation.`,
-          ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Refuse", "Ask what it would take to keep him"], { pid: p.id, why: ["ambition after relegation"] }, 0); } }
+          ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: ["ambition after relegation"] }, 0); } }
     else { let n = 0;
       // Relegated clubs are stripped of their best: a player of the division above's standard almost always goes, others often.
       for (const p of ps) { if (n >= 5 || p.keep || R() > (r20(p.ovr) >= 16 ? 1 : p.ovr >= TIER_LVL[c.tier - 1] - 3 ? .92 : .5)) continue;

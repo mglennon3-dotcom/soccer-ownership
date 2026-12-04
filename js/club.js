@@ -785,7 +785,7 @@ function mgrFallout(c, last) {
     if (asked.length < 3 && !p.req && p.age <= 33 && R() < p.cb.v * pop * (dest ? 1.1 : .7)) { asked.push(p); p.req = G.year;
       const why = dest ? `wanting to follow ${last.name} to ${dest.name}` : `${last.name} leaving`;
       addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He's unhappy about ${why}.`,
-        ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Refuse", "Ask what it would take to keep him"], { pid: p.id, why: ["the manager leaving"] }, 0); } }
+        ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: ["the manager leaving"] }, 0); } }
   news(`${last.name}'s departure shakes the dressing room: ${close.length} player${close.length > 1 ? "s were" : " was"} close to ${last.him || "him"}${asked.length ? `, and ${asked.map(p => p.name).join(", ")} ${asked.length > 1 ? "want" : "wants"} to leave` : ""}.${dest ? ` Some would follow ${last.him || "him"} to ${dest.name}.` : ""}`, true);
 }
 function concertWeek(c) {

@@ -88,12 +88,7 @@ function askingFee(p, xi, buyer = my()) {
     // can take him at any time, paying his club compensation.
     // (1.2.36) The fee or compensation is what he's worth: his value (rating, potential, age and contract), no discount,
     // at least €1,000. A raw 19-year-old with real potential costs far more than a journeyman of the same rating.
-    // (1.2.198) A club well below the buyer can't hold out for his full price: two divisions down it takes about half,
-    // part-time clubs a small part of it.
-    const down = buyer && !buyer.abroad && !c.abroad && c.tier > buyer.tier ? [1, .7, .45, .3, .2, .15, .12][Math.min(6, c.tier - buyer.tier)] : 1;
-    if (!c.abroad && partTimeClub(c) && buyer && !buyer.abroad) f = Math.max(f * down, 1000, feeRound(valueOf(p) * down)); else f *= down;
-    // A player forcing a move (a transfer request) knocks his price down, more so once he's refusing to play.
-    if (!mine && p.req) f *= p.strike ? .6 : .8;
+    if (!c.abroad && partTimeClub(c) && buyer && !buyer.abroad) f = Math.max(f, 1000, feeRound(valueOf(p)));
     // A release clause: a bigger club (standing well above his club's) can take him for the set fee.
     if (p.clause && !mine && buyer && (buyer.rep || 0) >= p.clause.rep) f = Math.min(f, p.clause.fee);
   }
@@ -946,6 +941,7 @@ const nfsGrudge = (p, c) => p.age <= 31 && (p.ovr - TIER_LVL[c.tier] >= 6 || p.w
 /* Not for sale: you tell the world he isn't available. Nobody bids for him, open bids are turned down, and your staff
    never list him. A player who wanted the move he's now been denied may be unsettled. */
 function setNotForSale(p, on) {
+  if (on && p.req) return news(`${p.name} has asked to leave: you can't make him not for sale.`);
   p.nfs = on; if (!on) return news(`${p.name} is available again: clubs can bid for him.`);
   p.list = false;
   for (const m of G.inbox.filter(m => m.type === "bid" && !m.done && m.pid === p.id)) { m.done = true; m.answer = "rejected: not for sale"; }
@@ -954,6 +950,7 @@ function setNotForSale(p, on) {
   if (nfsGrudge(p, my())) { p.unsettled = Math.max(p.unsettled || 0, 4); news(`${p.name} isn't happy about being made not for sale: he thinks he deserves ${p.wage < wageAt(p.ovr, my().tier) * .8 ? "more money" : "a bigger club"}.`, true); }
 }
 function ownerList(p) {
+  if (p.list && p.req) return news(`${p.name} has asked to leave: you can't take him off the transfer list.`);
   p.list = !p.list; if (p.list) { p.nfs = false; p.listBy = "you"; } else delete p.askP;
   if (!p.list) return news(`${p.name} is taken off the transfer list.`);
   // Deciding who's for sale is the owner's call: your head of recruitment just handles the offers. Only listing one of

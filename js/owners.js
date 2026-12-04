@@ -503,7 +503,7 @@ function aiListings() {
     const S = ownStyle(c), xi = new Set(pickXI(c).map(o => o.p.id));
     for (const id of c.squad) { const p = P(id); if (p.acad || p.loan) continue;
       // (1.2.198) A player who has asked to go stays listed; unsold by the next window, he refuses to play until he's sold.
-      if (p.req && p.req >= G.year - 1) { if (p.list && G.phase === "season") { if (!p.strike) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } } p.list = true; continue; }
+      if (p.req) { if (p.list && G.phase === "season") { if (!p.strike) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } } p.list = true; continue; }
       const spare = !xi.has(p.id) && (p.ovr < c.lvl - 5 || p.age >= 31);
       p.list = spare ? R() < .5 : xi.has(p.id) ? R() < S.sells * .03 : false; }
   }
@@ -528,7 +528,7 @@ function diversitySummer() {
     const stars = c.squad.map(P).filter(p => p && !p.acad && !p.loan && p.age >= 23 && p.age <= 31 && rating200(p.ovr) >= 150).sort((a, b) => b.ovr - a.ovr).slice(0, 5);
     for (const p of stars) {
       if (R() > .3) continue;
-      if (isMine(c)) { if (!G.inbox.some(m => m.key === "treq" && !m.done)) addChoice("treq", `${p.name} wants a new challenge`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He's won it all here and wants to prove himself somewhere new.`, ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Refuse"], { pid: p.id, why: ["a new challenge"] }, 0); continue; }
+      if (isMine(c)) { if (!G.inbox.some(m => m.key === "treq" && !m.done)) addChoice("treq", `${p.name} wants a new challenge`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He's won it all here and wants to prove himself somewhere new.`, ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`], { pid: p.id, why: ["a new challenge"] }, 0); continue; }
       const to = pick(G.clubs.filter(x => (!x.gone || x.abroad) && x !== c && !isMine(x) && (x.abroad ? x.lvl >= p.ovr - 8 && !homeBound(p) && acceptsMove(p, x) : x.tier === 1 && titlesRecent(x) < 2 && canAfford(x, aiFee(p, x)))));
       if (!to) continue;
       aiTransfer(p, to); p.wage = aiWage(p, to); p.yrs = aiYears(p, to);
