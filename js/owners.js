@@ -275,8 +275,10 @@ function aiFund(c, S, cost, lim, allLim = 3) {
   c.debt = Math.round(debt + cost * share); return true;
 }
 function aiAccounts(c) {
-  const o = c.own, fees = c.tnet || 0, inc = aiIncome(c) + Math.max(0, fees), cost0 = aiCosts(c) + Math.max(0, -fees), pre = inc - cost0, cost = cost0 + (pre > 0 ? pre * TAX : 0), net = inc - cost, fan = o.style === "fanowned";
-  c.aiFin = { y: G.year, inc: Math.round(inc), cost: Math.round(cost), net: Math.round(net), fees: Math.round(fees) }; c.tnet = 0;
+  // (1.2.209) Fees paid are charged through aiAmort (each spread over four years) and nowhere else: charging the year's net
+  // spending as well counted every signing twice. Sales count in full in the year they're made.
+  const o = c.own, fees = c.tnet || 0, sold = c.tsold ?? Math.max(0, fees), inc = aiIncome(c) + sold, cost0 = aiCosts(c), pre = inc - cost0, cost = cost0 + (pre > 0 ? pre * TAX : 0), net = inc - cost, fan = o.style === "fanowned";
+  c.aiFin = { y: G.year, inc: Math.round(inc), cost: Math.round(cost), net: Math.round(net), fees: Math.round(fees) }; c.tnet = 0; c.tsold = 0;
   c.fee3 = (c.fee3 || []).concat([Math.round(fees)]).slice(-3);  // the last three seasons' net transfer money (wage controller)
   c.feeAvg = Math.round((c.feeAvg || 0) * .5 + fees * .5);  // selling clubs reinvest: recent transfer profit feeds the wage budget (aiAfford)
   if (c.debt) c.debt = Math.max(0, Math.round(c.debt * .955));
@@ -841,7 +843,7 @@ function payFee(buyer, seller, fee) {
   NEXT_FEE = fee || 0;  // the move that follows records it
   if (!fee) return;
   if (buyer && !buyer.abroad && !isMine(buyer)) { buyer.tb = tbOf(buyer) - fee; buyer.tnet = (buyer.tnet || 0) - fee; }
-  if (seller && !seller.abroad && !isMine(seller)) { seller.tnet = (seller.tnet || 0) + fee; seller.tb = tbOf(seller) + fee * .5; }
+  if (seller && !seller.abroad && !isMine(seller)) { seller.tnet = (seller.tnet || 0) + fee; seller.tsold = (seller.tsold || 0) + fee; seller.tb = tbOf(seller) + fee * .5; }
   // Clubs abroad keep a transfer budget too: spent on buying, half of any sale added (and counted toward next summer's).
   if (buyer && buyer.abroad) buyer.tb = tbOf(buyer) - fee;
   if (seller && seller.abroad) { seller.tb = tbOf(seller) + fee * .5; seller.fsold = (seller.fsold || 0) + fee; }

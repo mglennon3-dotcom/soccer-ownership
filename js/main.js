@@ -139,7 +139,7 @@ function upgradeSave() {
       const out = T.find(m => m.id === p.id && m.kind === "out" && m.t < inn.t && m.club === inn.club && m.y >= inn.y - 1); if (!out) continue;
       const to = G.clubs.find(k => k.name === inn.club && !k.gone); if (!to) continue;
       const fee = inn.fee; delete p.am; c.cash += fee; book("buys", -fee); c.spentT = Math.max(0, (c.spentT || 0) - fee);
-      if (!to.abroad) { to.tnet = (to.tnet || 0) - fee; to.tb = tbOf(to) - fee * .5; }
+      if (!to.abroad) { to.tnet = (to.tnet || 0) - fee; to.tsold = (to.tsold || 0) - fee; to.tb = tbOf(to) - fee * .5; }
       NEXT_FEE = 0; moveTo(p, to); p.tx.pop(); p.hist.pop(); const tx = p.tx[p.tx.length - 1]; if (tx && tx[3] === c.id && tx[2] === to.id) { p.tx.pop(); p.hist.pop(); }
       p.wage = aiWage(p, to); p.yrs = aiYears(p, to); delete p.joinR; delete p.keen;
       G.tlog = T.filter(m => m !== inn); G.newSign = (G.newSign || []).filter(x => x.pid !== p.id); syncReg(c);
@@ -314,7 +314,7 @@ function upgradeSave() {
       { const ns = (G.newSign || []).find(x => x.pid === p.id), wk = ns && /wk (\d+)/.exec(ns.w || ""), n = wk && G.phase === "summer" && /Pre-season/.test(ns.w) ? Math.max(0, G.week - +wk[1]) : 0;
         const back = Math.round(p.wage / YEAR_TICKS() * n); if (back > 0) { c.cash += back; if (c.fin) c.fin.wages = Math.max(0, (c.fin.wages || 0) - back); } }
       delete p.am; c.cash += fee; book("buys", -fee); c.spentT = Math.max(0, (c.spentT || 0) - fee);
-      if (from.abroad) { from.tb = tbOf(from) - fee * .5; from.fsold = Math.max(0, (from.fsold || 0) - fee); } else { from.tnet = (from.tnet || 0) - fee; from.tb = tbOf(from) - fee * .5; }
+      if (from.abroad) { from.tb = tbOf(from) - fee * .5; from.fsold = Math.max(0, (from.fsold || 0) - fee); } else { from.tnet = (from.tnet || 0) - fee; from.tsold = (from.tsold || 0) - fee; from.tb = tbOf(from) - fee * .5; }
       NEXT_FEE = 0; moveTo(p, from); p.tx.pop(); p.hist.pop(); const tx = p.tx[p.tx.length - 1]; if (tx && tx[3] === c.id && tx[2] === from.id) { p.tx.pop(); p.hist.pop(); }
       p.wage = aiWage(p, from); p.yrs = aiYears(p, from); delete p.joinR; delete p.keen; delete p.payLog;
       G.tlog = T.filter(m => m !== inn); G.newSign = (G.newSign || []).filter(x => x.pid !== p.id);
@@ -417,7 +417,7 @@ function upgradeSave() {
     if (p) { G.fixBrook = true;
       if (p.club !== c.id && p.club >= 0) { const x = CL(p.club), n = (G.news || []).find(t => /Liam Brook/.test(t.t) && /compensation/.test(t.t) && x && t.t.includes(x.name)), m = n && n.t.match(/€([\d.,]+)(k|M)?/);
         const comp = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
-        leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && !x.abroad) { x.tb = tbOf(x) + comp; x.tnet = (x.tnet || 0) + comp; } }
+        leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && !x.abroad) { x.tb = tbOf(x) + comp; x.tnet = (x.tnet || 0) + comp; x.tsold = (x.tsold || 0) + comp; } }
         news(`Correction: Liam Brook returns from ${x ? x.name : "his new club"}${comp ? `, and the ${money(comp)} compensation goes back` : ""}.`, true); }
       if (p.club === c.id) { const was = p.wage; p.acad = false; p.wage = 20 * 52; p.yrs = 3; p.dealY = G.year; p.payFreeze = G.year + 3; if (was !== p.wage) logPay(p, was, "contract reset"); } } }
   // (1.2.147) Porthgwarra United: a one-off trial day for goalkeepers (only one in the squad): two local lads join the academy.
