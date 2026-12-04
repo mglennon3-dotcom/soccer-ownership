@@ -568,9 +568,12 @@ const INTAKE_TOP = { 20: .15, 19: .5, 18: 1, 17: 3, 16: 8, 15: 14, 14: 22 };
 function capIntakes(pid0) {
   const kids = []; for (let id = pid0; id < G.nextPid; id++) { const p = G.players[id]; if (p && p.acad && p.gt !== "wonder") kids.push(p); }
   kids.sort((a, b) => b.pot - a.pot);
-  const cum = {}; let n = 0; for (let b = 20; b >= 14; b--) { n += Math.floor(INTAKE_TOP[b] + R()); cum[b] = n; }
-  kids.forEach((p, i) => { let top = 13; for (let b = 20; b >= 14; b--) if (i < cum[b]) { top = b; break; }
-    if (r20(p.pot) > top) { p.pot = Math.round(from20(top + rf(0, .45))); p.ovr = Math.min(p.ovr, p.pot); } });
+  // (1.2.212) Each level has its own quota: a spare place at 18-20 no longer becomes an extra 17 (they used to spill down).
+  const left = {}; for (let b = 20; b >= 14; b--) left[b] = Math.floor(INTAKE_TOP[b] + R());
+  for (const p of kids) { const r = r20(p.pot); if (r < 14) continue;
+    let top = 13; for (let b = Math.min(20, r); b >= 14; b--) if (left[b] > 0) { top = b; break; }
+    if (top >= 14) left[top]--;
+    if (top < r) { p.pot = Math.round(from20(top + rf(0, .4))); if (r20(p.pot) > top) p.pot = Math.round(from20(top)); p.ovr = Math.min(p.ovr, p.pot); } }
   G.wonders = (G.wonders || []).filter(w => { const p = G.players[w.id]; return !p || p.pot >= 95; });
 }
 function youthIntake(c) {
