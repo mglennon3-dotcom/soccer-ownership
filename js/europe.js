@@ -97,8 +97,11 @@ const foreignBudget = c => {
   if (!FB_MEMO || FB_MEMO.k !== G.year + G.phase) FB_MEMO = { k: G.year + G.phase, E: G.clubs.filter(x => !x.abroad && !x.gone && x.tier <= 4 && x.own && x.squad.length >= 11)
     .map(x => ({ xi: avg(pickXI(x).map(o => o.p.ovr)), tb: aiTransferBudget(x) / (x.cut ? .5 : 1) / (x.splash ? 2 : 1) })).sort((a, b) => b.xi - a.xi) };
   const E = FB_MEMO.E; if (E.length < 9) return Math.round(40e6 * Math.pow(1.12, c.lvl - 82) * fStr(c) / .6 / 1e5) * 1e5;
-  const k = E.filter(x => x.xi > c.lvl + (G.fOff ?? 1.5)).length, a = Math.max(0, Math.min(E.length - 9, k - 4));
-  return Math.round(E.slice(a, a + 9).map(x => x.tb).sort((x, y) => x - y)[4] / 1e5) * 1e5; };
+  // The curve by rank: the median around each rank, never rising as the standard falls (so a stronger club always has
+  // at least as much as a weaker one).
+  if (!FB_MEMO.cur) { let lo = Infinity; FB_MEMO.cur = E.map((_, k) => { const a = Math.max(0, Math.min(E.length - 9, k - 4)); return lo = Math.min(lo, E.slice(a, a + 9).map(x => x.tb).sort((x, y) => x - y)[4]); }); }
+  const k = Math.min(E.length - 1, E.filter(x => x.xi > c.lvl + (G.fOff ?? 1.5)).length);
+  return Math.round(FB_MEMO.cur[k] / 1e5) * 1e5; };
 /* Filling a gap: a free agent who fits the club's standard first (countrymen preferred), otherwise a new player. */
 /* Every move is the player's choice: he takes an offer only if, on his own priorities (the wage against what he
    earns now, playing time, the club's standing and form, home), it beats staying put. A First Division regular won't
