@@ -813,13 +813,14 @@ function breakSlump(p) {
 /* An AI club's transfer budget for the season (an estimate from its books): a share of income set by how much its owner
    will lose, squeezed while it builds and cut back when ordered to; rich spenders add some of their own fortune, and an
    owner who has made a statement signing doubles it. */
+const TB_SHARE = c => c.tier === 1 ? .2 : .12;
 function aiTransferBudget(c) {
   if (c.abroad || !c.own) return 0;
   const S = ownStyle(c), inc = aiIncome(c), lt = Math.max(0, spendTarget(c));
   const own = S.spend > 0 ? Math.min(c.own.wealth * .02 * S.spend / 6, inc * 2) : 0;
-  // (1.2.198) The biggest Premier clubs spend like it: up to about €150-200M a summer.
-  const big = c.tier === 1 ? inc * .3 * clamp((c.rep - 75) / 10, 0, 1) : 0;
-  return Math.round((inc * (.12 + lt * .6) + own + big) * squeeze(c) * (c.cut ? .5 : 1) * (c.splash ? 2 : 1) / 1e4) * 1e4;
+  // (1.2.206) A Premier club puts a fifth of its income into transfers (others an eighth). Standing isn't counted again:
+  // it already swells a big club's commercial income, so the biggest spend €150M or so a summer before any owner money.
+  return Math.round((inc * (TB_SHARE(c) + lt * .6) + own) * squeeze(c) * (c.cut ? .5 : 1) * (c.splash ? 2 : 1) / 1e4) * 1e4;
 }
 /* ---------- real transfer budgets ----------
    Each AI club gets its transfer budget (aiTransferBudget) every summer, to last the season. Fees between clubs are paid

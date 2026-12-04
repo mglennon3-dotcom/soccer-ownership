@@ -89,12 +89,11 @@ function foreignLevels(snap) {
   }
 }
 /* Money abroad: a summer transfer budget by size, plus half of last season's sales (the same rule as at home). */
-// (1.2.203) Set like England's: it ranks among the English clubs by the standard of its starters (the measure its own
-// standard is pegged to), and gets the median budget at that level, with each English club's own owner taken out (1.2.205).
+// (1.2.203) Set like England's: it ranks among the English clubs by its place in its own league (FOREIGN_RANK), and gets the median budget at that level, with each English club's own owner taken out (1.2.205).
 let FB_MEMO = null;
 // An English club's budget with a typical owner in place of its own: its income at the median owner's appetite for
-// spending (lt), plus the Premier's biggest clubs' extra; no fortune put in, no cutbacks.
-const neutralBudget = (x, lt) => { const inc = aiIncome(x); return inc * (.12 + lt * .6) + (x.tier === 1 ? inc * .3 * clamp((x.rep - 75) / 10, 0, 1) : 0); };
+// spending (lt), no fortune put in, no cutbacks.
+const neutralBudget = (x, lt) => { const inc = aiIncome(x); return inc * (TB_SHARE(x) + lt * .6); };
 const foreignBudget = c => {
   if (!FB_MEMO || FB_MEMO.k !== G.year + G.phase) { const cs = G.clubs.filter(x => !x.abroad && !x.gone && x.tier <= 4 && x.own && x.squad.length >= 11), lts = cs.map(x => Math.max(0, spendTarget(x))).sort((a, b) => a - b), lt = lts[lts.length >> 1] || 0;
     FB_MEMO = { k: G.year + G.phase, E: cs.map(x => ({ xi: avg(pickXI(x).map(o => o.p.ovr)), tb: neutralBudget(x, lt) })).sort((a, b) => b.xi - a.xi) }; }
@@ -104,7 +103,10 @@ const foreignBudget = c => {
   if (!FB_MEMO.cur) { const m = E.map((_, k) => { const a = Math.max(0, Math.min(E.length - 9, k - 4)); return E.slice(a, a + 9).map(x => x.tb).sort((x, y) => x - y)[4]; });
     const B = []; for (const v of m) { B.push([v, 1]); while (B.length > 1 && B[B.length - 2][0] < B[B.length - 1][0]) { const [v2, n2] = B.pop(), [v1, n1] = B.pop(); B.push([(v1 * n1 + v2 * n2) / (n1 + n2), n1 + n2]); } }
     FB_MEMO.cur = B.flatMap(([v, n]) => Array(n).fill(v)); }
-  const k = Math.min(E.length - 1, E.filter(x => x.xi > c.lvl + (G.fOff ?? 1.5)).length);
+  // (1.2.206) Its rank comes from its place in its own league, read off the league's pegging to England (FOREIGN_RANK),
+  // so Italy's and Spain's 6th-best clubs spend alike, whichever happens to be stronger this year.
+  const R0 = FOREIGN_RANK[c.country], mates = (G.foreign || []).map(CL).filter(x => x && x.country === c.country).sort((a, b) => b.lvl - a.lvl);
+  const k = Math.min(E.length - 1, Math.round(R0 ? R0[0] + Math.max(0, mates.indexOf(c)) * R0[1] : E.filter(x => x.xi > c.lvl + (G.fOff ?? 1.5)).length));
   return Math.round(FB_MEMO.cur[k] / 1e5) * 1e5; };
 /* Filling a gap: a free agent who fits the club's standard first (countrymen preferred), otherwise a new player. */
 /* Every move is the player's choice: he takes an offer only if, on his own priorities (the wage against what he
