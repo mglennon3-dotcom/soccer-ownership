@@ -902,16 +902,18 @@ function aiSign(c, pos, upgrade) {
 /* ---------- inbox ---------- */
 function addMsg(m) { m.id = G.nextMsg++; m.y = G.year; m.w = whenLabel(); m.age = 0; G.inbox.unshift(m); if (G.inbox.length > 60) G.inbox.length = 60; return m; }
 const openDecisions = () => G.inbox.filter(m => (m.type === "bid" || m.type === "choice") && !m.done);
-/* Bids you don't answer within a week are decided by your head of recruitment (the manager in an academy-only game). */
+/* (1.2.194) A bid you haven't answered gets a reminder after a week; leave it another week (or past deadline day) and it's turned down. */
 function settleInbox() {
   for (const m of G.inbox.slice()) { m.age++; if (m.done) continue;
     // (1.2.145) An approach for an academy player closes once he's no longer in the academy (promoted, or gone).
     if (m.key === "acadPoach") { const q = G.players[m.data.pid]; if (!q || !q.acad || q.club !== G.club) { m.done = true; m.answer = q && q.club === G.club ? "lapsed: he's in the first team now" : "lapsed"; continue; } }
+    if ((m.type === "bid" || m.type === "war") && m.age === 1 && !m.deadline && !m.reminded) { const p = G.players[m.pid]; m.reminded = true;
+      if (p && p.club === G.club) addMsg({ type: "info", title: `Reminder: ${m.type === "war" ? `clubs are still fighting over ${p.name}` : `${CL(m.club) ? clubLabel(CL(m.club)) : "a club"}'s ${money(m.amt)} bid for ${p.name} needs an answer`}`, body: "Answer it this week, or it's turned down." }); }
     if (m.type === "bid" && (m.age >= 2 || (m.deadline && m.age >= 1))) { const p = G.players[m.pid], c = my();
       // Turning down a club the player wants to join, he offers the improved deal if the wage budget allows it.
-      const deal = m.rec !== "accept" && m.keen && p && p.dealY !== G.year && wageBill(c) + newDealWage(p) - p.wage <= c.budget.wages;
-      answerBid(m, m.rec === "accept" ? true : deal ? 2 : false, true); }
-    if (m.type === "war" && m.age >= 2) warSell(m, true);
+      const deal = m.keen && p && p.dealY !== G.year && wageBill(c) + newDealWage(p) - p.wage <= c.budget.wages;
+      answerBid(m, deal ? 2 : false, true); }
+    if (m.type === "war" && (m.age >= 2 || (m.deadline && m.age >= 1))) warKeep(m, true);
     if (m.type === "race" && (m.age >= 2 || lastWindowWeek())) settleRace(m);  // a week to improve your offer (or the window shuts)
     if (m.type === "choice" && m.age >= 3) { m.auto = true; answerChoice(m, m.dflt); } }
 }

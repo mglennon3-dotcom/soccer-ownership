@@ -491,7 +491,7 @@ function maybeWar(m, p, buyer) {
   if (!rivals.length) return false;
   const bids = [{ id: buyer.id, amt: m.amt, max: bidMax(m) }, ...rivals.map(x => { const amt = feeRound(m.amt * rf(1.04, 1.2)); return { id: x.id, amt, max: Math.max(amt, Math.min(tbOf(x), feeRound(amt * rf(1.03, 1.35)))) }; })];
   m.answer = "accepted: then other clubs came in";
-  addMsg({ type: "war", pid: p.id, bids, keen: m.keen, rec: m.rec, title: `Bidding war for ${p.name}!` });
+  addMsg({ type: "war", pid: p.id, bids, keen: m.keen, rec: m.rec, deadline: m.deadline || (lastWindowWeek() ? true : undefined), title: `Bidding war for ${p.name}!` });
   news(`Word gets out that you've accepted ${money(m.amt)} for ${p.name}: ${rivals.map(x => clubLabel(x)).join(" and ")} come in with higher offers.`, true);
   return true;
 }
@@ -512,12 +512,12 @@ function warSell(w, auto) {
   w.answer = `sold to ${CL(T.id).name} for ${money(T.amt)}`;
   completeSale(p, CL(T.id), T.amt, auto);
 }
-function warKeep(w) {
-  const p = G.players[w.pid]; w.done = true; w.answer = "you kept him";
+function warKeep(w, auto) {
+  const p = G.players[w.pid]; w.done = true; w.answer = auto ? "not answered: turned down" : "you kept him";
   if (!p || p.club !== G.club) return;
   if (w.keen && p.dealY !== G.year) { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; news(`${p.name} had clubs fighting over him and you kept him: he's unsettled.`, true); }
-  else news(`You call off the sale: ${p.name} stays.`);
-  G.meddle = (G.meddle || 0) + .5;
+  else news(auto ? `No answer to the clubs chasing ${p.name}: the bids are turned down and he stays.` : `You call off the sale: ${p.name} stays.`);
+  if (!auto) G.meddle = (G.meddle || 0) + .5;
 }
 
 /* ---------- your suggestions ----------
@@ -1023,7 +1023,7 @@ function faDrain() {
 let DEADLINE = false;
 function marketWeek() {
   const c = my();
-  if (lastWindowWeek()) { addMsg({ type: "info", title: "Transfer deadline day", body: "The window shuts at the end of this week. Clubs that haven't finished their business are making late bids, often over the odds: anything you haven't answered by then is decided when the window closes." });
+  if (lastWindowWeek()) { addMsg({ type: "info", title: "Transfer deadline day", body: "The window shuts at the end of this week. Clubs that haven't finished their business are making late bids, often over the odds: anything you haven't answered by then is turned down when the window shuts." });
     DEADLINE = true; bidsWeek(c); bidsWeek(c); }
   if ((G.phase === "summer" && G.week === 0) || (G.phase === "season" && G.week === JAN[0])) { completeAgreed(c); completeIncoming(); }
   headWeek(c); bidsWeek(c); DEADLINE = false; clauseWeek(c); loanOffersWeek(c); faDrain();

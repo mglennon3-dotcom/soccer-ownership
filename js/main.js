@@ -475,6 +475,16 @@ function upgradeSave() {
       news("The summer pitch re-lay is cancelled and its €283k refunded: the pitch didn't need it.", true); } }
   /* (1.2.190) Everyone back in his own position: the players you'd added to other positions' depth charts come out. */
   if (G.club != null && !G.depthOwn) { G.depthOwn = true; delete G.depthX; }
+  /* (1.2.194) One-off you asked for: Lucas Bramwell's deadline-day sale to Slovan Ostky (nobody answered the bid) is
+     undone. He's back on the €24,900 a week he asked for, off the transfer list, and the €23.6M goes back. */
+  if (G.club != null && !G.fixBramwell) { G.fixBramwell = true; const c = my(), p = G.players[21023], amt = 23650000;
+    if (c.name === "Lundy FC" && p && /Bramwell/.test(p.name) && p.club === 287) {
+      const h0 = (p.hist || []).filter(h => !(h[0] === G.year && h[1] !== "LFC")); leaveClub(p); moveTo(p, c); p.hist = h0; p.wage = 1295300; p.dealY = G.year; p.list = false; p.listBy = undefined; delete p.askP; p.req = 0; p.payGrudge = 0; p.unsettled = 0; p.yrs = Math.max(p.yrs || 0, 3);
+      c.cash -= amt; c.fin.sales = (c.fin.sales || 0) - amt;
+      G.tlog = (G.tlog || []).filter(m => !(m.id === p.id && m.kind === "out" && m.fee === amt));
+      G.inbox = G.inbox.filter(m => !(m.type === "ach" && /Club-record sale/.test(m.title) && /Bramwell/.test(m.body)));
+      if (G.achRec && G.achRec.feeOut === amt) delete G.achRec.feeOut;
+      news(`Lucas Bramwell's move to Slovan Ostky is called off: he stays, on a new deal of €24,900 a week. The €23.6M goes back.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
