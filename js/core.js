@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.195";
+const VERSION = "1.2.196";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -733,4 +733,9 @@ function archetypeOf(p, pos = p.pos) {
 }
 
 // Your players' pay history: each change (signing, rise, new deal, renewal, clause), newest first, the last eight kept.
-function logPay(p, from, why) { if (!p || p.club !== G.club || p.wage === from) return; (p.payLog ||= []).unshift({ y: G.year, from: Math.round(from || 0), to: p.wage, why }); if (p.payLog.length > 8) p.payLog.length = 8; }
+// (1.2.196) Every contract change for your players is kept (it was the last 8), with its length; a renewal on the same
+// money counts too. The length is read once the deal is done (it's often set just after).
+const DEAL_WHY = ["signed", "new deal", "contract renewal", "first professional contract"];
+function logPay(p, from, why) { if (!p || p.club !== G.club || (p.wage === from && !DEAL_WHY.includes(why))) return;
+  const e = { y: G.year, w: G.week, ph: G.phase, from: Math.round(from || 0), to: p.wage, why, yrs: p.yrs }; (p.payLog ||= []).unshift(e);
+  if (typeof setTimeout === "function") setTimeout(() => { e.yrs = p.yrs; }, 0); }
