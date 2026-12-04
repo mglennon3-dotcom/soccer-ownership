@@ -37,7 +37,9 @@ function companyName(c) {
 function newOwner(c, style) {
   style = style || wpick(Object.keys(OWNER_STYLES), k => OWNER_STYLES[k].w * (k === "sugar" || k === "celebrity" ? (c.tier <= 3 ? 2 : .7) : 1));
   const corp = ["multiclub", "stripper", "moneyball", "developer"].includes(style) && R() < .6;
-  const wealth = style === "fanowned" ? 0 : Math.round(Math.pow(10, rf(5.5, 7.5) + (8 - c.tier) * .22 + (style === "sugar" ? 1.6 : style === "celebrity" ? .7 : 0)));
+  let wealth = style === "fanowned" ? 0 : Math.round(Math.pow(10, rf(5.5, 7.5) + (8 - c.tier) * .22 + (style === "sugar" ? 1.6 : style === "celebrity" ? .7 : 0)));
+  // (1.2.208) Real billionaires (€2-15bn) buy clubs near the top: most benefactors there, and some celebrities and groups.
+  if (c.tier <= 2 && R() < ({ sugar: .6, celebrity: .25, multiclub: .3 }[style] || 0)) wealth = Math.max(wealth, Math.round(Math.pow(10, rf(9.3, 10.2))));
   const name = corp ? companyName(c) : style === "fanowned" ? `${c.town} Supporters' Society` : style === "dynasty" ? `The ${pick(NAMES.ENG[1])} family`
     : style === "crypto" ? pick(["Coin", "Chain", "Bet", "Block", "Punt", "Token"]) + pick(["Vault", "Stake", "Hub", "X", "Max", "Rush"]) : nameFor("ENG");
   return { name, style, wealth, since: G.year, flash: R() };
@@ -817,7 +819,9 @@ const TB_SHARE = c => c.tier === 1 ? .2 : .12;
 function aiTransferBudget(c) {
   if (c.abroad || !c.own) return 0;
   const S = ownStyle(c), inc = aiIncome(c), lt = Math.max(0, spendTarget(c));
-  const own = S.spend > 0 ? Math.min(c.own.wealth * .02 * S.spend / 6, inc * 2) : 0;
+  // (1.2.208) A big spender puts in real money: up to 8% of his fortune a year at the top of the scale (a €2bn owner who
+  // says money is no object, about €160M), never more than twice the club's income.
+  const own = S.spend > 0 ? Math.min(c.own.wealth * .08 * S.spend / 6, inc * 2) : 0;
   // (1.2.206) A Premier club puts a fifth of its income into transfers (others an eighth). Standing isn't counted again:
   // it already swells a big club's commercial income, so the biggest spend €150M or so a summer before any owner money.
   return Math.round((inc * (TB_SHARE(c) + lt * .6) + own) * squeeze(c) * (c.cut ? .5 : 1) * (c.splash ? 2 : 1) / 1e4) * 1e4;
