@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.200";
+const VERSION = "1.2.201";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -23,6 +23,13 @@ const rh = v => Math.round(v * 2) / 2;
 // Anchored on each division's average starter: Premier 13, First 10, Second 7, Third 6, National 5, North/South 4, Regional 2.
 // (Pinned to mid-career values: a new world reads a fraction lower, a long career a fraction higher.)
 const R20_PTS = [[0, 1], [22, 1], [30, 2], [40, 4], [50, 5], [62.7, 6], [67.3, 7], [73.5, 10], [83, 13], [90, 16.5], [97.5, 20], [100, 20]];
+/* (1.2.201) The target spread of senior players by shown rating (index 1-20, in % of players), which intakes, reach and
+   development are tuned to hold over a long career. England is the whole pyramid (about 4,900 players): roughly one 20,
+   three 19s, six 18s and a dozen 17s, with each division's average starter on its anchor. Abroad is the top flights only
+   (about 3,300 players), strong and weak leagues together, so there are no players below 4. */
+const TARGET_DIST = {
+  ENG: [0, 12.1, 12.0, 11.5, 13.0, 12.5, 13.5, 6.0, 4.0, 3.5, 3.4, 2.5, 2.0, 1.5, 1.0, .65, .4, .25, .12, .05, .02],
+  ABR: [0, 0, 0, 0, .11, 5.5, 17.5, 14.0, 11.5, 11.5, 13.0, 10.5, 7.0, 4.0, 2.4, 1.4, .8, .45, .2, .1, .04] };
 function to20(v) { for (let i = 1; i < R20_PTS.length; i++) { const [a, x] = R20_PTS[i - 1], [b, y] = R20_PTS[i]; if (v <= b) return x + (y - x) * (v - a) / (b - a || 1); } return 20; }
 function from20(d) { for (let i = 1; i < R20_PTS.length; i++) { const [a, x] = R20_PTS[i - 1], [b, y] = R20_PTS[i]; if (d <= y && y > x) return a + (b - a) * (d - x) / (y - x); } return 100; }
 const r20 = v => clamp(Math.round(to20(v)), 1, 20);
@@ -168,14 +175,17 @@ function shiftPlayer(p, pts) {
    - exceptional talents: about one youngster in 2,000 (a bit more at elite academies). Their potential is 90-100,
      skewed hard toward the bottom of that range, so across the whole game a 95+ talent appears every eight years or
      so and a potential 100, a generational player, once in a few decades. tools/sim.js measures this.
-   Every potential is capped at 94 outside the exceptional draw. */
+   The ordinary draw is capped at 94. A gem isn't (1.2.201): his lift above the academy's centre tails off steadily, so
+   even the poorest academy can turn up a 20, just very rarely (about one boy in 30,000 there, one in 2,000 at the best). */
 const EXC_RATE = .0005;
 /* A gem: now and then any academy, however humble, turns up a player far above the rest (more often at a club known for
    developing youth). */
 const GEM_RATE = .012;
+const gemPot = mean => clamp(rh(mean + 18 + GEM_TAIL * -Math.log(1 - R())), 8, 100);
+let GEM_TAIL = 7;
 function drawPotential(mean, excMult = 1, gemMult = 1) {
   if (R() < EXC_RATE * excMult) return Math.min(100, rh(90 + 10.5 * Math.pow(R(), 3)));
-  if (R() < GEM_RATE * gemMult) return clamp(rh(mean + 18 + R() * 22), 8, 94);
+  if (R() < GEM_RATE * gemMult) return gemPot(mean);
   return clamp(rh(mean + normal() * 10.5), 8, 94);
 }
 

@@ -555,7 +555,7 @@ function youthIntake(c) {
   // A golden generation: now and then an academy, often a modest one, turns up several gems in one intake.
   const gold = R() < GOLD_RATE * gemMult(c) ? Math.min(s.n, ri(2, 4)) : 0;
   for (let i = 0; i < s.n; i++) {
-    const pot = Math.round(oldToNew(i < gold ? clamp(rh(s.mean + 18 + R() * 22), 8, 94) : drawPotential(s.mean, s.exc, gemMult(c)))), age = ri(15, 16);
+    const pot = Math.round(oldToNew(i < gold ? gemPot(s.mean) : drawPotential(s.mean, s.exc, gemMult(c)))), age = ri(15, 16);
     // A generational talent (the rare summer one is drawn, see endSeason): a ceiling of 18.5+ and already among the best (14-17 at 16).
     const gen = i === 0 && G.genClub === c.id, potG = gen ? Math.round(from20(rf(18.6, 20))) : pot;
     const wonder = gen, ovr = wonder ? clamp(Math.round(from20(Math.max(14, to20(potG) - rf(2.5, 4)))), 12, potG) : clamp(Math.round(pot * rf(.48, .6) + normal() * 3), 12, pot);

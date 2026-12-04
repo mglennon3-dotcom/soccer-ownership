@@ -799,7 +799,7 @@ function aiPayReviews(c) {
 /* A player's yearly chance of a sudden breakout or slump (see diversitySummer). */
 function breakSlump(p) {
   if (p.club === -2) return;
-  const r = R(), up = (p.age <= 27 ? .03 : p.age <= 31 ? .012 : .004) * (p.ovr >= 80 ? .5 : 1), down = p.age >= 29 ? .03 + (p.age - 29) * .01 : .012;
+  const r = R(), up = (p.age <= 27 ? .015 : p.age <= 31 ? .006 : .002) * (p.ovr >= 80 ? .5 : 1), down = p.age >= 29 ? .03 + (p.age - 29) * .01 : .012;
   if (r < up || r < up + down) {
     // The swing is measured on the shown scale: up to three points either way (a 10 can become a 13 or a 7), and the
     // player's potential moves by the same amount.
