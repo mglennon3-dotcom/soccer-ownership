@@ -90,16 +90,20 @@ function foreignLevels(snap) {
 }
 /* Money abroad: a summer transfer budget by size, plus half of last season's sales (the same rule as at home). */
 // (1.2.203) Set like England's: it ranks among the English clubs by the standard of its starters (the measure its own
-// standard is pegged to), and gets the typical budget of the English clubs around that rank (the median of the nine nearest, before any cutbacks), so one
-// as good as the Premier Division's best spends like them, and one at First Division level like a First Division club.
+// standard is pegged to), and gets the median budget at that level, with each English club's own owner taken out (1.2.205).
 let FB_MEMO = null;
+// An English club's budget with a typical owner in place of its own: its income at the median owner's appetite for
+// spending (lt), plus the Premier's biggest clubs' extra; no fortune put in, no cutbacks.
+const neutralBudget = (x, lt) => { const inc = aiIncome(x); return inc * (.12 + lt * .6) + (x.tier === 1 ? inc * .3 * clamp((x.rep - 75) / 10, 0, 1) : 0); };
 const foreignBudget = c => {
-  if (!FB_MEMO || FB_MEMO.k !== G.year + G.phase) FB_MEMO = { k: G.year + G.phase, E: G.clubs.filter(x => !x.abroad && !x.gone && x.tier <= 4 && x.own && x.squad.length >= 11)
-    .map(x => ({ xi: avg(pickXI(x).map(o => o.p.ovr)), tb: aiTransferBudget(x) / (x.cut ? .5 : 1) / (x.splash ? 2 : 1) })).sort((a, b) => b.xi - a.xi) };
+  if (!FB_MEMO || FB_MEMO.k !== G.year + G.phase) { const cs = G.clubs.filter(x => !x.abroad && !x.gone && x.tier <= 4 && x.own && x.squad.length >= 11), lts = cs.map(x => Math.max(0, spendTarget(x))).sort((a, b) => a - b), lt = lts[lts.length >> 1] || 0;
+    FB_MEMO = { k: G.year + G.phase, E: cs.map(x => ({ xi: avg(pickXI(x).map(o => o.p.ovr)), tb: neutralBudget(x, lt) })).sort((a, b) => b.xi - a.xi) }; }
   const E = FB_MEMO.E; if (E.length < 9) return Math.round(40e6 * Math.pow(1.12, c.lvl - 82) * fStr(c) / .6 / 1e5) * 1e5;
-  // The curve by rank: the median around each rank, never rising as the standard falls (so a stronger club always has
-  // at least as much as a weaker one).
-  if (!FB_MEMO.cur) { let lo = Infinity; FB_MEMO.cur = E.map((_, k) => { const a = Math.max(0, Math.min(E.length - 9, k - 4)); return lo = Math.min(lo, E.slice(a, a + 9).map(x => x.tb).sort((x, y) => x - y)[4]); }); }
+  // The curve by rank: the median around each rank, then evened out (pooling neighbours that are out of order) so it
+  // never rises as the standard falls, without any one club pulling the rest down.
+  if (!FB_MEMO.cur) { const m = E.map((_, k) => { const a = Math.max(0, Math.min(E.length - 9, k - 4)); return E.slice(a, a + 9).map(x => x.tb).sort((x, y) => x - y)[4]; });
+    const B = []; for (const v of m) { B.push([v, 1]); while (B.length > 1 && B[B.length - 2][0] < B[B.length - 1][0]) { const [v2, n2] = B.pop(), [v1, n1] = B.pop(); B.push([(v1 * n1 + v2 * n2) / (n1 + n2), n1 + n2]); } }
+    FB_MEMO.cur = B.flatMap(([v, n]) => Array(n).fill(v)); }
   const k = Math.min(E.length - 1, E.filter(x => x.xi > c.lvl + (G.fOff ?? 1.5)).length);
   return Math.round(FB_MEMO.cur[k] / 1e5) * 1e5; };
 /* Filling a gap: a free agent who fits the club's standard first (countrymen preferred), otherwise a new player. */
