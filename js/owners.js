@@ -235,7 +235,8 @@ function aiBudget(c) { const b = aiAfford(c) * squeeze(c) * (c.chase ? 1.2 : 1) 
 const WAGE_FLOOR = .55;
 function wageFloor(c) {
   if (c.abroad || isMine(c)) return 0;
-  const f = WAGE_FLOOR * (aiIncome(c) + Math.max(0, c.feeAvg || 0));
+  // (1.2.214) At least the division's wage level (WAGE_SHARE) of normal income, so budgets match what players are paid there.
+  const f = Math.max(WAGE_FLOOR * (aiIncome(c) + Math.max(0, c.feeAvg || 0)), WAGE_SHARE[c.tier] * aiIncome(c));
   if (c.tier <= 4 && !reckless(c)) { let lim = SCR_LIMIT[c.tier] * scrRevenue(c); if (europeBound(c)) lim = Math.min(lim, UEFA_SCR * aiIncome(c)); return Math.min(f, lim * .95 - aiAmort(c)); }
   return f;
 }
