@@ -509,7 +509,8 @@ function starMoves() {
   const outg = p => p.req && p.outg === p.req && r20(p.ovr) < 13;
   const stars = Object.values(G.players).filter(p => p.club >= 0 && !p.acad && !p.loan && p.age <= 31 && CL(p.club) && !isMine(CL(p.club)) && ((p.req || p.list) && r20(p.ovr) >= 13 || outg(p))).sort((a, b) => b.ovr - a.ovr);
   for (const p of stars) {
-    const from = CL(p.club), fee = c => aiFee(p, c);
+    // An earlier move this pass may have released or moved him.
+    const from = p.club >= 0 ? CL(p.club) : null, fee = c => aiFee(p, c); if (!from || isMine(from) || p.loan) continue;
     const cands = outg(p) ? G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && !c.emb && c.tier < from.tier && upgradeFor(c, p) && R() > [0, .7, .9][derbyLevel(from, c)])
       : G.clubs.filter(c => c !== from && !isMine(c) && !c.emb && (c.abroad ? c.lvl >= p.ovr - 12 : !c.gone && (c.tier === 1 || (c.tier === 2 && r20(p.ovr) <= 15))) && p.ovr >= (c.lvl || 0) - 1 && R() > [0, .7, .9][derbyLevel(from, c)]);
     const offers = [];
