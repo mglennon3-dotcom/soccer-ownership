@@ -314,7 +314,7 @@ function aiAccounts(c) {
     else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .05 || aiBill(c) > aiBudget(c) * 1.35)) { c.cut = Math.max(c.cut || 0, 1); ruleSales(c); }
     else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .15 || aiBill(c) > aiBudget(c) * (c.tier === 1 ? 1.2 : 1.1))) c.cut = Math.max(c.cut || 0, 1); }  // (1.2.214) a Premier club with stars on big contracts gets more leeway  // near the limit, or wages well past what the club can afford  // the principal comes down a little each year
   // Heavy debt: two years' income or more puts the club at risk of administration.
-  if (c.debt > inc * 2 && R() < Math.min(.25, (c.debt / inc - 2) * .05)) { if (failGate("adm")) { administration(c); return; } rescue(c); }
+  if (c.debt > inc * 2 && R() < Math.min(.25, (c.debt / inc - 2) * .05)) { if (failGate("adm")) { administration(c); return; } if (rescue(c)) return; }
   // (1.2.214) Losses come out of his pocket; of a profit he takes OWNER_TAKE (an asset stripper all of it), the rest stays in the club.
   if (!fan) o.wealth = Math.round(o.wealth + (net < 0 ? net : net * (o.style === "stripper" ? 1 : OWNER_TAKE)));
   o.lost = (o.lost || 0) + Math.max(0, -net);
@@ -355,7 +355,7 @@ function levelSample() { G.xiMid = [0]; for (let t = 1; t <= 7; t++) { const cs 
    player sales, which come and go) is steered to the division's level, about what its clubs budget for. It moves
    gently, at most 3% a year, within 0.7 to 1.6 times the going rate. (It used to aim for three clubs in ten making a
    profit; transfer sales kept far more than that in the black, so pay rose every year while income stood still.) */
-const WAGE_SHARE = [0, .65, .85, .7, .7, .7, .65, .55];
+const WAGE_SHARE = [0, .65, .75, .7, .7, .7, .65, .55];
 /* (1.2.214) A new game starts balanced: each division's AI pay is set so the typical club's wage bill is the division's
    level (WAGE_SHARE) of its normal income. The starting squads' contracts otherwise ran from a quarter of income in the
    Premier Division to well over all of it in the First. Your club is left as you found it. */
@@ -909,8 +909,13 @@ function failGate(kind) {
   F[kind] = G.year + ri(3, 7); return true;
 }
 function rescue(c) {
-  c.cut = Math.max(c.cut || 0, 1); if (c.own) c.own.wealth = Math.max(c.own.wealth, Math.round(aiIncome(c) * .25)); if (c.debt) c.debt = Math.round(c.debt * .7);
-  ruleSales(c); if (c.lg === my().lg) news(`${c.name}'s owner ${c.own ? c.own.name : ""} is in financial trouble: cuts are ordered and the best-paid players are up for sale.`);
+  // (1.2.217) A second rescue within three years: the owner can't keep it going and has to sell (returns true).
+  if (c.own && c.own.style !== "fanowned" && c.resc && G.year - c.resc <= 3) { const old = c.own.name; takeover(c); c.cut = 2; delete c.resc; if (c.debt) c.debt = Math.round(c.debt * .7);
+    if (c.lg === my().lg || (c.half === my().half && Math.abs(c.tier - my().tier) <= 1)) news(`${old} have run out of money again and are forced to sell ${c.name}. ${c.own.name} take over.`, c.lg === my().lg); return true; }
+  // A rescue that sticks: two seasons of cuts, and the wage bill brought back to what the club can afford.
+  c.resc = G.year; c.cut = Math.max(c.cut || 0, 2); if (c.own) c.own.wealth = Math.max(c.own.wealth, Math.round(aiIncome(c) * .25)); if (c.debt) c.debt = Math.round(c.debt * .7);
+  ruleSales(c); ruleSales(c); if (c.lg === my().lg) news(`${c.name}'s owner ${c.own ? c.own.name : ""} is in financial trouble: cuts are ordered and the best-paid players are up for sale.`);
+  return false;
 }
 
 /* Cooking the books. Now and then an owner keeps spending past the cap and the spending rule and hides it: false

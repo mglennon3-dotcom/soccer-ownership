@@ -491,6 +491,8 @@ function upgradeSave() {
   if (!G.payRate2 && G.wBase) { G.payRate2 = true; for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t); if (cs.length < 6) continue;
     const g = cs.map(c => WAGE_SHARE[t] * aiIncome(c) / Math.max(1, aiGoRate(c, true))).sort((a, b) => a - b), w = Math.round(clamp(g[g.length >> 1], .3, 4) * 1000) / 1000;
     G.wInf[t] = G.wBase[t] = w; for (const c of cs) c.pay = Math.round(payLevel(c) * 100) / 100; } G.tierW = null; }
+  // (1.2.217) The Championship's wage target came down from 85% of income to 75%: its going rate comes down with it.
+  if (!G.chWage75 && G.wBase) { G.chWage75 = true; const k = .75 / .85; G.wInf[2] = Math.round(G.wInf[2] * k * 1000) / 1000; G.wBase[2] = Math.round(G.wBase[2] * k * 1000) / 1000; G.tierW = null; }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
