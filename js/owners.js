@@ -339,16 +339,18 @@ function levelCheck() { G.lvlAdj ||= [0, 0, 0, 0, 0, 0, 0, 0];
     G.lvlAdj[t] = clamp(G.lvlAdj[t] + (TIER_XI[t] - xi) * .35, -14, 12); }
   G.xiMid = null; wageCheck(); }
 function levelSample() { G.xiMid = [0]; for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t); G.xiMid[t] = cs.length ? avg(cs.map(c => avg(pickXI(c).map(o => o.p.ovr)))) : 0; } }
-/* Wage inflation, division by division: when money pours in (TV, crowds, transfer fees) players' pay rises with it, and
-   when a division is bleeding it falls. Each summer AI pay in a division moves so that about three clubs in ten finish
-   a season in the black. */
+/* Wage inflation, division by division (1.2.214): each summer AI pay in a division moves towards what its clubs can
+   carry: the typical club's wage bill as a share of its normal income (TV, parachute, gate, sponsors and shirts, not
+   player sales, which come and go) is steered to the division's level, about what its clubs budget for. It moves
+   gently, at most 3% a year, within 0.7 to 1.6 times the going rate. (It used to aim for three clubs in ten making a
+   profit; transfer sales kept far more than that in the black, so pay rose every year while income stood still.) */
+const WAGE_SHARE = [0, .55, .85, .7, .7, .7, .65, .55];
 function wageCheck() { G.wInf ||= [1, 1, 1, 1, 1, 1, 1, 1];
-  for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t && c.aiFin && c.aiFin.y === G.year - 1); if (cs.length < 6) continue;
-    // Judged with player sales averaged over three seasons (a one-off sale counts a third a year, steady selling counts
-    // in full); and it moves gently, at most 3% a year, within 0.7 to 1.6 times the going rate.
-    const share = cs.filter(c => c.aiFin.net - (c.aiFin.fees || 0) + avg(c.fee3 && c.fee3.length ? c.fee3 : [c.aiFin.fees || 0]) >= 0).length / cs.length, w0 = G.wInf[t], w = clamp(w0 + clamp((share - .3) * .4, -.03, .03), .7, 1.6); if (Math.abs(w - w0) < .005) continue;
+  for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t); if (cs.length < 6) continue;
+    const r = cs.map(c => aiBill(c) / Math.max(1, aiIncome(c))).sort((a, b) => a - b), share = r[r.length >> 1];
+    const w0 = G.wInf[t], w = clamp(w0 + clamp((WAGE_SHARE[t] - share) * .3, -.03, .03), .7, 1.6); if (Math.abs(w - w0) < .005) continue;
     G.wInf[t] = Math.round(w * 1000) / 1000;
-    for (const c of G.clubs) if (!c.gone && !c.abroad && !isMine(c) && c.tier === t) for (const id of c.squad) { const p = G.players[id]; if (p && !p.acad && !p.loan) p.wage = Math.min(500e3 * 52, Math.round(p.wage * G.wInf[t] / w0 / 100) * 100); } } }
+    for (const c of cs) for (const id of c.squad) { const p = G.players[id]; if (p && !p.acad && !p.loan) p.wage = Math.min(500e3 * 52, Math.round(p.wage * G.wInf[t] / w0 / 100) * 100); } } }
 function ownersSummer() {
   levelCheck();
   G.tierW = calcTierW();
