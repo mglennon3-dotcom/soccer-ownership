@@ -497,6 +497,12 @@ function upgradeSave() {
   for (const m of G.inbox || []) if ((m.key === "acadPoach" || m.key === "acadLeave") && !m.done && m.data) { const p = G.players[m.data.pid]; if (!p || !p.acad || p.club !== G.club) { m.done = true; m.answer = "lapsed: he's not in the academy now"; } }
   // (1.2.220) A save from before summer stories, in pre-season: your players' stories this summer arrive in week 2.
   if (!G.sumRan && G.club != null) { G.sumRan = true; if (G.phase === "summer" && G.week <= 1) G.sumOnce = G.year; }
+  // (1.2.222) First professional contracts run four years: your graduates of the last two summers go up to four years left.
+  if (!G.pro4 && G.club != null) { G.pro4 = true; const fixed = [];
+    for (const p of my().squad.map(P)) { if (!p || p.acad || p.club !== G.club) continue; const L = (p.payLog || []).filter(x => x.why === "first professional contract").pop();
+      if (!L || L.y < G.year - 1 || (p.payLog || []).some(x => x.y >= L.y && x !== L && ["new deal", "contract renewal"].includes(x.why))) continue;
+      if (p.yrs < ACAD_PRO_YRS) { fixed.push(`${p.name} ${p.yrs}→${ACAD_PRO_YRS}`); p.yrs = ACAD_PRO_YRS; p.expiring = false; } }
+    if (fixed.length) news(`Academy graduates' contracts extended to four years: ${fixed.join(", ")}.`, true); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
