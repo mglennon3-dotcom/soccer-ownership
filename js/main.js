@@ -503,6 +503,10 @@ function upgradeSave() {
       if (!L || L.y < G.year - 1 || (p.payLog || []).some(x => x.y >= L.y && x !== L && ["new deal", "contract renewal"].includes(x.why))) continue;
       if (p.yrs < ACAD_PRO_YRS) { fixed.push(`${p.name} ${p.yrs}→${ACAD_PRO_YRS}`); p.yrs = ACAD_PRO_YRS; p.expiring = false; } }
     if (fixed.length) news(`Academy graduates' contracts extended to four years: ${fixed.join(", ")}.`, true); }
+  // (1.2.223) Lundy FC: Victor Goossens's renewal (pre-season 2035, pressed by mistake) undone: his contract has ended again.
+  if (!G.undoVG && G.club != null) { G.undoVG = true; const c = my(), m = c.staff && c.staff.manager;
+    if (/Lundy/.test(c.name) && m && m.name === "Victor Goossens" && G.year === 2035 && G.phase === "summer" && m.yrs === 3) { m.yrs = 0; m.expiring = true;
+      G.news = G.news.filter(n => !(n.y === 2035 && /^Victor Goossens signs a new three-year contract/.test(n.t))); news("Victor Goossens's new contract is undone: his contract as manager has ended. Renew it from the Staff page within the summer or he goes.", true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
@@ -909,7 +913,8 @@ const ACT = {
     hire(s, wage, yrs); closeModal(); if (PAGE === "hire") { PAGE = "staff"; scrollTo(0, 0); } render(); saveGame();
   },
   dismiss: async el => { const s = staffOf(el.dataset.r); if (await ask(`Dismiss ${s.name}? It costs ${money(payoff(s))}.`)) { dismiss(el.dataset.r); G.meddle = (G.meddle || 0) + .5; render(); saveGame(); } },
-  renewstaff: el => { const s = staffOf(el.dataset.r), w = staffAsk(s); if (w == null) { toast(`${s.name} won't sign a new contract: ${refusalReason(staffAppeal(s, s.wage * 1.5), S_FACTORS, s)}`); return; } s.wage = Math.max(w, s.wage); s.yrs = 3; s.expiring = false; news(`${s.name} signs a new three-year contract (${money(s.wage)} a year).`); render(); saveGame(); },
+  renewstaff: async el => { const s = staffOf(el.dataset.r), w = staffAsk(s); if (w == null) { toast(`${s.name} won't sign a new contract: ${refusalReason(staffAppeal(s, s.wage * 1.5), S_FACTORS, s)}`); return; }
+    if (!await ask(`Renew ${s.name}'s contract for three years at ${money(Math.max(w, s.wage))} a year?`, "Renew")) return; s.wage = Math.max(w, s.wage); s.yrs = 3; s.expiring = false; news(`${s.name} signs a new three-year contract (${money(s.wage)} a year).`); render(); saveGame(); },
   invest: el => { invest(+el.dataset.v); render(); }, investx: () => { invest(num($("#inv-amt"))); render(); }, withdraw: () => { withdraw(num($("#inv-amt"))); render(); },
   sponsor: el => { if (!commOpen()) return toast("Deals can only be signed in pre-season."); const o = my().offers.filter(x => x.slot === el.dataset.k)[+el.dataset.i]; if (o) acceptOffer(o); render(); saveGame(); },
   askoffers: el => { if (!commOpen()) return toast("The agency only negotiates in pre-season."); const c = my(), k = el.dataset.k; (c.ask ||= {})[k] = G.week + G.year * 100; refreshOffers(c, k); const n = c.offers.filter(o => o.slot === k).length; toast(n ? `The agency comes back with ${n} offer${n > 1 ? "s" : ""}.` : "No offers came back this time."); render(); saveGame(); },
