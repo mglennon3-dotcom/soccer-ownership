@@ -493,6 +493,8 @@ function upgradeSave() {
     G.wInf[t] = G.wBase[t] = w; for (const c of cs) c.pay = Math.round(payLevel(c) * 100) / 100; } G.tierW = null; }
   // (1.2.217) The Championship's wage target came down from 85% of income to 75%: its going rate comes down with it.
   if (!G.chWage75 && G.wBase) { G.chWage75 = true; const k = .75 / .85; G.wInf[2] = Math.round(G.wInf[2] * k * 1000) / 1000; G.wBase[2] = Math.round(G.wBase[2] * k * 1000) / 1000; G.tierW = null; }
+  // (1.2.219) Academy choices about a player who's since left the academy (promoted, sold, released) lapse.
+  for (const m of G.inbox || []) if ((m.key === "acadPoach" || m.key === "acadLeave") && !m.done && m.data) { const p = G.players[m.data.pid]; if (!p || !p.acad || p.club !== G.club) { m.done = true; m.answer = "lapsed: he's not in the academy now"; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

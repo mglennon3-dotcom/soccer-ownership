@@ -267,39 +267,39 @@ function summerStories() {
   for (const p of Object.values(G.players)) {
     if (p.club < 0 || p.retired) continue; const c = CL(p.club); if (!c || (c.gone && !c.abroad)) continue;
     const mine = p.club === G.club || (p.loan && p.loan.from === G.club), pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
-    const first = p.name.split(" ").slice(-1)[0], he = mine ? (t, hi) => news(t, hi) : () => {}, note = t => { if (mine) p.sum = { y: Y, t }; };
+    const first = p.name.split(" ").slice(-1)[0], he = (t, hi, title) => { if (!mine) return; news(t, hi); addMsg({ type: "info", pid: p.id, title: title || `Over the summer: ${p.name}`, body: t }); }, note = t => { if (mine) p.sum = { y: Y, t }; };
     // The summer tournament first: the best players are away with their countries.
     if (cup && !p.acad && r20(p.ovr) >= 14 && R() < (r20(p.ovr) >= 16 ? .45 : .15)) {
       unfit(p, SUM_WEEKS_UNFIT.tour); const grew = p.age <= 24 && R() < .5 ? shift20(p, rf(.4, .8)) : 0, hurt = R() < .12 ? ri(4, 10) : 0;
       if (hurt) { p.inj = Math.max(p.inj || 0, 3 + hurt); p.injT = p.inj; }
       const t = `played for ${NAT_NAME[p.nat] || "his country"} at ${cup} and is back late and tired${hurt ? `, and carrying an injury (${outFor(p.inj)})` : ""}${grew ? `; the experience has made him a better player (now ${r20(p.ovr)})` : ""}.`;
-      note(t[0].toUpperCase() + t.slice(1)); he(`${p.name} ${t}`, !!hurt); continue; }
+      note(t[0].toUpperCase() + t.slice(1)); he(`${p.name} ${t}`, !!hurt, `${p.name} back from ${cup}`); continue; }
     const r = R(); let a = 0; const at = x => (a += x * SUM_K) > r;
     if (at(.03 * (keen ? 1.6 : 1) * (p.age <= 27 ? 1.3 : p.age >= 32 ? .5 : 1) * (greedy ? .7 : 1))) {  // 1: a summer of hard work
       const d = shift20(p, rf(.5, 1.5) * clamp((to20(p.ovr) - 2) / 8, .3, 1), .6); if (d <= 0) continue;
-      note(`Worked hard all summer and came back sharper (+${d}).`); he(`${p.name} has worked hard all summer with a personal trainer and comes back a better player: now rated ${r20(p.ovr)}.`); continue; }
+      note(`Worked hard all summer and came back sharper (+${d}).`); he(`${p.name} has worked hard all summer with a personal trainer and comes back a better player: now rated ${r20(p.ovr)}.`, false, `${p.name} worked hard all summer`); continue; }
     if (at(.025 * (greedy ? 1.5 : 1) * (keen ? .5 : 1))) {  // 2: a summer of nothing
       const d = shift20(p, -rf(.5, 1.2) * clamp((to20(p.ovr) - 2) / 8, .3, 1), .5); unfit(p, SUM_WEEKS_UNFIT.lazy);
-      note(`Did nothing all summer: came back worse${d < 0 ? ` (${d})` : ""} and short of fitness.`); he(`${p.name} has done nothing all summer. He's reported back short of fitness and looks a yard off it${d < 0 ? `: now rated ${r20(p.ovr)}` : ""}.`); continue; }
+      note(`Did nothing all summer: came back worse${d < 0 ? ` (${d})` : ""} and short of fitness.`); he(`${p.name} has done nothing all summer. He's reported back short of fitness and looks a yard off it${d < 0 ? `: now rated ${r20(p.ovr)}` : ""}.`, false, `${p.name} did nothing all summer`); continue; }
     if (at(.006)) {  // 3: hurt on holiday
       const how = pick(["in a jet-ski accident on holiday", "playing in a charity match", "playing five-a-side with friends", "falling down the stairs at home", "in a go-karting crash on holiday", "playing tennis on holiday"]), wks = SUMMER_WEEKS - ri(0, 3) + ri(1, 10);
       p.inj = Math.max(p.inj || 0, wks); p.injT = p.inj; note(`Hurt ${how}: ${outFor(wks)}.`);
-      if (mine) { news(`${p.name} was injured ${how}: he ${outFor(wks)}.`, true); addMsg({ type: "info", pid: p.id, title: `${p.name} injured on his summer break`, body: `${p.name} was hurt ${how}. He ${outFor(wks)}.` }); } continue; }
+      he(`${p.name} was hurt ${how}. He ${outFor(wks)}.`, true, `${p.name} injured on his summer break`); continue; }
     if (at(.012 * (greedy ? 1.5 : 1) * (p.age >= 28 ? 1.3 : 1) * (keen ? .4 : 1))) {  // 4: overweight
       unfit(p, SUM_WEEKS_UNFIT.heavy); note("Came back overweight: a month or more to get fit.");
-      if (mine) { moodHit(my(), -1); bumpMedia(1); news(`${p.name} has come back from the summer overweight. The pictures are all over the papers, and he'll need a month or more to get fit.`); } continue; }
+      if (mine) { moodHit(my(), -1); bumpMedia(1); } he(`${p.name} has come back from the summer overweight. The pictures are all over the papers, and he'll need a month or more to get fit.`, false, `${p.name} back overweight`); continue; }
     if (!p.acad && at(.015 * (keen ? 1.5 : 1))) {  // 5: a specialist coach
       const W = POS_W[p.pos] || {}, k = pick(Object.keys(W).sort((x, y) => W[y] - W[x]).slice(0, 3)), was = p.ovr; p.at[k] = clamp(rh(p.at[k] + rf(5, 10)), 1, 100); setOvr(p); p.pot = Math.max(p.pot, p.ovr);
-      note(`Spent the summer with a ${ATTR[k].toLowerCase()} specialist: his ${ATTR[k].toLowerCase()} is much improved.`); he(`${p.name} has spent the summer working with a ${ATTR[k].toLowerCase()} coach, and it shows${r20(p.ovr) > r20(was) ? `: now rated ${r20(p.ovr)}` : ""}.`); continue; }
+      note(`Spent the summer with a ${ATTR[k].toLowerCase()} specialist: his ${ATTR[k].toLowerCase()} is much improved.`); he(`${p.name} has spent the summer working with a ${ATTR[k].toLowerCase()} coach, and it shows${r20(p.ovr) > r20(was) ? `: now rated ${r20(p.ovr)}` : ""}.`, false, `${p.name}'s summer with a ${ATTR[k].toLowerCase()} coach`); continue; }
     if (p.age <= 21 && at(.03)) {  // 6: a mentor
       const vet = c.squad.map(P).filter(x => x && x !== p && !x.acad && x.age >= 29 && x.ovr >= p.ovr).sort((x, y) => y.ovr - x.ovr)[0]; if (!vet) continue;
       p.pot = Math.min(100, Math.round(p.pot + rf(3, 6))); note(`Spent the summer training with ${vet.name}, who has taken him under his wing: his potential has grown.`);
-      he(`${vet.name} has taken ${p.name} under his wing over the summer. The coaches think the youngster has more in him than they thought.`); continue; }
+      he(`${vet.name} has taken ${p.name} under his wing over the summer. The coaches think the youngster has more in him than they thought.`, false, `${vet.name} takes ${p.name} under his wing`); continue; }
     if (!p.acad && at(.006 * (greedy ? 1.5 : 1) * (p.age <= 25 ? 1.5 : 1))) {  // 8: trouble off the pitch
       const what = pick(["a nightclub incident", "a fight outside a bar", "a speeding charge", "a row with a photographer on holiday"]);
       if (mine) { note(`In trouble over ${what}.`); addChoice("offField", `${p.name} in trouble off the pitch`, `${p.name} is in the papers over ${what}. The supporters want to know what the club will do.`,
         [`Fine him two weeks' wages (${money(Math.round((p.wage || 0) / 26))})`, "Suspend him for two games", "Deal with it privately"], { pid: p.id, what }, 0);
-        news(`${p.name} is in the papers over ${what}.`, true); }
+        }
       else if (R() < .5) p.ban = (p.ban || 0) + 1;
       continue; }
     if (!p.acad && p.age >= 23 && p.age <= 35 && at(.025)) {  // 9: family news
@@ -308,13 +308,13 @@ function summerStories() {
       continue; }
     if (!p.acad && p.age >= 24 && p.age <= 33 && at(.015)) {  // 10: married
       p.loy = Math.min(1, loyBase(p) + .1); p.unsettled = 0; note("Got married over the summer: settled and happy where he is.");
-      he(`${p.name} got married over the summer. He says he's settled and happy at ${c.name}.`); continue; }
+      he(`${p.name} got married over the summer. He says he's settled and happy at ${c.name}.`, false, `${p.name} gets married`); continue; }
     if (!c.abroad && p.nat !== "ENG" && p.nat !== "SCO" && !p.lang && at(.12)) {  // 11: language lessons
       p.lang = true; p.unsettled = 0; p.loy = Math.min(1, loyBase(p) + .05); if (mine) p.bond = Math.min(6, (p.bond || 0) + 1);
       note("Spent the summer learning English: settling in well."); he(`${p.name} has spent the summer having English lessons and is settling in well; his team-mates have noticed.`); continue; }
     if (at(.01 * (p.age <= 27 ? 2 : 1))) {  // 12: a social media gaffe
       if (mine) { moodHit(my(), -1); bumpMedia(1); note("A social media gaffe over the summer annoyed the supporters.");
-        news(`${p.name} has annoyed the supporters with ${pick(["a post mocking a rival club", "a careless post about the club's kit", "liking a post criticising the manager", "a video from a holiday party"])}. He's deleted it and apologised.`); }
+        he(`${p.name} has annoyed the supporters with ${pick(["a post mocking a rival club", "a careless post about the club's kit", "liking a post criticising the manager", "a video from a holiday party"])}. He's deleted it and apologised.`, false, `${p.name}'s social media gaffe`); }
       continue; }
   }
 }

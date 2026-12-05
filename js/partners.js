@@ -250,7 +250,8 @@ function parentPoachWeek() {
   }
 }
 // (1.2.145) He's left the academy (promoted): any approach for him closes.
-function closePoach(p) { for (const m of G.inbox) if (m.key === "acadPoach" && !m.done && m.data && m.data.pid === p.id) { m.done = true; m.answer = "lapsed: he's in the first team now"; } }
+// (1.2.219) Also his "wants to leave the academy" choice: he isn't in the academy any more.
+function closePoach(p) { for (const m of G.inbox) if ((m.key === "acadPoach" || m.key === "acadLeave") && !m.done && m.data && m.data.pid === p.id) { m.done = true; m.answer = "lapsed: he's in the first team now"; } }
 // (1.2.145) Talking him round, at no cost: it works on a loyal lad far more often than on one who isn't.
 const poachTalk = p => clamp(.15 + loyaltyOf(p) * .45 + Math.min(6, p.bond || 0) * .02, .1, .7);
 DECIDE.acadPoach = (m, i) => {
