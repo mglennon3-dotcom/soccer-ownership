@@ -202,7 +202,10 @@ const lossTol = c => { const o = c.own || {}; if (o.tol == null) o.tol = Math.ro
 // Transfer profit helps, but only so far: wages are a commitment for years, and a big sale isn't repeated every season.
 /* (1.2.39) Selling clubs live on it: money from player sales goes back into the squad (up to 60% of income below the
    Premier Division, 25% in it), and the spending rules count it as income, as the real ones count profit on player sales. */
-const feeReinvest = c => c.abroad ? .12 : c.tier === 1 ? .25 : .6;
+const feeReinvest = c => c.abroad ? .12 : c.tier === 1 ? .4 : .6;
+// (1.2.214) How much of a sale goes straight back into the transfer budget (was half: clubs banked the rest, so nearly
+// all of them made a profit and their owners grew steadily richer).
+const SALE_SPEND = .9;
 const aiAfford = c => Math.max(tierWages(c.tier) * .5, aiIncome(c) + Math.min(Math.max(0, c.feeAvg || 0), aiIncome(c) * feeReinvest(c)) - aiEstimate(c).staff - tierWages(c.tier) * .12 - aiOps(c) - aiExtra(c) - aiDebtService(c) - aiAmort(c));
 /* What he aims for. Like real football, most clubs spend beyond their means and the owner covers the gap: the planned
    loss (a share of income) is deepest in the First Division, where everyone gambles on promotion, and smallest at the
@@ -305,7 +308,8 @@ function aiAccounts(c) {
     else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .15 || aiBill(c) > aiBudget(c) * 1.1)) c.cut = Math.max(c.cut || 0, 1); }  // near the limit, or wages well past what the club can afford  // the principal comes down a little each year
   // Heavy debt: two years' income or more puts the club at risk of administration.
   if (c.debt > inc * 2 && R() < Math.min(.25, (c.debt / inc - 2) * .05)) { if (failGate("adm")) { administration(c); return; } rescue(c); }
-  if (!fan) o.wealth = Math.round(o.wealth + (net < 0 ? net : net * (o.style === "stripper" ? 1 : .25)));
+  // (1.2.214) Losses come out of his pocket; of a profit he takes a tenth (an asset stripper all of it), the rest stays in the club.
+  if (!fan) o.wealth = Math.round(o.wealth + (net < 0 ? net : net * (o.style === "stripper" ? 1 : .1)));
   o.lost = (o.lost || 0) + Math.max(0, -net);
   const here = c.lg === my().lg || (c.half === my().half && Math.abs(c.tier - my().tier) <= 1);
   if (!fan && o.wealth <= 0) {
@@ -344,7 +348,7 @@ function levelSample() { G.xiMid = [0]; for (let t = 1; t <= 7; t++) { const cs 
    player sales, which come and go) is steered to the division's level, about what its clubs budget for. It moves
    gently, at most 3% a year, within 0.7 to 1.6 times the going rate. (It used to aim for three clubs in ten making a
    profit; transfer sales kept far more than that in the black, so pay rose every year while income stood still.) */
-const WAGE_SHARE = [0, .55, .85, .7, .7, .7, .65, .55];
+const WAGE_SHARE = [0, .65, .85, .7, .7, .7, .65, .55];
 function wageCheck() { G.wInf ||= [1, 1, 1, 1, 1, 1, 1, 1];
   for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t); if (cs.length < 6) continue;
     const r = cs.map(c => aiBill(c) / Math.max(1, aiIncome(c))).sort((a, b) => a - b), share = r[r.length >> 1];
@@ -865,7 +869,7 @@ function payFee(buyer, seller, fee) {
   NEXT_FEE = fee || 0;  // the move that follows records it
   if (!fee) return;
   if (buyer && !buyer.abroad && !isMine(buyer)) { buyer.tb = tbOf(buyer) - fee; buyer.tnet = (buyer.tnet || 0) - fee; }
-  if (seller && !seller.abroad && !isMine(seller)) { seller.tnet = (seller.tnet || 0) + fee; seller.tsold = (seller.tsold || 0) + fee; seller.tb = tbOf(seller) + fee * .5; }
+  if (seller && !seller.abroad && !isMine(seller)) { seller.tnet = (seller.tnet || 0) + fee; seller.tsold = (seller.tsold || 0) + fee; seller.tb = tbOf(seller) + fee * SALE_SPEND; }
   // Clubs abroad keep a transfer budget too: spent on buying, half of any sale added (and counted toward next summer's).
   if (buyer && buyer.abroad) buyer.tb = tbOf(buyer) - fee;
   if (seller && seller.abroad) { seller.tb = tbOf(seller) + fee * .5; seller.fsold = (seller.fsold || 0) + fee; }
