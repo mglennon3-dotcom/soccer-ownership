@@ -255,6 +255,7 @@ DECIDE.vent = (m, i) => {
    work they put in, some worse for doing none, some hurt, overweight or in trouble. Your own players' stories make the
    news (the bigger ones the inbox), and stay on their card for the season ("This summer: ..."). */
 // Weeks short of fitness into the season (on top of the eight pre-season weeks).
+const SUM_K = .45;  // about one or two stories a club a summer (the tournament aside)
 const SUM_WEEKS_UNFIT = { lazy: 3, heavy: 5, tour: 2, grief: 3 };
 // Weeks out from the end of the season: how much of pre-season and the season he misses.
 const outFor = w => w <= SUMMER_WEEKS ? `misses ${w >= SUMMER_WEEKS - 1 ? "all" : "much"} of pre-season` : `misses pre-season and about ${w - SUMMER_WEEKS} week${w - SUMMER_WEEKS > 1 ? "s" : ""} of the season`;
@@ -273,7 +274,7 @@ function summerStories() {
       if (hurt) { p.inj = Math.max(p.inj || 0, 3 + hurt); p.injT = p.inj; }
       const t = `played for ${NAT_NAME[p.nat] || "his country"} at ${cup} and is back late and tired${hurt ? `, and carrying an injury (${outFor(p.inj)})` : ""}${grew ? `; the experience has made him a better player (now ${r20(p.ovr)})` : ""}.`;
       note(t[0].toUpperCase() + t.slice(1)); he(`${p.name} ${t}`, !!hurt); continue; }
-    const r = R(); let a = 0; const at = x => (a += x) > r;
+    const r = R(); let a = 0; const at = x => (a += x * SUM_K) > r;
     if (at(.03 * (keen ? 1.6 : 1) * (p.age <= 27 ? 1.3 : p.age >= 32 ? .5 : 1) * (greedy ? .7 : 1))) {  // 1: a summer of hard work
       const d = shift20(p, rf(.5, 1.5) * clamp((to20(p.ovr) - 2) / 8, .3, 1), .6); if (d <= 0) continue;
       note(`Worked hard all summer and came back sharper (+${d}).`); he(`${p.name} has worked hard all summer with a personal trainer and comes back a better player: now rated ${r20(p.ovr)}.`); continue; }
