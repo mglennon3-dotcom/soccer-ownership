@@ -942,7 +942,9 @@ function aiSign(c, pos, upgrade) {
   if (R() < (pt ? clamp(.12 + sp * .04, .05, .3) : clamp(.55 + sp * .07, .2, .92))) {
     // (1.2.197) Anyone can buy anyone: a club looks at players in every division (and abroad), at its own level or better,
     // as long as it can afford him and he'll come. A seller keeps at least 20 players.
-    const lower = G.clubs.filter(x => !isMine(x) && x !== c && !x.gone && x.squad.length >= 20);
+    // (1.2.214) English clubs scout abroad too (foreign clubs are kept as "gone" from the English pyramid, which used to shut
+    // them out, so almost nobody came the other way).
+    const lower = G.clubs.filter(x => !isMine(x) && x !== c && (!x.gone || (x.abroad && !c.abroad)) && x.squad.length >= 20);
     const pool = []; for (const x of lower) for (const id of x.squad) { const q = P(id); if (q && q.pos === pos && q.ovr >= feeFloor(c) && !q.acad && !q.loan && q.inW !== windowId() && !q.toMe && q.ovr >= target - 2 && q.age <= 30) pool.push(q); }
     const willing = pool.filter(q => !wont(q) && fits(q, aiFee(q, c))), scored = willing.map(q => [q, q.ovr + tf(q) + pref(q, aiFee(q, c)) + normal() * 2]).sort((a, b) => b[1] - a[1]);
     const best = scored.find(([q]) => canAfford(c, aiFee(q, c)));
