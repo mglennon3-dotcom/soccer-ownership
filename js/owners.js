@@ -288,6 +288,7 @@ function aiFund(c, S, cost, lim, allLim = 3) {
   if (!fan) c.own.wealth = Math.round(c.own.wealth - cost * (1 - share));
   c.debt = Math.round(debt + cost * share); return true;
 }
+const OWNER_TAKE = .15;
 function aiAccounts(c) {
   // (1.2.209) Fees paid are charged through aiAmort (each spread over four years) and nowhere else: charging the year's net
   // spending as well counted every signing twice. Sales count in full in the year they're made.
@@ -313,8 +314,8 @@ function aiAccounts(c) {
     else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .15 || aiBill(c) > aiBudget(c) * (c.tier === 1 ? 1.2 : 1.1))) c.cut = Math.max(c.cut || 0, 1); }  // (1.2.214) a Premier club with stars on big contracts gets more leeway  // near the limit, or wages well past what the club can afford  // the principal comes down a little each year
   // Heavy debt: two years' income or more puts the club at risk of administration.
   if (c.debt > inc * 2 && R() < Math.min(.25, (c.debt / inc - 2) * .05)) { if (failGate("adm")) { administration(c); return; } rescue(c); }
-  // (1.2.214) Losses come out of his pocket; of a profit he takes a tenth (an asset stripper all of it), the rest stays in the club.
-  if (!fan) o.wealth = Math.round(o.wealth + (net < 0 ? net : net * (o.style === "stripper" ? 1 : .1)));
+  // (1.2.214) Losses come out of his pocket; of a profit he takes OWNER_TAKE (an asset stripper all of it), the rest stays in the club.
+  if (!fan) o.wealth = Math.round(o.wealth + (net < 0 ? net : net * (o.style === "stripper" ? 1 : OWNER_TAKE)));
   o.lost = (o.lost || 0) + Math.max(0, -net);
   const here = c.lg === my().lg || (c.half === my().half && Math.abs(c.tier - my().tier) <= 1);
   if (!fan && o.wealth <= 0) {

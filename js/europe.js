@@ -116,6 +116,12 @@ const foreignBudget = c => {
    take a fifth of his wage in a smaller league; a player going home, or a step up to a big club, will. */
 const acceptsMove = (p, c) => aiAppeal(p, c, aiWage(p, c)) + normal() * .03 > 0;
 // English players very rarely move abroad: about one in twenty-five would even consider it, and then only now and then.
+/* (1.2.214) The other way: each foreign player has a hidden openness to England (0, 25, 50 or 75%, drawn once, like his
+   reach); each window he's open to an English club with that chance (the same answer all window). An Englishman abroad
+   always is. */
+const ENG_OPEN = [0, .25, .5, .75];
+const engOpen = p => { if (p.nat === "ENG") return true; p.engP ??= pick(ENG_OPEN);
+  return ((p.id * 2654435761 + G.year * 40503 + (G.phase === "summer" ? 0 : 7919)) >>> 0) % 1000 / 1000 < p.engP; };
 const homeBound = p => p.nat === "ENG" && (p.abroadOk2 ??= R() < .04 ? 1 : 0) === 0 || p.nat === "ENG" && R() < .7;
 function foreignSignFA(c, pos) {
   const fits = G.fa.map(P).filter(p => p && !faFresh(p) && p.pos === pos && p.age <= 32 && p.ovr >= c.lvl - 7 && p.ovr <= c.lvl + 4 && !homeBound(p) && acceptsMove(p, c));

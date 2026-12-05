@@ -945,7 +945,7 @@ function aiSign(c, pos, upgrade) {
     // (1.2.214) English clubs scout abroad too (foreign clubs are kept as "gone" from the English pyramid, which used to shut
     // them out, so almost nobody came the other way).
     const lower = G.clubs.filter(x => !isMine(x) && x !== c && (!x.gone || (x.abroad && !c.abroad)) && x.squad.length >= 20);
-    const pool = []; for (const x of lower) for (const id of x.squad) { const q = P(id); if (q && q.pos === pos && q.ovr >= feeFloor(c) && !q.acad && !q.loan && q.inW !== windowId() && !q.toMe && q.ovr >= target - 2 && q.age <= 30) pool.push(q); }
+    const pool = []; for (const x of lower) for (const id of x.squad) { const q = P(id); if (q && q.pos === pos && q.ovr >= feeFloor(c) && !q.acad && !q.loan && q.inW !== windowId() && !q.toMe && q.ovr >= target - 2 && q.age <= 30 && (!x.abroad || engOpen(q))) pool.push(q); }
     const willing = pool.filter(q => !wont(q) && fits(q, aiFee(q, c))), scored = willing.map(q => [q, q.ovr + tf(q) + pref(q, aiFee(q, c)) + normal() * 2]).sort((a, b) => b[1] - a[1]);
     const best = scored.find(([q]) => canAfford(c, aiFee(q, c)));
     // The one he really wants is beyond the budget: the owner may find the money.
