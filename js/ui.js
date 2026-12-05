@@ -1233,7 +1233,7 @@ function squadBestAt(p, to) {
   const xs = my().squad.map(P).filter(x => x && x !== p && x.pos === to && !(x.loan && x.loan.from === G.club)); if (!xs.length) return `<br><span class="muted">Nobody in your squad plays there.</span>`;
   const nm = x => `${esc(x.name.split(" ").slice(-1)[0])}${x.acad ? ", academy" : ""}`, pm = x => { const [a, b] = potEstimate(x); return a + b; };
   const bo = xs.reduce((b, x) => x.ovr > b.ovr ? x : b), bp = xs.reduce((b, x) => pm(x) > pm(b) ? x : b);
-  return `<br><span class="muted">Your best there: ${bo === bp ? `${rb(r20(bo.ovr))} now, potential ${range(potEstimate(bp))} (${nm(bo)})` : `${rb(r20(bo.ovr))} now (${nm(bo)}) · potential ${range(potEstimate(bp))} (${nm(bp)})`}</span>`;
+  return `<br><span class="muted">Best there now: ${rb(r20(bo.ovr))} (${nm(bo)})<br>Best potential there: ${range(potEstimate(bp))} (${nm(bp)})</span>`;
 }
 function retrainBox(p) {
   if (p.retrained && p.retrained.failed) return `<p class="small muted">His retraining to a new position in ${seasonLabel(p.retrained.y)} didn't work: he can't retrain again.</p>`;
