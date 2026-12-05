@@ -218,7 +218,10 @@ const aiAfford = c => Math.max(tierWages(c.tier) * .5, aiIncome(c) + Math.min(Ma
    ordering cuts.) */
 const TIER_LOSS = [0, .2, .52, .42, .37, .42, .32, .27];  // (1.2.47: Premier .12 to .2: its clubs were banking money they could spend)
 const spendTarget = c => { const l = lossTol(c), st = (c.own || {}).style; if (l < 0) return l;
-  const t = TIER_LOSS[c.tier] * (["fanowned", "moneyball", "academy"].includes(st) ? .4 : 1) + (l >= .5 ? l * .3 : 0);
+  let t = TIER_LOSS[c.tier] * (["fanowned", "moneyball", "academy"].includes(st) ? .4 : 1) + (l >= .5 ? l * .3 : 0);
+  // (1.2.221) He only plans losses he can keep up for about six years: a small fortune means a small planned loss.
+  // Reckless owners plan past it (boom and bust); a supporters' trust doesn't pay out of a fortune.
+  if (!reckless(c) && st !== "fanowned" && !c.abroad) t = Math.min(t, Math.max(0, c.own.wealth) / 6 / Math.max(1, aiIncome(c)));
   // In the four professional divisions the spending rule caps losses; reckless owners plan past it anyway.
   return c.tier <= 4 && !reckless(c) ? Math.min(t, SPEND_LIMIT - .05) : t; };
 function aiBudget(c) { const b = aiAfford(c) * squeeze(c) * (c.chase ? 1.2 : 1) * clamp(1 + spendTarget(c), .7, 2) * (c.cut ? .85 : 1) * (c.push ? 1 + Math.max(0, lossTol(c)) * .2 : 1);
