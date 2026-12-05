@@ -349,7 +349,7 @@ function matchPlan(c, opp, xi) {
 function teamPower(c, xi) {
   let a = 0, m = 0, d = 0, wa = 0, wm = 0, wd = 0;
   const sd = xiSides(xi);
-  for (const o of xi) { const { p, slot } = o, r = roleRating(p, slot) - sidePen(p, sd.get(o)) - (p.unsettled > 0 ? 3 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = SLOT_W[slot]; a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
+  for (const o of xi) { const { p, slot } = o, r = roleRating(p, slot) - sidePen(p, sd.get(o)) - (p.unsettled > 0 ? 3 : 0) - (p.low > 0 ? 2 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = SLOT_W[slot]; a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
   const missing = 11 - xi.length;  // a side short of players is badly weakened
   const A = a / (wa || 1), M = m / (wm || 1), D = d / (wd || 1);
   const morale = ((isMine(c) ? c.morale : 55) - 55) / 15;  // about +-3
@@ -511,7 +511,7 @@ function forcedWeek() {
 }
 function recoverWeek() {
   for (const c of G.clubs) { if (c.gone && !c.abroad) continue; const back = (8 + (isMine(c) ? c.fac.train.lvl : c.train || 3) * .4 - (G.phase === "season" && inEurope(c) ? 2.5 : 0)) * medK("fit", c);
-    for (const id of c.squad) { const p = P(id); if (p && p.fit != null && p.fit < 100) p.fit = Math.min(100, p.fit + back); } }
+    for (const id of c.squad) { const p = P(id); if (p && p.fit != null && p.fit < 100) p.fit = Math.min(p.unfit > 0 ? 72 : 100, p.fit + back); } }
 }
 /* A game, goal or assist counts for the season and for the club he's playing for (a loan club included), so the
    card can show his career club by club. */

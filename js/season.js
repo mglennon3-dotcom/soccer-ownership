@@ -64,7 +64,7 @@ function advance() {
   if (G.ended || G.club == null) return;
   MSG_MARK = G.nextMsg;
   weatherWeek(); rtWeek(); try { seatWarnWeek(c); } catch (e) { console.error("seats", e); }
-  for (const p of Object.values(G.players)) { if (p.inj) p.inj--; if (p.unsettled > 0) p.unsettled--; }
+  for (const p of Object.values(G.players)) { if (p.inj) p.inj--; if (p.unsettled > 0) p.unsettled--; if (p.unfit > 0) p.unfit--; if (p.low > 0) p.low--; }
   // (1.2.136) Academy-only games: how fit the squad has been this season (the head of medical's targets).
   if (G.acadOnly && G.club != null && G.phase === "season") { const L = G.medLog && G.medLog.y === G.year ? G.medLog : (G.medLog = { y: G.year, fit: 0, tot: 0, sharp: 0 });
     const sq = my().squad.map(P).filter(p => p && !p.acad); L.tot += sq.length; L.fit += sq.filter(p => !p.inj).length; L.sharp += sum(sq, p => p.fit ?? 100); }
@@ -346,6 +346,7 @@ function endSeason() {
   linkCheck();
   ownersSummer();
   diversitySummer();
+  try { summerStories(); } catch (e) { console.error("summer stories", e); }
   yearTurnover();
   acadDropouts(mine);
   feedersSummer();
