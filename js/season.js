@@ -1025,7 +1025,12 @@ DECIDE.turn18 = (m, i) => {
    When injuries leave the formation short of players for a position (fewer fit, registered first-teamers who play
    there than it needs), the manager asks: bring in an academy player who plays there, or move someone across? Your
    answer holds until enough of them are fit again (or the formation changes). */
-const naturalFit = (c, pos) => c.squad.map(P).filter(p => p && avail(p) && !p.acad && p.pos === pos && isReg(p, c) && !(p.loan && p.loan.from === c.id));
+// (1.2.215) Fit for a position: a senior player of that position, or anyone you've put in its depth chart (academy lads
+// and players from another position you've added there). It used to count only seniors of the position, so the manager
+// asked about injury cover, and the academy pick then took the place of better players in your depth chart.
+const depthRolesOf = pos => pos === "FB" ? ["LB", "RB"] : pos === "W" ? ["LW", "RW"] : [pos];
+const naturalFit = (c, pos) => c.squad.map(P).filter(p => p && avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) &&
+  (!p.acad && p.pos === pos || (isMine(c) && G.depth && depthRolesOf(pos).some(r => (G.depth[r] || []).includes(p.id) && depthOK(p, c, r)))));
 function coverAsk(c) {
   if (G.phase === "summer" && G.week < SUMMER_WEEKS - 2) return;
   const slots = FORMS[clubForm(c)] || [], need = {}; for (const s of slots) need[s] = (need[s] || 0) + 1;

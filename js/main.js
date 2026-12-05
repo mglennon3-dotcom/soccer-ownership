@@ -486,6 +486,11 @@ function upgradeSave() {
       if (G.achRec && G.achRec.feeOut === amt) delete G.achRec.feeOut;
       news(`Lucas Bramwell's move to Slovan Ostky is called off: he stays, on a new deal of €24,900 a week. The €23.6M goes back.`, true); } }
   if (!G.payStart) { G.payStart = true; if (G.club != null) logStart(); }  // (1.2.210) deals players were already on go into contract history
+  // (1.2.215) Division pay rates: from what clubs can pay for their squads, not from the starting contracts (which left the
+  // First Division's going rate a third too low). New contracts only; existing wages stand.
+  if (!G.payRate2 && G.wBase) { G.payRate2 = true; for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t); if (cs.length < 6) continue;
+    const g = cs.map(c => WAGE_SHARE[t] * aiIncome(c) / Math.max(1, aiGoRate(c, true))).sort((a, b) => a - b), w = Math.round(clamp(g[g.length >> 1], .3, 4) * 1000) / 1000;
+    G.wInf[t] = G.wBase[t] = w; for (const c of cs) c.pay = Math.round(payLevel(c) * 100) / 100; } G.tierW = null; }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
