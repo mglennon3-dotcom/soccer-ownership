@@ -507,11 +507,14 @@ function aiListings() {
     const S = ownStyle(c), xi = new Set(pickXI(c).map(o => o.p.id));
     for (const id of c.squad) { const p = P(id); if (p.acad || p.loan) continue;
       // (1.2.198) A player who has asked to go stays listed; unsold by the next window, he refuses to play until he's sold.
-      // (1.2.213) The strike lasts one window: by the next he's back playing (still wanting to go), and won't strike again
-      // over the same request. Each window he goes unsold, his club asks less for him (aiAskCut).
+      // (1.2.213) Unsold by the next window, a player who asked to go agitates for his move (unsettled, off his game). Very
+      // rarely (a handful a year, the money-minded and the disloyal) he goes on strike, for one window at most, and only
+      // once over the same request. Each window he goes unsold, his club asks less for him (askingFee).
       if (p.req) { if (p.reqK !== p.req) { p.reqK = p.req; p.reqN = 0; } else p.reqN = (p.reqN || 0) + 1;
         if (p.strike) delete p.strike;
-        else if (p.list && G.phase === "season" && p.struck !== p.req) { p.strike = true; p.struck = p.req; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); }
+        else if (p.list && G.phase === "season" && p.struck !== p.req) { p.struck = p.req; p.unsettled = Math.max(p.unsettled || 0, 8);
+          const ch = .025 * (prefsOf(p, P_FACTORS).top.includes("money") ? 2 : 1) * (1.5 - loyaltyOf(p)) * (r20(p.ovr) >= 13 ? 1.5 : 1);
+          if (R() < ch) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } }
         p.list = true; continue; }
       const spare = !xi.has(p.id) && (p.ovr < c.lvl - 5 || p.age >= 31);
       p.list = spare ? R() < .5 : xi.has(p.id) ? R() < S.sells * .03 : false; }

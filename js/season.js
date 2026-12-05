@@ -147,6 +147,11 @@ function seasonWeek() {
   }
   cupWeek(w); contWeek(w); foreignDomestic(w); ownersCheck(w);
   if (w === JAN[0]) { partnerWindow(); aiListings(); levelSample(); }
+  // (1.2.213) Early in the season (this used to sit in the transfer-window code, which doesn't run then, so it never happened):
+  // the Premier clubs' revenue for the squad cost rule, and who's expected to finish where (by strength), for the season's
+  // shocks and for players at a club that misses out on Europe.
+  if (w === 1) { for (const x of G.clubs) if (!x.gone && !x.abroad && x.tier === 1) plAgree(x);
+    G.expRank = {}; for (const k of LG_KEYS) G.leagues[k].clubs.map(CL).sort((a, b) => (b.lvl || 0) - (a.lvl || 0)).forEach((c, i) => G.expRank[c.id] = i + 1); }
   if (w === JAN[0] || w === JAN[2]) foreignLoans();
   chargesWeek();
   // (1.2.151) Mid-season: the forecast stops using your pre-season budget and follows your position. A reminder to look.
@@ -236,6 +241,7 @@ function endSeason() {
   // Each player's shown rating as the season ends: the squad page's arrows show movement since then.
   for (const p of Object.values(G.players)) p.r0 = r20(p.ovr);
   qualify();  // Champions Cup and Continental Shield places for next season, from this table and the National Cup
+  try { euroMiss(); } catch (e) { console.error("euroMiss", e); }
   const moves = [], mine = my(), report = { y: G.year };
   for (const k of LG_KEYS) {
     const L = LEAGUES[k], t = table(k), ids = t.map(r => r.id);
@@ -792,6 +798,20 @@ function forcedLoan(p, c) {
   if (storyWorthy(c) || storyWorthy(d)) story(`Relegated ${c.name} must loan out ${p.name}: he chooses ${d.name}.`, "clause", 1);
   return true;
 }
+/* (1.2.213) A Premier club expected to finish in the top six that misses out on Europe: its best players (rated 13+,
+   31 or under) may want a club that will give them European football, the ambitious most, the loyal least. Up to two a club. */
+function euroMiss() {
+  const q = G.qual || {}, inEu = new Set([...(q.CC || []), ...(q.CS || [])]);
+  for (const r of table("L1")) { const c = CL(r.id), e = (G.expRank || {})[r.id]; if (!c || !e || e > 6 || inEu.has(r.id)) continue; let n = 0;
+    for (const p of c.squad.map(P).filter(p => p && !p.acad && !p.loan && !p.req && !p.keep && p.age <= 31 && r20(p.ovr) >= 13).sort((a, b) => b.ovr - a.ovr).slice(0, 5)) {
+      if (n >= 2) break; const pr = prefsOf(p, P_FACTORS);
+      const love = Math.min(1, loveOf(p, c.id) / LEGEND);
+      if (R() < clamp(.25 - loyaltyOf(p) * .25 - love * .15 + (pr.top.includes("prest") ? .2 : 0) + (r20(p.ovr) >= 16 ? .1 : 0), .03, .5)) { n++; p.req = G.year; p.unsettled = Math.max(p.unsettled || 0, 8);
+        // Yours comes to you, as any transfer request does.
+        if (isMine(c)) addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. The club was expected to finish around ${ord(e)} and has missed out on Europe: he wants European football.`,
+          ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: ["ambition: no European football"] }, 0);
+        else { p.list = true; news(`${p.name} wants out of ${c.name} after they miss out on Europe.`); } } } }
+}
 function relegationExodus(ids) {
   const sold = [];
   for (const id of ids) { const c = CL(id); if (!c || c.gone || c.abroad) continue;
@@ -813,7 +833,10 @@ function relegationExodus(ids) {
       for (const p of ps) { if (n >= 5 || p.keep || R() > (r20(p.ovr) >= 16 ? 1 : p.ovr >= TIER_LVL[c.tier - 1] - 3 ? .92 : .5)) continue;
         const b = playerChooses(p, G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && x !== c && x.tier <= c.tier && x.tier >= c.tier - 2));
         if (!b) { if (p.ovr >= TIER_LVL[c.tier - 1] - 3 && R() < (r20(p.ovr) >= 16 ? 1 : .7)) forcedLoan(p, c); continue; }  // a world-class player always goes: sold or loaned
-        aiTransfer(p, b); p.wage = offerWage(p, b); p.yrs = aiYears(p, b); n++; if (c.lg === my().lg || b.lg === my().lg || c.tier <= 2) sold.push(`${p.name} (${c.name} to ${b.name})`); } }
+        aiTransfer(p, b); p.wage = offerWage(p, b); p.yrs = aiYears(p, b); n++; if (c.lg === my().lg || b.lg === my().lg || c.tier <= 2) sold.push(`${p.name} (${c.name} to ${b.name})`); }
+      // (1.2.213) Those still there who are too good for the division below often ask to leave (the loyal less often).
+      for (const p of ps) if (p.club === c.id && !p.loan && !p.keep && !p.req) { const pr = prefsOf(p, P_FACTORS);
+        if (R() < clamp(.5 - loyaltyOf(p) * .4 - Math.min(1, loveOf(p, c.id) / LEGEND) * .2 + (pr.top.includes("prest") ? .15 : 0), .05, .75)) { p.req = G.year; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 8); } } }
   }
   // Still over its limits (wage budget, squad cost rule): the club must loan out its highest earners, up to four.
   for (const id of ids) { const c = CL(id); if (!c || c.gone || c.abroad || isMine(c) || c.tier > 5) continue;  // Football League clubs (relegated as far as the National Division)
