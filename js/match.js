@@ -366,7 +366,7 @@ function scorer(xi, kind) {
 /* A side that can't field eleven (everyone sold, injured or suspended) signs trialists from the free agents to make up
    the numbers, so a match is never played a man short by accident. Only your club can end up here. */
 // An emergency short contract: part of his rate at this club, never more than about the division's typical wage.
-const emergencyWage = (p, c, k) => Math.max(1000, Math.round(Math.min(wageAt(p.ovr, c.tier) * k, wageFor(TIER_LVL[c.tier]) * 1.2) / 100) * 100);
+const emergencyWage = (p, c, k) => Math.max(1000, Math.round(Math.min(marketWage(p.ovr, c.tier) * k, marketWage(TIER_LVL[c.tier], c.tier) * 1.2) / 100) * 100);
 function emergencyXI(c) {
   // (1.2.136) Academy only: no trialists. Academy lads (15 and over) make up the numbers, and an outfield player goes in goal if he must.
   if (G.acadOnly && isMine(c)) { const need = 11 - pickXI(c).length; if (need <= 0) return;

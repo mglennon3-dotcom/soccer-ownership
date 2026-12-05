@@ -551,6 +551,7 @@ function newWorld(o) {
   buildDerbies();
   // A pool of unattached players: the trialists and journeymen a new club can sign.
   for (let i = 0; i < 160; i++) { const ovr = ri(30, 62), age = ri(19, 34); const p = makePlayer({ pos: pick(POS), ovr, age, nat: R() < .75 ? "ENG" : pickNat("ENG"), pot: seniorPot(ovr, age) }); toFreeAgent(p); }
+  wageStart();  // (1.2.214) each division's pay set to fit its income, before your club is founded on those rates
   if (o) { foundClub(o); logStart(); }
   return G;
 }

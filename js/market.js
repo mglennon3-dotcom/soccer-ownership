@@ -15,7 +15,7 @@ function faDiscount(p) {
 function demandWage(p, c) {
   const from = p.club >= 0 ? CL(p.club).tier : p.club === -2 ? Math.max(1, Math.min(7, Math.round((90 - p.ovr) / 6))) : 7;
   // Dropping divisions is weighed as prestige in appeal.js; this is just his going rate.
-  return Math.round((c ? wageAt(p.ovr, c.tier) : wageFor(p.ovr)) * (p.club === -2 ? 1.15 : 1) * (c ? wageMult(p, c) : 1) * faDiscount(p) / 100) * 100;  // his values: greed, home; a free agent still unsigned takes less
+  return Math.min(500e3 * 52, Math.round((c ? (c.abroad ? wageAt(p.ovr, 1) : marketWage(p.ovr, c.tier)) : wageFor(p.ovr)) * (p.club === -2 ? 1.15 : 1) * (c ? wageMult(p, c) : 1) * faDiscount(p) / 100) * 100);  // nobody earns more than €500k a week  // his values: greed, home; a free agent still unsigned takes less
 }
 // Will he come at all? Players rarely drop more than two divisions.
 /* Would he even consider a club in this division? Every player has a natural level: the division whose typical starter
@@ -43,7 +43,7 @@ const hugeAsk = (p, c = my()) => c.tier - naturalTier(p) > joinRoom(p);
 const willJoin = (p, c) => { if (c.abroad) return true; const d = c.tier - naturalTier(p), r = joinRoom(p); return d <= r || (d <= r + 2 && tempted(p, c)); };
 // What it takes: his own level's rate, 15% more per division dropped and, past his room, at least double again.
 function hugeWage(p, c) { const nt = naturalTier(p), drop = Math.max(0, c.tier - nt), beyond = drop - joinRoom(p), over = Math.max(0, p.ovr - TIER_XI[nt]);
-  return wageAt(p.ovr, nt) * wageMult(p, c) * faDiscount(p) * (1 + .15 * drop) * (beyond > 0 ? 2 + (beyond - 1) * .5 + over * .1 : 1); }
+  return marketWage(p.ovr, nt) * wageMult(p, c) * faDiscount(p) * (1 + .15 * drop) * (beyond > 0 ? 2 + (beyond - 1) * .5 + over * .1 : 1); }
 /* What a club asks for a player: the same rule whoever is buying, you or an AI club.
    - His value (valueOf: rating, age, potential, years left), plus 15%.
    - A club lower down the pyramid can't hold out for quite as much: full price in the top two divisions, 90% in the
@@ -939,7 +939,7 @@ function ownerBuy(p, fee, wage) {
 const STAR_RAW = [0, 86.9, 74, 67.8, 65.6, 57.1, 44.6, 44.6], STAR_POT = [0, 101, 80.6, 74, 72, 67.8, 62.1, 62.1];
 const starAtLevel = (p, c = my()) => p.ovr >= STAR_RAW[c.tier] || (p.age <= 21 && p.pot >= STAR_POT[c.tier]);
 // Would being kept off the market rankle? He's well above the division, or paid well below his worth.
-const nfsGrudge = (p, c) => p.age <= 31 && (p.ovr - TIER_LVL[c.tier] >= 6 || p.wage < wageAt(p.ovr, c.tier) * .8);
+const nfsGrudge = (p, c) => p.age <= 31 && (p.ovr - TIER_LVL[c.tier] >= 6 || p.wage < marketWage(p.ovr, c.tier) * .8);
 /* Not for sale: you tell the world he isn't available. Nobody bids for him, open bids are turned down, and your staff
    never list him. A player who wanted the move he's now been denied may be unsettled. */
 function setNotForSale(p, on) {

@@ -164,7 +164,7 @@ const KEEN_WHY = { time: "the chance to play regularly", form: "how he'd fit the
 function tookLess(p, c, wage) {
   if (p.acad || !wage) return null;
   const pr = prefsOf(p, P_FACTORS), greed = clamp(1 + (pr.pri.money - .14) * 1.6, 1, 1.35);
-  const going = wageAt(p.ovr, c.tier) * (p.club === -2 ? 1.15 : 1) * greed * faDiscount(p), pct = Math.round((1 - wage / going) * 100);
+  const going = marketWage(p.ovr, c.tier) * (p.club === -2 ? 1.15 : 1) * greed * faDiscount(p), pct = Math.round((1 - wage / going) * 100);
   if (pct < 10) return null;
   const f = playerFactors(p, c), top = Object.entries(pr.pri).filter(([k]) => k !== "money" && KEEN_WHY[k]).map(([k, w]) => [k, w * f[k]]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => KEEN_WHY[k]);
   const aff = affinity(p, c), why = [...(aff ? [aff === "grew up supporting the club" ? "he grew up supporting the club" : aff === "came through the club's academy" ? "he came through the academy here" : "he was a favourite here"] : []), ...top].slice(0, 2);

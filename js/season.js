@@ -492,7 +492,7 @@ const feeFloor = c => c.abroad ? 0 : TIER_LVL[c.tier] - ((c.lvl || TIER_LVL[c.ti
 const offerWage = (p, x) => Math.min(wageCap(x), !x.abroad && hugeAsk(p, x) ? hugeWage(p, x) : aiWage(p, x));
 function playerChooses(p, clubs, feeF = 1, reach = 0) {
   // A club whose top wage is well below what he's worth at his own level isn't in the running.
-  clubs = clubs.filter(x => x.abroad || wageCap(x) >= wageAt(p.ovr, naturalTier(p)) * .6);
+  clubs = clubs.filter(x => x.abroad || wageCap(x) >= marketWage(p.ovr, naturalTier(p)) * .6);
   // The clubs closest to his level, and any big-spending owner who wants him, make offers.
   const wants = clubs.filter(x => x !== (p.club >= 0 ? CL(p.club) : null) && p.ovr >= (x.lvl || 0) - 2 - reach && p.ovr >= feeFloor(x));  // a hot prospect: clubs a little above him want him too
   const near = wants.slice().sort((a, b) => Math.abs(a.lvl - p.ovr) - Math.abs(b.lvl - p.ovr)).slice(0, 10), rich = wants.filter(x => ownStyle(x).spend >= 3 && !near.includes(x)).slice(0, 4);
@@ -517,7 +517,7 @@ function starMoves() {
     for (const c of cands) {
       const f = fee(c);
       if (c.abroad) { if (homeBound(p) || !canAfford(c, f) || !acceptsMove(p, c)) continue; offers.push([c, 1 + normal() * .03]); continue; }
-      if (wageCap(c) < wageAt(p.ovr, naturalTier(p)) * .6 || !fitsRules(c, offerWage(p, c), f, 3) || (!canAfford(c, f) && !ownerTopUp(c, f))) continue;
+      if (wageCap(c) < marketWage(p.ovr, naturalTier(p)) * .6 || !fitsRules(c, offerWage(p, c), f, 3) || (!canAfford(c, f) && !ownerTopUp(c, f))) continue;
       const a = aiAppeal(p, c, offerWage(p, c)) + normal() * .03; if (a > -1) offers.push([c, a + (c.rep || 0) / 100]);
     }
     if (!offers.length) continue;
@@ -819,7 +819,7 @@ function relegationExodus(ids) {
     // Relegation clauses at AI clubs too: every contract pays 25% less in the division below (yours: wageClauses), and a
     // wage far above the new division's level (a Premier contract in the First Division) 40% less.
     // Anything still above the new division's top wage is cut to it; a player who won't accept that asks to leave.
-    if (!isMine(c)) for (const q of c.squad.map(P)) if (q && !q.acad && !q.loan && q.wage) { q.wage = Math.round(q.wage * (q.wage > wageAt(q.ovr, c.tier) * 1.5 ? .6 : 1 - CLAUSE) / 100) * 100;
+    if (!isMine(c)) for (const q of c.squad.map(P)) if (q && !q.acad && !q.loan && q.wage) { q.wage = Math.round(q.wage * (q.wage > marketWage(q.ovr, c.tier) * 1.5 ? .6 : 1 - CLAUSE) / 100) * 100;
       if (q.wage > wageCap(c)) { q.wage = wageCap(c); if (prefsOf(q, P_FACTORS).top.includes("money") || R() < .4) { q.list = true; q.req = G.year; } } }
     const ps = c.squad.map(P).filter(p => p && !p.acad && !p.loan && p.age <= 33 && p.ovr >= TIER_LVL[c.tier] + 8).sort((a, b) => b.ovr - a.ovr);
     if (isMine(c)) { let n = 0;
@@ -926,7 +926,7 @@ function aiSign(c, pos, upgrade) {
   let p = null;
   // Players choose too: one who rates the club below what he wants (playing time, the system, standing, how it's
   // doing, home, on his own priorities) may turn it down, so a struggling club finds the better players harder to get.
-  const wont = q => { if (!c.abroad && wageCap(c) < wageAt(q.ovr, naturalTier(q)) * .6) return true;  // can't pay him near his worth
+  const wont = q => { if (!c.abroad && wageCap(c) < marketWage(q.ovr, naturalTier(q)) * .6) return true;  // can't pay him near his worth
     const a = aiAppeal(q, c); return a <= -1 || a < 0 && R() < clamp(-a * 5, 0, .8); };
   // The rules (squad cost, UEFA, a non-league owner's limit): his wage plus a year's share of the fee must fit.
   // An upgrade (not filling a gap) has to fit the wage budget, with room to spare: no buying past it and selling to make up.

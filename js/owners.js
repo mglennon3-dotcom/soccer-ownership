@@ -161,6 +161,10 @@ const aiWage = (p, c) => Math.min(wageCap(c), Math.round(wageAt(p.ovr, c.abroad 
 // The going wage budget in each division: what its clubs actually pay, worked out afresh each summer.
 function calcTierW() { const w = [0]; for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && c.tier === t && !isMine(c)); w[t] = cs.length ? Math.round(avg(cs.map(aiBill)) / 1e4) * 1e4 : Math.round(24 * wageFor(TIER_LVL[t]) / 1e4) * 1e4; } return w; }
 const tierWages = t => (G.tierW ||= calcTierW())[t];
+// (1.2.214) The going rate in an English division: the standard wage for his rating there, times the division's pay level
+// (G.wInf: set at the start so wage bills fit income, then drifting with what clubs can afford). What players ask of you,
+// and what they think they're worth, follow it, as AI clubs' offers do.
+const marketWage = (ovr, tier) => Math.round(wageAt(ovr, tier) * ((G.wInf || [])[tier] || 1) / 100) * 100;
 // AI staff pay by skill: each coach against what's normal for an AI coach of his club's standing (same 25%-per-10 rule).
 const r200s = v => to20(staffEq(v)) * 10;
 const aiCoachPayF = x => x.coach ? clamp(Math.pow(1.25, (r200s((x.coach.tac + x.coach.dev) / 2) - r200s(aiStaffLvl(x.rep))) / 10), .5, 2) : 1;
@@ -349,10 +353,19 @@ function levelSample() { G.xiMid = [0]; for (let t = 1; t <= 7; t++) { const cs 
    gently, at most 3% a year, within 0.7 to 1.6 times the going rate. (It used to aim for three clubs in ten making a
    profit; transfer sales kept far more than that in the black, so pay rose every year while income stood still.) */
 const WAGE_SHARE = [0, .65, .85, .7, .7, .7, .65, .55];
+/* (1.2.214) A new game starts balanced: each division's AI pay is set so the typical club's wage bill is the division's
+   level (WAGE_SHARE) of its normal income. The starting squads' contracts otherwise ran from a quarter of income in the
+   Premier Division to well over all of it in the First. Your club is left as you found it. */
+function wageStart() { G.wInf = [1, 1, 1, 1, 1, 1, 1, 1]; G.wBase = [1, 1, 1, 1, 1, 1, 1, 1];
+  for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t); if (cs.length < 6) continue;
+    const r = cs.map(c => aiBill(c) / Math.max(1, aiIncome(c))).sort((a, b) => a - b), f = Math.round(clamp(WAGE_SHARE[t] / Math.max(.05, r[r.length >> 1]), .4, 3) * 1000) / 1000;
+    G.wInf[t] = G.wBase[t] = f;
+    for (const c of cs) for (const id of c.squad) { const p = G.players[id]; if (p && !p.acad && !p.loan) p.wage = Math.min(500e3 * 52, Math.round(p.wage * f / 100) * 100); } }
+  G.tierW = null; }  // the division wage levels (and the Premier salary cap) follow
 function wageCheck() { G.wInf ||= [1, 1, 1, 1, 1, 1, 1, 1];
   for (let t = 1; t <= 7; t++) { const cs = G.clubs.filter(c => !c.gone && !c.abroad && !isMine(c) && c.tier === t); if (cs.length < 6) continue;
     const r = cs.map(c => aiBill(c) / Math.max(1, aiIncome(c))).sort((a, b) => a - b), share = r[r.length >> 1];
-    const w0 = G.wInf[t], w = clamp(w0 + clamp((WAGE_SHARE[t] - share) * .3, -.03, .03), .7, 1.6); if (Math.abs(w - w0) < .005) continue;
+    const b = (G.wBase || [])[t] || 1, w0 = G.wInf[t], w = clamp(w0 + clamp((WAGE_SHARE[t] - share) * .3, -.03, .03) * b, .7 * b, 1.6 * b); if (Math.abs(w - w0) < .005 * b) continue;
     G.wInf[t] = Math.round(w * 1000) / 1000;
     for (const c of cs) for (const id of c.squad) { const p = G.players[id]; if (p && !p.acad && !p.loan) p.wage = Math.min(500e3 * 52, Math.round(p.wage * G.wInf[t] / w0 / 100) * 100); } } }
 function ownersSummer() {
