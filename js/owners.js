@@ -310,7 +310,7 @@ function aiAccounts(c) {
     // (1.2.45) A club drifting past its budget cuts back first (no new signings, wages come down as contracts end); it only
     // has to sell when it's actually close to breaking the spending rule, or its wages are far past what it can afford.
     else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .05 || aiBill(c) > aiBudget(c) * 1.35)) { c.cut = Math.max(c.cut || 0, 1); ruleSales(c); }
-    else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .15 || aiBill(c) > aiBudget(c) * 1.1)) c.cut = Math.max(c.cut || 0, 1); }  // near the limit, or wages well past what the club can afford  // the principal comes down a little each year
+    else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .15 || aiBill(c) > aiBudget(c) * (c.tier === 1 ? 1.2 : 1.1))) c.cut = Math.max(c.cut || 0, 1); }  // (1.2.214) a Premier club with stars on big contracts gets more leeway  // near the limit, or wages well past what the club can afford  // the principal comes down a little each year
   // Heavy debt: two years' income or more puts the club at risk of administration.
   if (c.debt > inc * 2 && R() < Math.min(.25, (c.debt / inc - 2) * .05)) { if (failGate("adm")) { administration(c); return; } rescue(c); }
   // (1.2.214) Losses come out of his pocket; of a profit he takes a tenth (an asset stripper all of it), the rest stays in the club.
