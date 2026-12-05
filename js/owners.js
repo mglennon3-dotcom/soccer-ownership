@@ -266,11 +266,17 @@ function aiExpand(c, S = ownStyle(c)) {
    `lim` years of income. Some owners borrow the whole lot instead (reckless ones often, a careful one rarely, and
    more often when they can't find their share), and then the limit is three years' income (six for a new ground): the debt can drag the
    club down for years and, with a bad run, into administration. Supporters' trusts borrow most of it, never all. */
+/* (1.2.214) A club that can't afford it doesn't build: not while cutting back, under an embargo, or losing more than its
+   owner plans to; and its total borrowing stays within a year's income for an expansion, two for a new ground (a loan
+   is repaid over years out of income). Only an asset stripper loads a club with debt regardless. */
 function aiFund(c, S, cost, lim, allLim = 3) {
-  const fan = c.own.style === "fanowned", inc = (c.aiFin && c.aiFin.inc) || aiIncome(c), debt = c.debt || 0;
+  const fan = c.own.style === "fanowned", strip = c.own.style === "stripper", inc = (c.aiFin && c.aiFin.inc) || aiIncome(c), debt = c.debt || 0;
+  const fin = c.aiFin && c.aiFin.y >= G.year - 1 ? c.aiFin : null, losing = fin && fin.net < -inc * (Math.max(0, spendTarget(c)) + .05);
+  if (!strip && (c.cut || c.emb || losing)) return false;
+  const cap = strip ? allLim : lim === Infinity ? 2 : Math.min(lim, 1);
   const share = fan ? .8 : clamp(.5 + Math.max(0, lossTol(c)) * -.2 + (S.debt || 0) * 1.2, .3, .8), can = fan || c.own.wealth >= cost * (1 - share);
-  if (!fan && R() < clamp((S.debt || 0) * 3 + (can ? .05 : .15), 0, .7) && debt + cost <= inc * allLim) { c.debt = Math.round(debt + cost); c.allLoan = (c.allLoan || 0) + 1; return true; }
-  if (!can || debt + cost * share > inc * lim) return false;
+  if (!fan && R() < clamp((S.debt || 0) * 3 + (can ? .05 : .15), 0, .7) && debt + cost <= inc * cap) { c.debt = Math.round(debt + cost); c.allLoan = (c.allLoan || 0) + 1; return true; }
+  if (!can || debt + cost * share > inc * cap) return false;
   if (!fan) c.own.wealth = Math.round(c.own.wealth - cost * (1 - share));
   c.debt = Math.round(debt + cost * share); return true;
 }
