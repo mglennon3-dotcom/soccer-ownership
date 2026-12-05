@@ -125,6 +125,7 @@ function summerWeek() {
   friendlyWeek();
   marketWeek(); youthScoutWeek();
   G.week++;
+  if (G.sumOnce === G.year && G.week === 1) { G.sumOnce = 0; try { summerStories(true, 1); } catch (e) { console.error("summer stories", e); } }  // (1.2.220) the one-off: week 2 of pre-season
   if (G.week >= SUMMER_WEEKS) {
     G.phase = "season"; G.week = 0; trimVeterans(); if (!(my().st && my().st.y === G.year)) sellSeasonTickets(my());
     salesTargetEnd();

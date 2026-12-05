@@ -258,20 +258,21 @@ DECIDE.vent = (m, i) => {
 const SUM_K = .45;  // about one or two stories a club a summer (the tournament aside)
 const SUM_WEEKS_UNFIT = { lazy: 3, heavy: 5, tour: 2, grief: 3 };
 // Weeks out from the end of the season: how much of pre-season and the season he misses.
-const outFor = w => w <= SUMMER_WEEKS ? `misses ${w >= SUMMER_WEEKS - 1 ? "all" : "much"} of pre-season` : `misses pre-season and about ${w - SUMMER_WEEKS} week${w - SUMMER_WEEKS > 1 ? "s" : ""} of the season`;
-function summerStories() {
-  const Y = G.year + 1, cup = Y % 4 === 2 ? "the World Cup" : Y % 2 === 0 ? "a summer international tournament" : null;
+const outFor = w => (w += G.phase === "summer" ? G.week : 0) <= SUMMER_WEEKS ? `misses ${w >= SUMMER_WEEKS - 1 ? "all" : "much"} of pre-season` : `misses pre-season and about ${w - SUMMER_WEEKS} week${w - SUMMER_WEEKS > 1 ? "s" : ""} of the season`;
+// (1.2.220) mineOnly: just your players (a one-off in an old save); off: pre-season weeks already gone.
+function summerStories(mineOnly = false, off = 0) {
+  G.sumRan = true; const Y = G.year + (G.phase === "summer" ? 0 : 1), cup = Y % 4 === 2 ? "the World Cup" : Y % 2 === 0 ? "a summer international tournament" : null;
   const shift20 = (p, d, potK = 1) => { const s = to20(p.ovr), sp = to20(Math.max(p.pot, p.ovr)), ovr = clamp(Math.round(from20(clamp(s + d, 1, 20))), 1, 100), was = p.ovr;
     shiftPlayer(p, ovr - p.ovr); p.pot = clamp(Math.max(p.ovr, Math.round(from20(clamp(sp + d * potK, 1, 20)))), p.ovr, 100); return r20(p.ovr) - r20(was); };
-  const unfit = (p, w) => { p.unfit = Math.max(p.unfit || 0, SUMMER_WEEKS + w); p.fit = Math.min(p.fit ?? 100, 70); };
+  const unfit = (p, w) => { p.unfit = Math.max(p.unfit || 0, SUMMER_WEEKS - off + w); p.fit = Math.min(p.fit ?? 100, 70); };
   for (const p of Object.values(G.players)) {
     if (p.club < 0 || p.retired) continue; const c = CL(p.club); if (!c || (c.gone && !c.abroad)) continue;
-    const mine = p.club === G.club || (p.loan && p.loan.from === G.club), pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
+    const mine = p.club === G.club || (p.loan && p.loan.from === G.club); if (mineOnly && !mine) continue; const pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
     const first = p.name.split(" ").slice(-1)[0], he = (t, hi, title) => { if (!mine) return; news(t, hi); addMsg({ type: "info", pid: p.id, title: title || `Over the summer: ${p.name}`, body: t }); }, note = t => { if (mine) p.sum = { y: Y, t }; };
     // The summer tournament first: the best players are away with their countries.
     if (cup && !p.acad && r20(p.ovr) >= 14 && R() < (r20(p.ovr) >= 16 ? .45 : .15)) {
       unfit(p, SUM_WEEKS_UNFIT.tour); const grew = p.age <= 24 && R() < .5 ? shift20(p, rf(.4, .8)) : 0, hurt = R() < .12 ? ri(4, 10) : 0;
-      if (hurt) { p.inj = Math.max(p.inj || 0, 3 + hurt); p.injT = p.inj; }
+      if (hurt) { p.inj = Math.max(p.inj || 0, 3 - off + hurt); p.injT = p.inj; }
       const t = `played for ${NAT_NAME[p.nat] || "his country"} at ${cup} and is back late and tired${hurt ? `, and carrying an injury (${outFor(p.inj)})` : ""}${grew ? `; the experience has made him a better player (now ${r20(p.ovr)})` : ""}.`;
       note(t[0].toUpperCase() + t.slice(1)); he(`${p.name} ${t}`, !!hurt, `${p.name} back from ${cup}`); continue; }
     const r = R(); let a = 0; const at = x => (a += x * SUM_K) > r;
@@ -282,7 +283,7 @@ function summerStories() {
       const d = shift20(p, -rf(.5, 1.2) * clamp((to20(p.ovr) - 2) / 8, .3, 1), .5); unfit(p, SUM_WEEKS_UNFIT.lazy);
       note(`Did nothing all summer: came back worse${d < 0 ? ` (${d})` : ""} and short of fitness.`); he(`${p.name} has done nothing all summer. He's reported back short of fitness and looks a yard off it${d < 0 ? `: now rated ${r20(p.ovr)}` : ""}.`, false, `${p.name} did nothing all summer`); continue; }
     if (at(.006)) {  // 3: hurt on holiday
-      const how = pick(["in a jet-ski accident on holiday", "playing in a charity match", "playing five-a-side with friends", "falling down the stairs at home", "in a go-karting crash on holiday", "playing tennis on holiday"]), wks = SUMMER_WEEKS - ri(0, 3) + ri(1, 10);
+      const how = pick(["in a jet-ski accident on holiday", "playing in a charity match", "playing five-a-side with friends", "falling down the stairs at home", "in a go-karting crash on holiday", "playing tennis on holiday"]), wks = SUMMER_WEEKS - off - ri(0, 3) + ri(1, 10);
       p.inj = Math.max(p.inj || 0, wks); p.injT = p.inj; note(`Hurt ${how}: ${outFor(wks)}.`);
       he(`${p.name} was hurt ${how}. He ${outFor(wks)}.`, true, `${p.name} injured on his summer break`); continue; }
     if (at(.012 * (greedy ? 1.5 : 1) * (p.age >= 28 ? 1.3 : 1) * (keen ? .4 : 1))) {  // 4: overweight
@@ -304,7 +305,7 @@ function summerStories() {
       continue; }
     if (!p.acad && p.age >= 23 && p.age <= 35 && at(.025)) {  // 9: family news
       if (R() < .8) { p.unsettled = 0; p.loy = Math.min(1, loyBase(p) + .04); note("Became a father over the summer."); he(`Congratulations to ${p.name}, who became a father over the summer.`); }
-      else { unfit(p, SUM_WEEKS_UNFIT.grief); p.low = Math.max(p.low || 0, SUMMER_WEEKS + 6); note("Lost a close family member over the summer: he's missed pre-season."); he(`${p.name} lost a close family member over the summer and has been given time away. He's missed pre-season and may take a while to find his form.`); }
+      else { unfit(p, SUM_WEEKS_UNFIT.grief); p.low = Math.max(p.low || 0, SUMMER_WEEKS - off + 6); note("Lost a close family member over the summer: he's missed pre-season."); he(`${p.name} lost a close family member over the summer and has been given time away. He's missed pre-season and may take a while to find his form.`); }
       continue; }
     if (!p.acad && p.age >= 24 && p.age <= 33 && at(.015)) {  // 10: married
       p.loy = Math.min(1, loyBase(p) + .1); p.unsettled = 0; note("Got married over the summer: settled and happy where he is.");
