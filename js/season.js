@@ -1013,7 +1013,7 @@ function turn18Ask() {
     // (1.2.136) Academy only: while the first team is short of numbers (under 22), he's kept whatever his level.
     const need = acadNeed(c);
     addChoice("turn18", `${p.name} has turned 18: professional contract or release?`, `${POS_NAME[p.pos]}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}.${need && !rates ? " The first team is short of players: with no signings, he's kept." : ""}`,
-      [`Offer a professional contract (${pw(wage)}, 2 years)`, "Release him"], { pid: p.id, wage }, rates || need ? 0 : 1);
+      [`Offer a professional contract (${pw(wage)}, ${ACAD_PRO_YRS} years)`, "Release him"], { pid: p.id, wage }, rates || need ? 0 : 1);
   }
 }
 DECIDE.turn18 = (m, i) => {

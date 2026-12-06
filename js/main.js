@@ -507,6 +507,8 @@ function upgradeSave() {
   if (!G.undoVG && G.club != null) { G.undoVG = true; const c = my(), m = c.staff && c.staff.manager;
     if (/Lundy/.test(c.name) && m && m.name === "Victor Goossens" && G.year === 2035 && G.phase === "summer" && m.yrs === 3) { m.yrs = 0; m.expiring = true;
       G.news = G.news.filter(n => !(n.y === 2035 && /^Victor Goossens signs a new three-year contract/.test(n.t))); news("Victor Goossens's new contract is undone: his contract as manager has ended. Renew it from the Staff page within the summer or he goes.", true); } }
+  // (1.2.224) The turned-18 choice said "2 years"; the contract was always four. Its wording in waiting messages fixed.
+  for (const m of G.inbox || []) { if (m.key === "turn18" && m.opts && m.opts[0]) m.opts[0] = m.opts[0].replace(/, 2 years\)$/, `, ${ACAD_PRO_YRS} years)`); if (m.key === "turn18" && typeof m.answer === "string") m.answer = m.answer.replace(/, 2 years\)$/, `, ${ACAD_PRO_YRS} years)`); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
