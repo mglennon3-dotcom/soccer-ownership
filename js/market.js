@@ -437,8 +437,21 @@ function newDeal(p) {
 /* choice: true/1 accept, false/0 reject, 2 reject and offer him a new deal. */
 /* (1.2.154) A sell-on clause: accept 15% less now for 20% of whatever he's next sold for. */
 const SELL_ON = { pct: .2, cut: .15 };
+/* (1.2.235) Offering a player who wants the move a new deal instead: he may still turn it down. Likelier to sign the
+   more loyal he is and the more the money matters to him; far less likely the bigger the club he wants (a continental or
+   Premier club for a non-league lad), the more he's outgrown your level and the more often he's been blocked before. */
+function dealChance(p, buyer) {
+  const gapF = clamp(((buyer.rep || 0) - (my().rep || 0)) / 40, 0, 1), money = prefsOf(p, P_FACTORS).pri.money || 0;
+  return clamp(.65 - gapF * .45 - outgrown(p, my()) * .25 + loyaltyOf(p) * .25 + money * .15 - (p.blocked || 0) * .1, .05, .9);
+}
 function answerBid(m, accept, auto) {
-  const deal = accept === 2, sellOn = accept === 3; accept = accept === true || accept === 1 || sellOn;
+  let deal = accept === 2; const sellOn = accept === 3; accept = accept === true || accept === 1 || sellOn;
+  if (deal) { const p0 = G.players[m.pid], b0 = CL(m.club);
+    if (p0 && b0 && p0.club === G.club && m.keen && R() >= dealChance(p0, b0)) {
+      if (!auto) { m.dealTried = true;  // the bid stays open: accept it, counter, or turn it down
+        addMsg({ type: "info", pid: p0.id, title: `${p0.name} turns down your new deal`, body: `He wants the move to ${b0.name}. ${clubLabel(b0)}'s ${money(m.amt)} bid is still open: accept it, counter, or turn it down.` });
+        news(`${p0.name} turns down an improved contract: he wants the move to ${b0.name}.`, true); return; }
+      deal = false; } }
   if (sellOn) { m.amt = Math.max(1000, feeRound(m.amt * (1 - SELL_ON.cut))); m.sellOn = SELL_ON.pct; }
   m.done = true; m.answer = accept ? "accepted" : deal ? "rejected, with a new contract" : "rejected";
   const p = G.players[m.pid], buyer = CL(m.club);
