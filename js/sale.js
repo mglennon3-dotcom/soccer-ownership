@@ -19,7 +19,7 @@ DECIDE.takeover = (m, i) => { if (i === 0) sellMyClub(m.data); else moodHit(my()
 function sellMyClub(o) {
   const c = my();
   G.owner.wealth += o.amt + (G.owner.lent || 0); G.owner.lent = 0;
-  (G.career ||= []).push({ club: c.name, from: c.ownedFrom ?? c.founded, to: G.year, sold: o.amt, by: o.name, tier: c.tier });
+  (G.career ||= []).push({ club: c.name, from: ownFrom(c), to: G.year, sold: o.amt, by: o.name, tier: c.tier });
   news(`You sell ${c.name} to ${o.name} for ${money(o.amt)}.`, true);
   toAIClub(c, o);
   G.club = null; G.saleOffers = null;

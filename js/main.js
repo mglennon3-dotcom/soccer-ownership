@@ -525,6 +525,8 @@ function upgradeSave() {
     for (const p of Object.values(G.players)) if (p && /^(Jay Varley|Elliot Barstow)$/.test(p.name) && p.sum && p.sum.y === 2029 && /Worked hard/.test(p.sum.t)) { delete p.sum; gone.push(p);
       G.inbox = G.inbox.filter(m => !(m.pid === p.id && /worked hard all summer/.test(m.title || ""))); G.news = G.news.filter(x => !(x.t.startsWith(p.name + " has worked hard all summer"))); }
     if (gone.length) { const xi = new Set(pickXI(my()).map(o => o.p.id)); try { summerGood(gone.length, gone.map(() => "work"), xi); } catch (e) { console.error("fixVB", e); } } }
+  // (1.2.244) Your first season as owner, for a club with an old founding year: the earliest season in your history.
+  if (G.club != null && my().ownedFrom == null && my().ownStart == null) { const H = (G.history || []).filter(h => h.club === my().name), y0 = H.length ? Math.min(...H.map(h => h.y)) : G.year; my().ownStart = Math.max(my().founded || 0, y0); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

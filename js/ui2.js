@@ -758,12 +758,12 @@ function needsCard(c) {
 /* ---------- the owner's profile ---------- */
 function ownerRecord() {
   const H = G.history.slice().reverse(), c = my(), clubs = [...(G.career || []).map(x => x.club), c.name];
-  const trophies = [...c.trophies.filter(t => t[0] >= (c.ownedFrom ?? c.founded)).map(t => [t[0], t[1], c.name])];
+  const trophies = [...c.trophies.filter(t => t[0] >= (ownFrom(c))).map(t => [t[0], t[1], c.name])];
   for (const h of H) for (const cup of h.cups || []) if (/winners/.test(cup) && !trophies.some(t => t[0] === h.y && cup.startsWith(t[1]))) trophies.push([h.y, cup.replace(": winners", ""), h.club || c.name]);
   for (const h of H) if (h.pos === 1 && !trophies.some(t => t[0] === h.y && t[1] === LEAGUES[h.lg].name)) trophies.push([h.y, LEAGUES[h.lg].name, h.club || c.name]);
   // Milestones: the first time each thing happened.
   const ms = [], first = (test, text) => { const h = H.find(test); if (h) ms.push([h.y, text(h)]); };
-  ms.push([c.ownedFrom ?? c.founded, (c.ownedFrom != null ? "Bought " : "Founded ") + (G.career && G.career.length ? (G.career[0].club) : c.name)]);
+  ms.push([ownFrom(c), (c.ownedFrom != null ? "Bought " : (c.founded || 0) < ownFrom(c) ? "Took over " : "Founded ") + (G.career && G.career.length ? (G.career[0].club) : c.name)]);
   first(h => h.up, h => `First promotion, into the ${LEAGUES[ABOVE[h.lg] || h.lg].name}`);
   first(h => h.pos === 1, h => `First title: the ${LEAGUES[h.lg].name}`);
   first(h => (h.cups || []).some(x => /winners/.test(x)), h => `First cup: ${(h.cups.find(x => /winners/.test(x)) || "").replace(": winners", "")}`);
@@ -777,7 +777,7 @@ function ownerRecord() {
 }
 function pgOwner() {
   const c = my(), O = G.owner, R = ownerRecord(), v = valuation(c), stake = Math.round(v * ownPct() / 100), lent = O.lent || 0, worth = O.wealth + stake + lent;
-  const since = (G.career && G.career[0] ? G.career[0].from : c.ownedFrom ?? c.founded), years = G.year - since + (G.phase === "summer" ? 0 : 1);
+  const since = (G.career && G.career[0] ? G.career[0].from : ownFrom(c)), years = G.year - since + 1;
   const staffT = Object.values(c.staff).filter(Boolean).map(s => s.trust), med = G.meddle || 0;
   const style = med >= 3 ? ["Very hands-on: you overrule your staff a lot", "bad"] : med >= 1 ? ["Hands-on: you step in now and then", "warn"] : ["Hands-off: you let your staff work", "good"];
   const inv = (G.board || {}).inv || [], invMood = inv.length ? avg(inv.map(i => i.mood)) : null;

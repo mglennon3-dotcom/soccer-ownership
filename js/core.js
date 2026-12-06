@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.243";
+const VERSION = "1.2.244";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -642,6 +642,8 @@ const WEALTH = {
   billion:  { l: "Billionaire consortium",  amt: 600e6, d: "Money is no object. Patience and good hires still are." },
   state:    { l: "State-backed group",      amt: 5e9,   d: "Effectively unlimited money and lavish sponsors from friendly companies. The fan base is divided about where it comes from.", trust: 30, mood: -5, media: 25, comm: 1.25, fans: 1.2, appeal: .15, mix: { fair: 8 } },
 };
+// When you took over the club: bought (ownedFrom), or the start of the game (ownStart); old saves, its founding year.
+const ownFrom = c => c.ownedFrom ?? c.ownStart ?? c.founded;
 const ownType = () => (G && G.owner && WEALTH[G.owner.kind]) || {};
 function foundClub(o) {
   const tier = [5, 6, 7].includes(o.tier) ? o.tier : 7, lg = tier === 5 ? "L5" : (o.half === "N" ? "L" + tier + "N" : "L" + tier + "S"), L = G.leagues[lg];
@@ -687,6 +689,7 @@ function foundClub(o) {
     genSquad(c); for (const id of c.squad) { const p = P(id); p.wage = Math.round(demandWage(p, c) / 100) * 100; p.hist.push([G.year, c.short]); }
   }
   // Your own ground, if you chose one: its size, age, stands, room to grow, pitch.
+  c.ownStart = G.year;  // (1.2.244) your first season as owner (a club "founded" long ago wasn't yours all that time)
   if (o.own) {
     const S = c.fac.stadium, cap = clamp(Math.round((o.gcap || STADIUM_T[tier] * .5) / 50) * 50, 300, 30000), age = clamp(o.gage || 0, 0, 120);
     const d = standPlan(cap); for (const k in d.stands) { const x = d.stands[k]; x.type = o.glay === "seat" ? "seat" : o.glay === "terr" ? (k === "W" ? "seat" : "terrace") : (k === "N" || k === "S" ? "terrace" : "seat"); x.roof = !(age >= 50 && k !== "W" && R() < .5); x.yr = G.year - age; x.style = STAND_STYLES[o.gstyle] ? o.gstyle : "std"; }
