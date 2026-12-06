@@ -447,9 +447,11 @@ function answerBid(m, accept, auto) {
     if (deal) newDeal(p);
     else if (p.goPromise && G.year <= p.goPromise && bigClubFor(buyer)) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
     else { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4;
-      // (1.2.234) He may hand in a transfer request, protected or not: likelier the more often he's been blocked and the
-      // bigger the club he wanted, less likely the more loyal he is.
-      const ch = clamp(.15 + (p.blocked - 1) * .15 + clamp(((buyer.rep || 0) - (my().rep || 0)) / 100, 0, .2) - loyaltyOf(p) * .2, .05, .6);
+      // (1.2.234) He may hand in a transfer request, protected or not: far likelier the bigger the club he wanted (a
+      // continental or Premier club for a non-league lad: most will), the more he's outgrown your level and the more often
+      // he's been blocked; a little less likely the more loyal he is.
+      const gapF = clamp(((buyer.rep || 0) - (my().rep || 0)) / 40, 0, 1);
+      const ch = clamp(.2 + gapF * .4 + outgrown(p, my()) * .3 + (p.blocked - 1) * .15 - loyaltyOf(p) * .15, .05, .9);
       if (!p.req && R() < ch) { p.req = G.year;
         news(`${p.name} hands in a transfer request after his move to ${buyer.name} is blocked.`, true);
         addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He wanted the move to ${buyer.name}, and you turned it down.`,
