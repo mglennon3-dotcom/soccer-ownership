@@ -284,18 +284,24 @@ function wantsMove(p, buyer, c = my()) {
   const pull = (loyaltyOf(p) - .5) * .2 + love * .15 + (recent ? .08 : 0);
   // The pull of a higher level: each division up is a step most players want to take (less so a loyal one); abroad counts as a step up from below the top two.
   const up = buyer.abroad ? (c.tier >= 3 ? 1 : 0) : Math.max(0, c.tier - buyer.tier), lure = Math.min(3, up) * .07 * (1 - loyaltyOf(p) * .5);
-  const v = there - here + lure + push - pull + itchPull(p, buyer, c) + normal() * .03 > .04;
+  const ch = stayChance(p, buyer, c); if (ch != null) return (p.wm = { k, v: !staysFor(p, buyer, ch) }).v;  // (1.2.226) your academy players
+  const v = there - here + lure + push - pull + normal() * .03 > .04;
   return (p.wm = { k, v }).v;
 }
-/* (1.2.226) Your academy graduates' itch to move (hidden): 0, 25, 50 or 75%. The restless jump at the first offer from
-   a bigger club; the patient wait for a big one (the Premier Division, or two divisions or more above you), and take a
-   blocked move better. */
-const ITCH = [0, .25, .5, .75];
-const itchOf = p => p.yAcad != null && p.yAcad === G.club ? (p.itch ??= pick(ITCH)) : null;
-const bigStep = (x, c = my()) => !!x && !x.abroad && x.id !== c.id && (x.tier === 1 || x.tier <= c.tier - 2);
-function itchPull(p, buyer, c) { const it = itchOf(p); if (it == null || c.id !== G.club) return 0;
-  const up = buyer.abroad ? 0 : c.tier - buyer.tier; if (up <= 0 && !buyer.abroad) return (it - .5) * .2;  // sideways or down: only the restless are tempted
-  return bigStep(buyer, c) ? .15 + it * .3 : (it - .35) * .5; }
+/* (1.2.226) Your academy players' hidden will to stay: 0, 25, 50 or 75%, set when he's created. Each offer from a club
+   in a higher division is a roll against it, and the bigger the step the smaller his chance of staying: one division up
+   it's the full figure, two up 40% of it, three or more 15%; and when one of the Premier Division's six biggest
+   clubs comes in, hardly anyone stays (a twentieth of it: a League One star at most 2%). The same answer all window for the same club. */
+const STAY_P = [0, .25, .5, .75];
+const stayPOf = p => p.yAcad != null && p.yAcad === G.club ? (p.stayP ??= pick(STAY_P)) : null;
+const giantClub = x => !!x && !x.abroad && x.tier === 1 && G.clubs.filter(y => !y.gone && !y.abroad && y.tier === 1).sort((a, b) => b.rep - a.rep).slice(0, 6).includes(x);
+function stayChance(p, buyer, c = my()) {
+  const sp = stayPOf(p); if (sp == null || c.id !== G.club || !buyer || buyer.abroad) return null;
+  const up = c.tier - buyer.tier; if (up <= 0) return null;  // only offers from higher up
+  return sp * (up === 1 ? 1 : up === 2 ? .4 : .15) * (giantClub(buyer) ? .05 : 1);
+}
+// The roll for this club this window (fixed, so asking twice gives the same answer).
+const staysFor = (p, buyer, ch) => ((p.id * 2654435761 + buyer.id * 97 + windowId().length * 7919 + G.year * 40503) >>> 0) % 1000 / 1000 < ch;
 const NFS_MIN = 3;  // a bid for a not-for-sale player at or below this multiple of his value is rejected automatically
 function bidsWeek(c) {
   for (const p of c.squad.map(P)) {
@@ -437,7 +443,7 @@ function answerBid(m, accept, auto) {
   if (!accept && m.keen && p.dealY !== G.year) {
     if (deal) newDeal(p);
     else if (p.goPromise && G.year <= p.goPromise && bigClubFor(buyer)) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
-    else { p.blocked = (p.blocked || 0) + (itchOf(p) === 0 && !bigStep(buyer) ? 0 : 1); p.unsettled = Math.round((8 + p.blocked * 4) * (itchOf(p) == null ? 1 : .5 + itchOf(p))); news(`${p.name} wanted the move to ${buyer.name} and is unsettled${p.blocked >= 2 ? ". He's been blocked before and it shows" : ""}.`, p.blocked >= 2); }
+    else { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; news(`${p.name} wanted the move to ${buyer.name} and is unsettled${p.blocked >= 2 ? ". He's been blocked before and it shows" : ""}.`, p.blocked >= 2); }
   }
   if (!auto && !deal && (accept ? "accept" : "reject") !== m.rec) {
     // Answering a bid is the owner's call: your head of recruitment brings players in, selling isn't her department.
