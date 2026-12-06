@@ -356,7 +356,7 @@ function staffProgress(c = my()) {
   const acad = sq.filter(p => p.acad || p.yAcad === c.id), ag = acad.map(gain).filter(v => v != null), r1 = v => Math.round(v * 10) / 10;
   const pos = S.recruit && S.recruit.posK;
   return {
-    manager: { top: Math.max(0, ...sq.map(p => p.s.g || 0)), goals: sum(lg, r => r.gf), cs: lg.filter(r => r.ga === 0).length, assists: Math.max(0, ...sq.map(p => p.s.a || 0)), ymin: sum(sq.filter(p => p.age <= 21), mins),
+    manager: { top: Math.max(0, ...seasonPlayers(c).map(p => clubS(p, c.id).g)), goals: sum(lg, r => r.gf), cs: lg.filter(r => r.ga === 0).length, assists: Math.max(0, ...seasonPlayers(c).map(p => clubS(p, c.id).a)), ymin: sum(sq.filter(p => p.age <= 21), mins),
       grow: r1(sum(sq.filter(p => !p.acad), p => Math.max(0, gain(p) || 0))) },
     recruit: { pos: Math.max(0, ...ins.filter(m => !pos || m.pos === pos).map(m => m.r || 0)), u21: Math.max(0, ...ins.filter(m => m.age <= 20 && G.players[m.id]).map(m => r20(G.players[m.id].pot))), sales: sum(outs, m => m.fee || 0) },
     med: (L => ({ avail: L && L.tot ? Math.round(L.fit / L.tot * 100) : 0, sharp: L && L.tot ? Math.round(L.sharp / L.tot) : 0 }))(G.medLog && G.medLog.y === y ? G.medLog : null),

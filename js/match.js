@@ -528,6 +528,10 @@ const seasonAt = (p, cid) => { const S = p.sc && p.sc.y === G.year && p.sc.by[ci
 // His season for his current club only (apps, goals, assists, sub appearances): what your squad screens count.
 const myS = p => { const v = p.club >= 0 ? seasonAt(p, p.club) : [p.s.app, p.s.g, p.s.a], split = p.sc && p.sc.y === G.year && p.sc.by[p.club];
   return { app: v[0], g: v[1], a: v[2], sub: split ? split[3] || 0 : p.s.sub || 0 }; };
+// (1.2.239) Everyone who's played for a club this season, those since sold or released too, and what he did for it.
+const goneFrom = c => Object.values(G.players).filter(p => p.club !== c.id && p.sc && p.sc.y === G.year && p.sc.by[c.id]);
+const seasonPlayers = c => [...c.squad.map(P).filter(Boolean), ...goneFrom(c)];
+const clubS = (p, cid) => { if (p.club === cid) return myS(p); const v = seasonAt(p, cid); return { app: v[0] || 0, g: v[1] || 0, a: v[2] || 0, sub: v[3] || 0 }; };
 function addStat(p, k) { if (p.club >= 0) (scOf(p).by[p.club] ||= [0, 0, 0])[k]++; const t = MATCH_CT; ssOf(p)[t][k]++; ((p.ct ||= { L: [0, 0, 0], C: [0, 0, 0], E: [0, 0, 0] })[t])[k]++; p.s[["app", "g", "a"][k]]++; if (p.club >= 0) ((p.cs ||= {})[p.club] ||= [0, 0, 0])[k]++; }
 const LONG_INJ = 6;  // weeks out that make an injury long-term (the insurance pays out on these too)
 function injuryCheck(p, pq) {

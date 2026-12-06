@@ -1530,6 +1530,8 @@ function forecastCard(c) {
 /* The Stats tab: this season's numbers for everyone who's played (or could), with totals for the club and his career.
    Minutes are counted as 90 for a start and about 25 off the bench. */
 function squadStats(c, ps, xi) {
+  // (1.2.239) Players who've left this season stay in the table (marked), with what they did for you.
+  ps = [...ps, ...goneFrom(c)]; const myS = p => clubS(p, c.id);
   // For your club only: a player who joined mid-season counts what he's done for you.
   const st = p => myS(p).app - myS(p).sub, mn = p => st(p) * 90 + myS(p).sub * 25, ga = p => myS(p).g + myS(p).a;
   const per90 = p => mn(p) >= 270 ? ga(p) / mn(p) * 90 : null, atClub = p => (p.cs || {})[c.id] || [0, 0, 0];
@@ -1537,7 +1539,7 @@ function squadStats(c, ps, xi) {
   const tg = top("g"), ta = top("a"), tot = { app: sum(ps, p => myS(p).app), g: sum(ps, p => myS(p).g), a: sum(ps, p => myS(p).a) };
   return `<p class="small" style="margin-bottom:8px">This season: <b>${tot.g}</b> goals and <b>${tot.a}</b> assists from the squad${tg ? ` · top scorer ${esc(ps.find(p => myS(p).g === tg).name)} (${tg})` : ""}${ta ? ` · most assists ${esc(ps.find(p => myS(p).a === ta).name)} (${ta})` : ""}.</p>
   ${sortTable("squad-stats", [
-    { k: "name", l: "Player", left: true, v: p => p.name, f: p => `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${wkChip(p)} ${xi.has(p.id) ? '<span class="chip xi" title="First-choice XI">XI</span>' : ""}${p.acad ? '<span class="chip acad">ACAD</span>' : ""}${acaChip(p)}` },
+    { k: "name", l: "Player", left: true, v: p => p.name, f: p => `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${wkChip(p)} ${xi.has(p.id) ? '<span class="chip xi" title="First-choice XI">XI</span>' : ""}${p.acad ? '<span class="chip acad">ACAD</span>' : ""}${acaChip(p)}${p.club !== c.id ? ' <span class="small muted">(left)</span>' : ""}` },
     { k: "pos", l: "Pos", v: p => POS.indexOf(p.pos) * 1000 - p.ovr, f: p => `<span class="pos">${p.pos}</span>` },
     { k: "age", l: "Age", r: true, v: p => p.age, f: p => p.age },
     { k: "st", l: "Starts", r: true, v: st, f: st },
