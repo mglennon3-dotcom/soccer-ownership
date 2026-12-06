@@ -636,7 +636,16 @@ function stayScore(p) {
   const f = { ...a.f, time: real == null ? a.f.time : (a.f.time + real) / 2 };
   const L = loyaltyOf(p), love = Math.min(1, loveOf(p, c.id) / LEGEND), un = unhappiness(p, c), gr = un ? un.why.filter(w => w !== "wages") : [];
   const s0 = sum(Object.entries(a.pr.pri).filter(([k]) => k !== "money"), ([k, w]) => w * f[k]) + (L - .5) * .12 + love * .08 * (.5 + L) - (gr.length ? Math.min(.15, un.s * .03) : 0) + clubSit(c).m * .06;  // how the club is doing
-  return { s0, thr: a.pr.thr, f, pr: a.pr, L, love, real, gr, dem: demandWage(p, c) };
+  const og = outgrown(p, c);
+  return { s0: s0 - og, og, thr: a.pr.thr, f, pr: a.pr, L, love, real, gr, dem: demandWage(p, c) };
+}
+/* (1.2.225) Outgrowing the club: a player well above his division's level wants to play higher, and a new deal at a
+   small club gets harder to agree the further above it he is (loyalty softens it, but even a club man has ambitions).
+   A club going up (just promoted, or in the top two) holds him better; none of it in the Premier Division. */
+function outgrown(p, c) {
+  if (c.tier === 1) return 0; const over = p.ovr - TIER_LVL[c.tier]; if (over <= 4) return 0;
+  const H = G.history || [], pos = G.leagues[c.lg].tab ? table(c.lg).findIndex(r => r.id === c.id) + 1 : 0, rising = (H[0] && H[0].up) || (pos && pos <= 2);
+  return clamp((over - 4) / 15, 0, .8) * (1 - loyaltyOf(p) * .25) * (rising ? .7 : 1);
 }
 // The least he'd sign for, given a reading of his mood (m): null if no money would keep him.
 function stayMin(S, floor, m) {
@@ -652,7 +661,7 @@ function renewTerms(p, cm = 0) {
   // No pay cut mid-contract; and a new deal is paid by his loyalty: a mercenary wants up to a quarter over his going
   // rate, an average player about the going rate (95-105%), a loyal one takes as little as 75% (a little less again
   // if the fans love him, but never under 75%).
-  const worthF = clamp(1.25 - S.L * .5 - S.love * .05, .75, 1.25);
+  const worthF = clamp(1.25 - S.L * .5 - S.love * .05 + (S.og || 0) * .8, .75, 1.5);  // (1.2.225) no loyalty discount from a player who's outgrown the club
   const floor = Math.ceil(Math.max(p.yrs <= 1 ? p.wage * .9 : p.wage, S.dem * worthF) / 100) * 100;
   let min = stayMin(S, floor, p.rn.m); const read = s ? clamp((s.at.neg ?? s.at.mot) / 100, 0, 1) : 0;
   // Her read of his mood: a good negotiator sees most of it, a poor one guesses.
@@ -667,7 +676,8 @@ function renewTerms(p, cm = 0) {
   if (S.f.form >= .75) notes.push(["good", "the system suits him"]); else if (S.f.form < .45) notes.push(["bad", "the formation and style don't suit him"]);
   { const sf = systemFit(p); if (sf.mates >= .4) notes.push(["good", "he clicks with the players around him"]); else if (sf.mates <= -.4) notes.push(["bad", "he doesn't click with the players around him"]); }
   if (cares("home")) notes.push(S.f.home >= 1 ? ["good", "he's at home here"] : ["bad", `he'd like to be closer to home${homeOf(p) ? ` (${homeOf(p)})` : ""}`]);
-  if (cares("prest") && S.f.prest < .45) notes.push(["bad", "he thinks he's outgrowing the club"]);
+  if (S.og >= .12) notes.push(["bad", S.og >= .3 ? "he's far too good for this level and wants to play higher" : "he thinks he's outgrowing the club"]);
+  else if (cares("prest") && S.f.prest < .45) notes.push(["bad", "he thinks he's outgrowing the club"]);
   if (cares("money")) notes.push(["", "it's mostly about the money for him"]);
   if (S.love >= FAV / LEGEND) notes.push(["good", `the fans ${S.love >= 1 ? "worship" : "love"} him`]);
   notes.push(S.L >= .75 ? ["good", "he's loyal to the club"] : S.L <= .25 ? ["bad", "he's a mercenary: he'll go wherever pays most"] : S.L <= .4 ? ["", "he isn't the loyal type"] : null);
