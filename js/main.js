@@ -994,7 +994,15 @@ const ACT = {
   load: el => loadSave(el.dataset.id),
   delsave: async el => { if (!await ask("Delete this career?")) return; await dbDo("readwrite", st => st.delete(el.dataset.id)); start(); },
   preset: el => { const P = START_PRESETS[el.dataset.k]; if (!P) return;
+    // The region first (its areas fill the area list), then everything else.
+    if (P.v["f-region"]) { $("#f-region").value = P.v["f-region"]; if (P.v["f-loc"]) $("#f-loc").value = P.v["f-loc"]; CHANGE.fhint(); }
     for (const [id, v] of Object.entries(P.v)) { const x = $("#" + id); if (!x) continue; if (id === "f-groom" && ROOM_K[v]) x.dataset.pre = v; else x.value = v; }
+    // (1.2.228) A full club preset: colours, game rules, ground features, extras and the owner's vision.
+    for (const [g, c] of [["f-color", P.color], ["f-color2", P.color2]]) if (c) document.querySelectorAll(`#${g} [aria-pressed]`).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === c));
+    for (const [id, on] of Object.entries(P.chk || {})) { const x = $("#" + id); if (x) x.checked = on; }
+    if (P.feat) document.querySelectorAll(".f-gfeat").forEach(x => { x.checked = P.feat.includes(x.value); });
+    if (P.vent) document.querySelectorAll(".f-fvent").forEach(x => { x.checked = P.vent.includes(x.value); });
+    if (P.vision) { Object.assign(START_V, JSON.parse(JSON.stringify(P.vision))); const vc = $("#f-vision"); if (vc) vc.outerHTML = visionCard(START_V, true); }
     if (P.wealth) document.querySelectorAll("#f-wealth [aria-pressed]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === P.wealth));
     el.parentNode.querySelectorAll(".pick-card").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#f-more").open = true; CHANGE.fhint(); CHANGE.froom(); toast(`${P.l}: filled in. Change anything you like.`); },
   dcardall: el => { const on = el.dataset.v === "1"; G.depthCards = {}; for (const d of document.querySelectorAll("details[data-dcard]")) G.depthCards[d.dataset.dcard] = on; render(); },

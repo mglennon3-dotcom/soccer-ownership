@@ -94,6 +94,13 @@ const START_PRESETS = {
     v: { "f-region": "London", "f-loc": "retail", "f-tier": "7", "f-rep": "unknown", "f-fans": "normal", "f-mix": "fair", "f-own": "own", "f-gcap": "2000", "f-gage": "0", "f-glay": "seat", "f-groom": "lots", "f-psize": "wide", "f-ptype": "hybrid", "f-founded": "" }, wealth: "celebrity" },
   rescue: { l: "Fan-owned rescue", d: "The supporters' trust takes over its market-town club: an old ground, a proud name and very little money.",
     v: { "f-region": "East Midlands", "f-loc": "market", "f-tier": "6", "f-rep": "proud", "f-fans": "normal", "f-mix": "comm", "f-own": "own", "f-gcap": "4000", "f-gage": "50", "f-glay": "mix", "f-groom": "some", "f-psize": "std", "f-ptype": "grass", "f-founded": "1911" }, wealth: "trust" },
+  // (1.2.228) Your own club, as you founded it (from your Lundy FC career): identity, ground, facilities, rules and vision.
+  lundy: { l: "Lundy FC", d: "The Islanders, as you founded them: a South West island village club at the bottom, a new 600-seat ground, a supporters' trust, academy only.",
+    v: { "f-name": "Lundy FC", "f-town": "Lundy", "f-short": "LFC", "f-owner": "MG", "f-region": "South West", "f-area": "Lundy (island)", "f-loc": "village", "f-tier": "7", "f-founded": "1878", "f-nick": "The Islanders",
+      "f-rep": "local", "f-fans": "small", "f-mix": "loyal", "f-own": "own", "f-gname": "The Larkspur Stadium", "f-gcap": "600", "f-gage": "0", "f-glay": "seat", "f-gstyle": "wall", "f-gshape": "box", "f-groom": "60000", "f-psize": "tight", "f-ptype": "grass",
+      "f-ftrain": "1", "f-facad": "2", "f-famen": "2", "f-fsuites": "2", "f-fheat": "" },
+    wealth: "trust", color: "#1f2937", color2: "#c2410c", chk: { "f-acadonly": true, "f-nodrop": true, "f-acadfree": false, "f-cheappro": false }, feat: ["landmark", "safe"], vent: ["fanzone"],
+    vision: { style: "press", recruit: "potential", pri: { results: 0, youth: 4, finance: 3, fans: 1, commercial: 1, facilities: 1 } } },
   custom: { l: "Custom", d: "Start from the classic blank club and set everything yourself.",
     v: { "f-region": "London", "f-loc": "sub", "f-tier": "7", "f-rep": "unknown", "f-fans": "normal", "f-mix": "bal", "f-own": "rent", "f-gcap": "", "f-gage": "20", "f-glay": "mix", "f-groom": "some", "f-psize": "std", "f-ptype": "grass", "f-founded": "" }, wealth: "wealthy" },
 };
