@@ -276,7 +276,7 @@ function summerStories(mineOnly = false, off = 0, k = 1) {
   const unfit = (p, w) => { p.unfit = Math.max(p.unfit || 0, SUMMER_WEEKS - off + w); p.fit = Math.min(p.fit ?? 100, 70); };
   for (const p of Object.values(G.players)) {
     if (p.club < 0 || p.retired) continue; const c = CL(p.club); if (!c || (c.gone && !c.abroad)) continue;
-    const mine = p.club === G.club || (p.loan && p.loan.from === G.club); if (mineOnly && !mine) continue; if (typeof mineOnly === "number" && p.id !== mineOnly) continue; const pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
+    const mine = p.club === G.club || (p.loan && p.loan.from === G.club); if (mineOnly && !mine) continue; if (typeof mineOnly === "number" && p.id !== mineOnly) continue; if (mineOnly === "new" && p.sum && p.sum.y === Y) continue; const pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
     const first = p.name.split(" ").slice(-1)[0], he = (t, hi, title) => { if (!mine) return; news(t, hi); addMsg({ type: "info", pid: p.id, title: title || `Over the summer: ${p.name}`, body: t }); }, b4 = mine ? sumSnap(p) : null, note = t => { if (mine) setSum(p, { y: Y, t, m: sumMoves(p, b4) }); };
     // The summer tournament first: the best players are away with their countries.
     if (cup && !p.acad && r20(p.ovr) >= 14 && R() < (r20(p.ovr) >= 16 ? .45 : .15)) {
@@ -335,6 +335,8 @@ function summerStories(mineOnly = false, off = 0, k = 1) {
 // (1.2.240) Always at least one story at your club a summer: if none came, the dice are rolled again (more generously)
 // for your players until one does.
 const mineSum = () => { const Y = G.year + (G.phase === "summer" ? 0 : 1); return Object.values(G.players).some(p => p.sum && p.sum.y === Y && (p.club === G.club || (p.loan && p.loan.from === G.club))); };
+// (1.2.241) A one-off reroll for your players (those without a story this summer), then at least one.
+function summerReroll(off) { summerStories("new", off); summerAtLeastOne(off); }
 function summerAtLeastOne(off = 0) { if (G.club == null || mineSum()) return;
   // One player at a time, so it stays one story (not a burst of them).
   const ids = my().squad.filter(id => G.players[id] && !G.players[id].retired).sort(() => R() - .5);
