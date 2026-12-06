@@ -511,6 +511,11 @@ function upgradeSave() {
   for (const m of G.inbox || []) { if (m.key === "turn18" && m.opts && m.opts[0]) m.opts[0] = m.opts[0].replace(/, 2 years\)$/, `, ${ACAD_PRO_YRS} years)`); if (m.key === "turn18" && typeof m.answer === "string") m.answer = m.answer.replace(/, 2 years\)$/, `, ${ACAD_PRO_YRS} years)`); }
   // (1.2.230) A one-off: three good summer stories to balance a bad summer.
   if (!G.sumGood && G.club != null) { G.sumGood = true; try { summerGood(3); } catch (e) { console.error("summerGood", e); } }
+  // (1.2.231) This summer's stories from before the card showed what moved: read it back from the story.
+  for (const p of Object.values(G.players)) { const S = p.sum; if (!S || S.m || S.y !== G.year) continue; S.m = [];
+    const d = /\(([+-]\d+)\)/.exec(S.t); if (d) S.m.push(["Rating", r20(p.ovr) - +d[1], r20(p.ovr)]);
+    const sp = /with an? (.+?) specialist/.exec(S.t), k = sp && Object.keys(ATTR).find(k => ATTR[k].toLowerCase() === sp[1]); if (k) S.m.push([ATTR[k], 0, 1, true]);
+    if (/potential has grown/.test(S.t)) S.m.push(["Potential", 0, 1, true]); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
