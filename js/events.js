@@ -344,12 +344,12 @@ function summerAtLeastOne(off = 0) { if (G.club == null || mineSum()) return;
   summerGood(1); }
 /* (1.2.230) A one-off: three good summer stories for your players (a summer of hard work, a specialist coach, a mentor),
    for those who haven't had a story this summer. */
-function summerGood(n = 3) {
+function summerGood(n = 3, kinds0 = null, pool = null) {
   const c = my(), Y = G.year + (G.phase === "summer" ? 0 : 1), done = [];
-  const ps = c.squad.map(P).filter(p => p && !(p.loan && p.loan.from === c.id) && !(p.sum && p.sum.y === Y) && !p.inj).sort((a, b) => b.ovr - a.ovr);
+  const ps = c.squad.map(P).filter(p => p && !(p.loan && p.loan.from === c.id) && !(p.sum && p.sum.y === Y) && !p.inj && (!pool || pool.has(p.id))).sort((a, b) => pool ? R() - .5 : b.ovr - a.ovr);
   const vetFor = p => c.squad.map(P).filter(x => x && x !== p && !x.acad && x.age >= 29 && x.ovr >= p.ovr).sort((x, y) => y.ovr - x.ovr)[0];
   const tell = (p, t, body, title) => { setSum(p, { y: Y, t, m: sumMoves(p, B4[p.id]) }); news(body); addMsg({ type: "info", pid: p.id, title, body }); done.push(p.name); };
-  const B4 = Object.fromEntries(ps.map(p => [p.id, sumSnap(p)])), kinds = ["work", "coach", "mentor"];
+  const B4 = Object.fromEntries(ps.map(p => [p.id, sumSnap(p)])), kinds = kinds0 || ["work", "coach", "mentor"];
   for (const k of kinds) {
     if (done.length >= n) break;
     const p = k === "mentor" ? ps.find(p => p.age <= 21 && !done.includes(p.name)) || ps.find(p => !done.includes(p.name) && !p.acad)

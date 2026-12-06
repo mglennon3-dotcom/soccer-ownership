@@ -519,6 +519,12 @@ function upgradeSave() {
     if (G.phase === "summer" && G.week >= 2) { try { summerReroll(G.week); } catch (e) { console.error("summer reroll", e); } } else if (G.phase === "summer") G.sumRrY = G.year; }
   // (1.2.240) A one-off: no story at your club this summer (and none still to come): one now.
   if (!G.sumMin1 && G.club != null) { G.sumMin1 = true; if (G.phase === "summer" && G.sumDue !== G.year && G.week >= 1) try { summerAtLeastOne(G.week); } catch (e) { console.error("summer min", e); } }
+  // (1.2.243) Lundy FC, summer 2029: Jay Varley and Elliot Barstow (sold) lose their "worked hard all summer" stories;
+  // two of your starters get one instead.
+  if (!G.fixVB && G.club != null && my().name === "Lundy FC" && G.year === 2029 && G.phase === "summer") { G.fixVB = true; const gone = [];
+    for (const p of Object.values(G.players)) if (p && /^(Jay Varley|Elliot Barstow)$/.test(p.name) && p.sum && p.sum.y === 2029 && /Worked hard/.test(p.sum.t)) { delete p.sum; gone.push(p);
+      G.inbox = G.inbox.filter(m => !(m.pid === p.id && /worked hard all summer/.test(m.title || ""))); G.news = G.news.filter(x => !(x.t.startsWith(p.name + " has worked hard all summer"))); }
+    if (gone.length) { const xi = new Set(pickXI(my()).map(o => o.p.id)); try { summerGood(gone.length, gone.map(() => "work"), xi); } catch (e) { console.error("fixVB", e); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
