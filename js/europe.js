@@ -114,7 +114,7 @@ const foreignBudget = c => {
 /* Every move is the player's choice: he takes an offer only if, on his own priorities (the wage against what he
    earns now, playing time, the club's standing and form, home), it beats staying put. A First Division regular won't
    take a fifth of his wage in a smaller league; a player going home, or a step up to a big club, will. */
-const acceptsMove = (p, c) => aiAppeal(p, c, aiWage(p, c)) + normal() * .03 > 0;
+const acceptsMove = (p, c) => !loyalStay(p, c) && aiAppeal(p, c, aiWage(p, c)) + normal() * .03 > 0;  // (1.2.227) an academy boy may stay loyal
 // English players very rarely move abroad: about one in twenty-five would even consider it, and then only now and then.
 /* (1.2.214) The other way: each foreign player has a hidden openness to England (0, 25, 50 or 75%, drawn once, like his
    reach); each window he's open to an English club with that chance (the same answer all window). An Englishman abroad

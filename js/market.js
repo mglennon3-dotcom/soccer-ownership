@@ -284,7 +284,7 @@ function wantsMove(p, buyer, c = my()) {
   const pull = (loyaltyOf(p) - .5) * .2 + love * .15 + (recent ? .08 : 0);
   // The pull of a higher level: each division up is a step most players want to take (less so a loyal one); abroad counts as a step up from below the top two.
   const up = buyer.abroad ? (c.tier >= 3 ? 1 : 0) : Math.max(0, c.tier - buyer.tier), lure = Math.min(3, up) * .07 * (1 - loyaltyOf(p) * .5);
-  const ch = stayChance(p, buyer, c); if (ch != null) return (p.wm = { k, v: !staysFor(p, buyer, ch) }).v;  // (1.2.226) your academy players
+  const ch = c.id === G.club ? stayChance(p, buyer, c) : null; if (ch != null) return (p.wm = { k, v: !staysFor(p, buyer, ch) }).v;  // (1.2.226) your academy players
   const v = there - here + lure + push - pull + normal() * .03 > .04;
   return (p.wm = { k, v }).v;
 }
@@ -294,14 +294,17 @@ function wantsMove(p, buyer, c = my()) {
    almost nothing when a giant comes in for a boy from a small club (a top Premier side for a League One or National
    League youngster, say). */
 const STAY_P = [0, .25, .5, .75];
-const stayPOf = p => p.yAcad != null && p.yAcad === G.club ? (p.stayP ??= pick(STAY_P)) : null;
+// (1.2.227) Every club's academy players have one, while they're still at the club that brought them through.
+const stayPOf = (p, c = my()) => p.yAcad != null && p.yAcad === c.id ? (p.stayP ??= pick(STAY_P)) : null;
 function stayChance(p, buyer, c = my()) {
-  const sp = stayPOf(p); if (sp == null || c.id !== G.club || !buyer) return null;
+  const sp = stayPOf(p, c); if (sp == null || !buyer || buyer.id === c.id) return null;
   const gap = (buyer.rep || 0) - (c.rep || 0); if (!(buyer.abroad ? gap > 8 : buyer.tier < c.tier)) return null;  // only offers from bigger clubs
   return sp * clamp(1 - (gap - 8) / 30, .03, 1);
 }
+// A computer-run club's academy player turning a bigger club down (his own club stays his choice).
+const loyalStay = (p, buyer) => { const from = p.club >= 0 ? CL(p.club) : null; if (!from || isMine(from) || p.acad) return false; const ch = stayChance(p, buyer, from); return ch != null && staysFor(p, buyer, ch); };
 // The roll for this club this window (fixed, so asking twice gives the same answer).
-const staysFor = (p, buyer, ch) => ((p.id * 2654435761 + buyer.id * 97 + windowId().length * 7919 + G.year * 40503) >>> 0) % 1000 / 1000 < ch;
+const staysFor = (p, buyer, ch) => ((p.id * 2654435761 + buyer.id * 97 + (windowId()[0] === "S" ? 0 : 7919) + G.year * 40503) >>> 0) % 1000 / 1000 < ch;
 const NFS_MIN = 3;  // a bid for a not-for-sale player at or below this multiple of his value is rejected automatically
 function bidsWeek(c) {
   for (const p of c.squad.map(P)) {

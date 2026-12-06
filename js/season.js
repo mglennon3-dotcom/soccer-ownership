@@ -929,6 +929,7 @@ function aiSign(c, pos, upgrade) {
   // Players choose too: one who rates the club below what he wants (playing time, the system, standing, how it's
   // doing, home, on his own priorities) may turn it down, so a struggling club finds the better players harder to get.
   const wont = q => { if (!c.abroad && wageCap(c) < marketWage(q.ovr, naturalTier(q)) * .6) return true;  // can't pay him near his worth
+    if (loyalStay(q, c)) return true;  // (1.2.227) an academy boy staying loyal to the club that brought him through
     const a = aiAppeal(q, c); return a <= -1 || a < 0 && R() < clamp(-a * 5, 0, .8); };
   // The rules (squad cost, UEFA, a non-league owner's limit): his wage plus a year's share of the fee must fit.
   // An upgrade (not filling a gap) has to fit the wage budget, with room to spare: no buying past it and selling to make up.
