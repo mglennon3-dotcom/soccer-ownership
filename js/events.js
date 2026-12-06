@@ -262,6 +262,8 @@ const outFor = w => (w += G.phase === "summer" ? G.week : 0) <= SUMMER_WEEKS ? `
 // (1.2.220) mineOnly: just your players (a one-off in an old save); off: pre-season weeks already gone.
 // (1.2.231) What a summer story moved, for the player card: the rating, any one or two attributes, and the potential (arrow only).
 const sumSnap = p => ({ o: r20(p.ovr), pot: Math.round(p.pot), at: Object.fromEntries(Object.entries(p.at).map(([k, v]) => [k, r20(v)])) });
+// (1.2.233) A new summer story: the one before goes into his history (p.sums), shown on his card.
+const setSum = (p, S) => { if (p.sum && p.sum.y !== S.y) (p.sums ||= []).push(p.sum); p.sum = S; };
 function sumMoves(p, b) { if (!b) return []; const m = [], o = r20(p.ovr);
   if (o !== b.o) m.push([ "Rating", b.o, o ]);
   const at = Object.keys(p.at).filter(k => r20(p.at[k]) !== b.at[k]); if (at.length && at.length <= 2) for (const k of at) m.push([ATTR[k], b.at[k], r20(p.at[k])]);
@@ -275,7 +277,7 @@ function summerStories(mineOnly = false, off = 0) {
   for (const p of Object.values(G.players)) {
     if (p.club < 0 || p.retired) continue; const c = CL(p.club); if (!c || (c.gone && !c.abroad)) continue;
     const mine = p.club === G.club || (p.loan && p.loan.from === G.club); if (mineOnly && !mine) continue; const pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
-    const first = p.name.split(" ").slice(-1)[0], he = (t, hi, title) => { if (!mine) return; news(t, hi); addMsg({ type: "info", pid: p.id, title: title || `Over the summer: ${p.name}`, body: t }); }, b4 = mine ? sumSnap(p) : null, note = t => { if (mine) p.sum = { y: Y, t, m: sumMoves(p, b4) }; };
+    const first = p.name.split(" ").slice(-1)[0], he = (t, hi, title) => { if (!mine) return; news(t, hi); addMsg({ type: "info", pid: p.id, title: title || `Over the summer: ${p.name}`, body: t }); }, b4 = mine ? sumSnap(p) : null, note = t => { if (mine) setSum(p, { y: Y, t, m: sumMoves(p, b4) }); };
     // The summer tournament first: the best players are away with their countries.
     if (cup && !p.acad && r20(p.ovr) >= 14 && R() < (r20(p.ovr) >= 16 ? .45 : .15)) {
       unfit(p, SUM_WEEKS_UNFIT.tour); const grew = p.age <= 24 && R() < .5 ? shift20(p, rf(.4, .8)) : 0, hurt = R() < .12 ? ri(4, 10) : 0;
@@ -335,7 +337,7 @@ function summerGood(n = 3) {
   const c = my(), Y = G.year + (G.phase === "summer" ? 0 : 1), done = [];
   const ps = c.squad.map(P).filter(p => p && !(p.loan && p.loan.from === c.id) && !(p.sum && p.sum.y === Y) && !p.inj).sort((a, b) => b.ovr - a.ovr);
   const vetFor = p => c.squad.map(P).filter(x => x && x !== p && !x.acad && x.age >= 29 && x.ovr >= p.ovr).sort((x, y) => y.ovr - x.ovr)[0];
-  const tell = (p, t, body, title) => { p.sum = { y: Y, t, m: sumMoves(p, B4[p.id]) }; news(body); addMsg({ type: "info", pid: p.id, title, body }); done.push(p.name); };
+  const tell = (p, t, body, title) => { setSum(p, { y: Y, t, m: sumMoves(p, B4[p.id]) }); news(body); addMsg({ type: "info", pid: p.id, title, body }); done.push(p.name); };
   const B4 = Object.fromEntries(ps.map(p => [p.id, sumSnap(p)])), kinds = ["work", "coach", "mentor"];
   for (const k of kinds) {
     if (done.length >= n) break;
