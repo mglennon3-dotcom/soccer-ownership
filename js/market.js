@@ -444,8 +444,12 @@ function dealChance(p, buyer) {
   const gapF = clamp(((buyer.rep || 0) - (my().rep || 0)) / 40, 0, 1), money = prefsOf(p, P_FACTORS).pri.money || 0;
   return clamp(.65 - gapF * .45 - outgrown(p, my()) * .25 + loyaltyOf(p) * .25 + money * .15 - (p.blocked || 0) * .1, .05, .9);
 }
+// (1.2.236) Some won't even talk about a new contract: the less likely he'd sign one, the likelier he won't hear of it
+// (none of it when he'd probably sign; up to about half for a lad set on a far bigger club). Fixed for the bid.
+const noTalk = (m, p, buyer) => m.noTalk ??= ((m.id * 2654435761 + p.id * 40503) >>> 0) % 1000 / 1000 < clamp((.55 - dealChance(p, buyer)) * 1.2, 0, .5);
 function answerBid(m, accept, auto) {
   let deal = accept === 2; const sellOn = accept === 3; accept = accept === true || accept === 1 || sellOn;
+  if (deal && G.players[m.pid] && CL(m.club) && m.keen && noTalk(m, G.players[m.pid], CL(m.club))) deal = false;  // he won't talk: a plain no
   if (deal) { const p0 = G.players[m.pid], b0 = CL(m.club);
     if (p0 && b0 && p0.club === G.club && m.keen && R() >= dealChance(p0, b0)) {
       if (!auto) { m.dealTried = true;  // the bid stays open: accept it, counter, or turn it down
