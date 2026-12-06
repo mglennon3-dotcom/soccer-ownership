@@ -371,11 +371,12 @@ function endSeason() {
   if (G.sTrust && G.sTrust.freeze === G.year) { G.sTrust.freeze = 0; delete G.sTrust.fp; }
   G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; mine.prep = 0;
   G.poLast = G.po; G.year++; G.phase = "summer"; G.week = 0; G.po = null;
-  G.sumDue = G.year;  // (1.2.230) the summer stories come in pre-season week 1, not with the play-off final
   startSeason();
   completeIncoming();  // agreed deals and pre-contracts go through as the summer window opens, before pre-season week 1
   refreshOffers(mine);
   seasonReview(report, wentUp, wentDown);
+  // (1.2.242) The summer stories: there as pre-season week 1 opens (signings that have just arrived included).
+  try { summerStories(false, 0); } catch (e) { console.error("summer stories", e); }
 }
 const capacity2 = c => isMine(c) ? capacity(c) : c.cap;
 function table2(k, id) { const t = G.leagues[k].tab && G.leagues[k].tab[id]; if (!t) return 0; const rows = Object.values(G.leagues[k].tab); const pos = rows.filter(r => r.pts > t.pts).length; return Math.round(4 - pos * 8 / rows.length); }
