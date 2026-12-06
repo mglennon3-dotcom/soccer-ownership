@@ -95,7 +95,7 @@ const START_PRESETS = {
   rescue: { l: "Fan-owned rescue", d: "The supporters' trust takes over its market-town club: an old ground, a proud name and very little money.",
     v: { "f-region": "East Midlands", "f-loc": "market", "f-tier": "6", "f-rep": "proud", "f-fans": "normal", "f-mix": "comm", "f-own": "own", "f-gcap": "4000", "f-gage": "50", "f-glay": "mix", "f-groom": "some", "f-psize": "std", "f-ptype": "grass", "f-founded": "1911" }, wealth: "trust" },
   // (1.2.228) Your own club, as you founded it (from your Lundy FC career): identity, ground, facilities, rules and vision.
-  lundy: { l: "Lundy FC", d: "The Islanders, as you founded them: a South West island village club at the bottom, a new 600-seat ground, a supporters' trust, academy only.",
+  lundy: { l: "Lundy FC", d: "The Islanders, as you founded them: a South West island village club at the bottom, The Wharf, a new 1,500-seat ground, a local businessperson's money, academy only.",
     v: { "f-name": "Lundy FC", "f-town": "Lundy", "f-short": "LFC", "f-owner": "MG", "f-region": "South West", "f-area": "Lundy (island)", "f-loc": "village", "f-tier": "7", "f-founded": "1878", "f-nick": "The Islanders",
       "f-rep": "local", "f-fans": "small", "f-mix": "loyal", "f-own": "own", "f-gname": "The Wharf", "f-gcap": "1500", "f-gage": "0", "f-glay": "seat", "f-gstyle": "wall", "f-gshape": "box", "f-groom": "60000", "f-psize": "tight", "f-ptype": "grass",
       "f-ftrain": "0", "f-facad": "1", "f-famen": "1", "f-fsuites": "2", "f-fheat": "" },
