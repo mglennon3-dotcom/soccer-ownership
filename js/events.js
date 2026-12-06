@@ -277,7 +277,7 @@ function summerStories(mineOnly = false, off = 0) {
       note(t[0].toUpperCase() + t.slice(1)); he(`${p.name} ${t}`, !!hurt, `${p.name} back from ${cup}`); continue; }
     const r = R(); let a = 0; const at = x => (a += x * SUM_K) > r;
     if (at(.03 * (keen ? 1.6 : 1) * (p.age <= 27 ? 1.3 : p.age >= 32 ? .5 : 1) * (greedy ? .7 : 1))) {  // 1: a summer of hard work
-      const d = shift20(p, rf(.5, 1.5) * clamp((to20(p.ovr) - 2) / 8, .3, 1), .6); if (d <= 0) continue;
+      const d = shift20(p, Math.max(1, rf(.5, 1.5) * clamp((to20(p.ovr) - 2) / 8, .3, 1)), .6); if (d <= 0) continue;  // (1.2.230) at least a point: it used to round away at the lower levels
       note(`Worked hard all summer and came back sharper (+${d}).`); he(`${p.name} has worked hard all summer with a personal trainer and comes back a better player: now rated ${r20(p.ovr)}.`, false, `${p.name} worked hard all summer`); continue; }
     if (at(.025 * (greedy ? 1.5 : 1) * (keen ? .5 : 1))) {  // 2: a summer of nothing
       const d = shift20(p, -rf(.5, 1.2) * clamp((to20(p.ovr) - 2) / 8, .3, 1), .5); unfit(p, SUM_WEEKS_UNFIT.lazy);
@@ -293,8 +293,11 @@ function summerStories(mineOnly = false, off = 0) {
       const W = POS_W[p.pos] || {}, k = pick(Object.keys(W).sort((x, y) => W[y] - W[x]).slice(0, 3)), was = p.ovr; p.at[k] = clamp(rh(p.at[k] + rf(5, 10)), 1, 100); setOvr(p); p.pot = Math.max(p.pot, p.ovr);
       note(`Spent the summer with a ${ATTR[k].toLowerCase()} specialist: his ${ATTR[k].toLowerCase()} is much improved.`); he(`${p.name} has spent the summer working with a ${ATTR[k].toLowerCase()} coach, and it shows${r20(p.ovr) > r20(was) ? `: now rated ${r20(p.ovr)}` : ""}.`, false, `${p.name}'s summer with a ${ATTR[k].toLowerCase()} coach`); continue; }
     if (p.age <= 21 && at(.03)) {  // 6: a mentor
-      const vet = c.squad.map(P).filter(x => x && x !== p && !x.acad && x.age >= 29 && x.ovr >= p.ovr).sort((x, y) => y.ovr - x.ovr)[0]; if (!vet) continue;
-      p.pot = Math.min(100, Math.round(p.pot + rf(3, 6))); note(`Spent the summer training with ${vet.name}, who has taken him under his wing: his potential has grown.`);
+      const vet = c.squad.map(P).filter(x => x && x !== p && !x.acad && x.age >= 29 && x.ovr >= p.ovr).sort((x, y) => y.ovr - x.ovr)[0];
+      p.pot = Math.min(100, Math.round(p.pot + rf(3, 6)));
+      if (!vet) { note("Spent the summer training one-to-one with a coach: his potential has grown.");  // (1.2.230) no old pro in a young squad: a coach instead
+        he(`${p.name} has spent the summer training one-to-one with ${pick(["a former pro", "one of the coaches", "a coach from the national set-up"])}. The coaches think the youngster has more in him than they thought.`, false, `${p.name}'s summer of one-to-one training`); continue; }
+      note(`Spent the summer training with ${vet.name}, who has taken him under his wing: his potential has grown.`);
       he(`${vet.name} has taken ${p.name} under his wing over the summer. The coaches think the youngster has more in him than they thought.`, false, `${vet.name} takes ${p.name} under his wing`); continue; }
     if (!p.acad && at(.006 * (greedy ? 1.5 : 1) * (p.age <= 25 ? 1.5 : 1))) {  // 8: trouble off the pitch
       const what = pick(["a nightclub incident", "a fight outside a bar", "a speeding charge", "a row with a photographer on holiday"]);
@@ -318,6 +321,33 @@ function summerStories(mineOnly = false, off = 0) {
         he(`${p.name} has annoyed the supporters with ${pick(["a post mocking a rival club", "a careless post about the club's kit", "liking a post criticising the manager", "a video from a holiday party"])}. He's deleted it and apologised.`, false, `${p.name}'s social media gaffe`); }
       continue; }
   }
+}
+/* (1.2.230) A one-off: three good summer stories for your players (a summer of hard work, a specialist coach, a mentor),
+   for those who haven't had a story this summer. */
+function summerGood(n = 3) {
+  const c = my(), Y = G.year + (G.phase === "summer" ? 0 : 1), done = [];
+  const ps = c.squad.map(P).filter(p => p && !(p.loan && p.loan.from === c.id) && !(p.sum && p.sum.y === Y) && !p.inj).sort((a, b) => b.ovr - a.ovr);
+  const vetFor = p => c.squad.map(P).filter(x => x && x !== p && !x.acad && x.age >= 29 && x.ovr >= p.ovr).sort((x, y) => y.ovr - x.ovr)[0];
+  const tell = (p, t, body, title) => { p.sum = { y: Y, t }; news(body); addMsg({ type: "info", pid: p.id, title, body }); done.push(p.name); };
+  const kinds = ["work", "coach", "mentor"];
+  for (const k of kinds) {
+    if (done.length >= n) break;
+    const p = k === "mentor" ? ps.find(p => p.age <= 21 && !done.includes(p.name)) || ps.find(p => !done.includes(p.name) && !p.acad)
+      : ps.find(p => !done.includes(p.name) && (k === "coach" ? !p.acad : true));
+    if (!p) continue;
+    if (k === "mentor" && p.age <= 21 && !vetFor(p)) { p.pot = Math.min(100, Math.round(p.pot + rf(3, 6)));
+      tell(p, "Spent the summer training one-to-one with a coach: his potential has grown.", `${p.name} has spent the summer training one-to-one with ${pick(["a former pro", "one of the coaches", "a coach from the national set-up"])}. The coaches think the youngster has more in him than they thought.`, `${p.name}'s summer of one-to-one training`); continue; }
+    if (k === "mentor" && p.age <= 21 && vetFor(p)) { const vet = vetFor(p); p.pot = Math.min(100, Math.round(p.pot + rf(3, 6)));
+      tell(p, `Spent the summer training with ${vet.name}, who has taken him under his wing: his potential has grown.`, `${vet.name} has taken ${p.name} under his wing over the summer. The coaches think the youngster has more in him than they thought.`, `${vet.name} takes ${p.name} under his wing`); continue; }
+    if (k === "coach" || k === "mentor") { const W = POS_W[p.pos] || {}, a = pick(Object.keys(W).sort((x, y) => W[y] - W[x]).slice(0, 3)), was = p.ovr;
+      p.at[a] = clamp(rh(p.at[a] + rf(6, 10)), 1, 100); setOvr(p); p.pot = Math.max(p.pot, p.ovr); const an = ATTR[a].toLowerCase();
+      tell(p, `Spent the summer with a ${an} specialist: his ${an} is much improved.`, `${p.name} has spent the summer working with a ${an} coach, and it shows${r20(p.ovr) > r20(was) ? `: now rated ${r20(p.ovr)}` : ""}.`, `${p.name}'s summer with a ${an} coach`); continue; }
+    const s0 = to20(p.ovr), was = p.ovr, sp = to20(Math.max(p.pot, p.ovr)), d = rf(1, 1.5);
+    shiftPlayer(p, clamp(Math.round(from20(clamp(s0 + d, 1, 20))), 1, 100) - p.ovr); p.pot = clamp(Math.max(p.ovr, Math.round(from20(clamp(sp + d * .6, 1, 20)))), p.ovr, 100);
+    const g = r20(p.ovr) - r20(was);
+    tell(p, `Worked hard all summer and came back sharper${g > 0 ? ` (+${g})` : ""}.`, `${p.name} has worked hard all summer with a personal trainer and comes back a better player: now rated ${r20(p.ovr)}.`, `${p.name} worked hard all summer`);
+  }
+  return done;
 }
 DECIDE.offField = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; const c = my();
   if (i === 0) { const f = Math.round((p.wage || 0) / 26); c.cash += f; book("wages", -f); moodHit(c, 1); p.unsettled = Math.max(p.unsettled || 0, 2); news(`${p.name} is fined two weeks' wages over ${m.data.what}.`); }

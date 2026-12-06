@@ -126,6 +126,7 @@ function summerWeek() {
   marketWeek(); youthScoutWeek();
   G.week++;
   if (G.sumOnce === G.year && G.week === 1) { G.sumOnce = 0; try { summerStories(true, 1); } catch (e) { console.error("summer stories", e); } }  // (1.2.220) the one-off: week 2 of pre-season
+  if (G.sumDue === G.year && G.week === 1) { G.sumDue = 0; try { summerStories(false, 1); } catch (e) { console.error("summer stories", e); } }
   if (G.week >= SUMMER_WEEKS) {
     G.phase = "season"; G.week = 0; trimVeterans(); if (!(my().st && my().st.y === G.year)) sellSeasonTickets(my());
     salesTargetEnd();
@@ -347,7 +348,6 @@ function endSeason() {
   linkCheck();
   ownersSummer();
   diversitySummer();
-  try { summerStories(); } catch (e) { console.error("summer stories", e); }
   yearTurnover();
   acadDropouts(mine);
   feedersSummer();
@@ -355,6 +355,7 @@ function endSeason() {
   if (G.sTrust && G.sTrust.freeze === G.year) { G.sTrust.freeze = 0; delete G.sTrust.fp; }
   G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; mine.prep = 0;
   G.poLast = G.po; G.year++; G.phase = "summer"; G.week = 0; G.po = null;
+  G.sumDue = G.year;  // (1.2.230) the summer stories come in pre-season week 1, not with the play-off final
   startSeason();
   completeIncoming();  // agreed deals and pre-contracts go through as the summer window opens, before pre-season week 1
   refreshOffers(mine);
