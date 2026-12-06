@@ -288,17 +288,17 @@ function wantsMove(p, buyer, c = my()) {
   const v = there - here + lure + push - pull + normal() * .03 > .04;
   return (p.wm = { k, v }).v;
 }
-/* (1.2.226) Your academy players' hidden will to stay: 0, 25, 50 or 75%, set when he's created. Each offer from a club
-   in a higher division is a roll against it, and the bigger the step the smaller his chance of staying: one division up
-   it's the full figure, two up 40% of it, three or more 15%; and when one of the Premier Division's six biggest
-   clubs comes in, hardly anyone stays (a twentieth of it: a League One star at most 2%). The same answer all window for the same club. */
+/* (1.2.226) Your academy players' hidden will to stay: 0, 25, 50 or 75%, set when he's created. Each offer from a bigger
+   club (a higher division, or abroad) is a roll against it, scaled by how big the step is, at any level: a club a little
+   bigger than yours gets the full figure; the bigger the gap in standing, the smaller his chance of staying, down to
+   almost nothing when a giant comes in for a boy from a small club (a top Premier side for a League One or National
+   League youngster, say). */
 const STAY_P = [0, .25, .5, .75];
 const stayPOf = p => p.yAcad != null && p.yAcad === G.club ? (p.stayP ??= pick(STAY_P)) : null;
-const giantClub = x => !!x && !x.abroad && x.tier === 1 && G.clubs.filter(y => !y.gone && !y.abroad && y.tier === 1).sort((a, b) => b.rep - a.rep).slice(0, 6).includes(x);
 function stayChance(p, buyer, c = my()) {
-  const sp = stayPOf(p); if (sp == null || c.id !== G.club || !buyer || buyer.abroad) return null;
-  const up = c.tier - buyer.tier; if (up <= 0) return null;  // only offers from higher up
-  return sp * (up === 1 ? 1 : up === 2 ? .4 : .15) * (giantClub(buyer) ? .05 : 1);
+  const sp = stayPOf(p); if (sp == null || c.id !== G.club || !buyer) return null;
+  const gap = (buyer.rep || 0) - (c.rep || 0); if (!(buyer.abroad ? gap > 8 : buyer.tier < c.tier)) return null;  // only offers from bigger clubs
+  return sp * clamp(1 - (gap - 8) / 30, .03, 1);
 }
 // The roll for this club this window (fixed, so asking twice gives the same answer).
 const staysFor = (p, buyer, ch) => ((p.id * 2654435761 + buyer.id * 97 + windowId().length * 7919 + G.year * 40503) >>> 0) % 1000 / 1000 < ch;
