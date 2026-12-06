@@ -59,6 +59,20 @@ function nextFixture() {
 }
 
 /* ---------- a week ---------- */
+/* (1.2.237) Academy only: down to one goalkeeper (first team and academy together), the club holds an emergency trial
+   day for keepers: two local lads join the academy. */
+const gkCount = c => c.squad.map(P).filter(p => p && p.pos === "GK" && !(p.loan && p.loan.from === c.id)).length;
+function gkTrial(c, why) {
+  const sp = intakeSpec(c), got = [];
+  for (let i = 0; i < 2; i++) { const age = ri(15, 16), pot = Math.round(oldToNew(drawPotential(sp.mean, sp.exc, gemMult(c)))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
+    const p = makePlayer({ pos: "GK", ovr, age, nat: "ENG", club: -3, pot, acad: true, lean: LEAN[sp.phil], wage: 500 }); p.yrs = 3; joinAcademy(p, c); acadLocal(p, c); growthType(p); got.push(p); }
+  addMsg({ type: "intake", title: `${why ? "Emergency g" : "G"}oalkeeper trial: 2 players join the academy`, body: (why ? why + " " : "") + got.map(p => `${p.name} (GK, ${p.age}), potential ${est20(potEstimate(p))}`).join("; ") + ".", pid: got[0].id });
+  news(`${why ? "An emergency" : "A"} goalkeeper trial day: ${got.map(p => p.name).join(" and ")} join the academy.`, true);
+}
+function gkTrialWeek(c) {
+  if (!G.acadOnly || !c || !c.fac.acad.lvl || gkCount(c) > 1) return;
+  gkTrial(c, `You were down to ${gkCount(c) ? "one goalkeeper" : "no goalkeepers"}, so the club held an emergency trial day.`);
+}
 function advance() {
   const c = my();
   if (G.ended || G.club == null) return;
@@ -68,6 +82,7 @@ function advance() {
   // (1.2.136) Academy-only games: how fit the squad has been this season (the head of medical's targets).
   if (G.acadOnly && G.club != null && G.phase === "season") { const L = G.medLog && G.medLog.y === G.year ? G.medLog : (G.medLog = { y: G.year, fit: 0, tot: 0, sharp: 0 });
     const sq = my().squad.map(P).filter(p => p && !p.acad); L.tot += sq.length; L.fit += sq.filter(p => !p.inj).length; L.sharp += sum(sq, p => p.fit ?? 100); }
+  try { gkTrialWeek(c); } catch (e) { console.error("gk trial", e); }
   syncReg(c);
   if (G.phase === "summer") summerWeek();
   else if (G.phase === "season") seasonWeek();
