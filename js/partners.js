@@ -292,7 +292,7 @@ function proStay(p, x) {
   const L = loyaltyOf(p), money = prefsOf(p, P_FACTORS).pri.money, un = unhappiness(p, my()), step = Math.max(0, 5 - x.tier) * .04;
   return clamp(.1 + L * .7 + Math.min(6, p.bond || 0) * .03 - money * .8 + (p.nfs ? .05 : 0) - (un ? .1 + Math.min(.15, un.s * .03) : 0) - step, .03, .92);
 }
-const stayWord = s => s >= .7 ? "likely to stay" : s >= .45 ? "could go either way" : s >= .25 ? "leaning towards going" : "very likely to go";
+const stayWord = s => s >= .7 ? "is likely to stay" : s >= .45 ? "could go either way" : s >= .25 ? "is leaning towards going" : "is very likely to go";
 function proOfferWeek() {
   const c = my(); if (!c || c.abroad || !partTimeClub(c) || G.phase === "playoffs" || G.inbox.some(m => m.key === "proOffer" && !m.done)) return;
   const O = G.proOff && G.proOff.y === G.year ? G.proOff : (G.proOff = { y: G.year, n: 0 }); if (O.n >= 3) return;
@@ -305,7 +305,7 @@ function proOfferWeek() {
     if (!buyers.length) continue;
     const x = wpick(buyers, b => 1 + (b.tier === 5 ? 2 : 0)), theirs = Math.round(Math.max(p.wage * 1.5, aiWage(p, x)) / 100) * 100, stay = proStay(p, x);
     p.proY = G.year; O.n++;
-    addChoice("proOffer", `${x.name} offer ${p.name} a professional contract`, `${x.name} (${TIER_NAME[x.tier]}) have offered ${p.name} (${POS_NAME[p.pos].toLowerCase()}, ${p.age}, rated ${r20(p.ovr)}) a full-time professional contract worth ${pw(theirs)}; he's on ${pw(p.wage)} with you. As a part-time club you can't stop him: it's his decision. If he goes, you receive ${money(comp)} in compensation (his value). Right now he's ${stayWord(stay)}.`,
+    addChoice("proOffer", `${x.name} offer ${p.name} a professional contract`, `${x.name} (${TIER_NAME[x.tier]}) have offered ${p.name} (${POS_NAME[p.pos].toLowerCase()}, ${p.age}, rated ${r20(p.ovr)}) a full-time professional contract worth ${pw(theirs)}; he's on ${pw(p.wage)} with you. As a part-time club you can't stop him: it's his decision. If he goes, you receive ${money(comp)} in compensation (his value). Right now he ${stayWord(stay)}.`,
       [`Try to talk him round`, `Let him go (${money(comp)} compensation)`], { pid: p.id, from: x.id, theirs, comp, stay }, 0);
     return;
   }
