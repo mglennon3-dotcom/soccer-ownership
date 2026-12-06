@@ -269,14 +269,14 @@ function sumMoves(p, b) { if (!b) return []; const m = [], o = r20(p.ovr);
   const at = Object.keys(p.at).filter(k => r20(p.at[k]) !== b.at[k]); if (at.length && at.length <= 2) for (const k of at) m.push([ATTR[k], b.at[k], r20(p.at[k])]);
   const dp = Math.round(p.pot) - b.pot; if (dp) m.push(["Potential", 0, dp > 0 ? 1 : -1, true]);
   return m; }
-function summerStories(mineOnly = false, off = 0) {
+function summerStories(mineOnly = false, off = 0, k = 1) {
   G.sumRan = true; const Y = G.year + (G.phase === "summer" ? 0 : 1), cup = Y % 4 === 2 ? "the World Cup" : Y % 2 === 0 ? "a summer international tournament" : null;
   const shift20 = (p, d, potK = 1) => { const s = to20(p.ovr), sp = to20(Math.max(p.pot, p.ovr)), ovr = clamp(Math.round(from20(clamp(s + d, 1, 20))), 1, 100), was = p.ovr;
     shiftPlayer(p, ovr - p.ovr); p.pot = clamp(Math.max(p.ovr, Math.round(from20(clamp(sp + d * potK, 1, 20)))), p.ovr, 100); return r20(p.ovr) - r20(was); };
   const unfit = (p, w) => { p.unfit = Math.max(p.unfit || 0, SUMMER_WEEKS - off + w); p.fit = Math.min(p.fit ?? 100, 70); };
   for (const p of Object.values(G.players)) {
     if (p.club < 0 || p.retired) continue; const c = CL(p.club); if (!c || (c.gone && !c.abroad)) continue;
-    const mine = p.club === G.club || (p.loan && p.loan.from === G.club); if (mineOnly && !mine) continue; const pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
+    const mine = p.club === G.club || (p.loan && p.loan.from === G.club); if (mineOnly && !mine) continue; if (typeof mineOnly === "number" && p.id !== mineOnly) continue; const pr = prefsOf(p, P_FACTORS).top, keen = pr.includes("prest") || pr.includes("fac"), greedy = pr.includes("money");
     const first = p.name.split(" ").slice(-1)[0], he = (t, hi, title) => { if (!mine) return; news(t, hi); addMsg({ type: "info", pid: p.id, title: title || `Over the summer: ${p.name}`, body: t }); }, b4 = mine ? sumSnap(p) : null, note = t => { if (mine) setSum(p, { y: Y, t, m: sumMoves(p, b4) }); };
     // The summer tournament first: the best players are away with their countries.
     if (cup && !p.acad && r20(p.ovr) >= 14 && R() < (r20(p.ovr) >= 16 ? .45 : .15)) {
@@ -284,7 +284,7 @@ function summerStories(mineOnly = false, off = 0) {
       if (hurt) { p.inj = Math.max(p.inj || 0, 3 - off + hurt); p.injT = p.inj; }
       const t = `played for ${NAT_NAME[p.nat] || "his country"} at ${cup} and is back late and tired${hurt ? `, and carrying an injury (${outFor(p.inj)})` : ""}${grew ? `; the experience has made him a better player (now ${r20(p.ovr)})` : ""}.`;
       note(t[0].toUpperCase() + t.slice(1)); he(`${p.name} ${t}`, !!hurt, `${p.name} back from ${cup}`); continue; }
-    const r = R(); let a = 0; const at = x => (a += x * SUM_K) > r;
+    const r = R(); let a = 0; const at = x => (a += x * SUM_K * k) > r;
     if (at(.03 * (keen ? 1.6 : 1) * (p.age <= 27 ? 1.3 : p.age >= 32 ? .5 : 1) * (greedy ? .7 : 1))) {  // 1: a summer of hard work
       const d = shift20(p, Math.max(1, rf(.5, 1.5) * clamp((to20(p.ovr) - 2) / 8, .3, 1)), .6); if (d <= 0) continue;  // (1.2.230) at least a point: it used to round away at the lower levels
       note(`Worked hard all summer and came back sharper (+${d}).`); he(`${p.name} has worked hard all summer with a personal trainer and comes back a better player: now rated ${r20(p.ovr)}.`, false, `${p.name} worked hard all summer`); continue; }
@@ -330,7 +330,16 @@ function summerStories(mineOnly = false, off = 0) {
         he(`${p.name} has annoyed the supporters with ${pick(["a post mocking a rival club", "a careless post about the club's kit", "liking a post criticising the manager", "a video from a holiday party"])}. He's deleted it and apologised.`, false, `${p.name}'s social media gaffe`); }
       continue; }
   }
+  if (!mineOnly) summerAtLeastOne(off);
 }
+// (1.2.240) Always at least one story at your club a summer: if none came, the dice are rolled again (more generously)
+// for your players until one does.
+const mineSum = () => { const Y = G.year + (G.phase === "summer" ? 0 : 1); return Object.values(G.players).some(p => p.sum && p.sum.y === Y && (p.club === G.club || (p.loan && p.loan.from === G.club))); };
+function summerAtLeastOne(off = 0) { if (G.club == null || mineSum()) return;
+  // One player at a time, so it stays one story (not a burst of them).
+  const ids = my().squad.filter(id => G.players[id] && !G.players[id].retired).sort(() => R() - .5);
+  for (const id of ids) { summerStories(id, off, 3); if (mineSum()) return; }
+  summerGood(1); }
 /* (1.2.230) A one-off: three good summer stories for your players (a summer of hard work, a specialist coach, a mentor),
    for those who haven't had a story this summer. */
 function summerGood(n = 3) {

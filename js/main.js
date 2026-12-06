@@ -514,6 +514,8 @@ function upgradeSave() {
     if (/potential has grown/.test(S.t)) S.m.push(["Potential", 0, 1, true]); }
   // (1.2.238) "he's could go either way" in open offers.
   for (const m of G.inbox) if (m.body && m.body.includes("Right now he's ")) m.body = m.body.replace("Right now he's could", "Right now he could").replace("Right now he's ", "Right now he is ");
+  // (1.2.240) A one-off: no story at your club this summer (and none still to come): one now.
+  if (!G.sumMin1 && G.club != null) { G.sumMin1 = true; if (G.phase === "summer" && G.sumDue !== G.year && G.week >= 1) try { summerAtLeastOne(G.week); } catch (e) { console.error("summer min", e); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
