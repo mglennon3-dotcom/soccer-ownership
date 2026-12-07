@@ -601,7 +601,9 @@ function tacticsShape() {
   // The style's four attributes across the outfield XI, against their own average.
   const outf = xi.filter(o => o.p.pos !== "GK").map(o => o.p), allAvg = avg(outf.map(p => avg(OUT_KEYS.map(k => p.at[k]))));
   const keyRows = st.keys.map(k => { const v = avg(outf.map(p => p.at[k])), d = v - allAvg; return `<div><div class="attr-r"><span>${ATTR[k]}</span>${attr20(v)}</div><p class="small ${d > 1.5 ? "good" : d < -1.5 ? "bad" : "muted"}">${d > 1.5 ? "A strength of this side" : d < -1.5 ? "A weakness of this side" : "About average for this side"}</p></div>`; }).join("");
-  const styles = Object.entries(STYLES).map(([k, S]) => [k, S, styleFit(xi, k)]).sort((a, b) => b[2] - a[2]);
+  // (1.2.248) The first-team squad as a whole (not just this XI): academy and loaned-out players aside.
+  const sq = c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.from === c.id)).map(p => ({ p }));
+  const styles = Object.entries(STYLES).map(([k, S]) => [k, S, styleFit(sq, k)]).sort((a, b) => b[2] - a[2]);
   // Against the rest of the division
   const L = lineStrength(xi), div = G.leagues[c.lg].clubs.filter(id => id !== c.id).map(id => lineStrength(pickXI(CL(id))));
   const dv = k => avg(div.map(x => x[k])), line = (l, k) => { const me = L[k], them = dv(k), diff = r20(me) - r20(them);
@@ -637,7 +639,7 @@ function tacticsShape() {
     <section class="card"><div class="card-h"><h3>Your instructions</h3></div>
       <label class="small" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-act="youthcups" ${G.youthCups ? "checked" : ""}><span><b>Young players in the lesser cup games</b><br><span class="muted">In the League Cup, the National Trophy and the National Cup up to the quarter-finals, ${esc(M.name || "the manager")} plays your high-potential youngsters (21 or under, academy lads included) ahead of more experienced players.</span></span></label></section>
     <section class="card"><div class="card-h"><h3>Styles this squad would suit</h3></div>${styles.map(([k, S, f]) => `<div class="row between small" style="padding:3px 0"><span>${S.l}${k === M.phil ? ' <span class="chip xi">CURRENT</span>' : ""}</span><span>${fitText(f)}</span></div>`).join("")}
-      <p class="small muted" style="margin-top:6px">Worth knowing when you choose a manager: his style works best with a squad built for it.</p></section>
+      <p class="small muted" style="margin-top:6px">Judged on your whole first-team squad (not the academy). Worth knowing when you choose a manager: his style works best with a squad built for it.</p></section>
     ${opp ? `<section class="card"><div class="card-h"><h3>Next opponent</h3></div><p>${clubLink(opp)} <span class="muted small">${nf.h === c.id ? "home" : "away"} · week ${nf.w + 1}</span></p>
       <dl class="ledger" style="margin-top:6px"><dt>They play</dt><dd>${STYLES[opp.coach.style].l}, ${opp.coach.form}</dd><dt>Their side</dt><dd>${rating(avg(oxi.map(o => roleRating(o.p, o.slot))))}</dd><dt>Ours</dt><dd>${rating(avg(xi.map(o => roleRating(o.p, o.slot))))}</dd></dl></section>` : ""}
   </div></div>`;
