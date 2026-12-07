@@ -617,6 +617,8 @@ function playerModal(id) {
           <p class="small ${cls(v)}"><b>${esc(s.name)}${canLoan ? " on signing" : ""}:</b> ${esc(v.w)}</p>${fitBtn(p, false)}${vl ? `<p class="small ${cls(vl)}"><b>On a loan:</b> ${esc(vl.w)}</p>${fitBtn(p, true)}` : ""}</div>`; })()}
       <details><summary class="small">What he's weighing up</summary>${factorBars(playerAppeal(p, wage || demandWage(p, my())), P_FACTORS)}</details>`;
   }
+  // (1.2.253) Academy only: only your own academy graduates can be signed back.
+  if (G.acadOnly && !mine && !lentOut && !acadBack(p)) acts = `<p class="small muted">Academy only: you can only sign players who came through your academy.</p>`;
   // Tabs: ratings (and what drives him), contract (yours) or transfer (another club's), stats, honours.
   if (PCARD.id !== p.id) PCARD = { id: p.id, tab: "ratings" };
   const deal = mine || lentOut ? "contract" : "offer", tab = PCARD.tab === "contract" || PCARD.tab === "offer" ? deal : PCARD.tab;
@@ -1146,10 +1148,20 @@ const isFav = id => (G.favs || []).includes(id);
 // Players you've suggested to your head of recruitment, and those agreed to join (the market's Suggested tab).
 const suggPlayers = () => { const ids = new Set([...sugg().map(x => x.id), ...incoming().map(p => p.id)]); return [...ids].map(id => G.players[id]).filter(p => p && p.club !== G.club); };
 const favPlayers = () => (G.favs || []).map(id => G.players[id]).filter(p => p && p.club !== G.club);
+// (1.2.253) Academy only: your academy graduates at other clubs or without one, who can be signed back.
+function acadBackCard() {
+  const c = my(), L = Object.values(G.players).filter(acadBack).sort((a, b) => b.ovr - a.ovr);
+  const row = p => { const ok = willJoin(p, c) && playerAsk(p, c) != null, fee = p.club >= 0 ? askingFee(p) : 0;
+    return `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line);gap:10px;flex-wrap:nowrap"><span><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> <span class="small muted">${p.age}</span>${p.toMe ? ' <span class="chip aca">AGREED</span>' : ""}<br><span class="small muted">${esc(p.club >= 0 ? CL(p.club).name : p.club === -1 ? "Free agent" : fromName(p))}</span></span>
+      <span class="small" style="text-align:right">${rb(r20(p.ovr))}<br>${ok ? `<span class="muted">${fee ? money(fee) : "free"} · ${pw(playerAsk(p, c))}</span>` : '<span class="muted">not interested</span>'}</span></div>`; };
+  return `<section class="card" style="margin-top:14px"><div class="card-h"><h2>Our academy graduates</h2><span class="small muted">${L.length} elsewhere</span></div>
+    <p class="small muted" style="margin-bottom:6px">Players who came through your academy and have left. You can sign them back: tap one for his card and make an offer. In a window, one who wants to come home may have his agent call you.</p>
+    ${L.length ? L.slice(0, 40).map(row).join("") + (L.length > 40 ? `<p class="small muted" style="margin-top:6px">And ${L.length - 40} more, rated lower.</p>` : "") : `<p class="small muted">None yet.</p>`}</section>`;
+}
 function pgMarket() {
   if (G.acadOnly) return `<section class="card"><div class="card-h"><h2>Academy only</h2></div><p>This career is academy only: no signings, no loans in, no free agents and no approaches for other clubs' academy players. Your squad is the players you started with and the ones your academy brings through.</p>
     <p class="small muted" style="margin-top:6px">Your youth manager finds the new academy players each year: their scouting and the academy level decide how many and how good. Clubs can still bid for your players, and you can still loan players out.</p>
-    <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" data-act="page" data-p="squad" data-sk="squad" data-sv="acad">Your academy</button><button class="btn sm" data-act="page" data-p="staff">Staff</button></div></section>`;
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" data-act="page" data-p="squad" data-sk="squad" data-sv="acad">Your academy</button><button class="btn sm" data-act="page" data-p="staff">Staff</button></div></section>${acadBackCard()}`;
   const EMB = embargoed(my()) ? `<p class="small bad" style="margin-bottom:10px">Transfer embargo: free agents only (and pre-contracts), no fees and no loans, until the club's debts are cleared (${money(embDebt(my()))} to go).</p>` : "";
   const c = my(), F = MARKET_F, s = staffOf("recruit"), needs = squadNeeds(c), xiCache = {}, off = new Set(F.off || []);
   const TABS = [["all", "All players"], ["fa", "Free agents"], ["pt", "Part-timers"], ["acad", "Academy"], ["listed", "Transfer listed"], ["loans", "Loan targets"], ["favs", `Favourites${favPlayers().length ? ` (${favPlayers().length})` : ""}`], ["sugg", `Suggested${suggPlayers().length ? ` (${suggPlayers().length})` : ""}`]];
