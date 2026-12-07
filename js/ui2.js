@@ -236,8 +236,8 @@ function myPlayerLine(p) {
 /* The best-fitting XI (1.2.33): the eleven fit, registered players whose ratings in the formation's positions add up
    highest (greedy, then swaps until no swap improves it). Ratings only: not the manager's youth focus, minutes targets
    or rotation. */
-function bestXI(c = my()) {
-  const slots = FORMS[clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || p.age >= minPlayAge(c)));
+function bestXI(c = my(), form) {
+  const slots = FORMS[form || clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || p.age >= minPlayAge(c)));
   // (1.2.192) Only players in that position's depth chart (his own position, or where you've added him): anyone else only to fill a gap.
   const fits = (p, s) => (s === "GK") === (p.pos === "GK"), val = (p, s, i) => fits(p, s) ? roleRating(p, s) - sidePen(p, slotSideAt(slots, i)) + (depthOK(p, c, depthKey(slots, i)) ? 0 : -500) : -999;  // (1.2.178) his wrong side costs a little
   const pick = new Array(slots.length).fill(null), used = new Set();
@@ -590,13 +590,17 @@ const typeKey = () => `<div style="margin-top:10px"><p class="small"><b>Type cod
 const ARCH_SHORT = { SS: "Shot-stop", BPK: "Sweeper GK", CMD: "Command", STP: "Stopper", AER: "Aerial", BPD: "Ball-player", COV: "Covering", OFB: "Overlapping", DFB: "Defensive", IFB: "Inverted",
   BW: "Ball-winner", DLP: "Deep PM", ANC: "Anchor", B2B: "Box-to-box", PM: "Playmaker", BC: "Ball carrier", DES: "Destroyer", CRE: "Creator", SHS: "Shadow", DRB: "Dribbler",
   DW: "Direct", IF: "Inside fwd", WPM: "Wide PM", TW: "Tricky", WW: "Workhorse", POA: "Poacher", TM: "Target man", RIB: "Runner", DLF: "Deep fwd" };
+// (1.2.251) The players on a tactics pitch (also the probable XI on a manager's card).
+function pitchSlots(xi, pos, SD, CH) {
+  return xi.map(o => { const { p, slot, i } = o, [x, y] = pos[i], side = SD.get(o), wrong = sidePen(p, side) > 0, r = r20(roleRating(p, slot) - sidePen(p, side)), oop = p.pos !== slot || wrong, sg = CH.seg[p.id];
+    return `<button class="slot${oop ? " oop" : ""}" style="left:clamp(39px, ${x}%, calc(100% - 39px));top:clamp(32px, ${y}%, calc(100% - 40px))" data-act="player" data-id="${p.id}" title="${esc(p.name)}: ${POS_NAME[slot]}${p.pos !== slot ? ` (normally ${POS_NAME[p.pos].toLowerCase()})` : ""}${wrong ? ` on his wrong side (${FOOT_NAME[footOf(p)].toLowerCase()})` : ""}"><span class="disc rb${RBAND[clamp(r, 1, 20)]}">${chemRing(sg)}${r}</span><span class="nm">${esc(p.name.split(" ").slice(1).join(" ") || p.name)}</span><span class="rl" title="${(a => a ? esc(a[0]) : "")(archetypeAt(p, slot))}">${(a => a ? a[3] : slot)(archetypeAt(p, slot))}</span></button>`; }).join("");  // (1.2.62) his type for this slot; condition left off (rotation is the manager's call)
+}
 function tacticsShape() {
   const c = my(), M = mgr(), hired = !!staffOf("manager"), form = M.form || "4-4-2", xi = pickXI(c), st = STYLES[M.phil], fit = styleFit(xi, M.phil);
   const pos = FORM_XY[form] || FORM_XY["4-4-2"];
   const CH = archChem(xi, M.phil);  // the usual style
   const SD = xiSides(xi);
-  const slots = xi.map(o => { const { p, slot, i } = o, [x, y] = pos[i], side = SD.get(o), wrong = sidePen(p, side) > 0, r = r20(roleRating(p, slot) - sidePen(p, side)), oop = p.pos !== slot || wrong, sg = CH.seg[p.id];
-    return `<button class="slot${oop ? " oop" : ""}" style="left:clamp(39px, ${x}%, calc(100% - 39px));top:clamp(32px, ${y}%, calc(100% - 40px))" data-act="player" data-id="${p.id}" title="${esc(p.name)}: ${POS_NAME[slot]}${p.pos !== slot ? ` (normally ${POS_NAME[p.pos].toLowerCase()})` : ""}${wrong ? ` on his wrong side (${FOOT_NAME[footOf(p)].toLowerCase()})` : ""}"><span class="disc rb${RBAND[clamp(r, 1, 20)]}">${chemRing(sg)}${r}</span><span class="nm">${esc(p.name.split(" ").slice(1).join(" ") || p.name)}</span><span class="rl" title="${(a => a ? esc(a[0]) : "")(archetypeAt(p, slot))}">${(a => a ? a[3] : slot)(archetypeAt(p, slot))}</span></button>`; }).join("");  // (1.2.62) his type for this slot; condition left off (rotation is the manager's call)
+  const slots = pitchSlots(xi, pos, SD, CH);
   const missing = 11 - xi.length;
   // The style's four attributes across the outfield XI, against their own average.
   const outf = xi.filter(o => o.p.pos !== "GK").map(o => o.p), allAvg = avg(outf.map(p => avg(OUT_KEYS.map(k => p.at[k]))));
@@ -613,7 +617,7 @@ function tacticsShape() {
   const nf = nextFixture(), opp = nf ? CL(nf.h === c.id ? nf.a : nf.h) : null, oxi = opp ? pickXI(opp) : null;
   const focusTxt = { youth: "Gives young players a chance: he picks promising youngsters over slightly better senior players.", results: "Picks the strongest side every week.", balanced: "Balances results and bringing players through." }[M.focus];
   return `<div class="grid2"><div class="stack">
-    <section class="card"><div class="card-h"><h2>${form}</h2><span class="small muted">${hired ? esc(M.name) + "'s side" : "Picked by the club captain: there's no manager"}</span></div>
+    <section class="card"><div class="card-h"><h2>${formHTML(form, M.phil)}</h2><span class="small muted">${hired ? esc(M.name) + "'s side" : "Picked by the club captain: there's no manager"}</span></div>
       <div class="pitch" style="--club:${c.color};max-width:420px;margin:0 auto;aspect-ratio:68/112">${PITCH_LINES}${slots}</div>
       ${missing > 0 ? `<p class="small bad" style="margin-top:8px">${missing} place${missing > 1 ? "s" : ""} empty: not enough fit players.</p>` : ""}
       <p class="small muted" style="margin-top:8px">The number is each player's rating in that position (out of 20); under his name, the type of player he is in that position (the codes are below). A dashed ring means he's playing out of position. Tap a player for his card.</p>${typeKey()}
@@ -624,7 +628,7 @@ function tacticsShape() {
     <section class="card"><div class="card-h"><h2>How we play</h2></div>
       <p class="lead"><b>${st.l}.</b> ${esc(st.d)}</p>
       <p class="small" style="margin:6px 0">${esc(focusTxt || "")}</p>
-      <dl class="ledger"><dt>Formation</dt><dd>${form} ${formStyle(form, M.phil) > 0 ? '<span class="good small">suits the style</span>' : formStyle(form, M.phil) < 0 ? '<span class="bad small">doesn\'t suit the style</span>' : ""}</dd><dt>Squad suits the style</dt><dd>${fitText(fit)}</dd>${hired ? `<dt>Tactics</dt><dd>${rb(sr20(M.at.tac))}</dd><dt>Motivation</dt><dd>${rb(sr20(M.at.mot))}</dd>` : ""}<dt>Team morale</dt><dd>${Math.round(c.morale)}</dd></dl>
+      <dl class="ledger"><dt>Formation</dt><dd>${formHTML(form, M.phil)} ${formStyle(form, M.phil) > 0 ? '<span class="good small">suits the style</span>' : formStyle(form, M.phil) < 0 ? '<span class="bad small">doesn\'t suit the style</span>' : ""}</dd><dt>Squad suits the style</dt><dd>${fitText(fit)}</dd>${hired ? `<dt>Tactics</dt><dd>${rb(sr20(M.at.tac))}</dd><dt>Motivation</dt><dd>${rb(sr20(M.at.mot))}</dd>` : ""}<dt>Team morale</dt><dd>${Math.round(c.morale)}</dd></dl>
       <h3 style="margin:14px 0 6px">What the style needs</h3><div class="stack" style="gap:6px">${keyRows}</div></section>
     ${(() => { const ch = CH, sg = v => v > 0 ? `<span class="good">+${v.toFixed(1)}</span>` : v < 0 ? `<span class="bad">${v.toFixed(1)}</span>` : "level";
       return `<section class="card"><div class="card-h"><h3>How the side fits together</h3><span class="small muted">attack ${sg(ch.atk)} · defence ${sg(ch.def)}</span></div>
