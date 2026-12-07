@@ -317,6 +317,15 @@ function weakestStarterLine(pid) {
 }
 // A parent club's approach: you set the wage of your professional contract and see the chance he stays at it.
 function apChanceText(x, weekly) { const p = G.players[x.data.pid]; if (!p) return ""; const c = Math.round(poachChance(p, weekly * 52, x.data.theirs) * 100); return `<b class="${c >= 75 ? "good" : c >= 50 ? "" : "warn"}">${c}% chance he stays</b> at ${pw(weekly * 52)} (their offer: ${pw(x.data.theirs)})`; }
+// (1.2.254) Academy only: the former academy players whose agents called, in one card.
+function acadBacksHTML(x) {
+  const rows = (x.data.list || []).map((o, k) => { const p = G.players[o.pid]; if (!p) return "";
+    const res = o.res === "signed" ? '<span class="good small">Signed</span>' : o.res === "passed" ? '<span class="muted small">Passed</span>' : o.res === "gone" || !acadBack(p) || p.club !== o.from ? '<span class="muted small">Moved on</span>'
+      : `<button class="btn sm primary" data-act="acadback" data-id="${x.id}" data-k="${k}" data-v="1">Sign</button><button class="btn sm" data-act="acadback" data-id="${x.id}" data-k="${k}" data-v="0">Pass</button>`;
+    return `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:nowrap"><span class="small"><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> ${p.age} ${rb(r20(p.ovr))}<br><span class="muted">${esc(o.from >= 0 && CL(o.from) ? CL(o.from).name : "Free agent")} · ${o.why}</span><br>${o.fee ? money(o.fee) : "Free"} · ${pw(o.wage)}</span><span class="row" style="gap:4px;flex-wrap:nowrap">${res}</span></div>`; }).join("");
+  return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body)}</p>${rows}
+    ${x.done ? "" : `<div class="row" style="margin-top:6px"><button class="btn sm" data-act="choose" data-id="${x.id}" data-i="0">Done</button></div>`}</div>`;
+}
 function apOfferHTML(x) {
   const p = G.players[x.data.pid]; if (!p || x.done) return "";
   const w0 = Math.round(x.data.ours / 52 / 50) * 50, steps = [1, 1.25, 1.5, 2].map(f => Math.round(x.data.theirs * f / 52 / 50) * 50);
@@ -326,6 +335,7 @@ function apOfferHTML(x) {
     <p class="small muted">${steps.map((w, i) => `${["Matching", "25% more", "50% more", "Double"][i]} (${pw(w * 52)}): ${Math.round(poachChance(p, w * 52, x.data.theirs) * 100)}%`).join(" · ")}</p></div>`;
 }
 function choiceHTML(x) {
+  if (x.key === "acadBacks") return acadBacksHTML(x);
   const h = `<div class="decision"><div><b>${posHead(x.data && x.data.pid != null && G.players[x.data.pid])}${escR(x.title)}</b></div>${x.body ? `<p class="small">${escR(x.key === "turn18" && !x.done ? x.body.replace(/ (You have no youth manager to advise you\.|[^.]+: (rates him[^.]*|wouldn't keep him)\.( a contract keeps him\.)?)$/, "") : x.body)}</p>` : ""}${x.key === "turn18" && !x.done && G.players[x.data.pid] ? `<p class="small">${esc(youthAdvice(G.players[x.data.pid]))}</p>` : ""}${x.key === "raise" && x.data && G.players[x.data.pid] ? (q => `<p class="small">Contract: <b>${q.yrs} year${q.yrs === 1 ? "" : "s"} left</b> on ${pw(q.wage)}. ${x.done ? "" : "A rise in full gives him a new deal to 4 years (3 if you meet him halfway)."}</p>`)(G.players[x.data.pid]) + payHistoryLine(G.players[x.data.pid]) : ""}${x.data && x.data.pid != null && G.players[x.data.pid] ? (G.players[x.data.pid].club === G.club || x.key === "acadLeave" || my().squad.includes(x.data.pid) ? myPlayerLine(G.players[x.data.pid]) : x.key !== "ySign" ? weakestStarterLine(x.data.pid) : "") : ""}${x.key === "acadPoach" ? apOfferHTML(x) : ""}<div class="row" style="margin-top:6px">${x.opts.map((o, i) => x.key === "acadPoach" && i === 0 && !x.done ? "" : `<button class="btn sm ${i === x.dflt ? "" : ""}" data-act="choose" data-id="${x.id}" data-i="${i}">${esc(o)}</button>`).join("")}<span class="small muted">If you don't answer: “${esc(x.opts[x.dflt])}”</span></div></div>`;
   // A decision about a player (a loan offer, a pay rise, a request...): his card is a tap away.
   const p = x.data && x.data.pid != null && G.players[x.data.pid];

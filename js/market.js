@@ -1109,33 +1109,34 @@ function marketWeek() {
   if ((G.phase === "summer" && G.week === SUMMER_WEEKS - 2) || (G.phase === "season" && G.week === JAN[JAN.length - 2])) addMsg({ type: "info", title: "The transfer window closes next week", body: "Anything you want done before it shuts has to be agreed this week or next. After that, players at other clubs can only agree to join when the next window opens." });
 }
 
-/* (1.2.253) Academy only: in a window, a former academy player who'd like to come home has his agent call you. He's
-   one who'd join (your level suits him, he'd take a wage you can offer) and either has no club, isn't in his club's
-   side, or is keen on you. At most one call a week, and once a window for each player. */
+/* (1.2.253) Academy only: in a window, former academy players who'd like to come home have their agents call you.
+   Each is one who'd join (your level suits him, he'd take a wage you can offer) and either has no club, isn't in his
+   club's side, or is keen on you. (1.2.254) All in one inbox card, up to ten, once a window. */
 function acadBackWeek(c) {
   if (!G.acadOnly || !windowOpen() || G.club == null) return;
-  const w = windowId();
-  const L = Object.values(G.players).filter(p => acadBack(p) && p.backAsk !== w && !p.toMe && p.age <= 34 && willJoin(p, c) && playerAsk(p, c) != null
+  const w = windowId(); if (G.backN && G.backN.w === w) return;
+  G.backN = { w };
+  const top = Math.max(...c.squad.map(P).filter(Boolean).map(q => q.wage || 0), 1);
+  const L = Object.values(G.players).filter(p => acadBack(p) && !p.toMe && p.age <= 34 && willJoin(p, c) && playerAsk(p, c) != null
     && (p.club === -1 || !inTheirXI(p) || keenToJoin(p, c))
     // ...good enough to be worth a call: near your level, or a youngster with the potential for it...
     && (p.ovr >= TIER_LVL[c.tier] - 8 || (p.age <= 21 && p.ovr >= TIER_LVL[c.tier] - 18 && potEstimate(p)[1] >= TIER_LVL[c.tier]))
     // ...and a deal you could do: the fee within the club's cash, the wage no more than half again your top earner's.
-    && (p.club >= 0 ? askingFee(p) : 0) <= c.cash && playerAsk(p, c) <= 1.5 * Math.max(...c.squad.map(P).filter(Boolean).map(q => q.wage || 0), 1));
-  // At most two calls a window, about one week in four.
-  if (!L.length || (G.backN && G.backN.w === w && G.backN.n >= 2) || R() >= .25) return;
-  if (!G.backN || G.backN.w !== w) G.backN = { w, n: 0 };
-  for (const p of L.sort(() => R() - .5)) {
-    p.backAsk = w; G.backN.n++;
-    const fee = p.club >= 0 ? askingFee(p) : 0, wage = Math.round(playerAsk(p, c) / 100) * 100, where = p.club >= 0 ? `at ${CL(p.club).name}` : "without a club";
-    const why = p.club === -1 ? "He's been without a club and" : p.club >= 0 && !inTheirXI(p) ? "He isn't getting games and" : "He";
-    addChoice("acadBack", `${p.name} wants to come home`, `His agent calls: ${p.name} (${POS_NAME[p.pos].toLowerCase()}, ${p.age}, rated ${r20(p.ovr)}), who came through your academy, is ${where}. ${why} would like to come back to ${c.name}. ${fee ? `${CL(p.club).name} want about ${money(fee)}` : "He'd come on a free"}; he'd want about ${pw(wage)}.`, [fee ? `Sign him (${money(fee)})` : "Sign him", "Not now"], { pid: p.id, fee, wage, from: p.club });
-    break;
-  }
+    && (p.club >= 0 ? askingFee(p) : 0) <= c.cash && playerAsk(p, c) <= 1.5 * top)
+    .filter(() => R() < .6).sort((a, b) => b.ovr - a.ovr).slice(0, 10);
+  if (!L.length) return;
+  const list = L.map(p => ({ pid: p.id, fee: p.club >= 0 ? askingFee(p) : 0, wage: Math.round(playerAsk(p, c) / 100) * 100, from: p.club,
+    why: p.club === -1 ? "without a club" : !inTheirXI(p) ? "not getting games" : "keen to come back" }));
+  addChoice("acadBacks", `${L.length === 1 ? "One of our own wants" : `${L.length} of our own want`} to come home`, `Agents have called: ${L.length === 1 ? "this player, who came" : "these players, who came"} through your academy, would like to come back to ${c.name}. Sign any you want at these terms (fees from club cash), or tap a name for his card and negotiate yourself.`, ["Done"], { list });
 }
-DECIDE.acadBack = (m, i) => {
-  const p = G.players[m.data.pid]; if (i !== 0) return;
-  if (!acadBack(p) || p.club !== m.data.from) return news(`Too late: ${p ? p.name : "he"} has moved on.`);
-  if (m.data.fee > my().cash) return news(`You can't afford ${p.name}'s fee (${money(m.data.fee)}): the club has ${money(my().cash)}.`, true);
-  if (!windowOpen() && p.club >= 0 && !proSigning(p)) agreeIncoming(p, m.data.fee, m.data.wage);
-  else signPlayer(p, m.data.fee, m.data.wage, true, "agent");
-};
+// One of them: sign him at the terms the agent gave, or pass.
+function acadBackAnswer(m, k, yes) {
+  const x = m.data.list[k], p = G.players[x.pid]; if (!x || x.res) return;
+  if (!yes) { x.res = "passed"; return; }
+  if (!acadBack(p) || p.club !== x.from) { x.res = "gone"; return toast(`Too late: ${p ? p.name : "he"} has moved on.`); }
+  if (x.fee > my().cash) return toast(`You can't afford ${p.name}'s fee (${money(x.fee)}): the club has ${money(my().cash)}.`);
+  if (!windowOpen() && p.club >= 0 && !proSigning(p)) agreeIncoming(p, x.fee, x.wage);
+  else signPlayer(p, x.fee, x.wage, true, "agent");
+  x.res = "signed"; toast(`${p.name} is coming home${x.fee ? ` for ${money(x.fee)}` : ""}, on ${pw(x.wage)}.`);
+  if (m.data.list.every(y => y.res)) { m.done = true; m.answer = "Done"; }
+}
