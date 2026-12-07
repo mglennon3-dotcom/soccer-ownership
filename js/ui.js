@@ -1148,23 +1148,15 @@ const isFav = id => (G.favs || []).includes(id);
 // Players you've suggested to your head of recruitment, and those agreed to join (the market's Suggested tab).
 const suggPlayers = () => { const ids = new Set([...sugg().map(x => x.id), ...incoming().map(p => p.id)]); return [...ids].map(id => G.players[id]).filter(p => p && p.club !== G.club); };
 const favPlayers = () => (G.favs || []).map(id => G.players[id]).filter(p => p && p.club !== G.club);
-// (1.2.253) Academy only: your academy graduates at other clubs or without one, who can be signed back.
-function acadBackCard() {
-  const c = my(), L = Object.values(G.players).filter(acadBack).sort((a, b) => b.ovr - a.ovr);
-  const row = p => { const ok = willJoin(p, c) && playerAsk(p, c) != null, fee = p.club >= 0 ? askingFee(p) : 0;
-    return `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line);gap:10px;flex-wrap:nowrap"><span><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> <span class="small muted">${p.age}</span>${p.toMe ? ' <span class="chip aca">AGREED</span>' : ""}<br><span class="small muted">${esc(p.club >= 0 ? CL(p.club).name : p.club === -1 ? "Free agent" : fromName(p))}</span></span>
-      <span class="small" style="text-align:right">${rb(r20(p.ovr))}<br>${ok ? `<span class="muted">${fee ? money(fee) : "free"} · ${pw(playerAsk(p, c))}</span>` : '<span class="muted">not interested</span>'}</span></div>`; };
-  return `<section class="card" style="margin-top:14px"><div class="card-h"><h2>Our academy graduates</h2><span class="small muted">${L.length} elsewhere</span></div>
-    <p class="small muted" style="margin-bottom:6px">Players who came through your academy and have left. You can sign them back: tap one for his card and make an offer. In a window, one who wants to come home may have his agent call you.</p>
-    ${L.length ? L.slice(0, 40).map(row).join("") + (L.length > 40 ? `<p class="small muted" style="margin-top:6px">And ${L.length - 40} more, rated lower.</p>` : "") : `<p class="small muted">None yet.</p>`}</section>`;
-}
 function pgMarket() {
-  if (G.acadOnly) return `<section class="card"><div class="card-h"><h2>Academy only</h2></div><p>This career is academy only: no signings, no loans in, no free agents and no approaches for other clubs' academy players. Your squad is the players you started with and the ones your academy brings through.</p>
-    <p class="small muted" style="margin-top:6px">Your youth manager finds the new academy players each year: their scouting and the academy level decide how many and how good. Clubs can still bid for your players, and you can still loan players out.</p>
-    <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" data-act="page" data-p="squad" data-sk="squad" data-sv="acad">Your academy</button><button class="btn sm" data-act="page" data-p="staff">Staff</button></div></section>${acadBackCard()}`;
+  // (1.2.255) Academy only: the same search, over the players who came through your academy and have left.
+  const ACO = !!G.acadOnly;
+  if (ACO && !["all", "fa", "listed", "favs"].includes(MARKET_F.tab)) MARKET_F.tab = "all";
+  const ACO_CARD = ACO ? `<section class="card" style="margin-bottom:14px"><div class="card-h"><h2>Academy only</h2></div><p class="small">No signings from outside, no loans in. The one exception: players who came through your academy and have left can be signed back (fees from club cash). They're the players listed below. In a window, agents call when some of them want to come home.</p>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" data-act="page" data-p="squad" data-sk="squad" data-sv="acad">Your academy</button></div></section>` : "";
   const EMB = embargoed(my()) ? `<p class="small bad" style="margin-bottom:10px">Transfer embargo: free agents only (and pre-contracts), no fees and no loans, until the club's debts are cleared (${money(embDebt(my()))} to go).</p>` : "";
   const c = my(), F = MARKET_F, s = staffOf("recruit"), needs = squadNeeds(c), xiCache = {}, off = new Set(F.off || []);
-  const TABS = [["all", "All players"], ["fa", "Free agents"], ["pt", "Part-timers"], ["acad", "Academy"], ["listed", "Transfer listed"], ["loans", "Loan targets"], ["favs", `Favourites${favPlayers().length ? ` (${favPlayers().length})` : ""}`], ["sugg", `Suggested${suggPlayers().length ? ` (${suggPlayers().length})` : ""}`]];
+  const TABS = ACO ? [["all", "Our graduates"], ["fa", "Free agents"], ["listed", "Transfer listed"], ["favs", `Favourites${favPlayers().length ? ` (${favPlayers().length})` : ""}`]] : [["all", "All players"], ["fa", "Free agents"], ["pt", "Part-timers"], ["acad", "Academy"], ["listed", "Transfer listed"], ["loans", "Loan targets"], ["favs", `Favourites${favPlayers().length ? ` (${favPlayers().length})` : ""}`], ["sugg", `Suggested${suggPlayers().length ? ` (${suggPlayers().length})` : ""}`]];
   let base = F.tab === "sugg" ? suggPlayers() : F.tab === "favs" ? favPlayers() : F.tab === "fa" ? G.fa.map(P).filter(Boolean) : Object.values(G.players).filter(p => p.club >= 0 && p.club !== c.id && !p.acad && !p.loan && (!CL(p.club).gone || CL(p.club).abroad));
   // Part-timers: under contract at a part-time club (National North/South, Regional League). Not free agents: their club is owed a fee.
   if (F.tab === "pt") base = base.filter(p => partTimeClub(CL(p.club)));
@@ -1173,13 +1165,14 @@ function pgMarket() {
   // All players is everyone outside your club: contracted (full- and part-time), out on loan, and free agents. The other tabs narrow it.
   else if (F.tab === "all") base = base.concat(G.fa.map(P).filter(Boolean), Object.values(G.players).filter(p => p && p.loan && p.club >= 0 && p.club !== c.id && p.loan.from !== c.id && !p.acad && CL(p.club) && (!CL(p.club).gone || CL(p.club).abroad)));
   if (F.tab === "listed") base = base.filter(p => p.list || p.req);
+  if (ACO) base = base.filter(acadBack);
   if (F.tab === "loans") base = base.filter(p => loanable(p) && lendsTo(p) && !(xiCache[p.club] ||= new Set(pickXI(CL(p.club)).map(o => o.p.id))).has(p.id));
   if (off.size) base = base.filter(p => !off.has(playerCountry(p)));
   if (F.lg) base = base.filter(p => p.club >= 0 && (F.lg === "ABROAD" ? CL(p.club).abroad : CL(p.club).lg === F.lg));
   if (F.yrs) base = base.filter(p => p.club >= 0 && p.yrs <= F.yrs && (F.yrs > 1 || !p.loan));  // contract running down
   // Cheap filters first; then each club's first team is worked out once for the asking prices.
   // "Fits my budget": what's left of the transfer budget, and the spare room in the wage budget (a week).
-  const feeLeft = Math.max(0, c.budget.transfer - c.spentT - pendFees()), wageLeft = Math.max(0, c.budget.wages - wageBill(c) - pendWages()) / 52;  // after deals already agreed
+  const feeLeft = ACO ? Math.max(0, c.cash - pendFees()) : Math.max(0, c.budget.transfer - c.spentT - pendFees()), wageLeft = Math.max(0, c.budget.wages - wageBill(c) - pendWages()) / 52;  // after deals already agreed
   const feeCap = F.fee === -1 ? feeLeft : F.fee, wageCap = F.wage === -1 ? wageLeft : F.wage;
   let pool = base.filter(p => (!F.pos || p.pos === F.pos) && p.age <= F.age && (!F.arch || (archRead(p) || [])[0] === F.arch))
     .map(p => ({ p, e: ovrEstimate(p) })).filter(x => r20((x.e[0] + x.e[1]) / 2) >= F.min)
@@ -1195,8 +1188,8 @@ function pgMarket() {
   const sel = (k, opts) => `<select data-act="mf" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(F[k]) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
   const FEES = [0, 5e3, 10e3, 25e3, 50e3, 100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6, 10e6, 25e6, 50e6, 100e6];
   const wageUse = c.budget.wages ? Math.round(wageBill(c) / c.budget.wages * 100) : 0;
-  return `${EMB}<div class="grid2"><div class="stack"><section class="card"><div class="card-h"><h2>Search the market</h2></div>
-    <p style="margin-bottom:12px">${windowOpen() ? `<b class="good">Window open</b>` : `<b class="muted">Window closed</b>: free agents sign now; anyone else can agree to join when it opens${incoming().length ? ` (${incoming().length} agreed)` : ""}`} · Transfer budget left <b class="num ${feeLeft <= 0 ? "bad" : ""}">${money(feeLeft)}</b> of ${money(c.budget.transfer)} · Wages left <b class="num">${pw(wageLeft * 52)}</b> (${wageUse}% used)${incoming().length ? ` <span class="small muted">after ${incoming().length} agreed signing${incoming().length > 1 ? "s" : ""} (${pw(pendWages())}${pendFees() ? `, ${money(pendFees())} in fees` : ""})</span>` : ""} · Cash <b class="num">${money(c.cash)}</b></p>
+  return `${EMB}${ACO_CARD}<div class="grid2"><div class="stack"><section class="card"><div class="card-h"><h2>${ACO ? "Our academy graduates" : "Search the market"}</h2></div>
+    <p style="margin-bottom:12px">${windowOpen() ? `<b class="good">Window open</b>` : `<b class="muted">Window closed</b>: free agents sign now; anyone else can agree to join when it opens${incoming().length ? ` (${incoming().length} agreed)` : ""}`} · ${ACO ? "" : `Transfer budget left <b class="num ${feeLeft <= 0 ? "bad" : ""}">${money(feeLeft)}</b> of ${money(c.budget.transfer)} · `}Wages left <b class="num">${pw(wageLeft * 52)}</b> (${wageUse}% used)${incoming().length ? ` <span class="small muted">after ${incoming().length} agreed signing${incoming().length > 1 ? "s" : ""} (${pw(pendWages())}${pendFees() ? `, ${money(pendFees())} in fees` : ""})</span>` : ""} · Cash <b class="num">${money(c.cash)}</b></p>
     <div class="chips" style="margin-bottom:12px">${TABS.map(([k, l]) => `<button data-act="mtab" data-k="${k}" aria-pressed="${F.tab === k}">${l}</button>`).join("")}</div>
     <div class="filters">
       <label class="f">Position${sel("pos", [["", "Any"], ...POS.map(r => [r, POS_NAME[r]])])}</label>
@@ -1210,7 +1203,7 @@ function pgMarket() {
       ${F.tab === "loans" ? `<label class="f">Wage share you pay${sel("lshare", [[0, "Any"], [20, "Cheap: 20% or less"], [10, "10% or less"], [0.001, "Free (they pay it all)"]])}</label>` : ""}
       ${F.tab === "loans" ? "" : `<label class="f">Max fee${sel("fee", [[0, "Any"], [-1, `Fits my budget (${money(feeLeft)})`], ...FEES.slice(1).map(v => [v, money(v)])])}</label>`}
       <label class="f">League${sel("lg", [["", "All leagues"], ...LG_KEYS.map(k => [k, LEAGUES[k].name]), ["ABROAD", "Clubs abroad"]])}</label></div>
-    <label class="small" style="display:block;margin:0 0 10px"><input type="checkbox" data-act="starhunt" ${G.starHunt ? "checked" : ""}> Let ${staffOf("recruit") ? esc(staffOf("recruit").name) : "your head of recruitment"} chase stars who'd only drop down for a huge wage</label>
+    ${ACO ? "" : `<label class="small" style="display:block;margin:0 0 10px"><input type="checkbox" data-act="starhunt" ${G.starHunt ? "checked" : ""}> Let ${staffOf("recruit") ? esc(staffOf("recruit").name) : "your head of recruitment"} chase stars who'd only drop down for a huge wage</label>`}
     ${F.tab === "loans" && partners().length ? `<div class="offer" style="display:block;margin-bottom:12px"><b>From your partner clubs</b>${partners().map(pt => { const x = CL(pt.id); if (!x) return ""; const av = partnerLendable(x, c).filter(q => !F.lshare || playerLoanTerms(q, x).min * 100 <= F.lshare + 1e-9);
       return `<div style="margin-top:8px"><span class="small">${crest(x, 14)} <b>${esc(x.name)}</b> <span class="muted">${esc(clubWhere(x))} · ${av.length} player${av.length === 1 ? "" : "s"}</span></span>${av.length ? partnerLoanRows(x, av, 6) : `<p class="small muted">No young players at your level yet.</p>`}</div>`; }).join("")}
       <p class="small muted" style="margin-top:6px">Partner clubs always lend to you and usually cover most of the wages. Tap a player to ask.</p></div>` : ""}
