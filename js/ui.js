@@ -63,16 +63,17 @@ const sumArrow = (p, l) => { const m = p.sum && p.sum.y === G.year && (p.sum.m |
 const formHTML = (form, phil) => { const f = formStyle(form, phil); return f > 0 ? `<span class="good" title="Suits his style">${form}</span>` : f < 0 ? `<span class="bad" title="Doesn't suit his style">${form}</span>` : form; };
 /* (1.2.251) A manager's likely side from your squad: the best-fitting XI in his formation, how the squad suits his style,
    and how the eleven fit together (chemistry) playing his way. */
-function mgrXIHTML(s) {
+function mgrXIHTML(s, flat) {
   const form = s.form || "4-4-2", xi = bestXI(my(), form), ch = archChem(xi.map((o, i) => ({ ...o, i })), s.phil);
   const sq = my().squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.from === my().id)).map(p => ({ p }));
   const sg = v => v > .05 ? `<span class="good">+${v.toFixed(1)}</span>` : v < -.05 ? `<span class="bad">${v.toFixed(1)}</span>` : "level";
   const pos = FORM_XY[form] || FORM_XY["4-4-2"], pitch = `<div class="pitch" style="--club:${my().color};max-width:420px;margin:8px auto;aspect-ratio:68/112">${PITCH_LINES}${pitchSlots(xi, pos, xiSides(xi), ch)}</div>`;
-  return `<details style="margin:8px 0"><summary class="small"><b>Probable XI</b> in ${pr(s, "his")} ${formHTML(form, s.phil)} · chemistry: attack ${sg(ch.atk)}, defence ${sg(ch.def)}</summary>
+  const head = `<b>Probable XI</b> in ${pr(s, "his")} ${formHTML(form, s.phil)} · chemistry: attack ${sg(ch.atk)}, defence ${sg(ch.def)}`;
+  return `${flat ? `<div><p class="small">${head}</p>` : `<details style="margin:8px 0"><summary class="small">${head}</summary>`}
     <p class="small" style="margin:6px 0">Squad suits ${pr(s, "his")} style: ${fitText(styleFit(sq, s.phil))} · this XI: ${fitText(styleFit(xi, s.phil))} · formation ${formStyle(form, s.phil) > 0 ? '<span class="good">suits the style</span>' : formStyle(form, s.phil) < 0 ? '<span class="bad">doesn\'t suit the style</span>' : "neutral for the style"}</p>
     ${pitch}${xi.length < 11 ? `<p class="small bad">${11 - xi.length} place${xi.length < 10 ? "s" : ""} empty: not enough fit players for this shape.</p>` : ""}
     ${ch.good.slice(0, 4).map(t => `<p class="small"><span class="good">✓</span> ${esc(t)}</p>`).join("")}${ch.bad.slice(0, 4).map(t => `<p class="small"><span class="bad">✕</span> ${esc(t)}</p>`).join("")}
-    <p class="small muted" style="margin-top:4px">${pr(s, "His")} best-fitting eleven from your fit players today, in their positions (out of 20). The ring round each shows how he'd fit: with the attackers, the midfielders and ${pr(s, "his")} style.</p></details>`;
+    <p class="small muted" style="margin-top:4px">${pr(s, "His")} best-fitting eleven from your fit players today, in their positions (out of 20). The ring round each shows how he'd fit: with the attackers, the midfielders and ${pr(s, "his")} style.</p>${flat ? "</div>" : "</details>"}`;
 }
 const attr20 = v => `${bar(v)}${rb(r20(v))}`;
 const word = ([w, cls]) => `<span class="${cls}">${w}</span>`;
@@ -788,14 +789,14 @@ function candModal(role, n) {
   const R0 = ROLES_STAFF[role], ph = R0.phil[s.phil], ask = staffAsk(s), no = ask == null;
   CANDS = { role, list: [s] };
   modal(`<div class="modal-h"><div><p class="eyebrow">${R0.l} · ${s.age} · reputation ${s.rep}${partTime(s.rep) ? " · part-time" : ""}</p><h2>${esc(s.name)} ${staffBadge(s)}</h2><p class="small">${no ? `<span class="muted">${staffDropOK(s) ? "Not interested at any price" : `Won't drop to the ${TIER_NAME[my().tier]}`}</span>` : "Wants about " + pw(ask)}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
-    <div class="modal-b"><p class="small"><span class="chip list">${esc(ph.l)}</span> ${esc(R0.focus[s.focus])}${s.form ? ` · ${formHTML(s.form, s.phil)}` : ""} · ${word(matchWord(visionMatch(s)))}</p>
+    <div class="modal-b">${role === "manager" ? `<div class="chips" style="margin-bottom:12px"><button data-act="ctab" data-v="offer" aria-pressed="true">Job offer</button><button data-act="ctab" data-v="xi" aria-pressed="false">Probable XI</button></div><div id="ctab-xi" hidden>${mgrXIHTML(s, true)}</div>` : ""}<div id="ctab-offer"><p class="small"><span class="chip list">${esc(ph.l)}</span> ${esc(R0.focus[s.focus])}${s.form ? ` · ${formHTML(s.form, s.phil)}` : ""} · ${word(matchWord(visionMatch(s)))}</p>
       <p class="small muted">${esc(ph.d || "")}</p>
       ${exLine(s)}
       ${s.emp != null && !no ? `<p class="small warn" style="margin-top:6px">${s.coachOf != null ? "Manager" : "Working"} at ${esc(clubLabel(CL(s.emp)))}. They ask ${money(poachFee(s))} in compensation to let ${pr(s, "him")} go: offer what you like below, but too little and they'll say no (three goes, then they stop talking). ${pr(s, "He")} also wants a little more to leave a job${empDrop(s) >= 2 ? `, and ${empDrop(s)} divisions down from where ${pr(s, "he")} works now, a lot more (×${dropPremium(s).toFixed(1)})` : ""}.</p>` : ""}
       ${staffGrid(s)}
-      ${role === "manager" ? `<p class="small muted">${pr(s, "His")} style with your current squad: ${fitText(styleFit(pickXI(my()), s.phil))}</p>${mgrXIHTML(s)}` : ""}
+      ${role === "manager" ? `<p class="small muted">${pr(s, "His")} style with your current squad: ${fitText(styleFit(pickXI(my()), s.phil))}</p>` : ""}
       <details><summary class="small">What ${pr(s, "he")}'s weighing up</summary>${factorBars(staffAppeal(s, ask || effDemand(s)), S_FACTORS, s)}</details>
-      ${s.compBlocked === G.year ? `<p class="small bad" style="margin-top:8px">${esc(CL(s.emp).name)} won't talk to you about ${pr(s, "him")} again this season.</p>` : no ? "" : `<div class="row" style="margin-top:10px"><label class="small">Offer €/wk <input type="text" inputmode="decimal" class="num-in" id="cw0" value="${fmtNum(Math.ceil(ask / 52 / 10) * 10)}"></label>${s.emp != null ? `<label class="small">Compensation € <input type="text" inputmode="decimal" class="num-in" id="cc0" value="${fmtNum(poachFee(s))}"></label>` : ""}<label class="small">Years <select id="cy0">${[1, 2, 3, 4].map(y => `<option ${y === 3 ? "selected" : ""}>${y}</option>`).join("")}</select></label><button class="btn primary sm" data-act="hire" data-i="0">${s.emp != null ? `Poach him (${money(poachFee(s))})` : "Offer the job"}</button></div>`}</div>`);
+      ${s.compBlocked === G.year ? `<p class="small bad" style="margin-top:8px">${esc(CL(s.emp).name)} won't talk to you about ${pr(s, "him")} again this season.</p>` : no ? "" : `<div class="row" style="margin-top:10px"><label class="small">Offer €/wk <input type="text" inputmode="decimal" class="num-in" id="cw0" value="${fmtNum(Math.ceil(ask / 52 / 10) * 10)}"></label>${s.emp != null ? `<label class="small">Compensation € <input type="text" inputmode="decimal" class="num-in" id="cc0" value="${fmtNum(poachFee(s))}"></label>` : ""}<label class="small">Years <select id="cy0">${[1, 2, 3, 4].map(y => `<option ${y === 3 ? "selected" : ""}>${y}</option>`).join("")}</select></label><button class="btn primary sm" data-act="hire" data-i="0">${s.emp != null ? `Poach him (${money(poachFee(s))})` : "Offer the job"}</button></div>`}</div></div>`);
 }
 
 /* Loan wages: who you've borrowed and lent, and the share of each wage you actually pay. */
