@@ -527,6 +527,10 @@ function upgradeSave() {
     if (gone.length) { const xi = new Set(pickXI(my()).map(o => o.p.id)); try { summerGood(gone.length, gone.map(() => "work"), xi); } catch (e) { console.error("fixVB", e); } } }
   // (1.2.244) Your first season as owner, for a club with an old founding year: the earliest season in your history.
   if (G.club != null && my().ownedFrom == null && my().ownStart == null) { const H = (G.history || []).filter(h => h.club === my().name), y0 = H.length ? Math.min(...H.map(h => h.y)) : G.year; my().ownStart = Math.max(my().founded || 0, y0); }
+  // (1.2.246) A one-off: your manager gets back the trust he lost this season and last over player sales.
+  if (!G.mgrSaleBack && G.club != null) { G.mgrSaleBack = true; const s = staffOf("manager");
+    if (s && s.tlog) { let back = 0; for (const e of s.tlog) if ((e.y === G.year || e.y === G.year - 1) && /first-choice players/.test(e.k) && e.d < 0) { back -= e.d; e.d = 0; }
+      if (back >= 1) { s.trust = clamp(s.trust + back, 0, 100); news(`${s.name} accepts that the players who left were too good to keep at this level: his trust in you recovers (+${Math.round(back)}).`); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

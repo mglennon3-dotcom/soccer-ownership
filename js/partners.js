@@ -344,7 +344,7 @@ function proGo(p, x, d, how, ch) {
   const c = my(), comp = d.comp, starter = pickXI(c).some(o => o.p === p);
   logMove("out", p, { club: clubLabel(x), fee: comp, wage: d.theirs, by: how === "let" ? "you" : "player" });
   favSoldFans(p, c, x); leaveClub(p); payFee(x, null, comp); moveTo(p, x); p.wage = d.theirs; p.yrs = 3; earn("sales", comp);
-  if (starter && how === "let") meddled("manager", -3, `would rather you'd fought to keep ${p.name}.`, "Losing first-choice players");
+  if (starter && how === "let" && !mgrUnderstands(p, x, true)) meddled("manager", -3, `would rather you'd fought to keep ${p.name}.`, "Losing first-choice players");
   const tried = { talk: "your appeal to stay", wage: "your new contract", lump: "your offer to pay him to stay" }[how];
   news(`${p.name} turns professional: he joins ${x.name}${tried ? `, turning down ${tried}` : ""}. You receive ${money(comp)} in compensation.`, true);
   addMsg({ type: "info", pid: p.id, title: `${p.name} joins ${x.name}`, body: `${tried ? `He turned down ${tried} and took ${x.name}'s full-time contract (${pw(d.theirs)}). He had about a ${Math.round(ch * 100)}% chance of staying.` : `You let him go to ${x.name} on a full-time contract (${pw(d.theirs)}).`} ${money(comp)} in compensation is paid now.` });

@@ -478,7 +478,7 @@ function answerBid(m, accept, auto) {
   if (!auto && !deal && (accept ? "accept" : "reject") !== m.rec) {
     // Answering a bid is the owner's call: your head of recruitment brings players in, selling isn't her department.
     // Only the manager minds, and only when you sell one of his first-choice players.
-    if (accept && pickXI(my()).some(o => o.p === p)) meddled("manager", -3, `would rather have kept ${p.name}.`, "Selling first-choice players");
+    if (accept && !mgrUnderstands(p, buyer, m.keen) && pickXI(my()).some(o => o.p === p)) meddled("manager", -3, `would rather have kept ${p.name}.`, "Selling first-choice players");
   }
   if (accept && m.pre) {
     // Agreed out of the window: he joins them when the next one opens.
@@ -491,8 +491,11 @@ function answerBid(m, accept, auto) {
     completeSale(p, buyer, m.amt, auto, m.sellOn);
   } else if (auto) news(`A ${money(m.amt)} bid from ${buyer.name} for ${p.name} is turned down${m.nfs && m.amt <= valueOf(p) * NFS_MIN ? `: he's not for sale, and it's no more than ${NFS_MIN} times his value` : ""}.`);
 }
+/* (1.2.246) The manager understands losing a player who was forcing his way out: one who'd asked to go, one far too
+   good for the division, or one who wanted the move to a much bigger club. Only other sales of his starters cost his trust. */
+const mgrUnderstands = (p, buyer, keen = p.wm && p.wm.v) => !!(p.req || outgrown(p, my()) >= .15 || (keen && buyer && (buyer.rep || 0) - (my().rep || 0) >= 15));
 function completeSale(p, buyer, amt, auto, sellOn) {
-  if (!auto && pickXI(my()).some(o => o.p === p)) meddled("manager", -6, `didn't want to lose ${p.name}.`, "Selling first-choice players");
+  if (!auto && !mgrUnderstands(p, buyer) && pickXI(my()).some(o => o.p === p)) meddled("manager", -6, `didn't want to lose ${p.name}.`, "Selling first-choice players");
   logMove("out", p, { club: clubLabel(buyer), fee: amt, wage: p.wage, by: auto && auto !== "ask" ? "recruit" : "you" });
   favSoldFans(p, my(), buyer);
   leaveClub(p); payFee(buyer, null, amt); moveTo(p, buyer); p.wage = aiWage(p, buyer); earn("sales", amt);
