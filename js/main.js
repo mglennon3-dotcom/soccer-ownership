@@ -539,6 +539,8 @@ function upgradeSave() {
       const d = raw - rawRole(p, "CM"), ks = Object.keys(POS_W.CM), wsum = sum(ks, k => POS_W.CM[k]) || 1; for (const k of ks) p.at[k] = clamp(rh(p.at[k] + d / wsum), 1, 100);
       setOvr(p); p.pot = Math.max(p.ovr, pot + (p.ovr - was)); for (const role in G.depth || {}) G.depth[role] = G.depth[role].filter(id => id !== p.id);
       news(`Malcolm Gilmore moves to central midfield as a playmaker: rated ${r20(p.ovr)}.`); } }
+  // (1.2.258) One-off: players who signed a new contract this year while a transfer request stood (Fraser Lewis-Potter) drop it.
+  if (G.club != null && !G.fixReqDeal) { G.fixReqDeal = true; for (const p of my().squad.map(P)) if (p && p.req && p.dealY === G.year && (p.payLog || []).some(e => e.y === G.year && ["new deal", "contract renewal", "pay rise"].includes(e.why))) dropRequest(p); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

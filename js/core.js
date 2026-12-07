@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.257";
+const VERSION = "1.2.258";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -768,6 +768,15 @@ function logStart(c = my(), y = G.year) {
   for (const id of c.squad) { const p = G.players[id]; if (!p || p.acad || !(p.wage > 0) || (p.payLog || []).length || (p.loan && p.loan.to === c.id)) continue;
     p.payLog = [{ y: p.dealY ?? y, w: 0, ph: "summer", from: 0, to: p.wage, why: "contract at the start", yrs: p.yrs }]; }
 }
+// (1.2.258) He's signed a new contract with you: any transfer request goes (and the listing it put him on, and the inbox message).
+function dropRequest(p) {
+  if (!p || p.club !== G.club || !p.req) return;
+  const byReq = listWho(p) === "req"; p.req = 0; if (byReq) p.list = false;
+  delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; p.blocked = 0; p.unsettled = 0;
+  for (const m of G.inbox || []) if (!m.done && m.key === "treq" && m.data && m.data.pid === p.id) { m.done = true; m.answer = "settled: he signed a new contract"; }
+  if (typeof news === "function") news(`${p.name} withdraws his transfer request: he's signed a new contract.`);
+}
 function logPay(p, from, why) { if (!p || p.club !== G.club || (p.wage === from && !DEAL_WHY.includes(why))) return;
+  if (["new deal", "contract renewal", "first professional contract", "pay rise"].includes(why)) dropRequest(p);  // (1.2.258) a new contract settles a transfer request
   const e = { y: G.year, w: G.week, ph: G.phase, from: Math.round(from || 0), to: p.wage, why, yrs: p.yrs }; (p.payLog ||= []).unshift(e);
   if (typeof setTimeout === "function") setTimeout(() => { e.yrs = p.yrs; }, 0); }
