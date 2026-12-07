@@ -450,7 +450,11 @@ function playMatch(h, a, neutral, fr, kind) {
      is sent off, straight or for a second yellow. A red card hurts his side for the rest of the game. */
   const CARDS = fr ? [] : cardsFor([[xh, 0], [xa, 1]]);
   for (const k of CARDS) if (k.red) { const left = (90 - k.m) / 90; if (k.side === 0) { lh *= 1 - .3 * left; la *= 1 + .25 * left; } else { la *= 1 - .3 * left; lh *= 1 + .25 * left; } }
-  const hg = poisson(clamp(lh, .1, 6)), ag = poisson(clamp(la, .1, 6));
+  // (1.2.250) Diminishing returns at the top end: a side far better than its opponent (a club that has outgrown its
+  // division, a cup mismatch) wins comfortably, but its expected goals level off towards about 3.2 instead of running
+  // to 6 (which gave 7-0s and 12-0s). Ordinary games, nearly all under 2.2, are untouched.
+  const soft = l => l <= 2.2 ? l : 2.2 + (1 - Math.exp(-(l - 2.2)));
+  const hg = poisson(clamp(soft(lh), .1, 3.2)), ag = poisson(clamp(soft(la), .1, 3.2));
   const ev = [];
   for (const [xi, n, side] of [[xh, hg, 0], [xa, ag, 1]]) for (let i = 0; i < n; i++) {
     const g = scorer(xi, "g"); if (!g) continue; if (!fr) addStat(g, 1); if (!fr && !kind) lsOf(g).g++; let as = null;
@@ -491,7 +495,7 @@ function playMatch(h, a, neutral, fr, kind) {
   if (!fr) applyCards(CARDS, [H, A]);
   ev.sort((x, y) => x.m - y.m);
   MATCH_ST = null;
-  return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(lh), r1(la)], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e };
+  return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(soft(lh)), r1(soft(la))], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e };
 }
 /* Sharpness (fitness, 0-100): a full game costs 6-16 points (less with stamina), a friendly half that; it comes back
    each week, faster with better training. Managers rest players who drop below about 85. */
