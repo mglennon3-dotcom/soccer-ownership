@@ -531,6 +531,8 @@ function upgradeSave() {
   if (!G.mgrSaleBack && G.club != null) { G.mgrSaleBack = true; const s = staffOf("manager");
     if (s && s.tlog) { let back = 0; for (const e of s.tlog) if ((e.y === G.year || e.y === G.year - 1) && /first-choice players/.test(e.k) && e.d < 0) { back -= e.d; e.d = 0; }
       if (back >= 1) { s.trust = clamp(s.trust + back, 0, 100); news(`${s.name} accepts that the players who left were too good to keep at this level: his trust in you recovers (+${Math.round(back)}).`); } } }
+  // (1.2.249) Lundy FC: Gareth Mulder switches to possession football in a 3-5-2 (the owner's request).
+  if (!G.fixMulder && G.club != null && my().name === "Lundy FC") { const s = staffOf("manager"); if (s && s.name === "Gareth Mulder") { G.fixMulder = true; s.phil = "possession"; s.form = "3-5-2"; news(`${s.name} switches to possession football in a 3-5-2.`); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
