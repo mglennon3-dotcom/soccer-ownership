@@ -49,7 +49,7 @@ const loanPay = p => { if (p.club < 0 || !lendsTo(p)) return null; const T = pla
 const LOAN_MAX = 5, loansIn = c => c.squad.reduce((n, id) => { const q = G.players[id]; return n + (q && q.loan && q.loan.to === c.id ? 1 : 0); }, 0);
 const loanFull = c => loansIn(c) >= LOAN_MAX;
 function askLoan(p, share) {
-  if (G.acadOnly) return { ok: false, t: "Academy only: no loans in." };
+  if (G.acadOnly && !acadBack(p)) return { ok: false, t: "Academy only: no loans in, except players who came through your academy." };
   const from = CL(p.club), T = playerLoanTerms(p);
   if (embargoed(my())) return { ok: false, t: "You can't take players on loan: the club is under a transfer embargo." };
   if (loanFull(my())) return { ok: false, t: `You already have ${LOAN_MAX} players on loan, the most a club can have: send one back or wait for the summer.` };
@@ -68,7 +68,7 @@ function redoLoan(p, share) {
   return { ok: false, t: `${from.name} say no: they want you to pay at least ${Math.round(T.min * 100)}% (${pw(p.wage * T.min)}). ${3 - T.tries} more ${3 - T.tries === 1 ? "try" : "tries"}.` };
 }
 function loanIn(p, from, share = .5, how) {
-  if (G.acadOnly) return false;  // (1.2.136) academy only: no loans in
+  if (G.acadOnly && !acadBack(p)) return false;  // (1.2.136) academy only: no loans in (1.2.256: except your own academy graduates)
   if (embargoed(my())) { news(`${p.name}'s loan is blocked: the club is under a transfer embargo.`, true); return false; }
   if (loanFull(my())) { news(`${p.name}'s loan falls through: you already have ${LOAN_MAX} players on loan, the most allowed.`, true); return false; }
   const c = my(); logMove("loanin", p, { club: clubLabel(from), share, wage: p.wage, by: how || "you" }); p.loan = { from: from.id, to: c.id, share, neg: true };

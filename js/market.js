@@ -1129,11 +1129,14 @@ function acadBackWeek(c) {
     why: p.club === -1 ? "without a club" : !inTheirXI(p) ? "not getting games" : "keen to come back" }));
   addChoice("acadBacks", `${L.length === 1 ? "One of our own wants" : `${L.length} of our own want`} to come home`, `Agents have called: ${L.length === 1 ? "this player, who came" : "these players, who came"} through your academy, would like to come back to ${c.name}. Sign any you want at these terms (fees from club cash), or tap a name for his card and negotiate yourself.`, ["Done"], { list });
 }
-// One of them: sign him at the terms the agent gave, or pass.
+// (1.2.256) The share of his wages his club wants to lend him to you now, or null if he can't be borrowed.
+const acadLoanShare = p => { if (!p || p.club < 0 || !acadBack(p) || !loansOpen() || !loanable(p) || !lendsTo(p) || inTheirXI(p) || loanFull(my())) return null; const T = playerLoanTerms(p); return T.no ? null : T.min; };
+// One of them: sign him at the terms the agent gave, borrow him (yes === 2), or pass.
 function acadBackAnswer(m, k, yes) {
   const x = m.data.list[k], p = G.players[x.pid]; if (!x || x.res) return;
   if (!yes) { x.res = "passed"; return; }
   if (!acadBack(p) || p.club !== x.from) { x.res = "gone"; return toast(`Too late: ${p ? p.name : "he"} has moved on.`); }
+  if (yes === 2) { const sh = acadLoanShare(p); if (sh == null) return toast(`${p.name} can't be borrowed now.`); const r = askLoan(p, sh); toast(r.t); if (r.ok) x.res = "loaned"; if (m.data.list.every(y => y.res)) { m.done = true; m.answer = "Done"; } return; }
   if (x.fee > my().cash) return toast(`You can't afford ${p.name}'s fee (${money(x.fee)}): the club has ${money(my().cash)}.`);
   if (!windowOpen() && p.club >= 0 && !proSigning(p)) agreeIncoming(p, x.fee, x.wage);
   else signPlayer(p, x.fee, x.wage, true, "agent");
