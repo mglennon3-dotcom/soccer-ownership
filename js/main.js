@@ -533,6 +533,12 @@ function upgradeSave() {
       if (back >= 1) { s.trust = clamp(s.trust + back, 0, 100); news(`${s.name} accepts that the players who left were too good to keep at this level: his trust in you recovers (+${Math.round(back)}).`); } } }
   // (1.2.249) Lundy FC: Gareth Mulder switches to possession football in a 3-5-2 (the owner's request).
   if (!G.fixMulder && G.club != null && my().name === "Lundy FC") { const s = staffOf("manager"); if (s && s.name === "Gareth Mulder") { G.fixMulder = true; s.phil = "possession"; s.form = "3-5-2"; news(`${s.name} switches to possession football in a 3-5-2.`); } }
+  // (1.2.257) One-off: Malcolm Gilmore (Lundy FC academy) becomes a central midfielder, a playmaker, at the same rating.
+  if (G.club != null && !G.fixGilmore) { G.fixGilmore = true; const c = my(), p = c.name === "Lundy FC" && c.squad.map(P).find(q => q && q.name === "Malcolm Gilmore");
+    if (p && p.pos === "AM") { const was = p.ovr, pot = p.pot, raw = rawRole(p, "AM"); p.pos = "CM"; p.style = "PM"; delete p.rt;
+      const d = raw - rawRole(p, "CM"), ks = Object.keys(POS_W.CM), wsum = sum(ks, k => POS_W.CM[k]) || 1; for (const k of ks) p.at[k] = clamp(rh(p.at[k] + d / wsum), 1, 100);
+      setOvr(p); p.pot = Math.max(p.ovr, pot + (p.ovr - was)); for (const role in G.depth || {}) G.depth[role] = G.depth[role].filter(id => id !== p.id);
+      news(`Malcolm Gilmore moves to central midfield as a playmaker: rated ${r20(p.ovr)}.`); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
