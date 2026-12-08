@@ -912,19 +912,20 @@ const ACT = {
       : `<b>${esc(yc.name)}:</b> "Nobody's ready yet. I'd give them another season." ${ps.length ? "" : "(No academy players are 16 or over.)"}`;
     render(); },
   abulk: async el => { YPICK_SAY = "";
-    const c = my(), v = el.dataset.v, ps = [...ASEL].map(P).filter(p => p && p.acad && p.club === c.id); if (!ps.length) return;
+    const c = my(), v0 = el.dataset.v, then = v0 === "promoteLoan" ? "loan" : v0 === "promoteList" ? "list" : null, v = then ? "promote" : v0, ps = [...ASEL].map(P).filter(p => p && p.acad && p.club === c.id); if (!ps.length) return;
     const y = staffOf("youth"), over = y && ["release", "promote", "keep"].includes(v) ? youthOverrides(v, ps) : [];
     const warn = over.length ? ` ${y.name} ${v === "release" ? `rates ${over.length === ps.length && over.length > 1 ? "all of them" : over.map(p => p.name).join(", ")} and won't like it` : v === "promote" ? `doesn't think ${over.map(p => p.name).join(", ")} ${over.length > 1 ? "are" : "is"} ready` : `would let ${over.map(p => p.name).join(", ")} go`}.` : "";
     if (v === "release" && !await ask(`Release ${ps.length} academy player${ps.length > 1 ? "s" : ""}? ${ps.map(p => p.name).join(", ")}.${warn}`)) return;
-    if (v === "promote" && !await ask(`Offer professional contracts to ${ps.length} academy player${ps.length > 1 ? "s" : ""}? They join the first-team squad.${warn}`)) return;
+    if (v === "promote" && !await ask(`Offer professional contracts to ${ps.length} academy player${ps.length > 1 ? "s" : ""}? They join the first-team squad${then === "loan" ? " and go on the loan list" : then === "list" ? " and go on the transfer list" : ""}.${warn}`)) return;
     if (["release", "promote", "keep"].includes(v)) overruleYouth(v, ps);
     for (const p of ps) {
       if (v === "keep") p.keep = true; else if (v === "unkeep") p.keep = false;
-      else if (v === "promote") { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.dealY = G.year; p.wage = firstProWage(c, Math.max(p.wage, Math.round(demandWage(p, c) / 100) * 100)); logPay(p, was, "first professional contract"); }
+      else if (v === "promote") { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.dealY = G.year; p.wage = firstProWage(c, Math.max(p.wage, Math.round(demandWage(p, c) / 100) * 100)); logPay(p, was, "first professional contract");
+        if (then === "loan") p.loanList = true; else if (then === "list") { p.list = true; p.nfs = false; p.listBy = "you"; } }  // (1.2.265) promote and list in one go
       else if (v === "release") { leaveClub(p); toFreeAgent(p); }
     }
     const names = ps.map(p => p.name).join(", ");
-    news(v === "keep" ? `Kept on (they'll be given contracts when they come of age): ${names}.` : v === "unkeep" ? `No longer marked to keep: ${names}.` : v === "promote" ? `Promoted to the first-team squad on professional contracts: ${names}.` : `Released from the academy: ${names}.`, v !== "keep" && v !== "unkeep");
+    news(v === "keep" ? `Kept on (they'll be given contracts when they come of age): ${names}.` : v === "unkeep" ? `No longer marked to keep: ${names}.` : v === "promote" ? `Promoted to the first-team squad on professional contracts${then === "loan" ? " and put on the loan list" : then === "list" ? " and put on the transfer list" : ""}: ${names}.` : `Released from the academy: ${names}.`, v !== "keep" && v !== "unkeep");
     toast(`${ps.length} player${ps.length > 1 ? "s" : ""} ${v === "keep" ? "kept" : v === "unkeep" ? "unmarked" : v === "promote" ? "promoted" : "released"}.`);
     ASEL.clear(); render(); saveGame();
   },
