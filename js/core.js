@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.259";
+const VERSION = "1.2.260";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -534,7 +534,10 @@ const lgName = k => !k ? "" : k[0] === "@" ? (COUNTRY[k.slice(1)] ? COUNTRY[k.sl
 // (1.2.141) Academy only: a first professional contract pays €20 a week (w is what it would otherwise be).
 // (1.2.166) Cheap first contracts are a new-game toggle for academy-only careers (older saves keep them).
 const cheapPro = c => !!G.acadOnly && isMine(c) && G.cheapPro !== false;
-const firstProWage = (c, w) => cheapPro(c) ? 20 * 52 : w;
+// (1.2.260) Otherwise a first professional deal out of the academy is half his going rate: a lad who's never had a pro
+// contract has little leverage (and it keeps him below what established players of his rating earn).
+const FIRST_PRO = .5;
+const firstProWage = (c, w) => cheapPro(c) ? 20 * 52 : Math.max(1000, Math.round(w * FIRST_PRO / 100) * 100);
 /* (1.2.141) Academy only: a first professional contract runs three years, and his pay stays as it is until it ends (no rise
    asked for, no grievance about it, not even when the club goes full-time). Renewing it is at the going rate. */
 const proYrs = (p, c) => { if (cheapPro(c)) p.payFreeze = G.year + ACAD_PRO_YRS; return ACAD_PRO_YRS; };  // (1.2.222) always four years

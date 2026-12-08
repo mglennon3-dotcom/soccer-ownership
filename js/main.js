@@ -549,6 +549,11 @@ function upgradeSave() {
     for (const m of G.inbox) if (!m.done && m.key === "treq") { m.done = true; m.answer = "withdrawn"; }
     c.morale = Math.max(c.morale || 55, 65); c.sf = Math.max(c.sf || 0, 0); if (c.crisis && /lost the players|manager/.test(c.crisis.why || "")) delete c.crisis;
     news(`The dressing room settles${back.length ? `: ${back.join(", ")} withdraw${back.length === 1 ? "s his" : " their"} transfer request${back.length === 1 ? "" : "s"}` : ""}.`, true); } }
+  // (1.2.260) One-off (Lundy FC, summer 2043): this summer's first professional contracts were at the full going rate; they're halved.
+  if (G.club != null && !G.fixLundyPro) { const c = my(); if (c.name === "Lundy FC" && G.year === 2043 && !cheapPro(c)) { G.fixLundyPro = true; const L = [];
+    for (const p of c.squad.map(P)) { if (!p) continue; const e = (p.payLog || []).find(x => x.why === "first professional contract" && x.y === 2043);
+      if (!e || p.wage !== e.to || p.wage <= 2000) continue; const was = p.wage; p.wage = Math.max(1000, Math.round(was * FIRST_PRO / 100) * 100); logPay(p, was, "contract reset"); p.payGrudge = 0; L.push(`${p.name} ${pw(p.wage)}`); }
+    if (L.length) news(`Correction: this summer's first professional contracts are halved: ${L.join(", ")}.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
