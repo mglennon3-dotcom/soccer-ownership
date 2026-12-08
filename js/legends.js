@@ -1,6 +1,7 @@
 /* Fan favourites, club legends, popular signings, and players who go into coaching.
    - Every player builds affection (p.love[clubId]) with each club he plays for, every season: appearances, goals,
-     assists, loyalty, and more if he came through its academy. 70+ makes him a fan favourite there (about two good seasons); a legend needs 400+ and eight seasons in the side from age 20 (1.2.268).
+     assists, loyalty, and more if he came through its academy. 70+ makes him a fan favourite there (about two good seasons); a legend needs 500+ and eight seasons in the side (1.2.268).
+     Trophies, big goal and assist hauls, and clean sheets (keepers and defenders) add to it.
    - Selling or releasing a favourite upsets your supporters; keeping favourites sells shirts.
    - Legends who retire are remembered on the club's legends list, with a testimonial match that pays the club.
    - Signing a big name for your division (or bringing a favourite home) brings a wave of excitement.
@@ -10,18 +11,29 @@
 
 const FAV = 70, LEGEND = 200;  // about two good seasons for a favourite, six or more for a legend
 const loveOf = (p, cid) => (p.love || {})[cid] || 0;
-/* (1.2.268) A legend takes more than a points total: twice the affection (LEG_BAR) and at least LEG_YRS seasons in the
+/* (1.2.268) A legend takes more than a points total: much more affection (LEG_BAR) and at least LEG_YRS seasons in the
    club's side. Before, a youngster playing every week could be a "legend" at 21. LEGEND stays the scale for how much the
    fans' love counts elsewhere (staying, asking to leave). */
-const LEG_BAR = 400, LEG_YRS = 8, LEG_AGE = 20;  // only seasons from age 20 count: academy teenagers playing every week aren't legends yet
+const LEG_BAR = 500, LEG_YRS = 8;
 function seasonsAt(p, cid) { const c = G.clubs[cid]; if (!c) return 0; const ys = new Set();
-  for (const r of p.prog || []) if (r[3] === c.short && (r[4] || 0) > 0 && p.age - (G.year - r[0]) >= LEG_AGE) ys.add(r[0]);
-  if (p.club === cid && p.s && p.s.app && p.age >= LEG_AGE) ys.add(G.year); return ys.size; }
+  for (const r of p.prog || []) if (r[3] === c.short && (r[4] || 0) > 0) ys.add(r[0]);
+  if (p.club === cid && p.s && p.s.app) ys.add(G.year); return ys.size; }
 const legendAt = (p, cid) => loveOf(p, cid) >= LEG_BAR && seasonsAt(p, cid) >= LEG_YRS;
 const favLevel = (p, cid) => { const l = loveOf(p, cid); return l >= FAV && legendAt(p, cid) ? 2 : l >= FAV ? 1 : 0; };
 const isLegendOf = (s, cid) => !!(s.ex && s.ex.legendOf.includes(cid));
 const favCount = c => c.squad.filter(id => favLevel(P(id), c.id) >= 1).length;
 
+/* (1.2.268) What else the fans remember from his season at the club he's at: trophies, a big haul of goals or assists,
+   clean sheets for keepers and defenders, and individual honours. */
+const LOVE_ACC = { title: 30, cup: 20, euro: 40, promo: 15, boot: 15, glove: 15, assist: 10 };
+function loveExtra(p) {
+  let x = 0; const g = p.s.g || 0, a = p.s.a || 0, cs = p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0;
+  if (p.pos === "GK") x += cs * 1.5 + (cs >= 15 ? 10 : 0);
+  else if (p.pos === "CB" || p.pos === "FB") x += cs * 1.2 + (cs >= 15 ? 10 : 0);
+  if (g >= 20) x += 15; if (a >= 15) x += 10;
+  for (const r of p.acc || []) if (r[0] === G.year) x += LOVE_ACC[r[1]] || 0;
+  return x;
+}
 /* Each summer, before the season's numbers are cleared. */
 function loveSeason() {
   /* Each club he played for this season gets the credit for his games there. (Loans have already ended by now, so
@@ -36,7 +48,7 @@ function loveSeason() {
     for (const [c, v] of parts) {
       if (!c || !v[0]) continue;
       const home = p.hist.length && p.hist[0][1] === c.short && p.hist[0][0] <= G.year - 1, away = c.id !== p.club || c === loanAt;
-      const add = v[0] * .6 + v[1] * 1.5 + v[2] * .7 + 3 + (home ? 3 : 0) + (away ? -3 : 0);
+      const add = v[0] * .6 + v[1] * 2 + v[2] * 1.2 + 3 + (home ? 3 : 0) + (away ? -3 : 0) + (c.id === p.club ? loveExtra(p) : 0);
       const before = favLevel(p, c.id);
       (p.love ||= {})[c.id] = Math.round((loveOf(p, c.id) + Math.max(0, add)) * 10) / 10;
       const after = favLevel(p, c.id);
