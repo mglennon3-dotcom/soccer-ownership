@@ -575,7 +575,11 @@ function upgradeSave() {
     for (const p of Object.values(G.players)) { if (!p || !p.love) continue;
       for (const cid of Object.keys(p.love)) { if (legendAt(p, +cid)) (p.legN ||= {})[cid] = 1;
         else if (c && +cid === c.id && p.love[cid] >= LEGEND && c.squad.includes(p.id)) lost.push(p.name); } }
-    if (lost.length) news(`Club legend status is harder to earn now: eight seasons in the side and much more of the fans' love, which trophies, goals, assists and clean sheets all add to. For now, ${lost.join(", ")} ${lost.length > 1 ? "are fan favourites" : "is a fan favourite"} instead.`); }
+    if (lost.length) news(`Club legend status is harder to earn now: eight seasons in the side, 400 games for the club and much more of the fans' love, which trophies, goals, assists and clean sheets all add to. For now, ${lost.join(", ")} ${lost.length > 1 ? "are fan favourites" : "is a fan favourite"} instead.`); }
+  /* (1.2.270) Legends also need 400 games for the club: your players who were legends without them are fan favourites for now. */
+  if (!G.legFix2) { G.legFix2 = 1; const c = G.club != null ? G.clubs[G.club] : null;
+    const lost = c ? c.squad.map(P).filter(p => p && loveOf(p, c.id) >= LEG_BAR && seasonsAt(p, c.id) >= LEG_YRS && gamesAt(p, c.id) < LEG_GAMES) : [];
+    if (lost.length) news(`Club legends now need 400 games for the club as well. ${lost.map(p => `${p.name} (${gamesAt(p, c.id)})`).join(", ")} ${lost.length > 1 ? "are fan favourites" : "is a fan favourite"} until then.`); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

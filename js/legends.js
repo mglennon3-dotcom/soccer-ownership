@@ -1,6 +1,7 @@
 /* Fan favourites, club legends, popular signings, and players who go into coaching.
    - Every player builds affection (p.love[clubId]) with each club he plays for, every season: appearances, goals,
-     assists, loyalty, and more if he came through its academy. 70+ makes him a fan favourite there (about two good seasons); a legend needs 500+ and eight seasons in the side (1.2.268).
+     assists, loyalty, and more if he came through its academy. 70+ makes him a fan favourite there (about two good seasons); a legend needs 500+, eight seasons in the side (1.2.268)
+     and 400 games for the club (1.2.270).
      Trophies, big goal and assist hauls, and clean sheets (keepers and defenders) add to it.
    - Selling or releasing a favourite upsets your supporters; keeping favourites sells shirts.
    - Legends who retire are remembered on the club's legends list, with a testimonial match that pays the club.
@@ -14,11 +15,16 @@ const loveOf = (p, cid) => (p.love || {})[cid] || 0;
 /* (1.2.268) A legend takes more than a points total: much more affection (LEG_BAR) and at least LEG_YRS seasons in the
    club's side. Before, a youngster playing every week could be a "legend" at 21. LEGEND stays the scale for how much the
    fans' love counts elsewhere (staying, asking to leave). */
-const LEG_BAR = 500, LEG_YRS = 8;
+const LEG_BAR = 500, LEG_YRS = 8, LEG_GAMES = 400;
 function seasonsAt(p, cid) { const c = G.clubs[cid]; if (!c) return 0; const ys = new Set();
   for (const r of p.prog || []) if (r[3] === c.short && (r[4] || 0) > 0) ys.add(r[0]);
   if (p.club === cid && p.s && p.s.app) ys.add(G.year); return ys.size; }
-const legendAt = (p, cid) => loveOf(p, cid) >= LEG_BAR && seasonsAt(p, cid) >= LEG_YRS;
+// (1.2.270) Games for the club, all competitions: past seasons from his record, this season's so far.
+function gamesAt(p, cid) { const c = G.clubs[cid]; if (!c) return 0; let n = 0;
+  for (const r of p.prog || []) if (r[0] < G.year && r[3] === c.short) n += r[4] || 0;
+  const by = p.sc && p.sc.y === G.year && p.sc.by ? p.sc.by[cid] : null;
+  return n + (by ? by[0] || 0 : p.club === cid && p.s ? p.s.app || 0 : 0); }
+const legendAt = (p, cid) => loveOf(p, cid) >= LEG_BAR && seasonsAt(p, cid) >= LEG_YRS && gamesAt(p, cid) >= LEG_GAMES;
 const favLevel = (p, cid) => { const l = loveOf(p, cid); return l >= FAV && legendAt(p, cid) ? 2 : l >= FAV ? 1 : 0; };
 const isLegendOf = (s, cid) => !!(s.ex && s.ex.legendOf.includes(cid));
 const favCount = c => c.squad.filter(id => favLevel(P(id), c.id) >= 1).length;
