@@ -301,6 +301,9 @@ input[type=text]{width:100%}
 .tots{display:grid;gap:8px}
 .tots-line{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
 .tots-line .eyebrow{min-width:84px}
+.rec-me{background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:inset 3px 0 0 var(--accent);border-radius:6px;margin-inline:-6px;padding-inline:9px 6px!important;font-weight:600}
+.rec-me .lnk,.rec-me .num{color:var(--accent)}
+.rec-me .muted{color:inherit;opacity:.85}
 .tots-p.me{font-weight:700;color:var(--accent)}
 .attr-more{display:grid;gap:6px}
 .attr-more summary{cursor:pointer;padding:4px 0}
