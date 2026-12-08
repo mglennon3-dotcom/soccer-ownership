@@ -541,6 +541,14 @@ function upgradeSave() {
       news(`Malcolm Gilmore moves to central midfield as a playmaker: rated ${r20(p.ovr)}.`); } }
   // (1.2.258) One-off: players who signed a new contract this year while a transfer request stood (Fraser Lewis-Potter) drop it.
   if (G.club != null && !G.fixReqDeal) { G.fixReqDeal = true; for (const p of my().squad.map(P)) if (p && p.req && p.dealY === G.year && (p.payLog || []).some(e => e.y === G.year && ["new deal", "contract renewal", "pay rise"].includes(e.why))) dropRequest(p); }
+  // (1.2.259) One-off (Lundy FC, summer 2043): undo the fallout of the manager's exit: this summer's transfer requests
+  // withdrawn, nobody unsettled or grieving, morale back up.
+  if (G.club != null && !G.fixLundyGrief) { const c = my(); if (c.name === "Lundy FC" && G.year === 2043) { G.fixLundyGrief = true; const back = [];
+    for (const p of c.squad.map(P)) { if (!p) continue; delete p.mgrGrief; p.unsettled = 0; p.blocked = 0; p.payGrudge = 0;
+      if (p.req) { back.push(p.name); const byReq = listWho(p) === "req"; p.req = 0; if (byReq) p.list = false; delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; } }
+    for (const m of G.inbox) if (!m.done && m.key === "treq") { m.done = true; m.answer = "withdrawn"; }
+    c.morale = Math.max(c.morale || 55, 65); c.sf = Math.max(c.sf || 0, 0); if (c.crisis && /lost the players|manager/.test(c.crisis.why || "")) delete c.crisis;
+    news(`The dressing room settles${back.length ? `: ${back.join(", ")} withdraw${back.length === 1 ? "s his" : " their"} transfer request${back.length === 1 ? "" : "s"}` : ""}.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
