@@ -201,7 +201,10 @@ function staffSummer() {
     const s = c.staff[role]; if (!s) continue;
     const env = role === "manager" ? c.fac.train.lvl / 10 : role === "youth" ? c.fac.acad.lvl / 10 : clamp(.5 + budgetFactor(c.budget.scout, scoutRef(c.tier)) / 6, 0, 1);
     const up = (7 - c.tier) * .04;
-    if (ageStaff(s, clamp(env + up, 0, 1.2))) { c.staff[role] = null; news(`${s.name} retires as ${ROLES_STAFF[role].l.toLowerCase()} at ${s.age}. The job is vacant.`, true); continue; }
+    // (1.2.261) Retirement is announced a season ahead: he decides now, works one more season, and goes at the end of it.
+    const ready = ageStaff(s, clamp(env + up, 0, 1.2));
+    if (s.retireY != null && s.retireY <= G.year) { c.staff[role] = null; news(`${s.name} retires as ${ROLES_STAFF[role].l.toLowerCase()} at ${s.age}, as ${pr(s, "he")} announced a year ago. The job is vacant.`, true); continue; }
+    if (ready && s.retireY == null) { s.retireY = G.year + 1; addMsg({ type: "info", title: `${s.name} will retire at the end of next season`, body: `Your ${ROLES_STAFF[role].l.toLowerCase()}, ${s.age}, has told you ${pr(s, "he")}'ll work one more season and then retire. Time to plan for ${pr(s, "his")} successor: ${pr(s, "he")} goes when that season ends.` }); news(`${s.name} (${ROLES_STAFF[role].l.toLowerCase()}) announces ${pr(s, "he")}'ll retire at the end of next season.`, true); }
     { const t0 = s.trust; s.trust = clamp(s.trust + (visionMatch(s) - .5) * 12, 0, 100); trustNote(s, s.trust - t0, visionMatch(s) >= .5 ? "How the club is run: a good fit" : "How the club is run: a poor fit"); }
     s.rep = clamp(Math.round(s.rep + ((G.history[0] || {}).up ? 3 : 0) + (staffAvg(s) - s.rep * .75 - 18) * .1), 1, 99);
     const moved = Object.keys(s.at).map(k => s.at[k] - s.prev[k]).reduce((a, b) => a + b, 0);
