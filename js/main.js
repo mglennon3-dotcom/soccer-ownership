@@ -549,12 +549,12 @@ function upgradeSave() {
     for (const m of G.inbox) if (!m.done && m.key === "treq") { m.done = true; m.answer = "withdrawn"; }
     c.morale = Math.max(c.morale || 55, 65); c.sf = Math.max(c.sf || 0, 0); if (c.crisis && /lost the players|manager/.test(c.crisis.why || "")) delete c.crisis;
     news(`The dressing room settles${back.length ? `: ${back.join(", ")} withdraw${back.length === 1 ? "s his" : " their"} transfer request${back.length === 1 ? "" : "s"}` : ""}.`, true); } }
-  // (1.2.262) Pay levels above the new ceiling come down to it: every AI contract in that division scaled to match.
+  // (1.2.262-263) Pay levels above the new ceilings come down to them: every AI contract in that division scaled to match.
   if (G.club != null && !G.fixWinfMax && G.wInf) { G.fixWinfMax = true; const cut = [];
-    for (let t = 1; t <= 7; t++) { const w0 = G.wInf[t] || 1; if (w0 <= WINF_MAX) continue; const k = WINF_MAX / w0;
+    for (let t = 1; t <= 7; t++) { const w0 = G.wInf[t] || 1, mx = winfMax(t); if (w0 <= mx) continue; const k = mx / w0;
       for (const c of G.clubs) if (!c.gone && !c.abroad && !isMine(c) && c.tier === t) for (const id of c.squad) { const p = G.players[id]; if (p && !p.acad && !p.loan) p.wage = Math.max(1000, Math.round(p.wage * k / 100) * 100); }
-      G.wInf[t] = WINF_MAX; if (G.wBase) G.wBase[t] = Math.min(G.wBase[t] || 1, WINF_MAX); cut.push(TIER_NAME[t]); }
-    if (cut.length) { G.tierW = null; news(`Pay across the ${cut.join(" and the ")} settles back down: the going rate for a player there is about a third lower than it was.`); } }
+      G.wInf[t] = mx; if (G.wBase) G.wBase[t] = Math.min(G.wBase[t] || 1, mx); cut.push(TIER_NAME[t]); }
+    if (cut.length) { G.tierW = null; news(`The money at the top comes down: Premier Division TV and commercial income is scaled back, and pay across the ${cut.join(" and the ")} with it.`, true); } }
   // (1.2.260) One-off (Lundy FC, summer 2043): this summer's first professional contracts were at the full going rate; they're halved.
   if (G.club != null && !G.fixLundyPro) { const c = my(); if (c.name === "Lundy FC" && G.year === 2043 && !cheapPro(c)) { G.fixLundyPro = true; const L = [];
     for (const p of c.squad.map(P)) { if (!p) continue; const e = (p.payLog || []).find(x => x.why === "first professional contract" && x.y === 2043);

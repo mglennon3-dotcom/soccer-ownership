@@ -27,8 +27,8 @@ const REF_TICKET = [0, 55, 32, 25, 21, 17, 12, 8];
 const REF_CONC = [0, 6, 5, 4.5, 4, 3.5, 3, 2.5];
 const REF_SHIRT = [0, 80, 65, 58, 52, 48, 44, 40];
 // Central and merit money are pitched so a typical club, paying typical wages, roughly breaks even.
-const TV = [0, 120e6, 18e6, 2e6, 150e3, 84e3, 45e3, 8e3];  // central money per season (1.2.198: the Premier's is €120M a club, as in real life; it was €28M)
-const PRIZE_TOP = [0, 12e6, 500e3, 100e3, 50e3, 42e3, 20e3, 6e3];  // merit money for finishing top; scales down the table
+const TV = [0, 45e6, 10e6, 2e6, 150e3, 84e3, 45e3, 8e3];  // central money per season (1.2.198: the Premier's was €120M a club; 1.2.263: scaled down to €45M, the First's to €10M, so wages there stay sensible)
+const PRIZE_TOP = [0, 5e6, 500e3, 100e3, 50e3, 42e3, 20e3, 6e3];  // merit money for finishing top; scales down the table
 /* Match-day operations: stewards, policing, turnstiles, cleaning and ground staff. Every home game costs about 30% of
    the going ticket price per person through the gate, whatever you charge. */
 const MD_OPS = .3;
@@ -374,7 +374,7 @@ function localSponsor(c) {
 }
 const localKit = () => pick(["Matchday Teamwear", "County Kitwear", "Touchline Sports", "Grassroots Kit Co", "Sunday League Sports", "Terrace Teamwear", "Clubhouse Kit", "Local Leisure Sports"]);
 const KIT_BRANDS = ["Strider", "Volta", "Kinetic", "Arcus", "Tempo", "Fieldcraft", "Nova Sport", "Pulse", "Sprintline", "Ridge"];
-const COMM_T = [0, 27e6, 1.75e6, 400e3, 175e3, 154e3, 80e3, 25e3];  // a typical club's commercial value by tier, per year
+const COMM_T = [0, 9.5e6, 1.75e6, 400e3, 175e3, 154e3, 80e3, 25e3];  // a typical club's commercial value by tier, per year
 // A derby: same area, same division. A grudge match counts as one too: the next game against a club whose owner you've
 // fired back at, and every game against one you've feuded with three times or more (a lasting rivalry).
 const feudOf = id => { const f = ((G.club != null && my().feud) || {})[id]; return f && (f.g || f.n >= 3) ? f : null; };
