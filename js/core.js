@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.272";
+const VERSION = "1.2.273";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -431,6 +431,16 @@ function reachCap(p) {
   if (p.rc == null) p.rc = p.age <= 18 ? pick(REACH) : 1;
   if (p.tcF == null && p.age >= 17) p.tcF = p.rc >= 1 || R() < p.rc ? 1 : rf(.5, .9);
   return p.tcF ?? 1;
+}
+/* (1.2.273) A lift to a player's potential (a breakout, a mentor, a summer's hard work) counts for less near the top:
+   full size below 15, 40% from 15, 20% from 17, and it can't take him past 18 on its own. His potential still follows
+   his rating if he actually plays better than that. Without this, young players' ceilings kept rising past the world's
+   intake limits and top players multiplied. */
+function potBump(p, target) {
+  const was = p.pot; if (target <= was) return Math.round(target); const s = to20(was);
+  let gain = target - was; gain *= s >= 17 ? .2 : s >= 15 ? .4 : 1;
+  let out = was + gain; if (s < 18) out = Math.min(out, Math.max(was, from20(18) - .5));
+  return Math.min(100, Math.round(Math.max(out, was)));
 }
 function develop(p, dt, teamGames) {
   const c = p.club >= 0 ? CL(p.club) : null, e = envOf(c), gt = growthType(p), tf = reachCap(p);
