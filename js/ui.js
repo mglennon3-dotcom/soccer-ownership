@@ -233,6 +233,7 @@ function render() {
   $("#app").innerHTML = mast() + `<main class="wrap gut page">${body}</main>`;
   const nav2 = document.querySelector("nav.tabs"); if (nav2) nav2.scrollLeft = NAV_X;
   freezeCols();
+  if (typeof floatHead === "function") floatHead(true);
   // (1.2.113) If the page got shorter (building work hides the stands list, say), land on a real position: iPhones
   // otherwise misplace taps until you scroll. A nudge on the next frame makes Safari line its taps up again.
   const max = Math.max(0, document.documentElement.scrollHeight - innerHeight), to = Math.min(y, max); scrollTo(0, to);

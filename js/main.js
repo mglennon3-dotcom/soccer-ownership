@@ -1205,6 +1205,36 @@ window.addEventListener("scroll", () => {
   else if (MAST_COMPACT && (y < 30 || upRun > 70)) setCompact(false);
 }, { passive: true });
 window.addEventListener("resize", () => { if (!phoneWidth() && MAST_COMPACT) setCompact(false); });
+/* (1.2.266) Pinned column headings: once a long table's heading row scrolls up under the masthead, a copy of it
+   sits just below the masthead until the table has gone by. It follows the table's sideways scroll, frozen
+   columns included, and its sort buttons work like the real ones. */
+let FH = null;
+function floatHead(reset) {
+  if (reset) FH = null;
+  const m = document.querySelector(".mast"), top = m ? m.getBoundingClientRect().bottom : 0;
+  let pick = null;
+  for (const t of document.querySelectorAll(".tbl-wrap > table")) {
+    if (!t.tHead || !t.tBodies[0] || t.tBodies[0].rows.length < 8) continue;
+    const r = t.getBoundingClientRect(), h = t.tHead.getBoundingClientRect().height;
+    if (r.top < top && r.bottom > top + h * 2) { pick = t; break; }
+  }
+  let f = document.getElementById("float-head");
+  if (!pick) { if (f) f.hidden = true; return; }
+  if (!f) { f = document.createElement("div"); f.id = "float-head"; document.body.appendChild(f); FH = null; }
+  if (FH !== pick || !f.firstChild) {
+    FH = pick; const tb = pick.cloneNode(false), hd = pick.tHead.cloneNode(true);
+    tb.style.width = pick.offsetWidth + "px"; tb.style.margin = "0";
+    const src = pick.tHead.rows[0].cells, dst = hd.rows[0].cells;
+    for (let i = 0; i < src.length; i++) dst[i].style.width = src[i].getBoundingClientRect().width + "px";
+    tb.appendChild(hd); f.replaceChildren(tb);
+  }
+  const w = pick.parentElement, wr = w.getBoundingClientRect();
+  f.hidden = false; f.style.top = top + "px"; f.style.left = wr.left + "px"; f.style.width = wr.width + "px";
+  f.scrollLeft = w.scrollLeft;
+}
+document.addEventListener("scroll", () => floatHead(), { passive: true, capture: true });
+window.addEventListener("resize", () => floatHead(true));
+
 // iPhones close web apps in the background without warning: save whenever the game is put away.
 document.addEventListener("visibilitychange", () => { if (document.hidden && G && G.club != null) saveGame(); });
 window.addEventListener("pagehide", () => { if (G && G.club != null) saveGame(); });
