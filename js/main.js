@@ -563,6 +563,12 @@ function upgradeSave() {
   // (1.2.261) One-off (Lundy FC, 2043): Chris Hollins gets Ian Ogden's development, 20.
   if (G.club != null && !G.fixHollinsDev) { const c = my(), m = c.staff.manager; if (c.name === "Lundy FC" && m && m.name === "Chris Hollins") { G.fixHollinsDev = true;
     let v = m.at.dev || 50; while (v < 99 && sr20(v) < 20) v++; m.at.dev = Math.max(m.at.dev || 0, v); news(`${m.name}'s development rating is now ${sr20(m.at.dev)}.`); } }
+  // (1.2.264) One-off (Lundy FC): your players' contracts were signed at the old, inflated pay levels: nobody stays above
+  // his going rate under the new ones (players already below it keep their deals). They accept it without a grievance.
+  if (G.club != null && !G.fixMyWages && G.fixWinfMax) { const c = my(); if (c.name === "Lundy FC") { G.fixMyWages = true; const b0 = wageBill(c); let n = 0;
+    for (const p of c.squad.map(P)) { if (!p || p.acad || (p.loan && p.loan.to === c.id)) continue; const go = Math.round(demandWage(p, c) / 100) * 100;
+      if (p.wage > go) { const was = p.wage; p.wage = Math.max(1000, go); logPay(p, was, "contract reset"); p.payGrudge = 0; n++; } }
+    if (n) news(`Correction: ${n} players' contracts come down to the new going rates: the wage bill falls from ${money(b0)} to ${money(wageBill(c))} a year.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
