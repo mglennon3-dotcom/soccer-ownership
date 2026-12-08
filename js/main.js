@@ -865,6 +865,13 @@ const ACT = {
     for (const [k, [label, v]] of Object.entries(L)) { const lv = +($(`#so-${role}-${k}`) || {}).value || 0; if (lv) T[k] = { lv, v, label }; }
     if (role === "recruit") T.posK = $("#so-recruit-posK").value; STO_EDIT = null; setStaffObjectives(role, T); render(); saveGame(); },
   approach: el => { approachPartner(CL(+el.dataset.id)); render(); saveGame(); },
+  autopartners: () => { const r = autoPartners();
+    toast(r.got.length ? `${r.got.map(x => x.name).join(", ")} agreed: ${money(sum(r.got, x => affilFee(x)))} a year (${r.tried} club${r.tried === 1 ? "" : "s"} asked).` : r.tried ? `${r.tried} club${r.tried === 1 ? "" : "s"} asked; none agreed this year.` : "No clubs left to ask this year.");
+    render(); saveGame(); },
+  autofriendlies: () => { const r = autoFriendlies();
+    toast(r.got ? `${r.got} friendl${r.got === 1 ? "y" : "ies"} arranged, worth about ${money(r.total)} (${r.tried} club${r.tried === 1 ? "" : "s"} asked)${r.left ? `; ${r.left} week${r.left === 1 ? "" : "s"} still free` : ""}.` : "No club left would play you this summer.");
+    if (r.got) news(`${r.got} pre-season friendl${r.got === 1 ? "y" : "ies"} arranged at the best prices on offer, worth about ${money(r.total)}.`);
+    render(); saveGame(); },
   endpartner: async el => { const id = +el.dataset.id; if (await ask(`End the partnership with ${CL(id).name}?`)) { endPartner(id); render(); saveGame(); } },
   addfeeder: el => { addFeeder(CL(+el.dataset.id)); render(); saveGame(); },
   dropfeeder: async el => { if (await ask("End this feeder arrangement?")) { dropFeeder(+el.dataset.id); render(); } },

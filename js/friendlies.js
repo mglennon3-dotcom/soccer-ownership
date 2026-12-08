@@ -55,15 +55,26 @@ function friendlyOptions() {
 // Every club you could ask: all of England's (except yours) and every club abroad. Most won't be keen; you can still ask.
 const friendlyAll = () => G.clubs.filter(x => !isMine(x) && (x.abroad ? (G.foreign || []).includes(x.id) : !x.gone));
 const freeWeeks = () => { const used = new Set((G.friendlies || []).map(f => f.w)); const out = []; for (let w = G.phase === "summer" ? G.week : SUMMER_WEEKS; w < SUMMER_WEEKS; w++) if (!used.has(w)) out.push(w); return out; };
-function askFriendly(x, home, week) {
+function askFriendly(x, home, week, quiet) {
   const c = my(), F = (G.friendlies ||= []), free = freeWeeks();
   const w = free.includes(week) ? week : free[0]; if (w == null) return "Every pre-season week already has a friendly.";
   if ((G.fAsked ||= []).includes(x.id)) return `${x.name} have already given you an answer this summer.`;
   G.fAsked.push(x.id);
-  if (R() > Math.min(.95, friendlyInterest(x))) { news(`${x.name} turn down a pre-season friendly.`); return `${x.name} said no.`; }
+  if (R() > Math.min(.95, friendlyInterest(x))) { if (!quiet) news(`${x.name} turn down a pre-season friendly.`); return `${x.name} said no.`; }
   F.push({ w, opp: x.id, home, fee: home ? 0 : awayFee(x) });
   news(`Friendly arranged: ${home ? `${x.name} visit` : `away to ${x.name}`} in pre-season week ${w + 1}${home ? "" : ` (they'll pay ${money(awayFee(x))})`}.`);
   return null;
+}
+/* (1.2.274) One tap: fill every free pre-season week with the best-paying friendly that will have you. Clubs are asked
+   in order of what you'd make (home or away, whichever pays more) until each week has a game. Refusals use up that
+   club's answer for the summer as usual, but don't each make a news line. */
+function autoFriendlies() {
+  const asked = new Set(G.fAsked || []), val = x => { const h = homeFriendly(x); return Math.max(awayFee(x), h.gate - h.fee); };
+  const cands = friendlyAll().filter(x => !asked.has(x.id)).map(x => [x, val(x)]).sort((a, b) => b[1] - a[1]);
+  let tried = 0, got = 0, total = 0;
+  for (const [x, v] of cands) { const free = freeWeeks(); if (!free.length) break; const h = homeFriendly(x), home = h.gate - h.fee > awayFee(x);
+    tried++; if (askFriendly(x, home, free[0], true) == null) { got++; total += v; } }
+  return { tried, got, total, left: freeWeeks().length };
 }
 function friendlyWeek() {
   const c = my(), f = (G.friendlies || []).find(f => f.w === G.week); if (!f) return;

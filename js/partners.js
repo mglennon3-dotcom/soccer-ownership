@@ -150,10 +150,18 @@ function partnerCands() {
 }
 function partnerChance(x) { const c = my(); return clamp(.25 + (c.rep - x.rep + 40) / 80 + (c.fac.train.lvl - 3) * .04 + (x.own && x.own.style === "multiclub" ? .2 : 0) - (x.abroad ? .05 : 0), .05, .95); }
 const askedPartner = x => ((net().askedIds || {})[x.id]) === G.year;
-function approachPartner(x) {
+function approachPartner(x, quiet) {
   (net().askedIds ||= {})[x.id] = G.year;
   if (R() < partnerChance(x)) { partners().push({ id: x.id, rel: 60, since: G.year }); news(`${x.name}${x.abroad ? ` (${COUNTRY[x.country].name})` : ""} agree a partnership: you're now one of their feeder clubs. Expect loan offers each window.`, true); return true; }
-  news(`${x.name} turn down a partnership for now.`); return false;
+  if (!quiet) news(`${x.name} turn down a partnership for now.`); return false;
+}
+/* (1.2.274) One tap: approach partner clubs in order of the yearly fee they'd pay you until your places are full.
+   Each club can still only be asked once a year; refusals don't each make a news line. */
+function autoPartners() {
+  const cands = partnerCands().filter(x => !askedPartner(x)).sort((a, b) => affilFee(b) - affilFee(a) || partnerChance(b) - partnerChance(a));
+  let tried = 0; const got = [];
+  for (const x of cands) { if (partners().length >= MAX_PARTNERS) break; tried++; if (approachPartner(x, true)) got.push(x); }
+  return { tried, got };
 }
 /* Being a feeder pays: each partner pays you a yearly affiliation fee, set by your division (more from a club abroad
    or in the Premier Division, less from a club just above you), paid weekly. */
