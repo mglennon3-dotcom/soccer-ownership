@@ -254,7 +254,10 @@ function aiTypeFix(c) {
     if (!p.rt) startRetrain(p, "type", best[3], c); }
 }
 function aiWageFloor(c) {
-  const target = wageFloor(c), bill = aiBill(c); if (!(target > bill) || bill <= 0) return;
+  // (1.2.262) In a division at the pay ceiling the floor can't lift a squad's pay past its going rate there (Premier clubs'
+  // income would otherwise drag pay straight back up).
+  const atCap = !c.abroad && ((G.wInf || [])[c.tier] || 1) >= WINF_MAX - 1e-9;
+  const target = atCap ? Math.min(wageFloor(c), aiGoRate(c) * (c.tier === 1 ? 1.2 : 1.45)) : wageFloor(c), bill = aiBill(c); if (!(target > bill) || bill <= 0) return;
   const k = Math.min(1.5, target / bill), cap = wageCap(c);
   for (const p of c.squad.map(P)) if (p && !p.acad && !(p.loan && p.loan.to === c.id) && p.wage) p.wage = Math.min(cap, Math.round(p.wage * k / 100) * 100);
 }
