@@ -244,6 +244,13 @@ function devTick(dt) {
    Each player's honours (p.acc: [season, kind, text]): the Golden Boot (most league goals in his division), most league
    assists, the Golden Glove (most league clean sheets, goalkeepers), and the team's titles, promotions and cups for
    those who played their part (10+ games that season for the league, 5+ for a cup). */
+// (1.2.269) Academy only: the first Premier Division title and the first Champions Cup make the news with how long they took.
+function acadMilestone(name) {
+  if (!G.acadOnly || G.club == null || typeof acadChallenge !== "function") return; const c = my(), from = ownFrom(c);
+  if (c.trophies.filter(t => t[0] >= from && t[1] === name).length !== 1) return;
+  const A = acadChallenge(), n = G.year - from + 1;
+  news(`Academy challenge: ${c.name} win the ${name} for the first time, ${n} season${n === 1 ? "" : "s"} in, with only home-grown players.${A.both === G.year ? ` That's the Premier Division and the Champions Cup both done in ${n} seasons.` : ""}`, true);
+}
 function accAdd(p, kind, text) { if (p) (p.acc ||= []).push([G.year, kind, text]); }
 const accSquad = (c, min) => c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.from === c.id) && seasonAt(p, c.id)[0] >= min);
 function seasonAwards(k) {
@@ -264,6 +271,7 @@ function endSeason() {
   for (const k of LG_KEYS) {
     const L = LEAGUES[k], t = table(k), ids = t.map(r => r.id);
     const champ = CL(ids[0]); champ.trophies.push([G.year, L.name]); seasonAwards(k);
+    if (isMine(champ) && L.name === TIER_NAME[1]) acadMilestone(TIER_NAME[1]);
     for (const p of accSquad(champ, 10)) accAdd(p, "title", `${L.name} champions ${seasonLabel(G.year)}`);
     if (L.tier === 1) titleRivals(ids);
     ids.forEach((id, i) => { const x = CL(id); if (!isMine(x)) x.push = i < Math.max(2, Math.round(ids.length * .25)); x.lastF = { y: G.year, tier: L.tier, pos: i + 1, n: ids.length }; });

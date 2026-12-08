@@ -771,6 +771,22 @@ function needsCard(c) {
     <p class="small muted" style="margin-top:4px">${s ? `${esc(s.name)} is working through these in the transfer windows.` : "You have no head of recruitment to fill them."}</p></section>`;
 }
 
+/* (1.2.269) Academy only: how quickly you reach the top with home-grown players alone. Season 1 is your first season in charge. */
+function acadChallenge() {
+  const c = my(), from = ownFrom(c), H = (G.history || []).filter(h => !h.club || h.club === c.name);
+  const tr = name => { const t = c.trophies.filter(t => t[0] >= from && t[1] === name).sort((a, b) => a[0] - b[0]); return t[0] ? t[0][0] : null; };
+  const reach = H.filter(h => h.tier === 1).map(h => h.y).sort((a, b) => a - b)[0] ?? (c.tier === 1 ? G.year : null);
+  const pd = tr(TIER_NAME[1]), cc = tr("Champions Cup");
+  return { from, now: G.year - from + 1, reach, pd, cc, both: pd != null && cc != null ? Math.max(pd, cc) : null };
+}
+function acadChallengeCard() {
+  if (!G.acadOnly || G.club == null) return "";
+  const A = acadChallenge(), n = y => y - A.from + 1;
+  const row = (l, y) => `<dt>${l}</dt><dd>${y != null ? `<b>${n(y)} season${n(y) === 1 ? "" : "s"}</b> <span class="muted small">(${seasonLabel(y)})</span>` : `<span class="muted">not yet</span>`}</dd>`;
+  return `<section class="card"><div class="card-h"><h3>Academy challenge</h3><span class="small muted">season ${A.now} since ${seasonLabel(A.from)}</span></div>
+    <p class="small muted" style="margin-bottom:6px">How long it took with only players from your own academy.</p>
+    <dl class="ledger">${row("Reached the Premier Division", A.reach)}${row("Won the Premier Division", A.pd)}${row("Won the Champions Cup", A.cc)}${row("Won both", A.both)}</dl></section>`;
+}
 /* ---------- the owner's profile ---------- */
 function ownerRecord() {
   const H = G.history.slice().reverse(), c = my(), clubs = [...(G.career || []).map(x => x.club), c.name];
@@ -816,7 +832,7 @@ function pgOwner() {
       <p class="small"><b>Football:</b> ${V.style === "any" ? "whatever wins" : STYLES[V.style].l} · <b>Recruitment:</b> ${V.recruit === "any" ? "left to the experts" : ROLES_STAFF.recruit.phil[V.recruit].l}</p>
       <p class="small" style="margin-top:4px"><b>Priorities:</b> ${topPri || "none set"}</p></section>
   </div><div class="stack">
-    ${prestigeCard()}
+    ${acadChallengeCard()}${prestigeCard()}
     <section class="card"><div class="card-h"><h2>Record</h2></div><dl class="ledger">
       <dt>Seasons</dt><dd>${R.H.length}</dd><dt>Promotions</dt><dd>${R.ups}</dd><dt>Relegations</dt><dd>${R.downs}</dd><dt>Trophies</dt><dd>${R.trophies.length}</dd>
       <dt>Best finish</dt><dd style="font-family:inherit">${R.best ? `${ord(R.best.pos)}, ${LEAGUES[R.best.lg].name} (${seasonLabel(R.best.y)})` : "—"}</dd>
