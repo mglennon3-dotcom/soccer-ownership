@@ -607,6 +607,10 @@ function upgradeSave() {
       const ok = p ? legendAt(p, c.id) : (L.here ? L.here[0] >= LEG_GAMES : true) && (L.to - L.from + 1) >= LEG_YRS;
       if (!ok) out.push(L.name); return ok; });
     if (out.length) news(`Hall of Fame correction: under the new legend rules (eight seasons, 400 games for the club, and the fans' love), ${out.join(", ")} ${out.length > 1 ? "come" : "comes"} off the club legends list.`, true); }
+  /* (1.2.272) Debut cards now come the week an academy boy first plays. Boys who've already played are marked as announced,
+     so none of them gets a late card. */
+  if (!G.debFix && G.club != null) { G.debFix = 1; const c = my(), A = (G.achs ||= {});
+    for (const p of c.squad.map(P)) if (p && p.yAcad === c.id && ((p.cs || {})[c.id] || [0])[0] >= 1) A[`debut.${p.id}`] ??= G.year; }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

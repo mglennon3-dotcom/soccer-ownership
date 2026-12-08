@@ -1176,7 +1176,10 @@ function achChecks(c) {
     const h = (p.cs || {})[c.id] || [0, 0, 0];
     for (const n of [100, 250, 500]) if (h[0] >= n) ach(`apps${n}.${p.id}`, `${p.name}: ${n} games for the club`, `${POS_NAME[p.pos]}, ${p.age}. ${h[1]} goals along the way.`);
     for (const n of [50, 100, 200]) if (h[1] >= n) ach(`gls${n}.${p.id}`, `${p.name}: ${n} goals for the club`, `In ${h[0]} games.`);
-    if (p.yAcad === c.id && !p.acad && h[0] >= 1) ach(`debut.${p.id}`, `Academy graduate ${p.name} makes his debut`, `${POS_NAME[p.pos]}, ${p.age}: one of our own.`);
+    // (1.2.272) The week he first plays for the club, academy contract or not (it used to wait for his first pro contract,
+    // so a boy who'd played the season before was announced in the summer). The inbox card only: no second line in the news.
+    if (p.yAcad === c.id && h[0] >= 1 && !(G.achs ||= {})[`debut.${p.id}`]) { G.achs[`debut.${p.id}`] = G.year;
+      if (!ACH_QUIET) addMsg({ type: "ach", title: `🏅 Academy graduate ${p.name} makes his debut`, body: `${POS_NAME[p.pos]}, ${p.age}: one of our own.`, who: achWho(`debut.${p.id}`) }); }
     if (favLevel(p, c.id) === 2) ach(`legend.${p.id}`, `${p.name} is a club legend`, `The supporters will be singing his name for years.`);
     for (const a of (p.acc || []).filter(a => a[0] === G.year && ["boot", "glove", "assist"].includes(a[1]))) ach(`acc.${p.id}.${a[0]}.${a[1]}`, `${p.name}: ${a[2]}`, `An individual honour for one of ours.`);
   }
