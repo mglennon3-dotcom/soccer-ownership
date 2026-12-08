@@ -516,20 +516,23 @@ function bidMax(m) {
   const p = G.players[m.pid];
   return m.max ??= Math.max(m.amt, Math.min(tbOf(CL(m.club)), feeRound(m.amt * (p && p.list ? rf(1.04 + listDemand(p) * .1, 1.25 + listDemand(p) * .25) : rf(1.1, 1.5)) * (1 + Math.max(0, seasonForm(p || {})) * .1))));
 }
-function counterBid(m, ask) {
-  const p = G.players[m.pid], buyer = CL(m.club), max = bidMax(m);
+/* (1.2.275) A counter can ask for a sell-on clause too: the buyer weighs it as the fee plus what the clause gives
+   up (the same 15% they'd knock off to accept one), so asking X with a 20% sell-on is like asking X / 0.85 without. */
+function counterBid(m, ask, sellOn) {
+  const p = G.players[m.pid], buyer = CL(m.club), max = bidMax(m), eq = sellOn ? ask / (1 - SELL_ON.cut) : ask;
   if (!p || p.club !== G.club || m.done) return "That bid has lapsed.";
-  if (ask <= m.amt) { answerBid(m, true, false); return null; }
+  const agree = () => { m.amt = ask; if (sellOn) m.sellOn = SELL_ON.pct; m.title = `${clubLabel(buyer)} agree ${money(ask)}${sellOn ? ` plus a ${Math.round(SELL_ON.pct * 100)}% sell-on` : ""} for ${p.name}`; answerBid(m, true, false); };
+  if (eq <= m.amt) { agree(); return sellOn ? `${buyer.name} agree to ${money(ask)} with a ${Math.round(SELL_ON.pct * 100)}% sell-on.` : null; }
   m.tries = (m.tries || 0) + 1; m.age = 0;
-  if (ask <= max) { m.amt = ask; m.title = `${clubLabel(buyer)} agree ${money(ask)} for ${p.name}`; answerBid(m, true, false); return `${buyer.name} agree to ${money(ask)}.`; }
-  if (m.tries >= 3 || ask > max * 1.35 || (ask > max * 1.15 && R() < .4)) {
-    m.done = true; m.answer = `you asked ${money(ask)}; they walked away`;
-    news(`${buyer.name} walk away from talks for ${p.name}: ${money(ask)} was too much.`);
-    return `${buyer.name} walk away: ${money(ask)} was too much.`;
+  if (eq <= max) { agree(); return `${buyer.name} agree to ${money(ask)}${sellOn ? ` with a ${Math.round(SELL_ON.pct * 100)}% sell-on` : ""}.`; }
+  if (m.tries >= 3 || eq > max * 1.35 || (eq > max * 1.15 && R() < .4)) {
+    const what = `${money(ask)}${sellOn ? " with a sell-on" : ""}`; m.done = true; m.answer = `you asked ${what}; they walked away`;
+    news(`${buyer.name} walk away from talks for ${p.name}: ${what} was too much.`);
+    return `${buyer.name} walk away: ${what} was too much.`;
   }
   let up = Math.min(max, feeRound((m.amt + max) / 2)); if (up <= m.amt) up = max;
   m.amt = up; m.final = up >= max; m.title = `${clubLabel(buyer)} improve their bid to ${money(up)} for ${p.name}${m.final ? " (final offer)" : ""}`;
-  return `${buyer.name} won't pay ${money(ask)}, but they've improved their offer to ${money(up)}${m.final ? ". They say it's their final offer" : ""}.`;
+  return `${buyer.name} won't pay ${money(ask)}${sellOn ? " with a sell-on" : ""}, but they've improved their offer to ${money(up)}${m.final ? ". They say it's their final offer" : ""}.`;
 }
 
 /* ---------- bidding wars ----------

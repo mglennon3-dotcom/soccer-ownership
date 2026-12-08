@@ -892,7 +892,7 @@ const ACT = {
   advto: () => { const ph = G.phase, y = G.year; advanceN(80, () => (G.phase !== ph && !(ph === "season" && G.phase === "playoffs" && !myPlayoff())) || G.year !== y); },
   close: () => { if (ASKING) return ACT.askno(); closeModal(); }, closebg: (el, e) => { if (e.target === el) ACT.close(); },
   club: el => clubModal(+el.dataset.id), player: el => playerModal(+el.dataset.id), retired: el => retiredModal(+el.dataset.id),
-  bidctr: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; const t = counterBid(m, num($("#ctr" + m.id))); BID_SAY = t ? { id: m.id, t } : null; if (t) toast(t); render(); saveGame(); },
+  bidctr: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; const t = counterBid(m, num($("#ctr" + m.id)), el.dataset.so === "1"); BID_SAY = t ? { id: m.id, t } : null; if (t) toast(t); render(); saveGame(); },
   race: async el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || m.done) return; const v = el.dataset.v, p = G.players[m.pid];
     if (v === "out") { m.done = true; m.answer = "you pulled out"; news(`You pull out of the race for ${p.name}.`); }
     else if (v === "raise") { const f = Math.round(num($("#rf" + m.id))), w = Math.round(num($("#rw" + m.id)) * 52); if (f < m.fee || w < m.wage) return toast("You can only improve your offer.");
