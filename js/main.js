@@ -7,9 +7,27 @@ async function dbDo(mode, fn) { const db = await idb(); return new Promise((ok, 
 async function saveGame() {
   if (!G) return;
   G.saveId = G.saveId || "c" + Date.now();
+  let wins = ""; try { wins = winsLine(); } catch (e) {}
   const c = my(), info = c ? `${seasonLabel(G.year)} · ${LEAGUES[c.lg].name} · ${money(G.owner.wealth)}` : `${seasonLabel(G.year)} · between clubs · ${money(G.owner.wealth)}`;
-  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
+  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
   catch (e) { toast("Couldn't save: " + e.message); }
+}
+/* (1.2.271) The start screen's line of wins for each save: trophies by competition and, in academy only, how many
+   seasons the Premier title and the Champions Cup took. Saves from before this are read once and the line kept. */
+function winsLine() {
+  if (G.club == null) return ""; const R = ownerRecord(), n = {};
+  for (const t of R.trophies) n[t[1]] = (n[t[1]] || 0) + 1;
+  const rank = k => k === TIER_NAME[1] ? 0 : k === "Champions Cup" ? 1 : /Division|League/.test(k) ? 3 : 2;
+  const parts = Object.entries(n).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).map(([k, v]) => `${k}${v > 1 ? " ×" + v : ""}`);
+  let out = R.trophies.length ? `🏆 ${R.trophies.length}: ${parts.slice(0, 6).join(", ")}${parts.length > 6 ? ", …" : ""}` : "No trophies yet";
+  if (G.acadOnly) { const A = acadChallenge(), yrs = y => `${y - A.from + 1} seasons`;
+    out += ` · Academy: Premier title ${A.pd != null ? "in " + yrs(A.pd) : "not yet"}, Champions Cup ${A.cc != null ? "in " + yrs(A.cc) : "not yet"}`; }
+  return out;
+}
+async function savesWins(all) {
+  for (const s of all) { if (s.wins != null || !s.g) continue; const keep = G;
+    try { G = JSON.parse(s.g); s.wins = winsLine(); await dbDo("readwrite", st => st.put(s, s.id)); } catch (e) { s.wins = ""; } finally { G = keep; } }
+  return all;
 }
 async function listSaves() { try { const all = await dbDo("readonly", st => st.getAll()); return (all || []).sort((a, b) => b.at - a.at); } catch { return []; } }
 function upgradeSave() {
@@ -580,6 +598,15 @@ function upgradeSave() {
   if (!G.legFix2) { G.legFix2 = 1; const c = G.club != null ? G.clubs[G.club] : null;
     const lost = c ? c.squad.map(P).filter(p => p && loveOf(p, c.id) >= LEG_BAR && seasonsAt(p, c.id) >= LEG_YRS && gamesAt(p, c.id) < LEG_GAMES) : [];
     if (lost.length) news(`Club legends now need 400 games for the club as well. ${lost.map(p => `${p.name} (${gamesAt(p, c.id)})`).join(", ")} ${lost.length > 1 ? "are fan favourites" : "is a fan favourite"} until then.`); }
+  /* (1.2.271) Your club's Hall of Fame was filled under the old, easy rules. Each entry is checked again: a player still
+     playing must meet today's rules (500 affection, eight seasons, 400 games for the club); a retired one needs 400 games
+     and eight seasons here. The rest come off the list (they stay fan favourites). */
+  if (!G.legFix3 && G.club != null) { G.legFix3 = 1; const c = my(), out = [];
+    c.legends = (c.legends || []).filter(L => {
+      const p = Object.values(G.players).find(q => q && q.name === L.name && (q.love || {})[c.id] != null);
+      const ok = p ? legendAt(p, c.id) : (L.here ? L.here[0] >= LEG_GAMES : true) && (L.to - L.from + 1) >= LEG_YRS;
+      if (!ok) out.push(L.name); return ok; });
+    if (out.length) news(`Hall of Fame correction: under the new legend rules (eight seasons, 400 games for the club, and the fans' love), ${out.join(", ")} ${out.length > 1 ? "come" : "comes"} off the club legends list.`, true); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
@@ -740,7 +767,7 @@ function retroCosts(c) {
   return { tot, parts };
 }
 async function loadSave(id) { const s = await dbDo("readonly", st => st.get(id)); if (!s) return; G = JSON.parse(s.g); upgradeSave(); PAGE = "home"; closeModal(); render(); }
-async function start() { G = null; renderStart(await listSaves()); }
+async function start() { G = null; renderStart(await savesWins(await listSaves())); }
 
 let busy = false;
 // (1.2.195) Deadline-day bids must be answered before the game moves on.

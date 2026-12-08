@@ -590,3 +590,5 @@ details.depth-card:not([open]){padding-bottom:14px}
 .pitch:not(.live) .slot .nm{max-width:72px}
 .pitch:not(.live) .slot .rl{max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pitch:not(.live) .slot .rl.at{font-family:inherit;font-size:10.5px}
+
+.save-wins{color:var(--accent);line-height:1.35}
