@@ -641,7 +641,7 @@ function playerModal(id) {
     ${formWord(seasonForm(p)) ? `<p class="small good">Coming off ${formWord(seasonForm(p))}: clubs are taking notice.</p>` : ""}
     ${mine ? (p.rt ? rtBox(p) : p.loan && p.loan.to === G.club ? `<p class="small muted">He's on loan, so he can't retrain here. If you sign him permanently he gets a retrain with you, whatever his old club did.</p>` : retrainBox(p) + restyleBox(p)) : ""}`;
   const HONOURS = (honoursHTML(p) || `<p class="small muted">No honours yet.</p>`) + `
-    ${(() => { const L = Object.entries(p.love || {}).filter(([, l]) => l >= FAV).map(([cid, l]) => `${l >= LEGEND ? "a legend" : "a fan favourite"} at ${esc(G.clubs[+cid] ? G.clubs[+cid].name : "a former club")}`); return L.length ? `<p class="small"><b>Supporters' view:</b> ${L.join("; ")}.</p>` : ""; })()}
+    ${(() => { const L = Object.entries(p.love || {}).filter(([, l]) => l >= FAV).map(([cid, l]) => `${legendAt(p, +cid) ? "a legend" : "a fan favourite"} at ${esc(G.clubs[+cid] ? G.clubs[+cid].name : "a former club")}`); return L.length ? `<p class="small"><b>Supporters' view:</b> ${L.join("; ")}.</p>` : ""; })()}
   `;
   if (p.acad && c && !mine && !isMine(c)) { const ok = yAppOK(p), ch = ok ? yAppChance(p) : 0;
     acts = `<div class="sugg"><b class="small">Approach him for your academy</b>${my().fac.acad.lvl ? p.age > 18 ? `<p class="small muted">Too old for an academy move.</p>` : p.yAsk === G.year ? `<p class="small muted">He turned you down this season. You can try again next season.</p>`
@@ -1423,7 +1423,7 @@ function clubRecordsHTML(c) {
 function clubHofCard(c) {
   const listed = new Set((c.legends || []).map(l => l.name));
   // (1.2.130) Every legend you've had: those in the squad, out on loan, or who moved on (any that left without being written down too).
-  const now = [...c.squad.map(P), ...Object.values(G.players).filter(p => p && p.club !== c.id && !listed.has(p.name) && (p.love || {})[c.id] >= LEGEND)].filter(p => p && favLevel(p, c.id) === 2), past = (c.legends || []).slice().reverse(), inHof = n => (G.hof || []).some(h => h.name === n);
+  const now = [...c.squad.map(P), ...Object.values(G.players).filter(p => p && p.club !== c.id && !listed.has(p.name) && (p.love || {})[c.id] >= LEG_BAR)].filter(p => p && favLevel(p, c.id) === 2), past = (c.legends || []).slice().reverse(), inHof = n => (G.hof || []).some(h => h.name === n);
   const card = (o) => `<div class="hof ours"><div class="row between" style="gap:10px;align-items:flex-start">
       <div style="min-width:0"><b>${o.name}</b> <span class="pos">${o.pos}</span>${o.chip}<div class="small muted">${o.sub}</div></div>
       ${o.peak != null ? `<div style="text-align:right;flex:none">${rating(o.peak)}<div class="small muted">${o.peakL}</div></div>` : ""}</div>

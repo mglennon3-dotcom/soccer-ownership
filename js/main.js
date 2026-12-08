@@ -569,6 +569,13 @@ function upgradeSave() {
     for (const p of c.squad.map(P)) { if (!p || p.acad || (p.loan && p.loan.to === c.id)) continue; const go = Math.round(demandWage(p, c) / 100) * 100;
       if (p.wage > go) { const was = p.wage; p.wage = Math.max(1000, go); logPay(p, was, "contract reset"); p.payGrudge = 0; n++; } }
     if (n) news(`Correction: ${n} players' contracts come down to the new going rates: the wage bill falls from ${money(b0)} to ${money(wageBill(c))} a year.`, true); } }
+  /* (1.2.268) Legends are harder to earn (400 affection and eight seasons in the side). Those who still qualify keep it
+     without a second announcement; your squad hears who no longer counts as a legend. */
+  if (!G.legFix) { G.legFix = 1; const c = G.club != null ? G.clubs[G.club] : null, lost = [];
+    for (const p of Object.values(G.players)) { if (!p || !p.love) continue;
+      for (const cid of Object.keys(p.love)) { if (legendAt(p, +cid)) (p.legN ||= {})[cid] = 1;
+        else if (c && +cid === c.id && p.love[cid] >= LEGEND && c.squad.includes(p.id)) lost.push(p.name); } }
+    if (lost.length) news(`Club legend status now takes eight seasons in the side (from age 20) as well as the fans' love. For now, ${lost.join(", ")} ${lost.length > 1 ? "are fan favourites" : "is a fan favourite"} instead.`); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

@@ -1,6 +1,6 @@
 /* Fan favourites, club legends, popular signings, and players who go into coaching.
    - Every player builds affection (p.love[clubId]) with each club he plays for, every season: appearances, goals,
-     assists, loyalty, and more if he came through its academy. 70+ makes him a fan favourite there (about two good seasons), 200+ a legend (six or more).
+     assists, loyalty, and more if he came through its academy. 70+ makes him a fan favourite there (about two good seasons); a legend needs 400+ and eight seasons in the side from age 20 (1.2.268).
    - Selling or releasing a favourite upsets your supporters; keeping favourites sells shirts.
    - Legends who retire are remembered on the club's legends list, with a testimonial match that pays the club.
    - Signing a big name for your division (or bringing a favourite home) brings a wave of excitement.
@@ -10,7 +10,15 @@
 
 const FAV = 70, LEGEND = 200;  // about two good seasons for a favourite, six or more for a legend
 const loveOf = (p, cid) => (p.love || {})[cid] || 0;
-const favLevel = (p, cid) => { const l = loveOf(p, cid); return l >= LEGEND ? 2 : l >= FAV ? 1 : 0; };
+/* (1.2.268) A legend takes more than a points total: twice the affection (LEG_BAR) and at least LEG_YRS seasons in the
+   club's side. Before, a youngster playing every week could be a "legend" at 21. LEGEND stays the scale for how much the
+   fans' love counts elsewhere (staying, asking to leave). */
+const LEG_BAR = 400, LEG_YRS = 8, LEG_AGE = 20;  // only seasons from age 20 count: academy teenagers playing every week aren't legends yet
+function seasonsAt(p, cid) { const c = G.clubs[cid]; if (!c) return 0; const ys = new Set();
+  for (const r of p.prog || []) if (r[3] === c.short && (r[4] || 0) > 0 && p.age - (G.year - r[0]) >= LEG_AGE) ys.add(r[0]);
+  if (p.club === cid && p.s && p.s.app && p.age >= LEG_AGE) ys.add(G.year); return ys.size; }
+const legendAt = (p, cid) => loveOf(p, cid) >= LEG_BAR && seasonsAt(p, cid) >= LEG_YRS;
+const favLevel = (p, cid) => { const l = loveOf(p, cid); return l >= FAV && legendAt(p, cid) ? 2 : l >= FAV ? 1 : 0; };
 const isLegendOf = (s, cid) => !!(s.ex && s.ex.legendOf.includes(cid));
 const favCount = c => c.squad.filter(id => favLevel(P(id), c.id) >= 1).length;
 
@@ -32,7 +40,9 @@ function loveSeason() {
       const before = favLevel(p, c.id);
       (p.love ||= {})[c.id] = Math.round((loveOf(p, c.id) + Math.max(0, add)) * 10) / 10;
       const after = favLevel(p, c.id);
-      if (isMine(c) && after > before) news(after === 2 ? `${p.name} is now a club legend in the eyes of the supporters.` : `${p.name} has become a fan favourite.`, after === 2);
+      // (1.2.268) The legend news comes once, the first summer he qualifies (his eighth season can tip it without a change in affection).
+      const newLeg = after === 2 && !(p.legN ||= {})[c.id]; if (newLeg) p.legN[c.id] = 1;
+      if (isMine(c) && (newLeg || after > before)) news(after === 2 ? `${p.name} is now a club legend in the eyes of the supporters.` : `${p.name} has become a fan favourite.`, after === 2);
     }
   }
 }
@@ -59,10 +69,10 @@ function recordLegend(p, c) {
 /* Retirement: legends are honoured, and some players stay in football as staff. */
 function onRetire(p) {
   for (const [cid, l] of Object.entries(p.love || {})) {
-    const c = G.clubs[+cid]; if (!c || c.gone || l < LEGEND) continue;
+    const c = G.clubs[+cid]; if (!c || c.gone || !legendAt(p, +cid)) continue;
     recordLegend(p, c);
     // (1.2.158) Your legend retires (wherever he finished): you choose whether to hold a testimonial. The bigger the legend, the bigger the crowd.
-    if (isMine(c)) { const gate = Math.round(c.fans * 1.4 * REF_TICKET[c.tier] * (1 + Math.min(1, (l - LEGEND) / 400)) / 1000) * 1000;
+    if (isMine(c)) { const gate = Math.round(c.fans * 1.4 * REF_TICKET[c.tier] * (1 + Math.min(1, (l - LEG_BAR) / 400)) / 1000) * 1000;
       addChoice("testimonial", `Club legend ${p.name} retires: hold a testimonial?`, `${p.name} has hung up his boots${p.club !== c.id ? ` (he finished his career at ${p.club >= 0 && CL(p.club) ? CL(p.club).name : "another club"})` : ""}. A testimonial match at your ground would bring the supporters out to say goodbye: about ${money(gate)} for the club, and a lift for the fans. Turning it down would disappoint them.`,
         ["Hold a testimonial match", "No testimonial"], { name: p.name, gate }, 0); }
   }
@@ -72,7 +82,7 @@ DECIDE.testimonial = (m, i) => { const c = my(), d = m.data || {};
   if (i === 0) { earn("events", d.gate || 0); moodHit(c, 4); news(`${d.name}'s testimonial: a full house says goodbye, and it raises ${money(d.gate || 0)} for the club.`, true); }
   else { moodHit(c, -3); news(`No testimonial for ${d.name}: supporters are disappointed.`); } };
 function becomeStaff(p) {
-  const legendOf = Object.entries(p.love || {}).filter(([, l]) => l >= LEGEND).map(([c]) => +c), favOf = Object.entries(p.love || {}).filter(([, l]) => l >= FAV).map(([c]) => +c);
+  const legendOf = Object.keys(p.love || {}).filter(c => legendAt(p, +c)).map(c => +c), favOf = Object.entries(p.love || {}).filter(([, l]) => l >= FAV).map(([c]) => +c);
   const mine = G.club != null && (legendOf.includes(G.club) || favOf.includes(G.club));
   if (!mine && R() > .14 + (legendOf.length ? .3 : 0) + (p.peak >= 80 ? .15 : 0)) return;
   const a = p.at, brain = p.pos === "GK" ? (a.dis + a.cmp) / 2 : (a.vis + a.cmp + a.pas) / 3;
@@ -110,7 +120,7 @@ function hiredExPro(s) {
 function signingBuzz(p, c) {
   let b = Math.max(0, (p.ovr - TIER_LVL[c.tier] - 6) * 1.3) + Math.max(0, (p.peak - TIER_LVL[c.tier] - 10) * .4);
   if (favLevel(p, c.id) === 2) b += 15; else if (favLevel(p, c.id) === 1) b += 7;
-  if (Object.values(p.love || {}).some(l => l >= LEGEND)) b += 4;
+  if (Object.keys(p.love || {}).some(c => legendAt(p, +c))) b += 4;
   return clamp(Math.round(b), 0, 30);
 }
 function signingBoost(p, c) {
