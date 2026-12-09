@@ -572,7 +572,7 @@ const youthBase = (c, lvl) => 40 + lvl * 2.2 + (7 - c.tier) * 1.2 + youthPedigre
    graduates who was a regular that season (20+ games, for any club) adds 1 if rated 13+, 2 if 16+, 3 if 18+, and the
    score fades 15% a year. Clubs are then ranked: in England the top 5 (with enough production) are renowned, the next 10
    have a good record; abroad, the top 12 and the next 20. The rest sit near zero; a few have a poor record. A new game
-   starts from history: the biggest clubs (by reputation) with a head start, then it's all down to what they produce. */
+   starts with a random handful of clubs, at any level, holding a name; then it's all down to what they produce. */
 const PED_N = { eng: [5, 10], abroad: [12, 20] };
 function pedigreePts() {
   const pts = {}; for (const q of Object.values(G.players)) { if (!q || q.acad || q.yAcad == null || (q.s && q.s.app || 0) < 20) continue;
@@ -592,10 +592,16 @@ function pedigreeRank() {
 function pedigreeInit() {
   G.ped2 = 1; const pts = {}; for (const q of Object.values(G.players)) { if (!q || q.acad || q.yAcad == null) continue;
     const g = Math.max(q.s && q.s.app || 0, (q.last && q.last.app) || 0); if (g < 20) continue; const r = r20(q.ovr); if (r >= 13) pts[q.yAcad] = (pts[q.yAcad] || 0) + (r >= 18 ? 3 : r >= 16 ? 2 : 1); }
+  // Who starts with a name is down to chance, at any level: a handful of random clubs in England and abroad have a long
+  // record of producing players, a few more a decent one. (Where a save already has graduates playing, they count too.)
+  const seed = new Map();
+  for (const [abroad, [nr, ng]] of [[false, PED_N.eng], [true, PED_N.abroad]]) {
+    const pool = shuffle(G.clubs.filter(x => (!x.gone || x.abroad) && !!x.abroad === abroad && !isMine(x)));
+    pool.forEach((x, i) => seed.set(x.id, i < nr ? rf(25, 45) : i < nr + ng ? rf(8, 20) : Math.max(0, normal() * 1.2)));
+  }
   for (const x of G.clubs) {
-    const hist = x.abroad || x.tier <= 2 ? Math.max(0, ((x.rep || 50) - 58) / 3 + normal() * 2.5) : Math.max(0, normal() * 1.2);
-    x.ysc = Math.round(Math.max(isMine(x) ? 0 : hist * (Object.keys(pts).length > 20 ? .5 : 1), (pts[x.id] || 0) * 4) * 10) / 10;
-    if (!isMine(x) && R() < .08) x.ypoor = Math.round(rf(-3, -1) * 10) / 10;
+    x.ysc = Math.round(Math.max(seed.get(x.id) || 0, (pts[x.id] || 0) * 4) * 10) / 10;
+    if (!isMine(x) && x.ysc < 2 && R() < .08) x.ypoor = Math.round(rf(-3, -1) * 10) / 10;
   }
   pedigreeRank();
 }
