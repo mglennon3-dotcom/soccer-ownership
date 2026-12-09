@@ -234,7 +234,17 @@ function foreignBuys() {
       if (gap <= 0 || R() > Math.min(.06, .01 + gap * .005)) continue;
       const fee = Math.round(aiFee(p) / 1e4) * 1e4, to = buyers.filter(x => Math.abs(x.lvl - p.ovr) < 6 && x.rep >= (c.rep || 0) - 3 && canAfford(x, fee) && acceptsMove(p, x)); if (!to.length) continue; const b = pick(to);
       aiTransfer(p, b, fee); p.wage = aiWage(p, b); p.yrs = aiYears(p, b); aiSquadCheck(c, true); G.exports = (G.exports || 0) + 1;
-      if (c.lg === (my() || {}).lg || p.ovr >= 85) news(`${p.name} leaves ${c.name} for ${b.name} in ${COUNTRY[b.country].name}.`); } } }
+      if (c.lg === (my() || {}).lg || p.ovr >= 85) news(`${p.name} leaves ${c.name} for ${b.name} in ${COUNTRY[b.country].name}.`); } }
+  /* (1.2.286) And abroad: a player well above his club's standard is picked up by a bigger club elsewhere abroad (the way
+     Portugal's and the Netherlands' best go to Spain, Italy and Germany), so the smaller leagues don't hoard talent and
+     creep up on the big ones. */
+  for (const c of buyers) for (const p of c.squad.map(P)) { if (!p || p.acad || p.loan || p.age > 30 || p.inW === windowId()) continue;
+    const gap = p.ovr - c.lvl - 4; if (gap <= 0 || R() > Math.min(.25, .05 + gap * .03)) continue;
+    const fee = Math.round(aiFee(p) / 1e4) * 1e4, to = buyers.filter(x => x !== c && x.lvl >= c.lvl + 2 && Math.abs(x.lvl - p.ovr) < 6 && canAfford(x, fee) && acceptsMove(p, x)); if (!to.length) continue;
+    const b = to.sort((a, z) => z.lvl - a.lvl)[Math.floor(R() * Math.min(3, to.length))];
+    aiTransfer(p, b, fee); p.wage = aiWage(p, b); p.yrs = aiYears(p, b);
+    if (p.ovr >= 88 || p.yAcad === G.club) news(`${p.name} leaves ${c.name} (${COUNTRY[c.country].name}) for ${b.name} (${COUNTRY[b.country].name}).`); }
+}
 // During a window foreign clubs plug gaps from the free agents only (new players are made only in the summer).
 function foreignJanuary() { for (const id of G.foreign || []) foreignSquad(CL(id), true); }
 /* Foreign clubs' own league seasons, in the background: 38 games on the same weeks as a 20-club division. They aren't
