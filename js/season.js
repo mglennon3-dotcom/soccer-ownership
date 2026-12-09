@@ -564,7 +564,7 @@ function buyerFor(p, belowTier, feeF = 1, reach = 0) {
 /* Where an intake centres: the academy's level matters most (better coaching, better players choose it), and so does the
    club's division (a bigger club draws better players). Most still won't make it: a typical player's potential sits a few
    divisions below the first team; the best in ten reaches about the club's own level, the best in a hundred well above. */
-const youthBase = (c, lvl) => 40 + lvl * 2.2 + (7 - c.tier) * 1.2 + youthPedigree(c) * (youthPedigree(c) > 0 ? .6 : 1);  // on the old scale; each draw is converted (1.2.276: a good name counts 60%)
+const youthBase = (c, lvl) => 40 + lvl * 2.2 + (7 - c.tier) * 1.2 + youthPedigree(c) * (youthPedigree(c) > 0 ? .3 : 1);  // on the old scale; each draw is converted (1.2.276: a good name counts 60%; 1.2.283: 30%, so a name alone doesn't keep itself going)
 /* Youth pedigree: some clubs have always produced players, whatever their division; a few never have. AI clubs have it
    from history (about 1 in 8 renowned, 1 in 10 poor). Yours is earned: it grows only while your graduates are
    regulars at Premier standard (rated 13+, at any club), and fades without them (1.2.276). Points of potential on every intake. */
@@ -608,7 +608,7 @@ function pedigreeInit() {
 }
 function pedigreeSummer() {
   if (!G.ped2) pedigreeInit(); const pts = pedigreePts();
-  for (const x of G.clubs) x.ysc = Math.round(((x.ysc || 0) * .85 + (pts[x.id] || 0)) * 10) / 10;
+  for (const x of G.clubs) x.ysc = Math.round(((x.ysc || 0) * .8 + (pts[x.id] || 0)) * 10) / 10;  // (1.2.283) fades a little faster
   pedigreeRank();
 }
 const youthPedigree = c => { if (!G.ped2) pedigreeInit(); return c.ypd ?? 0; };
@@ -618,7 +618,7 @@ const pedigreeWord = c => { const v = youthPedigree(c); return v >= 4 ? ["Renown
 const acadQualityPts = (c, games = p => p.s.app || 0) => sum(Object.values(G.players).filter(p => p && p.yAcad === c.id && !p.acad && games(p) >= 20 && r20(p.ovr) >= 13), p => r20(p.ovr) >= 16 ? 2 : 1);
 const GOLD_RATE = .006;
 // (1.2.276) A renowned academy finds gems a little more often (up to half as often again), not up to three times.
-const gemMult = c => 1 + Math.max(0, youthPedigree(c)) / 20;
+const gemMult = c => 1 + Math.max(0, youthPedigree(c)) / 40;  // (1.2.283) half the old lift
 // An AI club's youth scouting (its youth manager's scouting, as yours has): how well it finds players (staff-style 0-100). Better at clubs known for youth
 // and further up the pyramid; it lifts their intakes like a youth manager's scouting does yours.
 // Mostly set by the club's level (bigger clubs, better scouts), with a spread; clubs renowned for youth rate well anywhere.
