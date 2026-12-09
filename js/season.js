@@ -580,13 +580,21 @@ function pedigreePts() {
     const r = r20(q.ovr); if (r >= 13) pts[q.yAcad] = (pts[q.yAcad] || 0) + (r >= 18 ? 3 : r >= 16 ? 2 : 1); }
   return pts;
 }
+/* (1.2.284) Abroad, no more than 7 of the renowned academies can be in the four big leagues (Germany, Spain, Italy,
+   France) together; the next best there count as good instead. */
+const PED_BIG = new Set(["GER", "ESP", "ITA", "FRA"]), PED_BIG_MAX = 7;
 function pedigreeRank() {
   const live = G.clubs.filter(x => !x.gone || x.abroad);
   for (const [abroad, [nr, ng]] of [[false, PED_N.eng], [true, PED_N.abroad]]) {
     const L = live.filter(x => !!x.abroad === abroad).sort((a, b) => (b.ysc || 0) - (a.ysc || 0));
-    L.forEach((x, i) => { const v = x.ysc || 0;
-      x.ypd = i < nr && v >= 6 ? Math.round((8 - i * (4 / Math.max(1, nr - 1))) * 10) / 10
-        : i < nr + ng && v >= 2 ? Math.round((3.8 - (i - nr) * (1.6 / Math.max(1, ng - 1))) * 10) / 10
+    const ren = []; let big = 0;
+    for (const x of L) { if (ren.length >= nr || (x.ysc || 0) < 6) break;
+      if (abroad && PED_BIG.has(x.country)) { if (big >= PED_BIG_MAX) continue; big++; }
+      ren.push(x); }
+    const isRen = new Set(ren), rest = L.filter(x => !isRen.has(x));
+    ren.forEach((x, i) => { x.ypd = Math.round((8 - i * (4 / Math.max(1, nr - 1))) * 10) / 10; });
+    rest.forEach((x, j) => { const v = x.ysc || 0;
+      x.ypd = j < ng && v >= 2 ? Math.round((3.8 - j * (1.6 / Math.max(1, ng - 1))) * 10) / 10
         : x.ypoor && v < 1 ? x.ypoor : Math.round(clamp(v * .15, 0, 1.5) * 10) / 10; });
   }
 }
