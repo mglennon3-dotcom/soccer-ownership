@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.284";
+const VERSION = "1.2.285";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -30,6 +30,13 @@ const R20_PTS = [[0, 1], [22, 1], [30, 2], [40, 4], [50, 5], [62.7, 6], [67.3, 7
 const TARGET_DIST = {
   ENG: [0, 12.1, 12.0, 11.5, 13.0, 12.5, 13.5, 6.0, 4.0, 3.5, 3.4, 2.5, 2.0, 1.5, 1.0, .65, .4, .25, .12, .05, .02],
   ABR: [0, 0, 0, 0, .11, 5.5, 17.5, 14.0, 11.5, 11.5, 13.0, 10.5, 7.0, 4.0, 2.4, 1.4, .8, .45, .2, .1, .04] };
+/* (1.2.285) Academy reputations to start with: where your academy stands in England (rank among its clubs), or a flat
+   score for a small record, or a poor name. It fades like anyone's unless your graduates keep it up. */
+const YREP = { poor: { poor: -2 }, some: { v: 1.5 }, good: { rank: 12, min: 2 }, strong: { rank: 6, min: 2 },
+  renowned: { rank: 4, min: 6 }, elite: { rank: 1, min: 6 } };
+const YREP_OPTS = [["", "None yet: earn it"], ["poor", "Poor: known for letting youngsters down"], ["some", "A little: the odd decent player"],
+  ["good", "Good: a solid record of producing players"], ["strong", "Strong: just below the very best"],
+  ["renowned", "Renowned: one of the country's best five"], ["elite", "Elite: the best academy in the country"]];
 function to20(v) { for (let i = 1; i < R20_PTS.length; i++) { const [a, x] = R20_PTS[i - 1], [b, y] = R20_PTS[i]; if (v <= b) return x + (y - x) * (v - a) / (b - a || 1); } return 20; }
 function from20(d) { for (let i = 1; i < R20_PTS.length; i++) { const [a, x] = R20_PTS[i - 1], [b, y] = R20_PTS[i]; if (d <= y && y > x) return a + (b - a) * (d - x) / (y - x); } return 100; }
 const r20 = v => clamp(Math.round(to20(v)), 1, 20);
@@ -727,7 +734,12 @@ function foundClub(o) {
   if (o.noDrop) G.noDrop = true;
   // (1.2.278) An academy reputation chosen at the start: a record built before you took over. It fades like anyone's
   // unless your graduates keep it up (good is about 12 points, renowned about 35, as the world's own seeds).
-  if (o.yrep === "good" || o.yrep === "renowned") { if (!G.ped2) pedigreeInit(); c.ysc = o.yrep === "renowned" ? 35 : 12; pedigreeRank(); }
+  if (YREP[o.yrep]) { if (!G.ped2) pedigreeInit(); const R0 = YREP[o.yrep];
+    if (R0.poor) { c.ysc = 0; c.ypoor = R0.poor; }
+    else if (R0.v != null) c.ysc = R0.v;
+    else { const others = G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x)).map(x => x.ysc || 0).sort((a, b) => b - a);
+      c.ysc = Math.round(Math.max(R0.min, (others[R0.rank - 1] || 0) + .5) * 10) / 10; }  // just above the club now at that place in England
+    pedigreeRank(); }
   if (o.acadOnly && o.acadFreeAll) G.acadFreeAll = true;
   if (o.own) { const S = c.fac.stadium;
     if (o.famen) S.amen = clamp(Math.round(o.famen), 1, 5);

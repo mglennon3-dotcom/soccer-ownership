@@ -161,7 +161,7 @@ function startMore() {
     <h3 style="margin:14px 0 8px">Facilities</h3>
     <div class="form-grid"><label>Training ground<select id="f-ftrain">${TRAIN_DESC.map((d, i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>Level ${i}: ${esc(d)}</option>`).join("")}</select></label>
       <label>Academy<select id="f-facad">${ACAD_DESC.map((d, i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>Level ${i}: ${esc(d)}</option>`).join("")}</select></label>
-      <label>Academy reputation<select id="f-yrep"><option value="">None yet: earn it</option><option value="good">Good: a decent record of producing players</option><option value="renowned">Renowned: one of the best in the country</option></select></label>
+      <label>Academy reputation<select id="f-yrep">${YREP_OPTS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
       <label>Ground facilities<select id="f-famen"><option value="">As the ground's age suggests</option>${[1, 2, 3, 4, 5].map(i => `<option value="${i}">Level ${i} of 5</option>`).join("")}</select></label>
       <label>Executive suites<input id="f-fsuites" inputmode="numeric" maxlength="4" placeholder="0"></label>
       <label>Undersoil heating<select id="f-fheat"><option value="">No</option><option value="1">Yes</option></select></label></div>
