@@ -439,7 +439,9 @@ function yearTurnover() {
   for (const s of Object.values(mine.staff).filter(Boolean)) { s.yrs--; if (s.yrs <= 0) { const role = s.role; news(`${s.name}'s contract as ${ROLES_STAFF[role].l.toLowerCase()} has ended. Renew it from the Staff page within the summer or ${pr(s, "he")} goes.`, true); s.yrs = 0; s.expiring = true; } }
   // Youth pedigree: your own graduates who were first-team regulars this season build the academy's name.
   { const grads = mine.squad.map(P).filter(p => p && p.yAcad === mine.id && !p.acad && p.s.app >= 20).length;
-    const before = youthPedigree(mine); mine.ypd = Math.round(clamp(before * .92 + grads * .6, -3, 10) * 10) / 10;
+    // (1.2.276) It builds slowly: about 0.4 a season with ten regulars, levelling off near 8 after decades (it used to
+    // reach the top, 10, within a few seasons, since in an academy-only club every regular is a graduate).
+    const before = youthPedigree(mine); mine.ypd = Math.round(clamp(before * .95 + Math.min(grads, 10) * .04, -3, 10) * 10) / 10;
     if (grads && Math.floor(mine.ypd) > Math.floor(before)) news(`${grads} academy graduate${grads > 1 ? "s were" : " was a"} first-team regular${grads > 1 ? "s" : ""} this season: the academy's reputation grows, and better players will want to join.`); }
   for (const p of Object.values(G.players)) {
     // Progression: one compact row a season [season, age, rating, club, apps, goals, assists, potential], last ten kept.
@@ -564,7 +566,7 @@ function buyerFor(p, belowTier, feeF = 1, reach = 0) {
 /* Where an intake centres: the academy's level matters most (better coaching, better players choose it), and so does the
    club's division (a bigger club draws better players). Most still won't make it: a typical player's potential sits a few
    divisions below the first team; the best in ten reaches about the club's own level, the best in a hundred well above. */
-const youthBase = (c, lvl) => 40 + lvl * 2.2 + (7 - c.tier) * 1.2 + youthPedigree(c);  // on the old scale; each draw is converted
+const youthBase = (c, lvl) => 40 + lvl * 2.2 + (7 - c.tier) * 1.2 + youthPedigree(c) * (youthPedigree(c) > 0 ? .6 : 1);  // on the old scale; each draw is converted (1.2.276: a good name counts 60%)
 /* Youth pedigree: some clubs have always produced players, whatever their division; a few never have. AI clubs have it
    from history (about 1 in 8 renowned, 1 in 10 poor). Yours is earned: it grows as your own graduates become
    first-team regulars (20+ games in a season) and fades slowly without them. Points of potential on every intake. */
@@ -572,7 +574,8 @@ const youthPedigree = c => c.ypd ??= isMine(c) ? 0 : R() < .12 ? Math.round(rf(4
 // [label, colour, what it means for the club's academy intakes]
 const pedigreeWord = c => { const v = youthPedigree(c); return v >= 4 ? ["Renowned for developing youth", "good", "its intakes have much higher potential, and more gems"] : v >= 2 ? ["A good record with youth", "good", "its intakes have a little higher potential"] : v <= -1 ? ["A poor record with youth", "warn", "its intakes have a little lower potential than its academy level suggests"] : null; };
 const GOLD_RATE = .006;
-const gemMult = c => 1 + Math.max(0, youthPedigree(c)) / 5;
+// (1.2.276) A renowned academy finds gems a little more often (up to half as often again), not up to three times.
+const gemMult = c => 1 + Math.max(0, youthPedigree(c)) / 20;
 // An AI club's youth scouting (its youth manager's scouting, as yours has): how well it finds players (staff-style 0-100). Better at clubs known for youth
 // and further up the pyramid; it lifts their intakes like a youth manager's scouting does yours.
 // Mostly set by the club's level (bigger clubs, better scouts), with a spread; clubs renowned for youth rate well anywhere.
@@ -608,11 +611,21 @@ function capIntakes(pid0) {
   kids.sort((a, b) => b.pot - a.pot);
   // (1.2.212) Each level has its own quota: a spare place at 18-20 no longer becomes an extra 17 (they used to spill down).
   const left = {}; for (let b = 20; b >= 14; b--) left[b] = Math.floor(INTAKE_TOP[b] + R());
+  G.potLeft = { y: G.year, left };  // (1.2.276) what's left goes to boys your head of youth scouts during the year
   for (const p of kids) { const r = r20(p.pot); if (r < 14) continue;
     let top = 13; for (let b = Math.min(20, r); b >= 14; b--) if (left[b] > 0) { top = b; break; }
     if (top >= 14) left[top]--;
     if (top < r) { p.pot = Math.round(from20(top + rf(0, .4))); if (r20(p.pot) > top) p.pot = Math.round(from20(top)); p.ovr = Math.min(p.ovr, p.pot); } }
   G.wonders = (G.wonders || []).filter(w => { const p = G.players[w.id]; return !p || p.pot >= 95; });
+}
+/* (1.2.276) A boy your head of youth scouts (trials, January, other academies) comes out of the same yearly world
+   allowance as the summer intakes: if the levels at and below his ceiling are used up, it's trimmed to the next free one. */
+function capScouted(p) {
+  if (!G.potLeft || G.potLeft.y !== G.year) G.potLeft = { y: G.year, left: { 20: 0, 19: 0, 18: 0, 17: 0, 16: Math.floor(INTAKE_TOP[16] / 4), 15: Math.floor(INTAKE_TOP[15] / 4), 14: Math.floor(INTAKE_TOP[14] / 4) } };
+  const left = G.potLeft.left, r = r20(p.pot); if (r < 14) return;
+  let top = 13; for (let b = Math.min(20, r); b >= 14; b--) if (left[b] > 0) { top = b; break; }
+  if (top >= 14) left[top]--;
+  if (top < r) { p.pot = Math.round(from20(top + rf(0, .4))); if (r20(p.pot) > top) p.pot = Math.round(from20(top)); p.ovr = Math.min(p.ovr, p.pot); }
 }
 function youthIntake(c) {
   const s = intakeSpec(c); if (!s) return;
@@ -691,9 +704,10 @@ function youthScoutWeek() {
     const pot = Math.round(oldToNew(drawPotential(sp.mean - 2 + (y.at.judge - 50) * .04 + (from === "academy" ? 1 : 0), sp.exc, gemMult(c)))), age = trial ? ri(15, 16) : ri(15, 17);
     const ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
     const paid = from !== "trial";
+    const tmp = { pot, ovr }; capScouted(tmp); const pot2 = tmp.pot, ovr2 = Math.min(ovr, pot2);
     // Trialists join straight away. A player from another academy (or abroad) costs compensation, so he waits for your say:
     // until then he's nobody's (club -3).
-    const p = makePlayer({ pos: pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]), ovr, age, nat: from === "abroad" ? pickNat("ENG") : "ENG", club: paid ? -3 : c.id, pot, acad: true, lean: LEAN[sp.phil], wage: 500 });
+    const p = makePlayer({ pos: pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]), ovr: ovr2, age, nat: from === "abroad" ? pickNat("ENG") : "ENG", club: paid ? -3 : c.id, pot: pot2, acad: true, lean: LEAN[sp.phil], wage: 500 });
     p.yrs = 3; const fee = paid ? youthComp(p) : 0;
     if (fee) { asks.push({ p, from, fee }); continue; }
     joinAcademy(p, c); acadLocal(p, c); got.push({ p, from, fee });

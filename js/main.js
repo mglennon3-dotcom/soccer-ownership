@@ -611,6 +611,10 @@ function upgradeSave() {
      so none of them gets a late card. */
   if (!G.debFix && G.club != null) { G.debFix = 1; const c = my(), A = (G.achs ||= {});
     for (const p of c.squad.map(P)) if (p && p.yAcad === c.id && ((p.cs || {})[c.id] || [0])[0] >= 1) A[`debut.${p.id}`] ??= G.year; }
+  /* (1.2.276) Your academy's name now builds slowly: bring it down to what it would have reached under the new rule
+     (about 0.4 a season, levelling off near 8). */
+  if (!G.ypdFix && G.club != null) { G.ypdFix = 1; const c = my(), n = Math.max(0, G.year - ownFrom(c)), cap = Math.round(8 * (1 - Math.pow(.95, n)) * 10) / 10;
+    if (youthPedigree(c) > cap) { const was = c.ypd; c.ypd = cap; news(`Correction: your academy's reputation builds more slowly now. It's ${pedigreeWord(c)[0].toLowerCase()} (${cap} rather than ${was}).`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
