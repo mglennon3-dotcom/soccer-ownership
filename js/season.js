@@ -669,20 +669,20 @@ function capScouted(p) {
   if (top >= 14) left[top]--;
   if (top < r) { p.pot = Math.round(from20(top + rf(0, .4))); if (r20(p.pot) > top) p.pot = Math.round(from20(top)); p.ovr = Math.min(p.ovr, p.pot); }
 }
-/* (1.2.277) World-class is rare: at any one time the world has only a couple of 20s (now or in the making), a handful
-   of 19s, about twenty 18s and thirty 17s. The best right now keep their places; anyone else's ceiling (and rating)
-   stops at the next level with room. */
+/* (1.2.277) World-class is rare: at any one time the world has only a couple of 20s, a handful of 19s, about twenty 18s
+   and thirty 17s. Only players actually at a level take its places (a boy's potential doesn't: 1.2.279); the best keep
+   theirs, and anyone else can't rise past the highest level with room until a place comes free. */
 const ELITE_MAX = { 20: 2, 19: 6, 18: 20, 17: 30 };
 function eliteCap() {
   const lo = from20(16.5), top = [];
-  for (const id in G.players) { const p = G.players[id]; if (p && !p.retired && (p.pot >= lo || p.ovr >= lo)) top.push(p); }
+  for (const id in G.players) { const p = G.players[id]; if (p && !p.retired && p.ovr >= lo) top.push(p); }
   if (!top.length) return;
   top.sort((a, b) => b.ovr - a.ovr || b.pot - a.pot);
   const left = { ...ELITE_MAX };
-  for (const p of top) { const r = r20(Math.max(p.pot, p.ovr)); if (r < 17) continue;
+  for (const p of top) { const r = r20(p.ovr); if (r < 17) continue;
     let b = 16; for (let k = r; k >= 17; k--) if (left[k] > 0) { b = k; break; }
     if (b >= 17) left[b]--;
-    if (b < r) { const cap = Math.floor(from20(b + .49)); p.pot = Math.min(p.pot, cap); p.ovr = Math.min(p.ovr, cap); } }
+    if (b < r) p.ovr = Math.min(p.ovr, Math.floor(from20(b + .49))); }
 }
 function youthIntake(c) {
   const s = intakeSpec(c); if (!s) return;
