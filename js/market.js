@@ -399,7 +399,10 @@ function askOdds(p, X, trials = 2000) {
   best.sort((a, b) => a - b); const q = f => best.length ? best[Math.floor(f * (best.length - 1))] : 0;
   return { pw: hit / trials, could, lo: q(.2), hi: q(.8) };
 }
+/* (1.2.287) While you sim to the end of the season (or the start of the next), none of your players can be sold. */
+let NO_SALES = false;
 function askMet(p, bids, amt, pre) {
+  if (NO_SALES) return false;
   if (!p.askP) return false;
   if (!Array.isArray(bids)) bids = bids ? [[bids, amt]] : [];
   const can = bids.map(([b, a]) => [b, bidTop(p, b, a)]).filter(([b, top]) => top >= p.askP && canAfford(b, p.askP)).sort((x, y) => y[1] - x[1]);
@@ -412,6 +415,7 @@ function askMet(p, bids, amt, pre) {
 }
 // A bigger club that wants one of your players with a release clause can simply pay it: the sale goes through.
 function clauseWeek(c) {
+  if (NO_SALES) return;
   for (const p of c.squad.map(P)) { if (!p || !p.clause || p.loan || R() > .08) continue;
     const bs = G.clubs.filter(x => !x.gone && !isMine(x) && (x.rep || 0) >= p.clause.rep && canAfford(x, p.clause.fee) && (x.abroad ? !homeBound(p) : true) && p.ovr >= (x.lvl || 0) - 4 && acceptsMove(p, x));
     if (!bs.length) continue; const b = pick(bs);
