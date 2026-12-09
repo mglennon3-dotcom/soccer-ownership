@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.277";
+const VERSION = "1.2.278";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -725,6 +725,9 @@ function foundClub(o) {
   if (o.acadOnly) G.cheapPro = !!o.cheapPro;
   if (o.acadOnly) { G.acadOnly = true; c.budget.transfer = 0; c.budget.scout = 0; c.fac.acad.lvl = Math.max(1, c.fac.acad.lvl); delete c.staff.recruit; c.staff.med = null; acadFounders(c); }
   if (o.noDrop) G.noDrop = true;
+  // (1.2.278) An academy reputation chosen at the start: a record built before you took over. It fades like anyone's
+  // unless your graduates keep it up (good is about 12 points, renowned about 35, as the world's own seeds).
+  if (o.yrep === "good" || o.yrep === "renowned") { if (!G.ped2) pedigreeInit(); c.ysc = o.yrep === "renowned" ? 35 : 12; pedigreeRank(); }
   if (o.acadOnly && o.acadFreeAll) G.acadFreeAll = true;
   if (o.own) { const S = c.fac.stadium;
     if (o.famen) S.amen = clamp(Math.round(o.famen), 1, 5);
