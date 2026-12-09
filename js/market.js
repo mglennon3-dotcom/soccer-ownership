@@ -1094,6 +1094,11 @@ function faDrain() {
    times the usual chance of a bid for each of your players, at 10-25% over the usual price. Anything unanswered when the
    window shuts is decided then. */
 let DEADLINE = false;
+// (1.2.291) Two weeks before the January window: every player whose contract ends this season, in one inbox item.
+function expiringReminder(c) {
+  const L = c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.to === c.id) && p.yrs <= 1).sort((a, b) => b.ovr - a.ovr); if (!L.length) return;
+  addMsg({ type: "info", title: `${L.length} contract${L.length > 1 ? "s" : ""} ending this season`, body: `Before the January window opens: these players' contracts run out at the end of the season. Renew the ones you want to keep, or sell them in January while they still have a fee. ${L.map(p => `${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}, ${pw(p.wage)}${p.keep ? ", protected" : ""})`).join("; ")}.`, go: "squad", goSk: "squad", goSv: "exp", goL: "Final year" });
+}
 function marketWeek() {
   const c = my();
   if (lastWindowWeek()) { addMsg({ type: "info", title: "Transfer deadline day", body: "The window shuts at the end of this week. Clubs that haven't finished their business are making late bids, often over the odds: you have to answer every bid before the game moves on." });

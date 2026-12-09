@@ -619,6 +619,11 @@ function upgradeSave() {
   if (G.club != null && !G.eliteFix) { G.eliteFix = true; const mine = new Set(my().squad), was = {}; for (const id of mine) { const p = P(id); if (p) was[id] = r20(p.ovr); }
     eliteCap(); const hit = [...mine].filter(id => P(id) && r20(P(id).ovr) < was[id]).map(id => P(id).name);
     news(`Correction: world-class players are now rare. At any one time the world has room for only ${ELITE_MAX[20]} players rated 20, ${ELITE_MAX[19]} at 19, ${ELITE_MAX[18]} at 18 and ${ELITE_MAX[17]} at 17; anyone else waits a step below until a place comes free.${hit.length ? ` At your club: ${hit.join(", ")}.` : ""}`, true); }
+  // (1.2.291) Lundy FC: Patrick Farrell, whose contract ran out without you noticing, back on a one-year deal.
+  if (G.club != null && !G.fixLundyFarrell) { const c = my(); if (c.name === "Lundy FC") { G.fixLundyFarrell = true;
+      const p = Object.values(G.players).find(q => q && q.name === "Patrick Farrell" && (q.hist || []).some(h => h[1] === c.short));
+      if (p && p.club !== c.id && !p.retired) { if (p.club >= 0) leaveClub(p); moveTo(p, c); registerNew(p, c, true); const was = p.wage; p.acad = false; p.yrs = 1; p.dealY = G.year; p.expiring = false; logPay(p, was, "contract renewal");
+        news(`Correction: ${p.name} is back on a one-year contract at ${pw(p.wage)}.`, true); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

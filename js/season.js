@@ -178,6 +178,7 @@ function seasonWeek() {
   // In the Regional League's relegation places: a warning (dropping out of the pyramid ends the game).
   if (G.phase === "season" && my().tier === 7 && !G.noDrop && [30, 38, 43].includes(G.week)) { const L = LEAGUES[my().lg], ids = table(my().lg).map(r => r.id), pos = ids.indexOf(G.club) + 1;
     if (L.down && pos > ids.length - L.down - 1) news(`Danger: ${ord(pos)} in the ${L.name}. Finish in the bottom ${L.down} and the club drops out of the league system altogether: that's the end of your time as owner.`, true); }
+  if (w === JAN[0] - 2) expiringReminder(my());  // (1.2.291)
   if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
   youthScoutWeek(); eliteCap();
