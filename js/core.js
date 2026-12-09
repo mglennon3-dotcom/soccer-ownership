@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.294";
+const VERSION = "1.2.295";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -610,7 +610,7 @@ function moveTo(p, c) { if (p.rt) delete p.rt; if (isMine(c) && (p.club !== c.id
       if (cut > 0) { earn("sellon", cut); news(`Sell-on clause: ${p.name} moves to ${c.name} for ${money(NEXT_FEE)}, and your ${Math.round(cut / NEXT_FEE * 100)}% share is ${money(cut)}.`, true);
         addMsg({ type: "info", pid: p.id, title: `Sell-on: ${money(cut)} from ${p.name}'s move`, body: `${p.name} has moved to ${c.name} for ${money(NEXT_FEE)}. The sell-on clause you put in when you sold him pays you ${money(cut)}.` }); } } }
   // Transfer history (player card): season, window, from, to and fee. NEXT_FEE is set by whoever just paid for him.
-  if (p.club !== c.id) { (p.tx ||= []).push([G.year, G.phase === "summer" ? 0 : 1, p.club, c.id, NEXT_FEE ?? 0]); if (p.tx.length > 12) p.tx.shift(); }
+  if (p.club !== c.id) { (p.tx ||= []).push([G.phase === "playoffs" ? G.year + 1 : G.year, G.phase === "summer" || G.phase === "playoffs" ? 0 : 1, p.club, c.id, NEXT_FEE ?? 0]); if (p.tx.length > 12) p.tx.shift(); }
   NEXT_FEE = null;
   p.inW = windowId(); p.req = 0; delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; p.blocked = 0; p.unsettled = 0; delete p.clause; leaveClub(p); G.fa = G.fa.filter(id => id !== p.id); p.club = c.id; p.list = false; delete p.askP; p.keep = false; p.nfs = false; p.force = false; p.acad = false; c.squad.push(p.id); p.hist.push([G.year, c.short]);  if (!isMine(c)) capSquad(c, p); }
 /* A retirement makes room for a newcomer: one young player (17-20) joins the free agents for each who retires, a little

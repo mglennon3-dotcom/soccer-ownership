@@ -638,6 +638,12 @@ function upgradeSave() {
   if (G.club != null && !G.fixLgSize && G.phase === "summer" && LG_KEYS.every(k => !G.leagues[k].next)) { G.fixLgSize = true; const n = fixLeagueSizes(); if (n) { news(`The league has put its divisions right before the new season: clubs drawn at random from the divisions that were too big are relegated, and gaps filled from below, so every division has its proper number of clubs (the National Division is back to 24). The fixtures have been redrawn.`, true);
       // This season's targets, worked out again for the right-sized division (the levels you chose stay).
       if (G.obj && G.obj.y === G.year) { const c = my(), exp = expectedPos(c); G.obj.exp = exp; G.obj.v = clubTargetLevels(c, exp); if (G.obj.lg) news(`Your league target is now: ${objText("lg", G.obj.lg)}.`, true); } } }
+  // (1.2.295) Sales that went through at a season's end, logged under the old season: moved to the new season's
+  // pre-season week 1, where their fees were paid (the player's own transfer record too).
+  if (G.club != null && !G.fixSaleSeason) { G.fixSaleSeason = true;
+    for (const m of G.tlog || []) { if (m.kind !== "out" || m.ph !== "playoffs") continue;
+      const p = G.players[m.id], t = p && (p.tx || []).find(x => x[0] === m.y && x[1] === 1 && x[2] === G.club && (x[4] || 0) === (m.fee || 0)); if (t) { t[0] = m.y + 1; t[1] = 0; }
+      m.y++; m.ph = "summer"; m.w = 0; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

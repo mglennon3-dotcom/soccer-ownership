@@ -170,8 +170,10 @@ function shortlist(c, need, max = 6) {
 /* ---------- your club's transfer activity ----------
    Every move in and out of your club, kept for the Activity page: who, when, from or to whom, the fee, the wage, and
    who did the deal. */
-function logMove(kind, p, o = {}) {
-  (G.tlog ||= []).unshift({ t: (G.tseq = (G.tseq || 0) + 1), y: G.year, ph: G.phase, w: G.week, kind, id: p.id, name: p.name, pos: p.pos, age: p.age, r: r20(p.ovr), ...o });
+// (1.2.295) A sale that goes through at the season's end (agreed while the window was shut) belongs to the new season,
+// whose accounts its fee is paid into: logged as the summer window opens (pre-season week 1).
+function logMove(kind, p, o = {}) { const nx = kind === "out" && G.phase === "playoffs";
+  (G.tlog ||= []).unshift({ t: (G.tseq = (G.tseq || 0) + 1), y: nx ? G.year + 1 : G.year, ph: nx ? "summer" : G.phase, w: nx ? 0 : G.week, kind, id: p.id, name: p.name, pos: p.pos, age: p.age, r: r20(p.ovr), ...o });
   if (G.tlog.length > 800) G.tlog.length = 800;
 }
 // How long a new signing's contract runs: as for renewals (autoYears), by his age and whether he walks into the best
