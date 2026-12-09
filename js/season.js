@@ -437,13 +437,9 @@ function yearTurnover() {
   }
   if (kept.length || gone.length) addMsg({ type: "contracts", title: `Contracts: ${kept.length} renewed, ${gone.length} released`, body: (kept.length ? `New contracts: ${kept.join(", ")}. ` : "") + (gone.length ? `Leaving: ${gone.join(", ")}.` : "") });
   for (const s of Object.values(mine.staff).filter(Boolean)) { s.yrs--; if (s.yrs <= 0) { const role = s.role; news(`${s.name}'s contract as ${ROLES_STAFF[role].l.toLowerCase()} has ended. Renew it from the Staff page within the summer or ${pr(s, "he")} goes.`, true); s.yrs = 0; s.expiring = true; } }
-  // Youth pedigree (1.2.276): an academy's name comes from turning out top-quality players year after year, the way the
-  // great academies do. Each season, every graduate of yours who was a regular (20+ games, for any club) at Premier
-  // standard (rated 13+) counts 1, a world-class one (16+) 2. The name fades about 8% a year, so it holds only while the
-  // production keeps coming: about three Premier-standard graduates a year keeps it "renowned" (4+); six, near the top.
-  { const pts = acadQualityPts(mine);
-    const before = youthPedigree(mine); mine.ypd = Math.round(clamp(before * .92 + pts * .1, -3, 10) * 10) / 10;
-    if (pts && Math.floor(mine.ypd) > Math.floor(before)) news(`Your academy's graduates are among the best around: ${pts} point${pts === 1 ? "" : "s"} of Premier-standard production this season. Its reputation grows, and better boys will want to join.`); }
+  // Youth pedigree (1.2.276): every club's, from the top-quality graduates it has produced (see pedigreeSummer).
+  { const before = youthPedigree(mine); pedigreeSummer(); const after = youthPedigree(mine), w = pedigreeWord(mine);
+    if (Math.floor(after) !== Math.floor(before) && (after >= 2 || before >= 2)) news(after > before ? `Your academy's reputation grows: it's now ${w ? w[0].toLowerCase() : "well thought of"}, and better boys will want to join.` : `Your academy's reputation slips${w ? `: ${w[0].toLowerCase()}` : " back"}. Other academies are producing more top players.`); }
   for (const p of Object.values(G.players)) {
     // Progression: one compact row a season [season, age, rating, club, apps, goals, assists, potential], last ten kept.
     // (when his season is split by club, the loan club's own row carries the loan; this one is his own club's)
@@ -571,10 +567,47 @@ const youthBase = (c, lvl) => 40 + lvl * 2.2 + (7 - c.tier) * 1.2 + youthPedigre
 /* Youth pedigree: some clubs have always produced players, whatever their division; a few never have. AI clubs have it
    from history (about 1 in 8 renowned, 1 in 10 poor). Yours is earned: it grows only while your graduates are
    regulars at Premier standard (rated 13+, at any club), and fades without them (1.2.276). Points of potential on every intake. */
-const youthPedigree = c => c.ypd ??= isMine(c) ? 0 : R() < .12 ? Math.round(rf(4, 9) * 10) / 10 : R() < .11 ? Math.round(rf(-3, -1) * 10) / 10 : Math.round(rf(-.5, 1.5) * 10) / 10;
+/* (1.2.276) Every club's youth name is earned, and only a handful are renowned, as in real football (a few in England,
+   mostly at the top, and a dozen or so elsewhere). Each club keeps a production score (c.ysc): every summer, each of its
+   graduates who was a regular that season (20+ games, for any club) adds 1 if rated 13+, 2 if 16+, 3 if 18+, and the
+   score fades 15% a year. Clubs are then ranked: in England the top 5 (with enough production) are renowned, the next 10
+   have a good record; abroad, the top 12 and the next 20. The rest sit near zero; a few have a poor record. A new game
+   starts from history: the biggest clubs (by reputation) with a head start, then it's all down to what they produce. */
+const PED_N = { eng: [5, 10], abroad: [12, 20] };
+function pedigreePts() {
+  const pts = {}; for (const q of Object.values(G.players)) { if (!q || q.acad || q.yAcad == null || (q.s && q.s.app || 0) < 20) continue;
+    const r = r20(q.ovr); if (r >= 13) pts[q.yAcad] = (pts[q.yAcad] || 0) + (r >= 18 ? 3 : r >= 16 ? 2 : 1); }
+  return pts;
+}
+function pedigreeRank() {
+  const live = G.clubs.filter(x => !x.gone || x.abroad);
+  for (const [abroad, [nr, ng]] of [[false, PED_N.eng], [true, PED_N.abroad]]) {
+    const L = live.filter(x => !!x.abroad === abroad).sort((a, b) => (b.ysc || 0) - (a.ysc || 0));
+    L.forEach((x, i) => { const v = x.ysc || 0;
+      x.ypd = i < nr && v >= 6 ? Math.round((8 - i * (4 / Math.max(1, nr - 1))) * 10) / 10
+        : i < nr + ng && v >= 2 ? Math.round((3.8 - (i - nr) * (1.6 / Math.max(1, ng - 1))) * 10) / 10
+        : x.ypoor && v < 1 ? x.ypoor : Math.round(clamp(v * .15, 0, 1.5) * 10) / 10; });
+  }
+}
+function pedigreeInit() {
+  G.ped2 = 1; const pts = {}; for (const q of Object.values(G.players)) { if (!q || q.acad || q.yAcad == null) continue;
+    const g = Math.max(q.s && q.s.app || 0, (q.last && q.last.app) || 0); if (g < 20) continue; const r = r20(q.ovr); if (r >= 13) pts[q.yAcad] = (pts[q.yAcad] || 0) + (r >= 18 ? 3 : r >= 16 ? 2 : 1); }
+  for (const x of G.clubs) {
+    const hist = x.abroad || x.tier <= 2 ? Math.max(0, ((x.rep || 50) - 58) / 3 + normal() * 2.5) : Math.max(0, normal() * 1.2);
+    x.ysc = Math.round(Math.max(isMine(x) ? 0 : hist * (Object.keys(pts).length > 20 ? .5 : 1), (pts[x.id] || 0) * 4) * 10) / 10;
+    if (!isMine(x) && R() < .08) x.ypoor = Math.round(rf(-3, -1) * 10) / 10;
+  }
+  pedigreeRank();
+}
+function pedigreeSummer() {
+  if (!G.ped2) pedigreeInit(); const pts = pedigreePts();
+  for (const x of G.clubs) x.ysc = Math.round(((x.ysc || 0) * .85 + (pts[x.id] || 0)) * 10) / 10;
+  pedigreeRank();
+}
+const youthPedigree = c => { if (!G.ped2) pedigreeInit(); return c.ypd ?? 0; };
 // [label, colour, what it means for the club's academy intakes]
 const pedigreeWord = c => { const v = youthPedigree(c); return v >= 4 ? ["Renowned for developing youth", "good", "its intakes have much higher potential, and more gems"] : v >= 2 ? ["A good record with youth", "good", "its intakes have a little higher potential"] : v <= -1 ? ["A poor record with youth", "warn", "its intakes have a little lower potential than its academy level suggests"] : null; };
-// (1.2.276) Premier-standard graduates of club c who were regulars this season: 1 each, 2 for a world-class one.
+// (old) Premier-standard graduates of club c who were regulars this season.
 const acadQualityPts = (c, games = p => p.s.app || 0) => sum(Object.values(G.players).filter(p => p && p.yAcad === c.id && !p.acad && games(p) >= 20 && r20(p.ovr) >= 13), p => r20(p.ovr) >= 16 ? 2 : 1);
 const GOLD_RATE = .006;
 // (1.2.276) A renowned academy finds gems a little more often (up to half as often again), not up to three times.

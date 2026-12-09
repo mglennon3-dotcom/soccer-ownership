@@ -611,11 +611,11 @@ function upgradeSave() {
      so none of them gets a late card. */
   if (!G.debFix && G.club != null) { G.debFix = 1; const c = my(), A = (G.achs ||= {});
     for (const p of c.squad.map(P)) if (p && p.yAcad === c.id && ((p.cs || {})[c.id] || [0])[0] >= 1) A[`debut.${p.id}`] ??= G.year; }
-  /* (1.2.276) Your academy's name now comes only from producing Premier-standard players consistently. It's reset to
-     what your graduates of that standard would hold it at (their games last season or this one). */
-  if (!G.ypdFix && G.club != null) { G.ypdFix = 1; const c = my(), pts = acadQualityPts(c, p => Math.max(p.s.app || 0, (p.last && p.last.app) || 0)), cap = Math.round(Math.min(10, pts * 1.25) * 10) / 10;
-    if (youthPedigree(c) > cap) { const was = c.ypd; c.ypd = cap; const w = pedigreeWord(c);
-      news(`Correction: an academy's reputation now comes only from producing Premier-standard players year after year. Yours goes from ${was} to ${cap}${w ? ` (${w[0].toLowerCase()})` : ""}${pts ? `: ${pts} point${pts === 1 ? "" : "s"} from graduates rated 13+ playing regularly` : ": none of your graduates is a Premier-standard regular yet"}.`, true); } }
+  /* (1.2.276) Youth reputations are re-earned: every club's comes from the top-quality graduates it produces, and only
+     a handful are renowned. Tell the owner where his academy stands now. */
+  if (!G.ped2 && G.club != null) { const c = my(), was = c.ypd; pedigreeInit(); const w = pedigreeWord(c);
+    const ren = G.clubs.filter(x => !x.gone && !x.abroad && youthPedigree(x) >= 4).map(x => x.name);
+    news(`Correction: academy reputations now come only from producing top-quality players consistently, and only a few clubs are renowned (in England: ${ren.join(", ") || "none yet"}). Yours ${was != null ? `goes from ${was} to ${c.ypd}` : `is ${c.ypd}`}${w ? `: ${w[0].toLowerCase()}` : ""}.`, true); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
