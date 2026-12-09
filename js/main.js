@@ -921,6 +921,9 @@ const ACT = {
   yapproach: async el => { const p = P(+el.dataset.id); if (!yAppOK(p)) return; if (!await ask(`Approach ${p.name} for your academy? If he says yes, ${CL(p.club).name} receive ${money(yAppFee(p))} in compensation.`)) return;
     const r = yApproach(p); playerModal(p.id); render(); saveGame(); if (r) tell(r.ok ? `${p.name} joins your academy` : `${p.name} says no`, r.t); },
   rtstop: async el => { const p = P(+el.dataset.id); if (!p || !p.rt || !await ask(`Call off ${p.name}'s retraining? He stays as he is, and he keeps his one retrain for later.`)) return; delete p.rt; playerModal(p.id); render(); saveGame(); },
+  future: async el => { const p = P(+el.dataset.id), k = el.dataset.k; if (!p || !futureOK(p)) return;
+    if (!await ask(k === "sell" ? `Tell ${p.name} you'll sell him next summer? He goes on the transfer list then, and turning down a bid from a club at a higher level would break your word.` : `Ask ${p.name} to stay and help get the club promoted? If you don't go up, he goes on the transfer list next summer.`, "Talk to him")) return;
+    const r = futurePromise(p, k); playerModal(p.id); render(); saveGame(); if (r) tell(r.ok ? `${p.name} agrees` : `${p.name} says no`, r.t); },
   restyle: async el => { const p = P(+el.dataset.id), code = el.dataset.to, O = restyleOutcome(p, code); if (!O || !restyleOK(p)) return;
     if (!await ask(`Retrain ${p.name} as ${/^[AEIOU]/.test(O.name) ? "an" : "a"} ${O.name.toLowerCase()} (${O.fit.w})? If it works he'll be rated ${r20(O.ovr)}${r20(O.ovr) === r20(p.ovr) ? " (no change)" : ` (now ${r20(p.ovr)})`}. ` + rtAsk(p, "type", code) + " It's his one retrain, whether it works or not.")) return;
     startRetrain(p, "type", code, my()); playerModal(p.id); render(); saveGame(); },

@@ -318,7 +318,7 @@ function endSeason() {
   for (const p of mine.squad.map(P)) if (p && p.blocked) p.blocked = Math.max(0, p.blocked - 1);  // a blocked move fades with time
   // Promises to players: a title challenge and Europe (top four), or promotion, judged now.
   for (const p of mine.squad.map(P)) if (p && p.ambPromise && p.ambPromise.y === G.year) { const h = G.history[0] || {}, kept = p.ambPromise.tier === 1 ? h.pos <= 4 : h.up;
-    if (kept) { p.bond = (p.bond || 0) + 1; news(`${p.name}: you kept your promise, and he's glad he stayed.`); } else { p.unsettled = Math.max(p.unsettled || 0, 16); p.payGrudge = (p.payGrudge || 0) + 1; news(`${p.name} reminds you of your promise: the club didn't deliver, and he's unsettled.`, true); }
+    if (kept) { p.bond = (p.bond || 0) + 1; news(`${p.name}: you kept your promise, and he's glad he stayed.`); } else if (p.ambPromise.go) { p.sellNext = G.year + 1; p.goPromise = Math.max(p.goPromise || 0, G.year + 1); news(`${p.name}: the club didn't go up, so as agreed he goes on the transfer list this summer.`, true); } else { p.unsettled = Math.max(p.unsettled || 0, 16); p.payGrudge = (p.payGrudge || 0) + 1; news(`${p.name} reminds you of your promise: the club didn't deliver, and he's unsettled.`, true); }
     delete p.ambPromise; }
   investorsSummer({ up: wentUp, down: wentDown }); fanCultureSummer(mine, wentUp, wentDown); wageClauses(mine, wentUp, wentDown);
   endLoans();
@@ -380,6 +380,7 @@ function endSeason() {
   if (G.sTrust && G.sTrust.freeze === G.year) { G.sTrust.freeze = 0; delete G.sTrust.fp; }
   G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; mine.prep = 0;
   G.poLast = G.po; G.year++; G.phase = "summer"; G.week = 0; G.po = null;
+  for (const p of mine.squad.map(P)) if (p && p.sellNext === G.year) { p.list = true; p.nfs = false; p.keep = false; news(`${p.name} goes on the transfer list, as you promised him.`, true); }  // (1.2.290)
   startSeason();
   completeIncoming();  // agreed deals and pre-contracts go through as the summer window opens, before pre-season week 1
   refreshOffers(mine);

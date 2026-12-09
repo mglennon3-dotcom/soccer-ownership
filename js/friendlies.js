@@ -108,7 +108,7 @@ function unhappiness(p, c) {
     const winning = c.tier === 1 ? (inEurope(c) || H.slice(0, 2).some(h => h.club === c.name && h.tier === 1 && h.pos <= 4) || (pos && pos <= 4)) : (H[0] && H[0].up) || (pos && pos <= 2);
     const over = p.ovr - TIER_LVL[c.tier];
     // (1.2.144) Not while he holds your promise that the club is going places: it's judged at the end of the season.
-    const promised = (p.ambPromise && p.ambPromise.y === G.year) || (p.yAcad === c.id && p.age <= 18);  // (1.2.148) nor a lad from your own academy, 18 or under
+    const promised = (p.ambPromise && p.ambPromise.y === G.year) || sellNextLive(p) || (p.yAcad === c.id && p.age <= 18);  // (1.2.148) nor a lad from your own academy, 18 or under
     if (!promised && (c.tier === 1 ? !winning && over >= 6 : over >= 10 && !(winning && over < 16))) { s += 1 + Math.max(0, over - 10) / 6; why.push(c.tier === 1 ? "wanting to win trophies and play in Europe" : "ambition"); } }
   // He agreed his wage: no complaint about it until he's played a season on it.
   // (1.2.141) Not while his pay is frozen.
@@ -192,6 +192,32 @@ function requestsCheck() {
       ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: u.why }, 0);
     return;  // one at a time
   }
+}
+/* (1.2.290) Talking to a player who's above your level about his future, before he asks to go. Two offers:
+   - Sell him next summer: he settles for the rest of the season, and next summer he goes on the transfer list. Turn
+     down a bid for him from a club at a higher level then and he won't forgive you.
+   - Promotion first: he stays to help you go up this season. Go up and he's glad he stayed; miss out and, as agreed, he
+     goes on the transfer list next summer. Not every player will wait: the further above your level, and the further
+     you are from the top two, the less likely he is to agree. If he says no, ask again next season. */
+const sellNextLive = p => !!p.sellNext && (G.year < p.sellNext || (G.year === p.sellNext && G.phase === "summer"));
+const overLevel = (p, c = my()) => c.tier === 1 ? 0 : p.ovr - TIER_LVL[c.tier];
+const futureOK = p => { const c = my(); return !!p && p.club === G.club && !p.acad && !p.loan && c.tier > 1 && !p.req && overLevel(p, c) > 4 && !sellNextLive(p) && !(p.ambPromise && p.ambPromise.y === G.year); };
+function upChance(p) {
+  const c = my(), over = overLevel(p, c), T = G.leagues[c.lg].tab ? table(c.lg) : [], pos = T.findIndex(r => r.id === c.id) + 1, games = ((G.leagues[c.lg].tab || {})[c.id] || {}).p || 0;
+  const H = G.history || [], rising = (H[0] && H[0].up) || (pos && pos <= 2 && games >= 5);
+  return clamp(.85 - Math.max(0, over - 10) * .05 + (rising ? .1 : 0) - (games >= 10 && pos > T.length / 2 ? .25 : 0) + loyaltyOf(p) * .1, .1, .95);
+}
+function futurePromise(p, k) {
+  const c = my(); if (!futureOK(p)) return null;
+  if (k === "sell") { p.sellNext = G.year + 1; p.goPromise = Math.max(p.goPromise || 0, G.year + 1); p.unsettled = 0;
+    news(`You tell ${p.name} you'll sell him next summer to a club at his level. He settles down for the rest of the season.`, true);
+    return { ok: true, t: `He's happy with that, and settles down for the rest of the season. Next summer he goes on the transfer list. Turn down a bid for him from a club at a higher level and he won't forgive you.` }; }
+  if (p.promNo === G.year) return { ok: false, t: `He's already told you he won't wait. Ask again next season.` };
+  if (R() < upChance(p)) { p.ambPromise = { y: G.year, tier: c.tier, go: true }; p.unsettled = 0;
+    news(`${p.name} agrees to stay and help get the club promoted. If you don't go up, he goes on the transfer list next summer.`, true);
+    return { ok: true, t: `He'll stay and help get you promoted. If you go up, he's glad he stayed. If you don't, he goes on the transfer list next summer, as agreed.` }; }
+  p.promNo = G.year; news(`${p.name} won't wait for promotion: he wants to know he'll be moving on.`, true);
+  return { ok: false, t: `He won't wait for promotion. You can still offer to sell him next summer.` };
 }
 /* Asking a player what it would take to keep him: he names his terms, one for each thing he's unhappy about, and you
    pick one (or let him go, or refuse him). Each term settles him if it answers what's really bothering him. */
