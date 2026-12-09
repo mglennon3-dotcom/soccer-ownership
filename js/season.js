@@ -696,7 +696,7 @@ function eliteStory(p, from, to) {
   opts.push(`a nagging ${pick(["hamstring", "knee", "ankle", "groin", "back"])} problem he can't quite shake has taken the edge off him`,
     `personal troubles at home have affected his focus`, `he's lost his sharpness after a difficult spell, and the spark isn't quite there`,
     `a change of role hasn't suited him, and he's no longer quite the player he was`);
-  news(`${mine ? "" : "★ "}${p.name}${at} drops from ${from} to ${to}: ${pick(opts)}.`, ours);
+  news(`${(G.favs || []).includes(p.id) ? "★ " : ""}${p.name}${mine ? "" : at} drops from ${from} to ${to}: ${pick(opts)}.`, ours);
 }
 function eliteCap() {
   const lo = from20(16.5), top = [];
