@@ -644,6 +644,13 @@ function upgradeSave() {
     for (const m of G.tlog || []) { if (m.kind !== "out" || m.ph !== "playoffs") continue;
       const p = G.players[m.id], t = p && (p.tx || []).find(x => x[0] === m.y && x[1] === 1 && x[2] === G.club && (x[4] || 0) === (m.fee || 0)); if (t) { t[0] = m.y + 1; t[1] = 0; }
       m.y++; m.ph = "summer"; m.w = 0; } }
+  // (1.2.297) Lundy FC: Luther Steele and Darius Norman withdraw their transfer requests (off the list, settled again).
+  if (G.club != null && !G.fixLundyReq35) { const c = my(); if (c.name === "Lundy FC") { G.fixLundyReq35 = true; const back = [];
+      for (const nm of ["Luther Steele", "Darius Norman"]) { const p = c.squad.map(id => G.players[id]).find(q => q && q.name === nm); if (!p) continue;
+        p.req = 0; p.list = false; delete p.askP; delete p.listBy; p.unsettled = 0; p.blocked = 0; p.payGrudge = 0; delete p.strike; delete p.struck; delete p.reqK; delete p.reqN;
+        for (const m of G.inbox) if (!m.done && ((m.data && m.data.pid === p.id && (m.key === "treq" || m.key === "keepTerms")) || (m.type === "bid" && m.pid === p.id))) { m.done = true; m.answer = "withdrawn: he's staying"; }
+        back.push(p.name); }
+      if (back.length) news(`${back.join(" and ")} withdraw${back.length > 1 ? "" : "s"} ${back.length > 1 ? "their transfer requests" : "his transfer request"} and ${back.length > 1 ? "are" : "is"} off the transfer list.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
