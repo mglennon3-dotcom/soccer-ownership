@@ -399,10 +399,10 @@ function askOdds(p, X, trials = 2000) {
   best.sort((a, b) => a - b); const q = f => best.length ? best[Math.floor(f * (best.length - 1))] : 0;
   return { pw: hit / trials, could, lo: q(.2), hi: q(.8) };
 }
-/* (1.2.287) While you sim to the end of the season (or the start of the next), none of your players can be sold. */
-let NO_SALES = false;
+/* (1.2.287) While you sim to the end of the season (or the start of the next), the only way a player leaves is a club
+   meeting his asking price or paying his release clause; when that happens the sim stops (SIM_HIT) to tell you. */
+let SIM_RUN = false, SIM_HIT = [];
 function askMet(p, bids, amt, pre) {
-  if (NO_SALES) return false;
   if (!p.askP) return false;
   if (!Array.isArray(bids)) bids = bids ? [[bids, amt]] : [];
   const can = bids.map(([b, a]) => [b, bidTop(p, b, a)]).filter(([b, top]) => top >= p.askP && canAfford(b, p.askP)).sort((x, y) => y[1] - x[1]);
@@ -411,16 +411,15 @@ function askMet(p, bids, amt, pre) {
   const [buyer, top] = can[0], fee = can.length > 1 ? Math.min(top, feeRound(p.askP + (can[1][1] - p.askP) * rf(.2, .4))) : p.askP;
   const m = addMsg({ type: "bid", pre: !!pre, keen: true, pid: p.id, club: buyer.id, amt: fee, rec: "accept", title: fee > p.askP ? `${clubLabel(buyer)} win the race for ${p.name}: ${money(fee)}, above your ${money(p.askP)} asking price` : `${clubLabel(buyer)} meet your ${money(p.askP)} asking price for ${p.name}` });
   if (can.length > 1) news(`${can.length} clubs met your asking price for ${p.name}; ${buyer.name} went highest, ${money(fee)}.`, true);
-  answerBid(m, true, "ask"); return true;
+  answerBid(m, true, "ask"); if (SIM_RUN) SIM_HIT.push(`${buyer.name} met ${p.name}'s asking price: he joins them for ${money(fee)}.`); return true;
 }
 // A bigger club that wants one of your players with a release clause can simply pay it: the sale goes through.
 function clauseWeek(c) {
-  if (NO_SALES) return;
   for (const p of c.squad.map(P)) { if (!p || !p.clause || p.loan || R() > .08) continue;
     const bs = G.clubs.filter(x => !x.gone && !isMine(x) && (x.rep || 0) >= p.clause.rep && canAfford(x, p.clause.fee) && (x.abroad ? !homeBound(p) : true) && p.ovr >= (x.lvl || 0) - 4 && acceptsMove(p, x));
     if (!bs.length) continue; const b = pick(bs);
     const m = addMsg({ type: "bid", keen: true, pid: p.id, club: b.id, amt: p.clause.fee, rec: "accept", title: `${clubLabel(b)} trigger ${p.name}'s ${money(p.clause.fee)} release clause` });
-    news(`${b.name} pay ${p.name}'s ${money(p.clause.fee)} release clause: he's going.`, true); story(`${b.name} trigger ${p.name}'s ${money(p.clause.fee)} release clause: he leaves ${c.name}.`, "clause", 3); answerBid(m, true, true); return; }
+    news(`${b.name} pay ${p.name}'s ${money(p.clause.fee)} release clause: he's going.`, true); story(`${b.name} trigger ${p.name}'s ${money(p.clause.fee)} release clause: he leaves ${c.name}.`, "clause", 3); answerBid(m, true, true); if (SIM_RUN) SIM_HIT.push(`${b.name} paid ${p.name}'s ${money(m.amt)} release clause: he's gone.`); return; }
 }
 function headAdvice(p, amt) {
   const s = staffOf("recruit"), v = valueOf(p), starter = pickXI(my()).some(o => o.p === p);

@@ -795,6 +795,7 @@ async function advanceN(n, until, sim) {
       if (until && until(before)) break;
       if (!sim && (openDecisions().length || G.inbox.some(m => m.type === "choice" && !m.done && m.age === 1 && G.set?.stop !== false)) && i > 0) break;  // stop for something that needs your answer
       if (G.ended || (!sim && deadlinePending().length)) break;
+      if (sim && SIM_HIT.length) break;  // a player has left on his asking price or release clause: stop and tell you
       if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { console.error(e); toast("Error: " + e.message); }
@@ -896,13 +897,14 @@ const ACT = {
   advmenu: () => modal(`<div class="modal-h"><h2>Continue</h2><button class="btn modal-x" data-act="close">✕</button></div><div class="modal-b"><div class="stack">
     <button class="btn" data-act="adv" data-n="1">One week</button><button class="btn" data-act="adv" data-n="4">Four weeks</button>
     <button class="btn" data-act="advto" data-k="phase">${G.phase === "summer" ? "To the start of the season" : "To the end of the season"}</button>
-    <p class="small muted">A week or four stops early when something needs your answer. Simming to the end (or start) of the season doesn't stop, and none of your players can be sold on the way.</p></div></div>`),
-  /* (1.2.287) Straight through: it doesn't stop for anything. What's waiting is left unanswered (bids are turned down,
-     choices take their usual answer when they run out), and none of your players can be sold on the way, not even on an
-     asking price or a release clause. */
+    <p class="small muted">A week or four stops early when something needs your answer. Simming to the end (or start) of the season doesn't stop for questions: bids are turned down, and it only pauses if a club meets a player's asking price or release clause.</p></div></div>`),
+  /* (1.2.287) Straight through: it doesn't stop for anything you'd have to answer. Bids are turned down and other
+     questions take your staff's usual answer; the one exception is a club meeting a player's asking price or paying his
+     release clause: he goes, and the sim stops there so you can adjust (and carry on with the same button). */
   advto: async () => { const ph = G.phase, y = G.year, to = ph === "summer" ? "the start of the season" : "the end of the season";
-    if (!await ask(`Sim straight to ${to}? It won't stop for anything: bids for your players are turned down and none of them can be sold (not even on an asking price or a release clause), and other questions are left for your staff to answer as they usually would.`, "Sim on")) return;
-    NO_SALES = true; try { await advanceN(80, () => (G.phase !== ph && !(ph === "season" && G.phase === "playoffs" && !myPlayoff())) || G.year !== y, true); } finally { NO_SALES = false; } },
+    if (!await ask(`Sim straight to ${to}? It won't stop for questions: bids for your players are turned down and other questions are left for your staff to answer as they usually would. The exception: a club that meets a player's asking price or pays his release clause gets him, and the sim stops there to let you know.`, "Sim on")) return;
+    SIM_RUN = true; SIM_HIT = []; try { await advanceN(80, () => (G.phase !== ph && !(ph === "season" && G.phase === "playoffs" && !myPlayoff())) || G.year !== y, true); } finally { SIM_RUN = false; }
+    if (SIM_HIT.length) { const t = SIM_HIT.join(" "); SIM_HIT = []; tell("Sim paused: a player has left", `${t} Make any changes you need (asking prices, release clauses, the team), then carry on.`); } },
   close: () => { if (ASKING) return ACT.askno(); closeModal(); }, closebg: (el, e) => { if (e.target === el) ACT.close(); },
   club: el => clubModal(+el.dataset.id), player: el => playerModal(+el.dataset.id), retired: el => retiredModal(+el.dataset.id),
   bidctr: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; const t = counterBid(m, num($("#ctr" + m.id)), el.dataset.so === "1"); BID_SAY = t ? { id: m.id, t } : null; if (t) toast(t); render(); saveGame(); },
