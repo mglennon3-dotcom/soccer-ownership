@@ -199,6 +199,9 @@ function requestsCheck() {
    - Promotion first: he stays to help you go up this season. Go up and he's glad he stayed; miss out and, as agreed, he
      goes on the transfer list next summer. Not every player will wait: the further above your level, and the further
      you are from the top two, the less likely he is to agree. If he says no, ask again next season. */
+// (1.2.296) The summer you promised to sell him: he stays on the transfer list (you can't take him off, protect him or make
+// him not for sale), and if he's still here when the window shuts he's furious.
+const promisedSale = p => !!p && p.sellNext === G.year && G.phase === "summer" && p.club === G.club;
 const sellNextLive = p => !!p.sellNext && (G.year < p.sellNext || (G.year === p.sellNext && G.phase === "summer"));
 const overLevel = (p, c = my()) => c.tier === 1 ? 0 : p.ovr - TIER_LVL[c.tier];
 const futureOK = p => { const c = my(); return !!p && p.club === G.club && !p.acad && !p.loan && c.tier > 1 && !p.req && overLevel(p, c) > 4 && !sellNextLive(p) && !(p.ambPromise && p.ambPromise.y === G.year); };
@@ -207,11 +210,20 @@ function upChance(p) {
   const H = G.history || [], rising = (H[0] && H[0].up) || (pos && pos <= 2 && games >= 5);
   return clamp(.85 - Math.max(0, over - 10) * .05 + (rising ? .1 : 0) - (games >= 10 && pos > T.length / 2 ? .25 : 0) + loyaltyOf(p) * .1, .1, .95);
 }
+// The summer window shuts with him still here: a broken promise. He's furious: a transfer request, deeply unsettled, and
+// the rest of the squad notes it.
+function promiseUnkept() {
+  for (const p of my().squad.map(P)) { if (!p || p.sellNext !== G.year) continue; delete p.sellNext;
+    p.req = G.year; p.list = true; p.nfs = false; p.keep = false; p.unsettled = Math.max(p.unsettled || 0, 30); p.blocked = (p.blocked || 0) + 2; p.payGrudge = (p.payGrudge || 0) + 2; p.bond = 0;
+    trust("manager", -3, null, "Players' trust in your word");
+    news(`${p.name} is furious: you promised to sell him this summer and the window has shut with him still here. He's handed in a transfer request.`, true);
+    addMsg({ type: "info", pid: p.id, title: `${p.name} is furious`, body: `You promised to sell him this summer, and the window shut with him still at the club. He's handed in a transfer request, he's deeply unsettled and it will show in his football. He stays on the transfer list; sell him in January if you can.` }); }
+}
 function futurePromise(p, k) {
   const c = my(); if (!futureOK(p)) return null;
   if (k === "sell") { p.sellNext = G.year + 1; p.goPromise = Math.max(p.goPromise || 0, G.year + 1); p.unsettled = 0;
     news(`You tell ${p.name} you'll sell him next summer to a club at his level. He settles down for the rest of the season.`, true);
-    return { ok: true, t: `He's happy with that, and settles down for the rest of the season. Next summer he goes on the transfer list. Turn down a bid for him from a club at a higher level and he won't forgive you.` }; }
+    return { ok: true, t: `He's happy with that, and settles down for the rest of the season. Next summer he goes on the transfer list and stays there. If he's still here when the window shuts, or you turn down a bid from a club at a higher level, he'll be furious.` }; }
   if (p.promNo === G.year) return { ok: false, t: `He's already told you he won't wait. Ask again next season.` };
   if (R() < upChance(p)) { p.ambPromise = { y: G.year, tier: c.tier, go: true }; p.unsettled = 0;
     news(`${p.name} agrees to stay and help get the club promoted. If you don't go up, he goes on the transfer list next summer.`, true);

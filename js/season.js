@@ -143,7 +143,8 @@ function summerWeek() {
   if (G.sumOnce === G.year && G.week === 1) { G.sumOnce = 0; try { summerStories(true, 1); } catch (e) { console.error("summer stories", e); } }  // (1.2.220) the one-off: week 2 of pre-season
   if (G.sumRrY === G.year && G.week === 2) { G.sumRrY = 0; try { summerReroll(2); } catch (e) { console.error("summer reroll", e); } }
   if (G.sumDue === G.year && G.week === 1) { G.sumDue = 0; try { summerStories(false, 1); } catch (e) { console.error("summer stories", e); } }
-  if (G.week >= SUMMER_WEEKS) {
+  for (const p of my().squad.map(P)) if (promisedSale(p)) { p.list = true; p.nfs = false; p.keep = false; }  // (1.2.296) your promise: he stays listed
+  if (G.week >= SUMMER_WEEKS) { promiseUnkept();
     G.phase = "season"; G.week = 0; trimVeterans(); if (!(my().st && my().st.y === G.year)) sellSeasonTickets(my());
     salesTargetEnd();
     if (my().offers.length) { my().offers = []; news("The commercial window closes for the season: offers not taken have lapsed. Sponsors can be signed again next pre-season."); }

@@ -472,7 +472,8 @@ function answerBid(m, accept, auto) {
   if (!p || p.club !== G.club) { m.answer = "lapsed"; return; }
   if (!accept && m.keen && p.dealY !== G.year) {
     if (deal) newDeal(p);
-    else if (p.goPromise && G.year <= p.goPromise && (bigClubFor(buyer) || (!auto && sellNextLive(p) && divLevel20(buyer) > divLevel20(my())))) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
+    else if ((p.goPromise && G.year <= p.goPromise && bigClubFor(buyer) && !sellNextLive(p)) || (!auto && promisedSale(p) && (bigClubFor(buyer) || divLevel20(buyer) > divLevel20(my())))) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
+    else if (sellNextLive(p) && !promisedSale(p)) { /* (1.2.296) an early bid turned down: he knows he goes in the summer */ }
     else { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4;
       // (1.2.234) He may hand in a transfer request, protected or not: far likelier the bigger the club he wanted (a
       // continental or Premier club for a non-league lad: most will), the more he's outgrown your level and the more often
@@ -1017,6 +1018,7 @@ const nfsGrudge = (p, c) => p.age <= 31 && (p.ovr - TIER_LVL[c.tier] >= 6 || p.w
    never list him. A player who wanted the move he's now been denied may be unsettled. */
 function setNotForSale(p, on) {
   if (on && p.req) return news(`${p.name} has asked to leave: you can't make him not for sale.`);
+  if (on && promisedSale(p)) return news(`You promised ${p.name} you'd sell him this summer: he can't be made not for sale.`);
   p.nfs = on; if (!on) return news(`${p.name} is available again: clubs can bid for him.`);
   p.list = false;
   for (const m of G.inbox.filter(m => m.type === "bid" && !m.done && m.pid === p.id)) { m.done = true; m.answer = "rejected: not for sale"; }
@@ -1025,6 +1027,7 @@ function setNotForSale(p, on) {
   if (nfsGrudge(p, my())) { p.unsettled = Math.max(p.unsettled || 0, 4); news(`${p.name} isn't happy about being made not for sale: he thinks he deserves ${p.wage < wageAt(p.ovr, my().tier) * .8 ? "more money" : "a bigger club"}.`, true); }
 }
 function ownerList(p) {
+  if (p.list && promisedSale(p)) return news(`You promised ${p.name} you'd sell him this summer: he stays on the transfer list.`);
   if (p.list && p.req) return news(`${p.name} has asked to leave: you can't take him off the transfer list.`);
   p.list = !p.list; if (p.list) { p.nfs = false; p.listBy = "you"; } else delete p.askP;
   if (!p.list) return news(`${p.name} is taken off the transfer list.`);
@@ -1046,11 +1049,13 @@ function ownerRelease(p) {
    window opens; until then the player stays (and plays) for you, and nobody else bids for him. */
 function offWindowBids(c = my()) {
   for (const p of c.squad.map(P)) {
-    if (!p.list || p.acad || p.loan || p.agreed || !canSell(p) || p.age > 33 || R() > .08 || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;
+    // (1.2.296) A player you've promised to sell next summer: after the January window, clubs try to agree his move ahead of it.
+    const early = !p.list && sellNextLive(p) && G.year < p.sellNext && G.phase === "season" && G.week > JAN[JAN.length - 1];
+    if ((!p.list && !early) || p.acad || p.loan || p.agreed || !canSell(p) || p.age > 33 || R() > (early ? .15 : .08) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;
     const want = bidders().filter(x => x.lvl >= p.ovr - 4 && x.lvl <= p.ovr + 9); if (!want.length) continue;
     const d = listDemand(p, c), buyer = wpick(want, x => bidWeight(x, p, c)), amt = Math.max(1000, feeRound(valueOf(p) * rf(.6 + d * .4, 1.1 + d * .35)));
     if (!canAfford(buyer, amt) || askMet(p, buyer, amt, true)) continue;
-    addMsg({ type: "bid", pre: true, keen: wantsMove(p, buyer, c), pid: p.id, club: buyer.id, amt, rec: headAdvice(p, amt), title: `${clubLabel(buyer)} bid ${money(amt)} for ${p.name} (listed): he'd join when the window opens` });
+    addMsg({ type: "bid", pre: true, keen: wantsMove(p, buyer, c), pid: p.id, club: buyer.id, amt, rec: headAdvice(p, amt), title: `${clubLabel(buyer)} bid ${money(amt)} for ${p.name} (${early ? "you've promised to sell him" : "listed"}): he'd join when the window opens` });
   }
 }
 // When a window opens, sales agreed while it was shut go through.
