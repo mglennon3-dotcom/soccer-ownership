@@ -341,7 +341,10 @@ function endSeason() {
       else if (e >= n - 5 && pos <= (L.tier === 1 ? 4 : 2)) story(`${c.name}, tipped to struggle, finish ${ord(pos)} in the ${L.name}.`, "shock", 2); }); }
   // Apply the moves
   G.lgWas = { y: G.year, m: Object.fromEntries(G.clubs.filter(x => x.lg).map(x => [x.id, x.lg])) };  // (1.2.162) the leagues the season was played in, for players' season rows
-  for (const [id, to] of moves) {
+  // (1.2.294) Once a season: a season's end that crashed and was run again used to apply the moves a second time
+  // (relegated clubs dropping two divisions, the gaps filled from the bottom), leaving divisions the wrong size.
+  const moveNow = G.movedY !== G.year; G.movedY = G.year;
+  if (moveNow) for (const [id, to] of moves) {
     const c = CL(id), from = c.lg;
     if (!from || !LEAGUES[from] || (to !== "OUT" && !LEAGUES[to || leagueFor(LEAGUES[from].tier + 1, c.half)])) continue;  // (a club already moved, or with nowhere to go)
     if (to !== "OUT") { const ft = LEAGUES[from].tier;
@@ -391,6 +394,30 @@ function endSeason() {
 }
 const capacity2 = c => isMine(c) ? capacity(c) : c.cap;
 function table2(k, id) { const t = G.leagues[k].tab && G.leagues[k].tab[id]; if (!t) return 0; const rows = Object.values(G.leagues[k].tab); const pos = rows.filter(r => r.pts > t.pts).length; return Math.round(4 - pos * 8 / rows.length); }
+function fixLeagueSizes() {
+  const S = k => G.leagues[k].clubs, keysAt = t => LG_KEYS.filter(k => LEAGUES[k].tier === t), cnt = ks => ks.reduce((s, k) => s + S(k).length, 0);
+  const mv = (id, to) => { const c = CL(id); G.leagues[c.lg].clubs = S(c.lg).filter(x => x !== id); const was = c.tier; c.lg = to; c.tier = LEAGUES[to].tier; if (LEAGUES[to].half) c.half = LEAGUES[to].half; S(to).push(id); c.tierSince = G.year;
+    if ((was >= 6) !== (c.tier >= 6)) try { contractSwitch(c, c.tier < 6); } catch (e) { console.error("contract switch", e); } };
+  let n = 0;
+  for (let t = 1; t <= 6; t++) {
+    const ks = keysAt(t), want = ks.reduce((s, k) => s + LEAGUES[k].size, 0), below = keysAt(t + 1);
+    while (cnt(ks) > want) { const k = ks.slice().sort((a, b) => S(b).length - S(a).length)[0], c = pick(S(k).map(CL).filter(x => !isMine(x))); if (!c) break;
+      mv(c.id, leagueFor(t + 1, c.half || pick(["N", "S"]))); n++; }
+    while (cnt(ks) < want) { const c = pick(below.flatMap(k => S(k).map(CL)).filter(x => !isMine(x))); if (!c) break;
+      mv(c.id, ks.slice().sort((a, b) => S(a).length - S(b).length)[0]); n++; }
+    if (t === 6) balanceHalves("L6N", "L6S");
+  }
+  balanceHalves("L7N", "L7S");
+  for (const k of keysAt(7)) {
+    while (S(k).length > LEAGUES[k].size) { const c = pick(S(k).map(CL).filter(x => !isMine(x))); if (!c) break; G.leagues[k].clubs = S(k).filter(x => x !== c.id); c.gone = true; for (const pid of c.squad.slice()) toFreeAgent(P(pid)); c.squad = []; n++; }
+    while (S(k).length < LEAGUES[k].size) { const c = newClub(k, LEAGUES[k].size - 1); c.half = LEAGUES[k].half; squadFromFA(c); S(k).push(c.id); c.founded = G.year; n++; }
+  }
+  if (!n) return 0;
+  // The fixtures drawn again (nothing has been played yet).
+  for (const k of LG_KEYS) { const L = G.leagues[k]; L.rounds = roundRobin(shuffle(L.clubs.slice())); L.next = 0; L.tab = {};
+    for (const id of L.clubs) { L.tab[id] = { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }; const c = CL(id); if (c.ded) L.tab[id].pts -= c.ded; } }
+  return n;
+}
 function balanceHalves(n, s) {
   const N = G.leagues[n], S = G.leagues[s], size = LEAGUES[n].size;
   while (N.clubs.length > size) { const id = N.clubs.filter(x => x !== G.club).sort((a, b) => CL(a).region.localeCompare(CL(b).region))[0]; N.clubs = N.clubs.filter(x => x !== id); S.clubs.push(id); const c = CL(id); c.lg = s; c.half = "S"; }

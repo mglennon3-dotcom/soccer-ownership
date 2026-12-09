@@ -244,6 +244,7 @@ function upgradeSave() {
       for (const id of ids) { const c = G.clubs[id]; if (!c) continue; if (c.lg !== k || c.tier !== LEAGUES[k].tier) { n++; c.lg = k; c.tier = LEAGUES[k].tier; if (LEAGUES[k].half) c.half = LEAGUES[k].half; } if (c.tierSince === G.year + 1) c.tierSince = G.year; }
       G.leagues[k].clubs = ids; }
     for (const c of G.clubs) if (!c.gone && !c.abroad && (!c.lg || !LEAGUES[c.lg])) { c.gone = true; for (const pid of c.squad.slice()) toFreeAgent(P(pid)); c.squad = []; }
+    delete G.movedY;
     if (n) news(`The season's final table has been restored: ${n} clubs put back where they finished, so the season can end.`); }
   // 1.2.14: clean up after a season's end that crashed and was retried: each retry wrote the season's records again
   // (history, trophies, honours), which made, for example, "50 seasons under your ownership" fire. Keep one of each.
@@ -630,6 +631,13 @@ function upgradeSave() {
   // (1.2.293) A full-time club's offer left open after he'd already signed a new contract with you (from his card): closed.
   if (G.club != null && !G.fixProSigned) { G.fixProSigned = true; for (const m of G.inbox) { if (m.done || !m.data || (m.key !== "proOffer" && m.key !== "proOffer2")) continue; const p = G.players[m.data.pid];
       if (p && p.club === G.club && (p.payLog || []).some(x => x.y === G.year && x.ph !== "summer" && ["new deal", "contract renewal", "pay rise"].includes(x.why) && x.to > x.from)) { m.done = true; m.answer = "settled: he signed a new contract with you"; } } }
+  // (1.2.294) Divisions the wrong size (a season's end that ran twice moved clubs twice): put right in pre-season,
+  // before a ball is kicked. Division by division from the top, extra clubs picked at random are relegated, and a gap is
+  // filled by clubs picked at random from the division below; extras that reach the Regional Leagues drop out of the
+  // league, and any gap there is filled with new clubs. Then the fixtures are drawn again. Your club doesn't move.
+  if (G.club != null && !G.fixLgSize && G.phase === "summer" && LG_KEYS.every(k => !G.leagues[k].next)) { G.fixLgSize = true; const n = fixLeagueSizes(); if (n) { news(`The league has put its divisions right before the new season: clubs drawn at random from the divisions that were too big are relegated, and gaps filled from below, so every division has its proper number of clubs (the National Division is back to 24). The fixtures have been redrawn.`, true);
+      // This season's targets, worked out again for the right-sized division (the levels you chose stay).
+      if (G.obj && G.obj.y === G.year) { const c = my(), exp = expectedPos(c); G.obj.exp = exp; G.obj.v = clubTargetLevels(c, exp); if (G.obj.lg) news(`Your league target is now: ${objText("lg", G.obj.lg)}.`, true); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
