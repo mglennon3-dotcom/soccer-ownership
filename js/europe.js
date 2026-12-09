@@ -23,11 +23,12 @@ const FOREIGN = {
   SUI: [5, 75, 1, 1], AUT: [5, 75, 1, 1], HUN: [4, 74, 1, 1], CRO: [4, 74, 1, 1], SWE: [5, 74, 1, 1], SCO: [5, 74, 1, 1], ROU: [4, 73, 1, 1], UKR: [4, 73, 1, 1],
 };
 /* Where each league sits against the Premier Division: [the English rank its best club matches, ranks per club below it].
-   Italy, Spain and Germany are on a par (their best is as good as England's best, spread across the whole division);
-   France a step down (its best about the 4th-6th best in England); Portugal, Belgium and the Netherlands match the
-   bottom half of the Premier Division; then the rest by the ranking. Ranks past 20 run on below the Premier Division's
-   weakest side (about the First Division's best). */
-const FOREIGN_RANK = { ITA: [0, 1.7], ESP: [0, 1.7], GER: [.5, 1.7], FRA: [4, 1.7], POR: [9.5, 1.6], BEL: [10.5, 1.6], NED: [11, 1.6],
+   (1.2.286) England is the strongest league: Italy and Spain's best are about England's 2nd-3rd best and their clubs
+   spread a little wider (their weakest about the First Division's best), Germany just behind; France a step down (its best
+   about the 5th-6th best in England); Portugal, Belgium and the Netherlands match the bottom half of the Premier Division;
+   then the rest by the ranking. Ranks past 20 run on below the Premier Division's weakest side (about the First
+   Division's best). */
+const FOREIGN_RANK = { ITA: [1.5, 2], ESP: [1.5, 2], GER: [2, 2], FRA: [5, 2], POR: [10.5, 1.7], BEL: [11.5, 1.7], NED: [12, 1.7],
   TUR: [13, 2], GRE: [15, 3], CZE: [16, 3], POL: [17, 3], SCA: [18, 3.5], DEN: [18.5, 3.5], CYP: [20, 5],
   // The bottom eight: a club or two near the top of the First Division, the weakest down at Third Division level.
   SUI: [24, 12], AUT: [25, 12], HUN: [28, 14], CRO: [26, 14], SWE: [27, 12], SCO: [22, 15], ROU: [30, 14], UKR: [30, 14] };
