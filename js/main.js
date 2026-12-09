@@ -622,8 +622,11 @@ function upgradeSave() {
   // (1.2.291) Lundy FC: Patrick Farrell, whose contract ran out without you noticing, back on a one-year deal.
   if (G.club != null && !G.fixLundyFarrell) { const c = my(); if (c.name === "Lundy FC") { G.fixLundyFarrell = true;
       const p = Object.values(G.players).find(q => q && q.name === "Patrick Farrell" && (q.hist || []).some(h => h[1] === c.short));
-      if (p && p.club !== c.id && !p.retired) { if (p.club >= 0) leaveClub(p); moveTo(p, c); registerNew(p, c, true); const was = p.wage; p.acad = false; p.yrs = 1; p.dealY = G.year; p.expiring = false; logPay(p, was, "contract renewal");
+      if (p && p.club !== c.id && !p.retired) { if (p.club >= 0) leaveClub(p); moveTo(p, c); registerNew(p, c, true); const was = p.wage; p.acad = false; p.yrs = 1; p.dealY = G.year; p.expiring = false; delete p.inW; logPay(p, was, "contract renewal");
         news(`Correction: ${p.name} is back on a one-year contract at ${pw(p.wage)}.`, true); } } }
+  // (1.2.292) ...and he wasn't really signed this window: he can be sold now.
+  if (G.club != null && !G.fixLundyFarrell2) { const c = my(); if (c.name === "Lundy FC") { G.fixLundyFarrell2 = true;
+      const p = c.squad.map(id => G.players[id]).find(q => q && q.name === "Patrick Farrell"); if (p) { delete p.inW; if (p.tx && p.tx.length && p.tx[p.tx.length - 1][2] === -1 && p.tx[p.tx.length - 1][3] === c.id) p.tx.pop(); } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
