@@ -616,6 +616,9 @@ function upgradeSave() {
   if (!G.ped2 && G.club != null) { const c = my(), was = c.ypd; pedigreeInit(); const w = pedigreeWord(c);
     const ren = G.clubs.filter(x => !x.gone && !x.abroad && youthPedigree(x) >= 4).map(x => x.name);
     news(`Correction: academy reputations now come only from producing top-quality players consistently, and only a few clubs are renowned (in England: ${ren.join(", ") || "none yet"}). Yours ${was != null ? `goes from ${was} to ${c.ypd}` : `is ${c.ypd}`}${w ? `: ${w[0].toLowerCase()}` : ""}.`, true); }
+  if (G.club != null && !G.eliteFix) { G.eliteFix = true; const mine = new Set(my().squad), was = {}; for (const id of mine) { const p = P(id); if (p) was[id] = r20(Math.max(p.pot, p.ovr)); }
+    eliteCap(); const hit = [...mine].filter(id => P(id) && r20(Math.max(P(id).pot, P(id).ovr)) < was[id]).map(id => P(id).name);
+    news(`Correction: world-class players are now rare. Only ${ELITE_MAX[20]} players in the world can be a 20 at once, and ${ELITE_MAX[19]} a 19; the rest top out a step below.${hit.length ? ` At your club: ${hit.join(", ")}.` : ""}`, true); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

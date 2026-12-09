@@ -138,7 +138,7 @@ function summerWeek() {
   if (G.week === 1) partnerWindow();
   if (G.week === 2 || G.week === 5) foreignLoans();
   friendlyWeek();
-  marketWeek(); youthScoutWeek();
+  marketWeek(); youthScoutWeek(); eliteCap();
   G.week++;
   if (G.sumOnce === G.year && G.week === 1) { G.sumOnce = 0; try { summerStories(true, 1); } catch (e) { console.error("summer stories", e); } }  // (1.2.220) the one-off: week 2 of pre-season
   if (G.sumRrY === G.year && G.week === 2) { G.sumRrY = 0; try { summerReroll(2); } catch (e) { console.error("summer reroll", e); } }
@@ -180,7 +180,7 @@ function seasonWeek() {
     if (L.down && pos > ids.length - L.down - 1) news(`Danger: ${ord(pos)} in the ${L.name}. Finish in the bottom ${L.down} and the club drops out of the league system altogether: that's the end of your time as owner.`, true); }
   if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
-  youthScoutWeek();
+  youthScoutWeek(); eliteCap();
   if (w % 3 === 2) devTick(1 / 16);
   G.week++;
   if (G.week === JAN[0]) completeAgreed();  // the January window opens: sales agreed since the summer go through
@@ -668,6 +668,20 @@ function capScouted(p) {
   let top = 13; for (let b = Math.min(20, r); b >= 14; b--) if (left[b] > 0) { top = b; break; }
   if (top >= 14) left[top]--;
   if (top < r) { p.pot = Math.round(from20(top + rf(0, .4))); if (r20(p.pot) > top) p.pot = Math.round(from20(top)); p.ovr = Math.min(p.ovr, p.pot); }
+}
+/* (1.2.277) World-class is rare: at any one time only a couple of players in the world can be a 20 (now or in the making)
+   and a handful a 19. The best right now keep their places; anyone else's ceiling (and rating) stops a step below. */
+const ELITE_MAX = { 20: 2, 19: 6 };
+function eliteCap() {
+  const lo = from20(18.5), top = [];
+  for (const id in G.players) { const p = G.players[id]; if (p && !p.retired && (p.pot >= lo || p.ovr >= lo)) top.push(p); }
+  if (!top.length) return;
+  top.sort((a, b) => b.ovr - a.ovr || b.pot - a.pot);
+  const left = { ...ELITE_MAX };
+  for (const p of top) { const r = r20(Math.max(p.pot, p.ovr)); if (r < 19) continue;
+    let b = 18; for (let k = r; k >= 19; k--) if (left[k] > 0) { b = k; break; }
+    if (b >= 19) left[b]--;
+    if (b < r) { const cap = Math.floor(from20(b + .49)); p.pot = Math.min(p.pot, cap); p.ovr = Math.min(p.ovr, cap); } }
 }
 function youthIntake(c) {
   const s = intakeSpec(c); if (!s) return;
