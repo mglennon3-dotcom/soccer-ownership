@@ -238,6 +238,7 @@ function devTick(dt) {
   for (const k of LG_KEYS) for (const r of Object.values(G.leagues[k].tab || {})) games[r.id] = r.p;
   for (const id of G.foreign || []) games[id] = CL(id).gp || 0;  // foreign clubs' domestic seasons
   for (const p of Object.values(G.players)) if (p.club !== -2) develop(p, dt, p.club >= 0 ? games[p.club] || 0 : 0);
+  eliteCap();  // (1.2.281) straight after growth, so no one plays or shows above a full level even for a week
 }
 
 /* ---------- accomplishments ----------
