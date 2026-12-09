@@ -808,8 +808,8 @@ function retrainView(p, to) {
   const [pa, pb] = potEstimate(p), dP = E.pot - p.pot, pot = [Math.max(1, Math.round(to20(pa + dP - spread))), Math.min(20, Math.round(to20(pb + dP + spread)))];
   return { verdict, ovr: r(E.ovr), pot, sure: acc >= .7 ? "confident" : acc >= .45 ? "fairly sure" : "guessing" };
 }
-// Retraining his type, once, within his position; academy players and loanees can't.
-const restyleOK = p => p.club === G.club && !p.restyled && !p.retrained && !p.rt && !p.acad && !(p.loan && p.loan.to === G.club) && (ARCHETYPES[p.pos] || []).length > 1;
+// Retraining his type, once, within his position; loanees can't. (1.2.289) Academy players can: the head of youth runs it.
+const restyleOK = p => p.club === G.club && !p.restyled && !p.retrained && !p.rt && !(p.loan && p.loan.to === G.club) && (ARCHETYPES[p.pos] || []).length > 1;
 /* Retraining his type (1.2.72): his attributes and rating don't change, only how he's asked to play. Open to the types
    his attributes are already close to: on average within TYPE_REACH of the type they suit best (about a point out of
    20), and none of the new type's key attributes more than KEY_REACH short (about two points). A workhorse winger who
@@ -855,11 +855,13 @@ function rtFit(p, kind, to) {
   if (naturalTo(p, to)) return "fit"; const there = r20(rawRole({ ...p, pos: to, style: null }, to)), now = r20(p.ovr);
   return there >= now - 1 ? "fit" : there >= now - 3 ? "stretch" : "big";
 }
-const staffRT = c => isMine(c) ? clamp(((mgr() && mgr().at ? mgr().at.dev : 30) / 100) * .7 + (c.fac.train.lvl / 10) * .3, 0, 1) : clamp(((c.coach && c.coach.dev) || 40) / 100 * .7 + ((c.train || 3) / 10) * .3, 0, 1);
-const rtWeeks = (p, f, c) => Math.max(3, Math.round(RT_WEEKS[f] * (1 + (.5 - adaptOf(p)) * (2 / 3)) * (1 - .25 * staffRT(c))));
+// Who runs your player's retrain: the manager, or for an academy player the head of youth.
+const rtCoach = p => (p && p.acad && staffOf("youth")) || mgr();
+const staffRT = (c, p) => isMine(c) ? clamp(((rtCoach(p) && rtCoach(p).at ? rtCoach(p).at.dev : 30) / 100) * .7 + (c.fac.train.lvl / 10) * .3, 0, 1) : clamp(((c.coach && c.coach.dev) || 40) / 100 * .7 + ((c.train || 3) / 10) * .3, 0, 1);
+const rtWeeks = (p, f, c) => Math.max(3, Math.round(RT_WEEKS[f] * (1 + (.5 - adaptOf(p)) * (2 / 3)) * (1 - .25 * staffRT(c, p))));
 const rtChance = (p, f) => clamp(RT_BASE[f] + RT_SLOPE[f] * (adaptOf(p) - .5), .05, .97);
 // Your manager's read of how adaptable he is: the better his player development, the closer to the truth.
-function adaptRead(p) { const m = mgr(), acc = clamp(((m && m.at ? m.at.dev : 20) / 100), .1, .95), g = adaptOf(p) * acc + clamp(((p.rtn ||= {}).adp ??= normal()), -2, 2) * .15 * (1 - acc) + .5 * (1 - acc);
+function adaptRead(p) { const m = rtCoach(p), acc = clamp(((m && m.at ? m.at.dev : 20) / 100), .1, .95), g = adaptOf(p) * acc + clamp(((p.rtn ||= {}).adp ??= normal()), -2, 2) * .15 * (1 - acc) + .5 * (1 - acc);
   return g >= .65 ? ["adapts easily", "good"] : g >= .45 ? ["adapts reasonably well", ""] : g >= .3 ? ["is slow to adapt", "warn"] : ["is set in his ways", "bad"]; }
 function startRetrain(p, kind, to, c = CL(p.club)) {
   const f = rtFit(p, kind, to), w = rtWeeks(p, f, c); p.rt = { kind, to, f, weeks: w, left: w, y: G.year };
