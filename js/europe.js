@@ -28,7 +28,7 @@ const FOREIGN = {
    about the 5th-6th best in England); Portugal, Belgium and the Netherlands match the bottom half of the Premier Division;
    then the rest by the ranking. Ranks past 20 run on below the Premier Division's weakest side (about the First
    Division's best). */
-const FOREIGN_RANK = { ITA: [1.5, 2], ESP: [1.5, 2], GER: [2, 2], FRA: [5, 2], POR: [10.5, 1.7], BEL: [11.5, 1.7], NED: [12, 1.7],
+const FOREIGN_RANK = { ITA: [1.5, 2], ESP: [1.5, 2], GER: [2, 2], FRA: [5, 2], POR: [13, 1.8], BEL: [14, 1.8], NED: [14.5, 1.8],
   TUR: [13, 2], GRE: [15, 3], CZE: [16, 3], POL: [17, 3], SCA: [18, 3.5], DEN: [18.5, 3.5], CYP: [20, 5],
   // The bottom eight: a club or two near the top of the First Division, the weakest down at Third Division level.
   SUI: [24, 12], AUT: [25, 12], HUN: [28, 14], CRO: [26, 14], SWE: [27, 12], SCO: [22, 15], ROU: [30, 14], UKR: [30, 14] };
