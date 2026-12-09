@@ -83,9 +83,15 @@ function foreignLevels(snap) {
   const at = r => { const n = E.length - 1; if (r <= n) { const a = Math.floor(r), b = Math.min(n, a + 1); return E[a] + (E[b] - E[a]) * (r - a); } return E[n] - (r - n) * .5; };
   const fc = (G.foreign || []).map(CL).filter(c => c && c.squad.length >= 11);
   if (fc.length && !snap) G.fOff = (G.fOff ?? 1.5) * .5 + avg(fc.map(c => avg(pickXI(c).map(o => o.p.ovr)) - c.lvl)) * .5;
+  /* (1.2.286) And each country's own gap: one shared figure let the big leagues' shortfall (their best players are the
+     hardest to come by) lift every league's standard, so the smaller ones overshot their place and closed in on the
+     big four. Now each league is set to its own pegging. */
+  if (fc.length && !snap) { G.fOffC ||= {}; const byK = {}; for (const c of fc) (byK[c.country] ||= []).push(avg(pickXI(c).map(o => o.p.ovr)) - c.lvl);
+    for (const k in byK) G.fOffC[k] = clamp((G.fOffC[k] ?? G.fOff ?? 1.5) * .5 + avg(byK[k]) * .5, -3, 3); }
+  const off = k => (G.fOffC && G.fOffC[k] != null ? G.fOffC[k] : G.fOff ?? 1.5);
   for (const [code, [top, step]] of Object.entries(FOREIGN_RANK)) {
     const cs = (G.foreign || []).map(CL).filter(c => c && c.country === code).sort((a, b) => (b.stand ?? -99) - (a.stand ?? -99) || (b.base ?? b.lvl) - (a.base ?? a.lvl));
-    cs.forEach((c, i) => { c.base = clamp(at(top + i * step) - (G.fOff ?? 1.5), 50, 95); if (snap) { c.lvl = c.base + normal() * .6; c.rep = clamp(Math.round(55 + (c.lvl - 70) * 2.2), 30, 98); c.cap = foreignCap(c.lvl); c.fans = foreignFans(c.lvl); c.coach = aiCoach(c.rep); } });
+    cs.forEach((c, i) => { c.base = clamp(at(top + i * step) - off(code), 50, 95); if (snap) { c.lvl = c.base + normal() * .6; c.rep = clamp(Math.round(55 + (c.lvl - 70) * 2.2), 30, 98); c.cap = foreignCap(c.lvl); c.fans = foreignFans(c.lvl); c.coach = aiCoach(c.rep); } });
   }
 }
 /* Money abroad: a summer transfer budget by size, plus half of last season's sales (the same rule as at home). */

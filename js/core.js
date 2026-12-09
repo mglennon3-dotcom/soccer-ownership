@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.285";
+const VERSION = "1.2.286";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -423,7 +423,7 @@ const isWonderkid = p => p.age <= 21 && growthType(p) === "wonder" && to20(p.pot
    around his level there's no penalty. (Academy football doesn't count: that's youth level.) Nor does the top level:
    the Premier Division, or a league abroad as strong, is as tested as a player can be. Nor your club (1.2.51): playing
    for you at the level you're at never holds a player back. */
-const divLevel20 = c => !c ? 0 : c.abroad ? to20(c.lvl + (G.fOff ?? 1.5)) : to20(TIER_XI[c.tier]);
+const divLevel20 = c => !c ? 0 : c.abroad ? to20(c.lvl + ((G.fOffC || {})[c.country] ?? G.fOff ?? 1.5)) : to20(TIER_XI[c.tier]);
 function challengeF(p, c = p.club >= 0 ? CL(p.club) : null) {
   if (!c || p.acad || isMine(c) || (!c.abroad && c.tier === 1) || (c.abroad && divLevel20(c) >= to20(TIER_XI[1]) - .5)) return 1; const gap = to20(p.ovr) - divLevel20(c) - 2;
   return gap > 0 ? Math.max(.6, 1 - gap * .09) : 1;
