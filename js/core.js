@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.292";
+const VERSION = "1.2.293";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -805,6 +805,6 @@ function dropRequest(p) {
   if (typeof news === "function") news(`${p.name} withdraws his transfer request: he's signed a new contract.`);
 }
 function logPay(p, from, why) { if (!p || p.club !== G.club || (p.wage === from && !DEAL_WHY.includes(why))) return;
-  if (["new deal", "contract renewal", "first professional contract", "pay rise"].includes(why)) dropRequest(p);  // (1.2.258) a new contract settles a transfer request
+  if (["new deal", "contract renewal", "first professional contract", "pay rise"].includes(why)) { dropRequest(p); closeProOffers(p); }  // (1.2.258) a new contract settles a transfer request
   const e = { y: G.year, w: G.week, ph: G.phase, from: Math.round(from || 0), to: p.wage, why, yrs: p.yrs }; (p.payLog ||= []).unshift(e);
   if (typeof setTimeout === "function") setTimeout(() => { e.yrs = p.yrs; }, 0); }

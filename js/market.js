@@ -436,6 +436,8 @@ function headAdvice(p, amt) {
 }
 /* The improved contract that keeps a wanted player happy: about 30% more, for three or four years. */
 const newDealWage = p => Math.round(Math.max(p.wage * 1.3, demandWage(p, my()) * 1.15) / 100) * 100;
+// (1.2.293) A new contract with you settles a full-time club's offer for him: any open question about it is closed.
+function closeProOffers(p) { for (const m of G.inbox) if (!m.done && m.data && m.data.pid === p.id && (m.key === "proOffer" || m.key === "proOffer2")) { m.done = true; m.answer = "settled: he signed a new contract with you"; } }
 function newDeal(p) {
   const w = newDealWage(p), was = p.wage; p.wage = w; delete p.payFreeze; logPay(p, was, "new deal"); p.yrs = ri(3, 4); p.unsettled = 0; p.blocked = 0; p.payGrudge = 0; p.dealY = G.year;
   news(`${p.name} signs an improved ${p.yrs}-year contract: ${pw(w)}. He's happy to stay.`, true);

@@ -627,6 +627,9 @@ function upgradeSave() {
   // (1.2.292) ...and he wasn't really signed this window: he can be sold now.
   if (G.club != null && !G.fixLundyFarrell2) { const c = my(); if (c.name === "Lundy FC") { G.fixLundyFarrell2 = true;
       const p = c.squad.map(id => G.players[id]).find(q => q && q.name === "Patrick Farrell"); if (p) { delete p.inW; if (p.tx && p.tx.length && p.tx[p.tx.length - 1][2] === -1 && p.tx[p.tx.length - 1][3] === c.id) p.tx.pop(); } } }
+  // (1.2.293) A full-time club's offer left open after he'd already signed a new contract with you (from his card): closed.
+  if (G.club != null && !G.fixProSigned) { G.fixProSigned = true; for (const m of G.inbox) { if (m.done || !m.data || (m.key !== "proOffer" && m.key !== "proOffer2")) continue; const p = G.players[m.data.pid];
+      if (p && p.club === G.club && (p.payLog || []).some(x => x.y === G.year && x.ph !== "summer" && ["new deal", "contract renewal", "pay rise"].includes(x.why) && x.to > x.from)) { m.done = true; m.answer = "settled: he signed a new contract with you"; } } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
