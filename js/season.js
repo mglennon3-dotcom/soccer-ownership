@@ -675,24 +675,40 @@ function capScouted(p) {
    theirs, and anyone else can't rise past the highest level with room until a place comes free. */
 const ELITE_MAX = { 20: 2, 19: 6, 18: 20, 17: 30 };
 /* (1.2.280) The 17s and 18s aren't a fixed number: each year the room at those levels wanders a little above or below
-   the average (about 15% either way), and drifts back to it over a few years. 19 and 20 stay fixed. */
-const ELITE_SD = { 18: .15, 17: .15 };
+   the average (about 8% either way since 1.2.282), and drifts back to it over a few years. 19 and 20 stay fixed. */
+const ELITE_SD = { 18: .08, 17: .08 };
 function eliteLimits() {
   const L = G.eliteLim; if (L && L.y === G.year) return L.max;
   const d = { ...(L && L.d || {}) }, max = { ...ELITE_MAX };
-  for (const k in ELITE_SD) { d[k] = (d[k] || 0) * .5 + normal() * ELITE_SD[k]; max[k] = Math.max(1, Math.round(ELITE_MAX[k] * (1 + clamp(d[k], -.35, .35)))); }
+  for (const k in ELITE_SD) { d[k] = clamp((d[k] || 0) * .5 + normal() * ELITE_SD[k], -.2, .2); max[k] = Math.max(1, Math.round(ELITE_MAX[k] * (1 + d[k]))); }
   G.eliteLim = { y: G.year, d, max }; return max;
+}
+/* (1.2.282) A player who loses his place at a level doesn't just slip a number: something happened. The story goes in the
+   news for your own players, your academy's graduates and favourites, and for any star (18+) elsewhere. */
+function eliteStory(p, from, to) {
+  const mine = p.club === G.club, ours = mine || p.yAcad === G.club || (G.favs || []).includes(p.id);
+  if (!ours && from < 18) return;
+  const c = p.club >= 0 ? CL(p.club) : null, at = c ? ` (${c.name})` : "", inj = (p.inj || 0) > 0;
+  const opts = [];
+  if (inj) opts.push(`the injury he's carrying hasn't healed as it should, and he's lost something he may not get back`);
+  if (p.age >= 29) opts.push(`age is starting to catch up with him: a yard of pace has gone`, `his body is taking longer to recover between games, and it shows`);
+  if (p.age <= 24) opts.push(`the pressure of being a star so young has got to him, and his confidence has taken a knock`, `he's been distracted off the pitch since his breakthrough, and his game has suffered`);
+  opts.push(`a nagging ${pick(["hamstring", "knee", "ankle", "groin", "back"])} problem he can't quite shake has taken the edge off him`,
+    `personal troubles at home have affected his focus`, `he's lost his sharpness after a difficult spell, and the spark isn't quite there`,
+    `a change of role hasn't suited him, and he's no longer quite the player he was`);
+  news(`${mine ? "" : "★ "}${p.name}${at} drops from ${from} to ${to}: ${pick(opts)}.`, ours);
 }
 function eliteCap() {
   const lo = from20(16.5), top = [];
-  for (const id in G.players) { const p = G.players[id]; if (p && !p.retired && p.ovr >= lo) top.push(p); }
+  for (const id in G.players) { const p = G.players[id]; if (!p || p.retired) continue; if (p.ovr >= lo) top.push(p); else if (p.eSeat) delete p.eSeat; }
   if (!top.length) return;
   top.sort((a, b) => b.ovr - a.ovr || b.pot - a.pot);
   const left = { ...eliteLimits() };
-  for (const p of top) { const r = r20(p.ovr); if (r < 17) continue;
+  for (const p of top) { const r = r20(p.ovr); if (r < 17) { delete p.eSeat; continue; }
     let b = 16; for (let k = r; k >= 17; k--) if (left[k] > 0) { b = k; break; }
     if (b >= 17) left[b]--;
-    if (b < r) p.ovr = Math.min(p.ovr, Math.floor(from20(b + .49))); }
+    if (b < r) { p.ovr = Math.min(p.ovr, Math.floor(from20(b + .49))); if (p.eSeat === r) eliteStory(p, r, b); }
+    if (b >= 17) p.eSeat = b; else delete p.eSeat; }
 }
 function youthIntake(c) {
   const s = intakeSpec(c); if (!s) return;
