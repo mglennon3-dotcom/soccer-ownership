@@ -673,12 +673,21 @@ function capScouted(p) {
    and thirty 17s. Only players actually at a level take its places (a boy's potential doesn't: 1.2.279); the best keep
    theirs, and anyone else can't rise past the highest level with room until a place comes free. */
 const ELITE_MAX = { 20: 2, 19: 6, 18: 20, 17: 30 };
+/* (1.2.280) The 17s and 18s aren't a fixed number: each year the room at those levels wanders a little above or below
+   the average (about 15% either way), and drifts back to it over a few years. 19 and 20 stay fixed. */
+const ELITE_SD = { 18: .15, 17: .15 };
+function eliteLimits() {
+  const L = G.eliteLim; if (L && L.y === G.year) return L.max;
+  const d = { ...(L && L.d || {}) }, max = { ...ELITE_MAX };
+  for (const k in ELITE_SD) { d[k] = (d[k] || 0) * .5 + normal() * ELITE_SD[k]; max[k] = Math.max(1, Math.round(ELITE_MAX[k] * (1 + clamp(d[k], -.35, .35)))); }
+  G.eliteLim = { y: G.year, d, max }; return max;
+}
 function eliteCap() {
   const lo = from20(16.5), top = [];
   for (const id in G.players) { const p = G.players[id]; if (p && !p.retired && p.ovr >= lo) top.push(p); }
   if (!top.length) return;
   top.sort((a, b) => b.ovr - a.ovr || b.pot - a.pot);
-  const left = { ...ELITE_MAX };
+  const left = { ...eliteLimits() };
   for (const p of top) { const r = r20(p.ovr); if (r < 17) continue;
     let b = 16; for (let k = r; k >= 17; k--) if (left[k] > 0) { b = k; break; }
     if (b >= 17) left[b]--;
