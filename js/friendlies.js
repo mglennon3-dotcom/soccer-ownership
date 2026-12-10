@@ -96,7 +96,7 @@ const prepBonus = c => !isMine(c) || G.phase !== "season" || G.week > 5 ? 0 : (c
    Players get unhappy: good enough to start but on the bench, far too good for your division, paid well below their
    worth, or kept from a move they wanted. Every four weeks an unhappy player may hand in a transfer request. */
 function unhappiness(p, c) {
-  if ((p.calm != null && p.calm === p.club) || p.acad || p.loan || p.age > 33 || p.req || lastDealY(p) === G.year || p.inW === windowId() || p.keep) return null;  // not in the season he signed or re-signed
+  if ((p.calm != null && p.calm === p.club) || (p.stayY && p.stayY >= G.year) || p.acad || p.loan || p.age > 33 || p.req || lastDealY(p) === G.year || p.inW === windowId() || p.keep) return null;  // not in the season he signed or re-signed
   const why = [], xi = pickXI(c).map(o => o.p), med = avg(xi.map(q => q.ovr)), games = ((G.leagues[c.lg].tab || {})[c.id] || {}).p || 0;
   let s = 0;
   if (games >= 10 && !xi.includes(p) && p.ovr >= med && p.s.app < games * .3) { s += 2; why.push("playing time"); }
@@ -175,7 +175,7 @@ DECIDE.raise = (m, i) => {
   else if (i === 1 && !(m.data.threat && R() < .4)) { p.wage = Math.max(p.wage, m.data.half); logPay(p, was, "pay rise"); p.dealY = G.year; p.yrs = Math.max(p.yrs, 3); p.expiring = false; news(`${p.name} accepts ${pw(p.wage)} on a new deal with ${p.yrs} years to run, though he wanted more.`); }
   else if (m.data.threat) {
     // He carries out the threat (a half-hearted offer can do it too).
-    p.req = G.year; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 10); p.payGrudge = (p.payGrudge || 0) + 1;
+    p.req = G.year; p.reqWhy = { y: G.year, w: ["wages"] }; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 10); p.payGrudge = (p.payGrudge || 0) + 1;
     news(`${p.name} hands in a transfer request after ${i === 1 ? "your offer fell short" : "his demands were turned down"}. He's on the transfer list.`, true);
   }
   else { p.unsettled = Math.max(p.unsettled || 0, 6); p.payGrudge = (p.payGrudge || 0) + 1; news(`${p.name}'s request for a pay rise is turned down. He's unsettled.`, true); }
@@ -183,11 +183,12 @@ DECIDE.raise = (m, i) => {
 function requestsCheck() {
   payReviews();
   const c = my(); if (G.phase === "playoffs" || G.week % 4 !== 2) return;
+  mindChange(c);
   for (const p of c.squad.map(P)) {
     // Loyal players (and fan favourites) put up with more before asking to leave; mercenaries ask sooner.
     const u = unhappiness(p, c), stay = (1.6 - 1.2 * loyaltyOf(p)) * (1 - Math.min(1, loveOf(p, c.id) / LEGEND) * .4);
     if (!u || R() > clamp(u.s * .07 * stay, 0, .35 * Math.max(1, stay))) continue;
-    p.req = G.year;
+    p.req = G.year; p.reqWhy = { y: G.year, w: u.why };
     addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He's unhappy about ${u.why.join(" and ")}.`,
       ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: u.why }, 0);
     return;  // one at a time
@@ -214,10 +215,57 @@ function upChance(p) {
 // the rest of the squad notes it.
 function promiseUnkept() {
   for (const p of my().squad.map(P)) { if (!p || p.sellNext !== G.year) continue; delete p.sellNext;
-    p.req = G.year; p.list = true; p.nfs = false; p.keep = false; p.unsettled = Math.max(p.unsettled || 0, 30); p.blocked = (p.blocked || 0) + 2; p.payGrudge = (p.payGrudge || 0) + 2; p.bond = 0;
+    p.req = G.year; p.reqWhy = { y: G.year, w: ["a broken promise"] }; p.list = true; p.nfs = false; p.keep = false; p.unsettled = Math.max(p.unsettled || 0, 30); p.blocked = (p.blocked || 0) + 2; p.payGrudge = (p.payGrudge || 0) + 2; p.bond = 0;
     trust("manager", -3, null, "Players' trust in your word");
     news(`${p.name} is furious: you promised to sell him this summer and the window has shut with him still here. He's handed in a transfer request.`, true);
     addMsg({ type: "info", pid: p.id, title: `${p.name} is furious`, body: `You promised to sell him this summer, and the window shut with him still at the club. He's handed in a transfer request, he's deeply unsettled and it will show in his football. He stays on the transfer list; sell him in January if you can.` }); }
+}
+/* (1.2.300) A change of heart. A player who asked to leave this summer (a transfer request, or your promise to sell him
+   next summer) may decide to stay after all, if the reason he wanted out has gone away:
+   - the team is doing far better than expected (in the promotion places, or the top four in the Premier Division, or
+     well above where it was tipped to finish), or it has just gone up; this counts most for those who wanted out for
+     ambition, trophies or the relegation fight;
+   - he wanted games and he's now a regular in the side;
+   - and the more loyal he is, the more the fans love him and the more faith you've shown in him, the likelier.
+   Money and blocked moves aren't answered by results: those players rarely change their minds; a broken promise never.
+   Checked every four weeks from the tenth game, and at the end of the season. He withdraws the request (or lets you off
+   the promise), comes off the list and is settled for the rest of the season. You can still sell him if you want to. */
+const reqWhyOf = p => p.reqWhy && p.reqWhy.y === p.req ? p.reqWhy.w : ((G.inbox || []).filter(m => m.key === "treq" && m.data && m.data.pid === p.id && Array.isArray(m.data.why)).pop() || { data: {} }).data.why || [];
+function mindChange(c = my(), end = null) {
+  if (!c || c.abroad || !c.lg || !G.leagues[c.lg]) return;
+  const T = G.leagues[c.lg].tab ? table(c.lg) : [], pos = T.findIndex(r => r.id === c.id) + 1, games = ((G.leagues[c.lg].tab || {})[c.id] || {}).p || 0;
+  if (!end && (G.phase !== "season" || games < 10)) return;
+  const e = (G.expRank || {})[c.id], sit = clubSit(c).m, n = T.length || 20, well = q => e && q && q <= e - 8 && q <= n / 2;  // well above where it was tipped, and in the top half
+  const flying = end ? (end.up || (c.tier === 1 && end.pos <= 4) || well(end.pos)) : (sit >= .4 || well(pos));
+  const xi = pickXI(c).map(o => o.p);
+  for (const p of c.squad.map(P)) {
+    if (!p || p.loan || p.acad || p.agreed || p.age > 33 || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;
+    const asked = p.req && (listWho(p) === "req" || !p.list), promised = !p.req && sellNextLive(p) && !promisedSale(p);
+    if (!asked && !promised) continue;
+    const why = promised ? ["ambition"] : reqWhyOf(p); if (why.includes("a broken promise")) continue;
+    const amb = why.some(w => /ambition|trophies|relegation/.test(w)) || promised;
+    let ch = 0; const R2 = [];
+    if (flying) { ch += amb ? .3 : .12;
+      R2.push(end && end.up ? "the club's promotion" : `the season the club ${end ? "has had" : "is having"} (${ord(end ? end.pos : pos)}${e && (end ? end.pos : pos) < e ? `, when it was tipped for ${ord(e)}` : ""})`); }
+    if (why.includes("playing time") && xi.includes(p) && p.s.app >= games * .6 && games >= 10) { ch += .3; R2.push("a regular place in the side"); }
+    if (!ch) continue;
+    if (why.includes("wages") && p.payGrudge) ch *= .4;
+    if (why.includes("a blocked move") || p.blocked) ch *= .5;
+    if (amb && overLevel(p, c) - (end && end.up ? 8 : 0) >= 16) ch *= .4;  // far too good for you, whatever the results
+    ch *= .7 + loyaltyOf(p) * .6 + Math.min(1, loveOf(p, c.id) / LEGEND) * .3;
+    if (p.bond > 0) ch += Math.min(.15, p.bond * .04);
+    if (end) ch *= 1.5;  // the summer is about to decide it: a season's worth of thinking
+    if (R() > clamp(ch, 0, .7)) continue;
+    // He stays.
+    const wasListed = p.list, byReq = p.req && listWho(p) === "req";
+    if (promised) { delete p.sellNext; if (p.goPromise && p.goPromise <= G.year + 1) delete p.goPromise; }
+    else { p.req = 0; if (byReq) { p.list = false; delete p.askP; } delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; delete p.reqWhy; }
+    p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); p.stayY = G.year; p.bond = Math.min(6, (p.bond || 0) + .5);
+    for (const m of G.inbox || []) if (!m.done && ["treq", "keepTerms"].includes(m.key) && m.data && m.data.pid === p.id) { m.done = true; m.answer = "withdrawn: he's changed his mind"; }
+    const say = R2.join(" and "), what = promised ? "He no longer wants you to sell him this summer: you're released from your promise." : `He's withdrawn his transfer request${byReq && wasListed ? " and comes off the transfer list" : ""}.`;
+    news(`${p.name} has changed his mind: ${say} ${R2.length > 1 ? "have" : "has"} persuaded him to stay.`, true);
+    addMsg({ type: "info", pid: p.id, title: `${p.name} wants to stay`, body: `${say[0].toUpperCase() + say.slice(1)} ${R2.length > 1 ? "have" : "has"} changed his mind. ${what} ${end ? "He's happy to stay." : "He's settled for the rest of the season."} If you'd still rather sell him, you can put him on the transfer list yourself.`, go: "squad" });
+  }
 }
 function futurePromise(p, k) {
   const c = my(); if (!futureOK(p)) return null;
