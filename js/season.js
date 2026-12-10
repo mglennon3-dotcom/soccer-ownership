@@ -152,8 +152,28 @@ function summerWeek() {
     news(`The ${seasonLabel(G.year)} season begins. ${my().name} are in the ${LEAGUES[my().lg].name}.`, true);
   }
 }
+/* (1.2.326) A starter 3 or more (out of 20) below someone else in that position's depth chart who's fit, available and
+   not starting elsewhere: an inbox note, once a season for each pairing. A first choice being rested (tired) doesn't count. */
+function xiWarnWeek() {
+  const c = my(); if (!c || G.phase !== "season") return;
+  const slots = FORMS[clubForm(c)], xi = pickXI(c), on = new Set(xi.map(o => o.p.id)), out = [];
+  const W = G.xiWarn && G.xiWarn.y === G.year ? G.xiWarn : (G.xiWarn = { y: G.year, k: {} });
+  for (const o of xi) {
+    const role = depthKey(slots, o.i), r = r20(depthRating(o.p, role)), mineL = depthSync(c, role);
+    const ids = mineL || c.squad.filter(id => { const q = P(id); return q && depthLine(q, role); });
+    const best = ids.map(P).filter(q => q && q !== o.p && !on.has(q.id) && avail(q) && isReg(q, c) && (role === "GK") === (q.pos === "GK") && !(q.loan && q.loan.from === c.id)
+      && (!q.acad || acadOK(q, c)) && (q.fit ?? 100) >= restAt(c)).map(q => ({ q, r: r20(depthRating(q, role)) })).sort((a, b) => b.r - a.r)[0];
+    if (!best || best.r - r < 3) continue;
+    const key = `${role}:${o.p.id}:${best.q.id}`; if (W.k[key]) continue; W.k[key] = 1;
+    const why = o.p.force ? "you've told the manager to play him" : minStart(o.p) ? "he's behind on his minutes target" : mineL && mineL.indexOf(o.p.id) >= 0 && mineL.indexOf(o.p.id) < mineL.indexOf(best.q.id) ? `your depth chart lists him above ${best.q.name}` : "";
+    out.push(`${roleName(role)}: ${o.p.name} (${r}) starts, but ${best.q.name} (${best.r}) is ${best.r - r} better there${why ? ` (${why})` : ""}.`);
+  }
+  if (out.length) addMsg({ type: "info", title: out.length === 1 ? "A starter is 3+ worse than an option on the bench" : `${out.length} starters are 3+ worse than options on the bench`,
+    body: out.join(" ") + " Change it on the Depth chart." });
+}
 function seasonWeek() {
   const w = G.week;
+  try { xiWarnWeek(); } catch (e) { console.error("xi warn", e); }
   for (const k of LG_KEYS) {
     const L = G.leagues[k];
     // Games postponed last week (frost, snow) are played first; some go off again.
