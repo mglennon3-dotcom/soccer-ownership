@@ -682,6 +682,19 @@ function upgradeSave() {
       if (/overweight|did nothing|short of fitness/i.test(p.sum.t)) { p.unfit = 0; p.fit = 100; }
       for (const m of G.inbox) if (m.pid === p.id && m.type === "info" && m.y === G.year && /summer|overweight/i.test(m.title || "")) m.done = m.seen = true;
       delete p.sum; } }
+  // 1.2.325: Lundy FC, a one-off: this season's season tickets at €580 and executive suites at €213k, as if set before
+  // the season. Season tickets are resold at the new price (the number sold follows the price) and the difference paid
+  // in; the suites' takings so far this season are worked out again at the new price.
+  if (G.club != null && !G.tix325 && my().name === "Lundy FC") { G.tix325 = true; const c = my(), yld = ticketYield(c), out = [];
+    if (c.st && c.st.y === G.year) { const o = c.st, n = stDemand(c, 580), d = Math.round((n * 580 - o.n * o.price) * yld);
+      const hit = r => r < .8 ? 2 : r > 1.3 ? -3 : 0, ref = Math.max(1, stRef(c)); moodHit(c, hit(580 / ref) - hit(o.price / ref));
+      c.prices.st = 580; c.st = { y: G.year, n, price: 580 }; if (d) earn("stix", d);
+      out.push(`Season tickets: ${o.n.toLocaleString("en-GB")} at ${money(o.price)} become ${n.toLocaleString("en-GB")} at ${money(580)} (${d >= 0 ? "+" : "−"}${money(Math.abs(d))}).`); }
+    else { c.prices.st = 580; out.push(`Season tickets: set to ${money(580)}.`); }
+    const was = c.prices.suite, wk = G.phase === "season" ? G.week : 0, d2 = Math.round((suitesLet(c, 213000) * 213000 - suitesLet(c, was) * was) * wk / SEASON_WEEKS);
+    out.push(`Executive suites: ${suitesLet(c, was)} let at ${money(was)} become ${suitesLet(c, 213000)} at ${money(213000)}${wk ? ` (${d2 >= 0 ? "+" : "−"}${money(Math.abs(d2))} for the ${wk} weeks so far)` : ""}.`);
+    c.prices.suite = 213000; if (d2) earn("suites", d2);
+    addMsg({ type: "info", title: "Ticket prices reset for this season", body: out.join(" ") }); }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
