@@ -909,7 +909,7 @@ DECIDE.ySign = (m, i) => {
 const FIND_RATE = 1 / (8 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty", "refugee"];
 const surname = p => p.name.split(" ").slice(1).join(" ");
 // (1.2.324) The same in every division, whatever the academy: a ceiling of about 13 (a Premier Division starter), mostly
-// 11-15, and a rating of about 5 (the late bloomer nearer 8, a convert from another sport nearer 3.5).
+// 11-15, and a starting rating of 5-8 (a convert from another sport at the low end, the late bloomer at the top). Yours only.
 const findPot = () => Math.round(from20(clamp(13 + normal() * 1.3, 10.5, 16.5)));
 function inSeasonFind(force) {
   const c = my(), lvl = c.fac.acad.lvl; if (!lvl || G.phase !== "season") return;
@@ -924,7 +924,7 @@ function inSeasonFind(force) {
   const pos = kind === "convert" ? (R() < .6 ? "GK" : pick(["CB", "ST"])) : kind === "penalty" ? pick(["ST", "ST", "W", "AM"]) : kind === "ballboy" ? pick(["W", "FB", "AM", "CM"]) : pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]);
   const nat = kind === "family" ? pickNat("ENG") : kind === "refugee" ? pick(["UKR", "UKR", "WAF"]) : "ENG";
   const mk = (ps = pos) => {
-    const pot = findPot(), r = kind === "bloomer" ? rf(7, 9) : kind === "convert" ? rf(2.5, 4.5) : rf(4, 5.5) + (age - 16) * .5;
+    const pot = findPot(), r = kind === "bloomer" ? rf(6.5, 8) : kind === "convert" ? rf(5, 6.5) : rf(5, 8);  // a starting rating of 5-8
     const ovr = Math.min(Math.round(from20(r)), pot - 2);
     const p = makePlayer({ pos: ps, ovr, age, nat, club: -3, pot, acad: true, wage: 500 });
     p.yrs = 3; growthType(p); p.find = kind;
