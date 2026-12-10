@@ -111,7 +111,9 @@ function hire(s, wage, yrs) {
   const c = my(), cur = c.staff[s.role];
   if (cur && cur !== s) dismiss(s.role, true);
   const ask = staffAsk(s) || wage;
+  const fee0 = s.emp != null ? (s.compOffer ?? poachFee(s)) : 0;
   if (s.emp != null) poachPay(s, s.compOffer);  // he was working elsewhere: his club gets compensation
+  coverSettle(s.role, fee0);  // (1.2.327) a club that took your last one may be paying
   s.poached = G.year * 100 + G.week;  // nobody comes for a new appointment in his first year
   s.wage = wage; s.yrs = yrs; s.expiring = false; s.trust = clamp(60 + Math.round((wage / ask - 1) * 40), 40, 80); s.since = G.year; s.tlog = [];
   { const r = wage / ask; s.tbase = { t: s.trust, y: G.year, k: `When you hired ${pr(s, "him")}: ${r >= 1.05 ? `you paid ${Math.round((r - 1) * 100)}% over ${pr(s, "his")} asking` : r <= .95 ? `you paid ${Math.round((1 - r) * 100)}% under ${pr(s, "his")} asking` : `you paid ${pr(s, "his")} asking`} (60 is the usual start)` }; }

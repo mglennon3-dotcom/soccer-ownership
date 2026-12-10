@@ -513,6 +513,7 @@ const handsOn = o => o ? (o.hands ??= clamp(Math.round((HANDS[o.style] ?? 40) + 
 const myHandsOn = () => clamp(Math.round(10 + (G.meddle || 0) * 15), 1, 100);
 function poachWeek() {
   const c = my();
+  if (G.buyCover && absWeek() - G.buyCover.w > 26) coverSettle(G.buyCover.role, null);
   if (G.phase !== "season" || R() > (Object.values(my().staff).some(s => s && s.praised && G.year * 100 + G.week - s.praised < 20) ? .03 : .02)) return;
   const role = pick(["manager", ...staffRoles().filter(r => r !== "med")]), s = staffOf(role); if (!s) return;  // AI clubs have no head of medical to poach for (1.2.142)
   if (G.inbox.some(m => m.key === "poach" && !m.done)) return;
@@ -526,11 +527,19 @@ function poachWeek() {
   // Compensation: what's left of his contract, and a premium on top that rises with how badly they want him.
   const x = pick(suitors), down = x.tier > c.tier, offer = Math.round(s.wage * rf(1.4, 1.8) / 1000) * 1000, comp = Math.round(s.wage * Math.max(1, s.yrs) * (1.1 + OWNER_STYLES[x.own.style].poach * .5 + R() * .3) / 1000) * 1000;
   addChoice("poach", `${x.name} want to talk to ${s.name}`, `${x.own.name} (${OWNER_STYLES[x.own.style].l.toLowerCase()}) want your ${ROLES_STAFF[role].l.toLowerCase()} and offer ${money(comp)} in compensation (${pr(s, "his")} contract has ${Math.max(1, s.yrs)} year${Math.max(1, s.yrs) > 1 ? "s" : ""} left at ${money(s.wage)}). ${x.name} play in the ${LEAGUES[x.lg].name}. ${down ? `It's a step down, so they're offering ${pr(s, "him")} ${money(offer)} a year, ${Math.round((offer / s.wage - 1) * 100)}% more than you pay: for that ${pr(s, "he")}'d go. Refuse and ${pr(s, "he")}'ll be a little put out.` : `${pr(s, "He")}'d like to go; refuse and ${pr(s, "he")}'ll resent it.`}`,
-    [`Let ${pr(s, "him")} go for ${money(comp)}`, `Ask for ${money(Math.round(comp * 1.5 / 1000) * 1000)}`, "Refuse", `Offer a new deal: ${money(poachDeal(s, offer))} a year for 3 years`], { role, club: x.id, comp, offer, max: Math.round(comp * rf(1.1, 1.7) / 1000) * 1000 }, 2);
+    [`Let ${pr(s, "him")} go for ${money(comp)}`, `Ask for ${money(Math.round(comp * 1.5 / 1000) * 1000)}`, "Refuse", `Offer a new deal: ${money(poachDeal(s, offer))} a year for 3 years`, `Let ${pr(s, "him")} go if they pay your new ${ROLES_STAFF[role].l.toLowerCase()}'s buyout (up to ${money(coverCap(comp))})`], { role, club: x.id, comp, offer, max: Math.round(comp * rf(1.1, 1.7) / 1000) * 1000 }, 2);
 }
 /* (1.2.328) A new contract to keep someone another club is after: at least what they'd pay, and a fair rise on what you
    pay now. A bigger club is harder to turn down (about half say yes; otherwise about four in five). Say no and the
    approach stands: let them go, or refuse. */
+/* (1.2.327) Letting someone go on condition the poaching club pays your replacement's buyout: up to twice the compensation
+   they offered. Hire someone free (or nobody within about six months) and they pay the compensation they first offered. */
+const coverCap = comp => Math.round(comp * 2 / 1000) * 1000;
+function coverSettle(role, fee) {  // fee: the buyout you've just paid (0 for a free appointment); null when time runs out
+  const B = G.buyCover; if (!B || B.role !== role) return; const x = CL(B.club); delete G.buyCover;
+  const amt = fee ? Math.min(fee, B.max) : B.comp; if (amt <= 0) return; earn("sales", amt);
+  news(fee ? `${x ? x.name : "The club that took " + B.was} cover${x ? "" : "s"} ${money(amt)} of the buyout, as agreed when ${B.was} left.` : `${x ? x.name : "The club that took " + B.was} pay ${money(amt)} in compensation for ${B.was}${fee === null ? ": you didn't bring anyone in from another club" : ""}.`, true);
+}
 const poachDeal = (s, offer) => Math.round(Math.max(offer || 0, s.wage * 1.3) / 1000) * 1000;
 DECIDE.poach = (m, i) => {
   const s = staffOf(m.data.role), x = CL(m.data.club); if (!s) return;
@@ -542,6 +551,12 @@ DECIDE.poach = (m, i) => {
     m.answer = `${m.opts[3]}: turned down`;
     addChoice("poach", `${s.name} turns down your new deal`, `${s.name} would rather talk to ${x.name}${up ? `: a bigger club` : ""}. They still offer ${money(m.data.comp)} in compensation. You can let ${pr(s, "him")} go, or refuse and keep ${pr(s, "him")} on ${pr(s, "his")} current deal.`,
       [`Let ${pr(s, "him")} go for ${money(m.data.comp)}`, "Refuse"], { ...m.data, again: true }, 1);
+    return;
+  }
+  if (i === 4) {  // (1.2.327) they pay the compensation for your replacement, if you hire one from another club
+    if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50);
+    G.buyCover = { role: m.data.role, club: x.id, max: coverCap(m.data.comp), comp: m.data.comp, w: absWeek(), was: s.name };
+    news(`${s.name} leaves for ${x.name}. They'll pay the compensation (up to ${money(G.buyCover.max)}) if you bring in a ${ROLES_STAFF[m.data.role].l.toLowerCase()} from another club; hire someone free and they pay ${money(m.data.comp)} instead.`, true);
     return;
   }
   if (m.data.again && i === 1) i = 2;
