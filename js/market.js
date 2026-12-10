@@ -280,10 +280,12 @@ const clubLabel = x => x.abroad ? `${x.name} (${COUNTRY[x.country].name})` : x.n
    choosing a club: playing time, wages (what they'd pay him against what he earns), standing and the project, the
    system, home. Loyalty, being a fan favourite or a legend, and a new deal signed in the last year keep him; being
    unsettled, having asked to go, or being on the list push him. The answer holds for that club all window. */
+const staysPut = p => !!p && p.club === G.club && !p.req && ((p.glad && p.glad >= G.year) || (p.ambPromise && p.ambPromise.y === G.year));
 function wantsMove(p, buyer, c = my()) {
   if (!p || !buyer) return false; const k = `${buyer.id}:${windowId()}`; if (p.wm && p.wm.k === k) return p.wm.v;
   // (1.2.303) He stayed to get you promoted and you went up: he's glad he stayed, and isn't looking to leave for a season.
-  if (c.id === G.club && p.glad && p.glad >= G.year && !p.req) return (p.wm = { k, v: false }).v;
+  // Nor while he's agreed to stay this season to help you go up (or win things): he's given you his word.
+  if (c.id === G.club && staysPut(p)) return (p.wm = { k, v: false }).v;
   const there = aiAppeal(p, buyer, buyer.abroad || isMine(buyer) ? null : aiWage(p, buyer)), here = aiAppeal(p, c, p.wage);
   if (there <= -1) return (p.wm = { k, v: false }).v;
   const love = Math.min(1, loveOf(p, c.id) / LEGEND), recent = (p.dealY || 0) >= G.year - 1 || (p.payLog || []).some(x => x.y >= G.year - 1 && ["new deal", "pay rise", "contract renewal"].includes(x.why));
@@ -472,7 +474,8 @@ function answerBid(m, accept, auto) {
   m.done = true; m.answer = accept ? "accepted" : deal ? "rejected, with a new contract" : "rejected";
   const p = G.players[m.pid], buyer = CL(m.club);
   if (!p || p.club !== G.club) { m.answer = "lapsed"; return; }
-  if (!accept && m.keen && p.dealY !== G.year) {
+  if (!accept && m.keen && staysPut(p)) news(`${p.name} isn't bothered: he's staying to help get the club promoted.`);  // (1.2.303) a bid made before he gave his word
+  else if (!accept && m.keen && p.dealY !== G.year) {
     if (deal) newDeal(p);
     else if ((p.goPromise && G.year <= p.goPromise && bigClubFor(buyer) && !sellNextLive(p)) || (!auto && promisedSale(p) && (bigClubFor(buyer) || divLevel20(buyer) > divLevel20(my())))) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
     else if (sellNextLive(p) && !promisedSale(p)) { /* (1.2.296) an early bid turned down: he knows he goes in the summer */ }
@@ -581,7 +584,7 @@ function warSell(w, auto) {
 function warKeep(w, auto) {
   const p = G.players[w.pid]; w.done = true; w.answer = auto ? "not answered: turned down" : "you kept him";
   if (!p || p.club !== G.club) return;
-  if (w.keen && p.dealY !== G.year) { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; news(`${p.name} had clubs fighting over him and you kept him: he's unsettled.`, true); }
+  if (w.keen && !staysPut(p) && p.dealY !== G.year) { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; news(`${p.name} had clubs fighting over him and you kept him: he's unsettled.`, true); }
   else news(auto ? `No answer to the clubs chasing ${p.name}: the bids are turned down and he stays.` : `You call off the sale: ${p.name} stays.`);
   if (!auto) G.meddle = (G.meddle || 0) + .5;
 }
