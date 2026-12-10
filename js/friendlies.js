@@ -96,7 +96,7 @@ const prepBonus = c => !isMine(c) || G.phase !== "season" || G.week > 5 ? 0 : (c
    Players get unhappy: good enough to start but on the bench, far too good for your division, paid well below their
    worth, or kept from a move they wanted. Every four weeks an unhappy player may hand in a transfer request. */
 function unhappiness(p, c) {
-  if ((p.calm != null && p.calm === p.club) || (p.stayY && p.stayY >= G.year) || p.acad || p.loan || p.age > 33 || p.req || lastDealY(p) === G.year || p.inW === windowId() || p.keep) return null;  // not in the season he signed or re-signed
+  if ((p.calm != null && p.calm === p.club) || (p.mindY && p.mindY >= G.year) || p.acad || p.loan || p.age > 33 || p.req || lastDealY(p) === G.year || p.inW === windowId() || p.keep) return null;  // not in the season he signed or re-signed
   const why = [], xi = pickXI(c).map(o => o.p), med = avg(xi.map(q => q.ovr)), games = ((G.leagues[c.lg].tab || {})[c.id] || {}).p || 0;
   let s = 0;
   if (games >= 10 && !xi.includes(p) && p.ovr >= med && p.s.app < games * .3) { s += 2; why.push("playing time"); }
@@ -260,7 +260,7 @@ function mindChange(c = my(), end = null) {
     const wasListed = p.list, byReq = p.req && listWho(p) === "req";
     if (promised) { delete p.sellNext; if (p.goPromise && p.goPromise <= G.year + 1) delete p.goPromise; }
     else { p.req = 0; if (byReq) { p.list = false; delete p.askP; } delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; delete p.reqWhy; }
-    p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); p.stayY = G.year; p.bond = Math.min(6, (p.bond || 0) + .5);
+    p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); p.mindY = G.year; p.bond = Math.min(6, (p.bond || 0) + .5);
     for (const m of G.inbox || []) if (!m.done && ["treq", "keepTerms"].includes(m.key) && m.data && m.data.pid === p.id) { m.done = true; m.answer = "withdrawn: he's changed his mind"; }
     const say = R2.join(" and "), what = promised ? "He no longer wants you to sell him this summer: you're released from your promise." : `He's withdrawn his transfer request${byReq && wasListed ? " and comes off the transfer list" : ""}.`;
     news(`${p.name} has changed his mind: ${say} ${R2.length > 1 ? "have" : "has"} persuaded him to stay.`, true);

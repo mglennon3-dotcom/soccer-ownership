@@ -472,6 +472,7 @@ function yearTurnover() {
   // Youth pedigree (1.2.276): every club's, from the top-quality graduates it has produced (see pedigreeSummer).
   { const before = youthPedigree(mine); pedigreeSummer(); const after = youthPedigree(mine), w = pedigreeWord(mine);
     if (Math.floor(after) !== Math.floor(before) && (after >= 2 || before >= 2)) news(after > before ? `Your academy's reputation grows: it's now ${w ? w[0].toLowerCase() : "well thought of"}, and better boys will want to join.` : `Your academy's reputation slips${w ? `: ${w[0].toLowerCase()}` : " back"}. Other academies are producing more top players.`); }
+  devReport(mine);  // (1.2.301) who improved and who went backwards this season, before this season's rows are written
   for (const p of Object.values(G.players)) {
     // Progression: one compact row a season [season, age, rating, club, apps, goals, assists, potential], last ten kept.
     // (when his season is split by club, the loan club's own row carries the loan; this one is his own club's)
@@ -1134,6 +1135,20 @@ function aiSign(c, pos, upgrade) {
 }
 
 /* ---------- inbox ---------- */
+/* (1.2.301) The season's development report: every player of yours (on loan elsewhere too, academy included) whose rating
+   is different from a year ago, on the 1-20 scale: the improvers first, biggest gains at the top, then those who went
+   backwards. Compared with his rating at the end of last season, or when the game began in its first season. */
+function devReport(c = my()) {
+  const ps = Object.values(G.players).filter(p => p && !p.retired && (p.club === c.id ? !(p.loan && p.loan.to === c.id) : p.loan && p.loan.from === c.id));
+  const up = [], down = []; let same = 0;
+  for (const p of ps) { const last = (p.prog || []).filter(r => r[0] < G.year).pop(); if (!last && p.r0 == null) continue;
+    const a = last ? r20(last[2]) : p.r0, b = r20(p.ovr);  // (in the game's first season: his rating when it began)
+    if (a === b) { same++; continue; }
+    (b > a ? up : down).push([p.id, a, b, p.name, p.pos, p.age]); }
+  if (!up.length && !down.length && !same) return;
+  up.sort((x, y) => (y[2] - y[1]) - (x[2] - x[1]) || y[2] - x[2]); down.sort((x, y) => (x[2] - x[1]) - (y[2] - y[1]) || y[2] - x[2]);
+  addMsg({ type: "devReport", title: up.length || down.length ? `Player development: ${up.length} improved, ${down.length} got worse` : "Player development: no changes", body: up.length || down.length ? `How your players' ratings changed over ${seasonLabel(G.year)}.` : `None of your players' ratings changed over ${seasonLabel(G.year)}.`, up, down, same, go: "squad" });
+}
 function addMsg(m) { m.id = G.nextMsg++; m.y = G.year; m.w = whenLabel(); m.age = 0; G.inbox.unshift(m); if (G.inbox.length > 60) G.inbox.length = 60; return m; }
 const openDecisions = () => G.inbox.filter(m => (m.type === "bid" || m.type === "choice") && !m.done);
 /* (1.2.194) A bid you haven't answered gets a reminder after a week; leave it another week (or past deadline day) and it's turned down. */

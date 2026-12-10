@@ -374,6 +374,7 @@ function inboxCard(urgent) {
     if (x.type === "ach") { const T = praiseTargets(x), done = x.praised || {};
       const rows = T.map(o => done[o.t] ? `<p class="small muted">${esc(o.l)}: congratulated ${PRAISE_HOW[done[o.t]]}.</p>` : `<div class="row" style="gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap"><span class="small" style="min-width:90px">Congratulate ${esc(o.l)}</span><button class="btn sm" data-act="praise" data-id="${x.id}" data-t="${o.t}" data-how="private">Privately</button><button class="btn sm" data-act="praise" data-id="${x.id}" data-t="${o.t}" data-how="press">In the press</button></div>`).join("");
       return `<div class="decision"><div><b>${posHead(x.who && x.who.pid != null && G.players[x.who.pid])}${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${rows}${(x.praiseSay || []).map(t => `<p class="small good">${esc(t)}</p>`).join("")}<div class="row" style="margin-top:6px">${x.who && x.who.pid != null && G.players[x.who.pid] ? `<button class="btn sm" data-act="player" data-id="${x.who.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`; }
+    if (x.type === "devReport") return devReportHTML(x);
     if (x.type === "objectives" && !x.rows) oldObjRows(x);  // a report written before reports were laid out
     return `<div class="decision"><div><b>${posHead(x.pid && G.players[x.pid])}${escR(x.title)}</b></div>${x.rows ? msgRows(x) : `<p class="small">${escR(x.body || "")}</p>`}<div class="row" style="margin-top:6px">${x.go ? `<button class="btn sm" data-act="page" data-p="${x.go}"${x.goSk ? ` data-sk="${x.goSk}" data-sv="${x.goSv}"` : ""}>${esc(x.goL || "Go")}</button>` : ""}${/^Long-term injury/.test(x.title || "") ? `<button class="btn sm" data-act="page" data-p="tactics" data-sk="tactics" data-sv="depth">Depth chart</button>` : ""}${x.pid && G.players[x.pid] ? `<button class="btn sm" data-act="player" data-id="${x.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
   }).join("")}</div></section>`;
@@ -1612,6 +1613,15 @@ function squadStats(c, ps, xi) {
 }
 
 // A report laid out as a table (targets): each row [what, level, result, met?], then a summary line.
+// (1.2.301) The end-of-season development report: one line a player, tap the name for his card.
+function devReportHTML(x) {
+  const line = ([id, a, b, nm, pos, age]) => { const p = G.players[id];
+    if (!p || p.retired) return `<div class="row between small" style="gap:8px;padding:3px 0;flex-wrap:nowrap;border-top:1px solid var(--line, rgba(127,127,127,.2))"><span style="flex:1;min-width:0">${esc(nm || "")} <span class="muted">${pos || ""}, ${age || ""} · retired</span></span><span class="num" style="white-space:nowrap">${a} → <b>${b}</b> <span class="${b > a ? "good" : "bad"}">${b > a ? "+" : "−"}${Math.abs(b - a)}</span></span></div>`;
+    const tag = p.acad ? " · academy" : p.loan && p.loan.from === G.club ? ` · on loan at ${esc((CL(p.loan.to) || {}).short || "")}` : p.club !== G.club ? ` · now at ${esc((CL(p.club) || {}).short || "elsewhere")}` : "";
+    return `<div class="row between small" style="gap:8px;padding:3px 0;flex-wrap:nowrap;border-top:1px solid var(--line, rgba(127,127,127,.2))"><span style="flex:1;min-width:0"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> <span class="muted">${p.pos}, ${p.age}${tag}</span></span><span class="num" style="white-space:nowrap">${a} → <b>${b}</b> <span class="${b > a ? "good" : "bad"}">${b > a ? "+" : "−"}${Math.abs(b - a)}</span></span></div>`; };
+  const sec = (h, L) => L.length ? `<div class="small" style="font-weight:600;margin-top:8px">${h}</div>${L.map(line).join("")}` : "";
+  return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${sec("Improved", x.up || [])}${sec("Got worse", x.down || [])}${x.same ? `<p class="small muted" style="margin-top:6px">${x.same} other${x.same > 1 ? "s" : ""} the same as a year ago.</p>` : ""}<div class="row" style="margin-top:6px"><button class="btn sm" data-act="page" data-p="squad">Squad</button><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
+}
 function msgRows(x) {
   // Stacked, one block a target: readable on a phone. Status on the first line, level and result underneath.
   return `<div class="stack" style="gap:6px;margin-top:6px">${x.rows.map(([what, lvl, res, ok, eff]) => `<div style="border-top:1px solid var(--line, rgba(127,127,127,.25));padding-top:6px">
