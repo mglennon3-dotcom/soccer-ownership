@@ -150,6 +150,16 @@ function pickXI(c, noForce, ctx) {
       if (!out[a] || sc(q, a) > sc(out[a], a) + 1e-9) { if (out[a]) used.delete(out[a].id); out[a] = q; used.add(q.id); better = true; }
     }
   }
+  // (1.2.313) Your order is kept down the list too: a player never starts ahead of a fit, fresh, registered player you've
+  // listed above him for that position who's left on the bench (unless something you've set, such as insisting he
+  // starts, a minutes target or a cup start, picked him). Matters when the top place starts somewhere else.
+  if (isMine(c) && !noForce) for (let a = 0; a < 11; a++) {
+    const cur = out[a], k = depthKey(slots, a), L = dl[k], s = slots[a]; if (!cur || !L) continue;
+    if (forced(cur, s) || minB(cur, s) || cupB(cur, s) || ycB(cur) || covId.has(cur.id) || (acadPick.has(cur.id) && acadB)) continue;
+    const ci = L.indexOf(cur.id); if (ci <= 0) continue;
+    const q = L.slice(0, ci).map(P).find(q => q && !used.has(q.id) && pool.includes(q) && depthOK(q, c, k) && tired(q) <= 0);
+    if (q) { used.delete(cur.id); out[a] = q; used.add(q.id); }
+  }
   return out.map((p, i) => p ? { p, slot: slots[i], i } : null).filter(Boolean);
 }
 /* Style fit: how far the XI's style attributes sit above their own average. +1 is a squad built for the style,
