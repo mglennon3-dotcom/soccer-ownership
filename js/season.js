@@ -456,7 +456,8 @@ function yearTurnover() {
   const kept = [], gone = [];
   for (const p of seniors) {
     p.yrs--;
-    if (p.yrs > 0) continue;
+    if (p.yrs > 0) { delete p.noRenew; continue; }  // (1.2.318) "let go" is for a contract ending now
+    if (p.noRenew) { delete p.noRenew; logMove("expired", p, { wage: p.wage }); toFreeAgent(p); gone.push(`${p.name} (you let him go)`); continue; }
     // He has his say too: the least he'd re-sign for, or he won't (no place in the system, no football, a bigger club calls).
     // His answer weighs everything he cares about, his loyalty and the fans, as when you offer him a deal yourself.
     const want = p.keep || wantsRenewal(p, core.has(p.id)), T = want ? renewTerms(p) : null, un = T && T.no ? unhappiness(p, mine) : null;
@@ -532,6 +533,8 @@ function yearTurnover() {
   foreignSummer(); aiListings(); starMoves();  // (1.2.202) and anyone who has just asked to go gets his chance at once
   wonderWatch();
 }
+// (1.2.318) Would your staff renew him as things stand (the summer's call, made now: the best 18 seniors count as core)?
+function staffRenews(p) { const c = my(), top = c.squad.map(P).filter(q => q && !q.acad).sort((a, b) => b.ovr - a.ovr).slice(0, 18); return wantsRenewal(p, top.includes(p)); }
 function wantsRenewal(p, core) {
   const c = my(), s = staffOf("recruit");
   const useful = core || p.ovr >= TIER_LVL[c.tier] - 6 || (p.age <= 22 && potEstimate(p)[1] >= TIER_LVL[c.tier]);

@@ -1068,7 +1068,7 @@ const ACT = {
   force: el => { const p = P(+el.dataset.id); if (!p.force && my().squad.filter(id => P(id).force).length >= MAX_FORCED) return toast(`You can insist on at most ${MAX_FORCED} players.`); p.force = !p.force; p.forceNoted = false; toast(p.force ? `${p.name} will start: the manager has been told.` : `The manager picks ${p.name} on merit again.`); playerModal(p.id); render(); saveGame(); },
   sendback: async el => { const p = P(+el.dataset.id); if (!p || !p.loan || p.loan.to !== G.club) return; if (!await ask(`Send ${p.name} back to ${CL(p.loan.from).name}? His loan ends now and the loan place is free.`)) return; returnLoan(p, "you"); closeModal(); render(); saveGame(); },
   recall: async el => { const p = P(+el.dataset.id); if (!p || !p.loan) return; if (!await ask(`Recall ${p.name} from ${CL(p.club).name}?${recallFee(p) ? ` They're owed ${money(recallFee(p))} for the trouble.` : ""}`)) return; recallLoan(p); closeModal(); render(); saveGame(); },
-  keep: el => { const p = P(+el.dataset.id); if (!p.keep && promisedSale(p)) { toast(`You promised ${p.name} you'd sell him this summer: you can't protect him.`); return; } if (!p.keep && p.req) { toast(`${p.name} has asked to leave: you can't protect him.`); return; } p.keep = !p.keep; if (p.keep && p.acad) overruleYouth("keep", [p]); toast(p.keep ? `${p.name} is protected: not for sale, and he'll be offered a new contract.` : `${p.name} is no longer protected.`); playerModal(p.id); render(); },
+  keep: el => { const p = P(+el.dataset.id); if (!p.keep && promisedSale(p)) { toast(`You promised ${p.name} you'd sell him this summer: you can't protect him.`); return; } if (!p.keep && p.req) { toast(`${p.name} has asked to leave: you can't protect him.`); return; } p.keep = !p.keep; if (p.keep) delete p.noRenew; if (p.keep && p.acad) overruleYouth("keep", [p]); toast(p.keep ? `${p.name} is protected: not for sale, and he'll be offered a new contract.` : `${p.name} is no longer protected.`); playerModal(p.id); render(); },
   promote: el => { const p = P(+el.dataset.id), c = my(), was = p.wage; overruleYouth("promote", [p]); p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.dealY = G.year; p.wage = firstProWage(c, Math.max(p.wage, Math.round(demandWage(p, c) / 100) * 100)); logPay(p, was, "first professional contract"); news(`${p.name} is promoted from the academy on a professional contract.`, true); closeModal(); render(); },
   askp: el => { const p = P(+el.dataset.id), v = el.dataset.clear ? 0 : Math.round(num($("#askp" + p.id))); if (v > 0) p.askP = v; else delete p.askP;
     toast(v > 0 ? `${p.name}: asking ${money(v)}. A club that pays it buys him.` : `${p.name}: no asking price.`); playerModal(p.id); render(); saveGame(); },
@@ -1216,6 +1216,7 @@ const ACT = {
     startSeason(); refreshOffers(my());
     $("#busy").hidden = true; PAGE = "home"; render(); saveGame();
   },
+  letgo: el => { const p = P(+el.dataset.id); p.noRenew = !p.noRenew || undefined; if (p.noRenew) p.keep = false; toast(p.noRenew ? `${p.name} won't be offered a new contract: he leaves when it runs out this summer.` : `${p.name}'s contract: back to your staff's call.`); playerModal(p.id); render(); saveGame(); },
 };
 const CHANGE = {
   fctry: el => { SUB.fctry = el.value; render(); },
@@ -1224,7 +1225,8 @@ const CHANGE = {
   fhint: () => { const a = $("#f-area"), r = $("#f-region").value; if (a && a.dataset.r !== r) { a.innerHTML = areaOpts(r, "", $("#f-loc").value); a.dataset.r = r; }
     placeSizes();
     const h = $("#f-hint"); if (h) h.innerHTML = startHint(r, $("#f-loc").value, a ? a.value : ""); },
-  renewtick: el => { const p = P(+el.dataset.id); if (el.checked && promisedSale(p)) { el.checked = false; toast(`You promised ${p.name} you'd sell him this summer: you can't protect him.`); return; } p.keep = el.checked; if (p.keep && !p.req) { p.list = false; } news(p.keep ? `${p.name} will be offered a new contract when his runs out.` : `${p.name} is no longer marked to be kept.`); render(); saveGame(); },
+  letgotick: el => { const p = P(+el.dataset.id); p.noRenew = el.checked || undefined; if (p.noRenew) p.keep = false; news(p.noRenew ? `${p.name} won't be offered a new contract: he leaves when his runs out this summer.` : `${p.name}'s contract: back to your staff's call.`); render(); saveGame(); },
+  renewtick: el => { const p = P(+el.dataset.id); if (el.checked && promisedSale(p)) { el.checked = false; toast(`You promised ${p.name} you'd sell him this summer: you can't protect him.`); return; } p.keep = el.checked; if (p.keep) delete p.noRenew; if (p.keep && !p.req) { p.list = false; } news(p.keep ? `${p.name} will be offered a new contract when his runs out.` : `${p.name} is no longer marked to be kept.`); render(); saveGame(); },
 
   youthcups: el => { G.youthCups = el.checked; news(el.checked ? "You tell the manager to give your high-potential youngsters the lesser cup games." : "The manager picks his strongest side in the cups again."); render(); saveGame(); },
   autoreg: el => { G.autoReg = el.checked; if (el.checked) { syncReg(); toast(windowOpen() ? "Your best 25 are registered." : "Your best 25 will be registered when the next window opens."); } render(); saveGame(); },

@@ -1118,7 +1118,7 @@ let DEADLINE = false;
 // (1.2.291) Two weeks before the January window: every player whose contract ends this season, in one inbox item.
 function expiringReminder(c) {
   const L = c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.to === c.id) && p.yrs <= 1).sort((a, b) => b.ovr - a.ovr); if (!L.length) return;
-  addMsg({ type: "info", title: `${L.length} contract${L.length > 1 ? "s" : ""} ending this season`, body: `Before the January window opens: these players' contracts run out at the end of the season. Renew the ones you want to keep, or sell them in January while they still have a fee. ${L.map(p => `${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}, ${pw(p.wage)}${p.keep ? ", protected" : ""})`).join("; ")}.`, go: "squad", goSk: "squad", goSv: "exp", goL: "Final year" });
+  addMsg({ type: "info", title: `${L.length} contract${L.length > 1 ? "s" : ""} ending this season`, body: `Before the January window opens: these players' contracts run out at the end of the season. Renew the ones you want to keep, or sell them in January while they still have a fee. ${L.map(p => `${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}, ${pw(p.wage)}${p.keep ? ", protected" : p.noRenew ? ", you're letting him go" : ""})`).join("; ")}. On the Final year tab you can tick who to renew and who to let go.`, go: "squad", goSk: "squad", goSv: "exp", goL: "Final year" });
 }
 function marketWeek() {
   const c = my();
