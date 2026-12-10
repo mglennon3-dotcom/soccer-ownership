@@ -902,10 +902,10 @@ DECIDE.ySign = (m, i) => {
   else { if (!m.auto) overruleYouth("pass", [p]); delete G.players[p.id]; news(m.auto ? `The chance to sign ${p.name} for the academy has gone.` : `You pass on ${p.name}.`); }
 };
 /* (1.2.323) In-season finds: now and then (about once in eight seasons) a boy turns up out of nowhere during the season,
-   and he's better than most of an intake. Ten kinds of story; each is a free signing for the academy (or two, for twins),
+   and he's better than most of an intake. Eleven kinds of story; each is a free signing for the academy (or two, for twins),
    on top of the year's twelve. Most wait three weeks for your answer; the schools cup final boy only a week, as a rival
    club is on to him. */
-const FIND_RATE = 1 / (8 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty"];
+const FIND_RATE = 1 / (8 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty", "refugee"];
 const surname = p => p.name.split(" ").slice(1).join(" ");
 function findPot(c) {
   const sp = intakeSpec(c);
@@ -924,7 +924,7 @@ function inSeasonFind(force) {
   const bro = kind === "brother" ? pick(bros) : null;
   const age = kind === "bloomer" ? 18 : kind === "convert" || kind === "reject" ? ri(16, 17) : kind === "ballboy" ? ri(15, 16) : ri(15, 17);
   const pos = kind === "convert" ? (R() < .6 ? "GK" : pick(["CB", "ST"])) : kind === "penalty" ? pick(["ST", "ST", "W", "AM"]) : kind === "ballboy" ? pick(["W", "FB", "AM", "CM"]) : pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]);
-  const nat = kind === "family" ? pickNat("ENG") : "ENG";
+  const nat = kind === "family" ? pickNat("ENG") : kind === "refugee" ? pick(["UKR", "UKR", "WAF"]) : "ENG";
   const mk = (ps = pos) => {
     const pot = findPot(c), raw = kind === "convert" ? rf(.4, .48) : rf(.5, .6);
     let ovr = clamp(Math.round(pot * raw + (age - 15) * 2 + normal() * 2), 12, pot);
@@ -933,7 +933,7 @@ function inSeasonFind(force) {
     const p = makePlayer({ pos: ps, ovr: Math.min(tmp.ovr, tmp.pot), age, nat, club: -3, pot: tmp.pot, acad: true, wage: 500 });
     p.yrs = 3; growthType(p); p.find = kind;
     if (kind !== "family") { p.reg = c.region; if (c.area) p.near = c.area; }
-    if (kind === "reject") p.gs = clamp(p.gs + 12, 10, 95);  // a point to prove
+    if (kind === "reject" || kind === "refugee") p.gs = clamp(p.gs + 12, 10, 95);  // a point to prove (or a hard road behind him)
     return p;
   };
   const p = mk(); let p2 = null;
@@ -950,6 +950,7 @@ function inSeasonFind(force) {
     bloomer: [`A late bloomer from Sunday league`, `${p.name} (${p.pos}, 18) has been scoring for fun in Sunday league and working on a building site. Nobody picked him up as a boy; he's grown into himself since. He's closer to first-team level than most of the academy. ${est(p)}.`],
     schools: [`Schools cup final: decide this week`, `${p.name} (${p.pos}, ${p.age}) ran the county schools cup final. A rival club's scout was there too: if you don't sign him this week, they will. ${est(p)}.`],
     family: [`A new family in town`, `${p.name} (${p.pos}, ${p.age}) has just moved to the area with his family from abroad and turned up at a local club. The coaches there called you straight away. ${est(p)}.`],
+    refugee: [`A boy who fled the war`, `${p.name} (${p.pos}, ${p.age}) arrived in the town a few months ago with his mother and sisters, after the family fled the war at home with what they could carry. He plays every evening in the park, in borrowed boots, and a local coach says he's the best he's seen in years. ${est(p)}. He works harder than anyone; football is the one thing he brought with him.`],
     penalty: [`The half-time penalty challenge`, `${p.name} (${p.pos}, ${p.age}), a fan picked out of the crowd for the half-time penalty challenge, scored all five, top corner every time, then showed some tricks on the way off. The coaches got his details. ${est(p)}.`],
   };
   const [title, body] = T[kind];
@@ -958,11 +959,12 @@ function inSeasonFind(force) {
 }
 DECIDE.find = (m, i) => {
   const d = m.data, c = my(), ps = [d.pid, d.pid2].map(id => id != null && G.players[id]).filter(p => p && p.club === -3); if (!ps.length) return;
-  const how = { ballboy: "from the ball boys", viral: "after his video went viral", convert: "from another sport", reject: "after his release by a bigger club", brother: "to join his brother", twins: "with his twin", bloomer: "from Sunday league", schools: "after the schools cup final", family: "after moving to the area", penalty: "from the half-time penalty challenge" }[d.kind];
+  const how = { ballboy: "from the ball boys", viral: "after his video went viral", convert: "from another sport", reject: "after his release by a bigger club", brother: "to join his brother", twins: "with his twin", bloomer: "from Sunday league", schools: "after the schools cup final", family: "after moving to the area", refugee: "after his family fled the war at home", penalty: "from the half-time penalty challenge" }[d.kind];
   if (i === 0) {
     for (const p of ps) { joinAcademy(p, c); logMove("youth", p, { club: "found in the season", fee: 0, by: "you" }); }
     acadCards(ps.map(p => ({ p, how })));
     if (d.kind === "ballboy" || d.kind === "penalty") moodHit(c, 2);
+    if (d.kind === "refugee") { moodHit(c, 1); bumpMedia(1); }
     if (d.kind === "viral") { bumpMedia(3); if (R() < .3) for (const p of ps) { p.pot = Math.max(p.ovr, p.pot - ri(2, 5)); } }
     if (d.kind === "brother") { const b = G.players[d.bro]; if (b) { b.bro = ps[0].id; ps[0].bro = b.id; b.bond = (b.bond || 0) + 1; } }
     news(`${ps.map(p => p.name).join(" and ")} join${ps.length > 1 ? "" : "s"} the academy.`);
