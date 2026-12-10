@@ -667,16 +667,19 @@ const gemMult = c => 1 + Math.max(0, youthPedigree(c)) / 40;  // (1.2.283) half 
 // Mostly set by the club's level (bigger clubs, better scouts), with a spread; clubs renowned for youth rate well anywhere.
 const YSCOUT_T = [0, 74, 62, 52, 46, 40, 34, 28];
 const aiYouthScout = c => c.yscout ??= clamp(Math.round(YSCOUT_T[c.tier] + normal() * 7 + youthPedigree(c) * 3), 5, 97);
+const MY_INTAKE = 8, AI_INTAKE = 5;  // (1.2.322) summer intakes: yours (plus four scouted a year) and every other club's
 function intakeSpec(c) {
   if (isMine(c)) {
     const lvl = c.fac.acad.lvl; if (!lvl) return null;
     const y = staffOf("youth"), bf = budgetFactor(c.budget.acad, acadRef(lvl)), wide = y && y.focus === "wide";
     // (1.2.136) Academy only: a bigger intake (about 60% more, and one extra), since the academy is the only way in.
-    return { n: Math.round(Math.max(3, Math.round(2 + lvl * .45 + (y ? y.at.reach / 40 : 0) + bf * .4 + (wide ? 1 : 0))) * (G.acadOnly ? 1.6 : 1) + (G.acadOnly ? 1 : 0)),
+    // (1.2.322) A fixed 12 a year: 8 in the summer intake and one at each of the youth manager's four scouting dates.
+    // The academy, budget and youth manager decide how good they are, not how many.
+    return { n: MY_INTAKE,
       mean: youthBase(c, lvl) + vpt("youth") * .4 + (y ? (y.at.reach - 50) * .05 + (y.at.judge - 50) * .03 : -3) + bf + (wide ? 1.5 : 0),
       exc: 1 + lvl * .1 + (wide ? .5 : 0), phil: y ? y.phil : "balanced", wide };
   }
-  return { n: Math.round(2 + c.acadLvl * .3 + aiYouthScout(c) / 50 + R()), mean: youthBase(c, c.acadLvl) + (aiYouthScout(c) - 50) * .05, exc: 1 + c.acadLvl * .1, phil: "balanced", wide: c.tier <= 2 };
+  return { n: AI_INTAKE, mean: youthBase(c, c.acadLvl) + (aiYouthScout(c) - 50) * .05, exc: 1 + c.acadLvl * .1, phil: "balanced", wide: c.tier <= 2 };
 }
 const LEAN = { technical: { pas: 5, tec: 6, vis: 5, dri: 3, str: -4, pac: -2 }, physical: { pac: 5, str: 6, sta: 5, hea: 3, tec: -4, vis: -3 }, balanced: null };
 /* (1.2.85) An isolated club (on an island, or placed far out from the rest of its region, like Land's End) takes in
@@ -828,7 +831,7 @@ function youthScoutWeek() {
   const r = youthScoutDates().find(([ph, w]) => G.phase === ph && G.week === w); if (!r) return;
   const sp = intakeSpec(c), bf = budgetFactor(c.budget.acad, acadRef(lvl)), wide = y.focus === "wide", trial = r[1] === 34 || r[1] === 9;
   const room = 14 + lvl * 2 + (G.acadOnly ? 8 : 0) - c.squad.filter(id => P(id).acad).length;  // a bigger academy holds more players (more still in an academy-only game)
-  const n = Math.min(room, clamp(Math.round(.5 + y.at.reach / 45 + bf * .3 + lvl * .15 + (wide ? .8 : 0) + rf(-.6, .6)), 1, 4)), got = [];
+  const n = Math.min(room, 1), got = [];  // (1.2.322) one boy each time: with the summer's 8, twelve a year
   if (n <= 0) return;
   const asks = [];
   for (let i = 0; i < n; i++) {
