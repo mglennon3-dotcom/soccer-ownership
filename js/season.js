@@ -138,7 +138,7 @@ function summerWeek() {
   if (G.week === 1) partnerWindow();
   if (G.week === 2 || G.week === 5) foreignLoans();
   friendlyWeek();
-  marketWeek(); youthScoutWeek(); eliteCap();
+  marketWeek(); eliteCap();
   G.week++;
   if (G.sumOnce === G.year && G.week === 1) { G.sumOnce = 0; try { summerStories(true, 1); } catch (e) { console.error("summer stories", e); } }  // (1.2.220) the one-off: week 2 of pre-season
   if (G.sumRrY === G.year && G.week === 2) { G.sumRrY = 0; try { summerReroll(2); } catch (e) { console.error("summer reroll", e); } }
@@ -182,7 +182,7 @@ function seasonWeek() {
   if (w === JAN[0] - 2) expiringReminder(my());  // (1.2.291)
   if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
-  youthScoutWeek(); inSeasonFind(); eliteCap();
+  inSeasonFind(); eliteCap();
   if (w % 3 === 2) devTick(1 / 16);
   G.week++;
   if (G.week === JAN[0]) completeAgreed();  // the January window opens: sales agreed since the summer go through
@@ -667,13 +667,13 @@ const gemMult = c => 1 + Math.max(0, youthPedigree(c)) / 40;  // (1.2.283) half 
 // Mostly set by the club's level (bigger clubs, better scouts), with a spread; clubs renowned for youth rate well anywhere.
 const YSCOUT_T = [0, 74, 62, 52, 46, 40, 34, 28];
 const aiYouthScout = c => c.yscout ??= clamp(Math.round(YSCOUT_T[c.tier] + normal() * 7 + youthPedigree(c) * 3), 5, 97);
-const MY_INTAKE = 8, AI_INTAKE = 5;  // (1.2.322) summer intakes: yours (plus four scouted a year) and every other club's
+const MY_INTAKE = 12, AI_INTAKE = 5;  // (1.2.322) summer intakes, yours and every other club's (1.2.324: all twelve of yours in the summer)
 function intakeSpec(c) {
   if (isMine(c)) {
     const lvl = c.fac.acad.lvl; if (!lvl) return null;
     const y = staffOf("youth"), bf = budgetFactor(c.budget.acad, acadRef(lvl)), wide = y && y.focus === "wide";
     // (1.2.136) Academy only: a bigger intake (about 60% more, and one extra), since the academy is the only way in.
-    // (1.2.322) A fixed 12 a year: 8 in the summer intake and one at each of the youth manager's four scouting dates.
+    // (1.2.322) A fixed 12 a year (1.2.324: all in the summer intake; the youth manager's scouting dates no longer add boys).
     // The academy, budget and youth manager decide how good they are, not how many.
     return { n: MY_INTAKE,
       mean: youthBase(c, lvl) + vpt("youth") * .4 + (y ? (y.at.reach - 50) * .05 + (y.at.judge - 50) * .03 : -3) + bf + (wide ? 1.5 : 0),
@@ -826,6 +826,7 @@ function acadLeave(p, c) {
     news(`Academy player ${p.name} (${p.age}) leaves for ${to.name}${to.name.endsWith("s") ? "'" : "'s"} academy${fee ? `: ${money(fee)} compensation` : ""}. He'd stopped improving here.`); }
   else { leaveClub(p); toFreeAgent(p); news(`Academy player ${p.name} (${p.age}) leaves the club. He'd stopped improving and wants to try something else.`); }
 }
+// (1.2.324) No longer called: every academy boy now arrives in the summer intake (or as a rare in-season find).
 function youthScoutWeek() {
   const c = my(), y = staffOf("youth"), lvl = c.fac.acad.lvl; if (!y || !lvl) return;
   const r = youthScoutDates().find(([ph, w]) => G.phase === ph && G.week === w); if (!r) return;
@@ -907,12 +908,9 @@ DECIDE.ySign = (m, i) => {
    club is on to him. */
 const FIND_RATE = 1 / (8 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty", "refugee"];
 const surname = p => p.name.split(" ").slice(1).join(" ");
-function findPot(c) {
-  const sp = intakeSpec(c);
-  const pot = Math.round(oldToNew(Math.max(drawPotential(sp.mean + 4, sp.exc, gemMult(c)), drawPotential(sp.mean + 4, sp.exc, gemMult(c)))));
-  // on the better side, always: at least about the division's level, or well above an ordinary intake boy
-  return Math.max(pot, Math.round(from20(Math.min(17, Math.max(r20(oldToNew(sp.mean)) + rf(2, 3.5), r20(TIER_LVL[c.tier]) + rf(-.5, 1.5))))));
-}
+// (1.2.324) The same in every division, whatever the academy: a ceiling of about 13 (a Premier Division starter), mostly
+// 11-15, and a rating of about 5 (the late bloomer nearer 8, a convert from another sport nearer 3.5).
+const findPot = () => Math.round(from20(clamp(13 + normal() * 1.3, 10.5, 16.5)));
 function inSeasonFind(force) {
   const c = my(), lvl = c.fac.acad.lvl; if (!lvl || G.phase !== "season") return;
   if (!force && (G.findY === G.year || G.week < 3 || G.week > SEASON_WEEKS - 4 || R() >= FIND_RATE)) return;
@@ -926,11 +924,9 @@ function inSeasonFind(force) {
   const pos = kind === "convert" ? (R() < .6 ? "GK" : pick(["CB", "ST"])) : kind === "penalty" ? pick(["ST", "ST", "W", "AM"]) : kind === "ballboy" ? pick(["W", "FB", "AM", "CM"]) : pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]);
   const nat = kind === "family" ? pickNat("ENG") : kind === "refugee" ? pick(["UKR", "UKR", "WAF"]) : "ENG";
   const mk = (ps = pos) => {
-    const pot = findPot(c), raw = kind === "convert" ? rf(.4, .48) : rf(.5, .6);
-    let ovr = clamp(Math.round(pot * raw + (age - 15) * 2 + normal() * 2), 12, pot);
-    if (kind === "bloomer") ovr = clamp(Math.max(ovr, Math.round(TIER_LVL[c.tier] - rf(4, 9))), 12, pot - 2);
-    const tmp = { pot, ovr }; capScouted(tmp);
-    const p = makePlayer({ pos: ps, ovr: Math.min(tmp.ovr, tmp.pot), age, nat, club: -3, pot: tmp.pot, acad: true, wage: 500 });
+    const pot = findPot(), r = kind === "bloomer" ? rf(7, 9) : kind === "convert" ? rf(2.5, 4.5) : rf(4, 5.5) + (age - 16) * .5;
+    const ovr = Math.min(Math.round(from20(r)), pot - 2);
+    const p = makePlayer({ pos: ps, ovr, age, nat, club: -3, pot, acad: true, wage: 500 });
     p.yrs = 3; growthType(p); p.find = kind;
     if (kind !== "family") { p.reg = c.region; if (c.area) p.near = c.area; }
     if (kind === "reject" || kind === "refugee") p.gs = clamp(p.gs + 12, 10, 95);  // a point to prove (or a hard road behind him)
