@@ -96,6 +96,17 @@ function onRetire(p) {
   }
   becomeStaff(p);
 }
+/* (1.2.321) A former favourite of your supporters (not a club legend: that's a testimonial) who retires into the hall
+   of fame: you can invite him back for a lap of honour before a home game. A smaller gate, a lift for the fans. */
+function lapOfHonour(p) {
+  const c = my(); if (!c || legendAt(p, c.id) || favLevel(p, c.id) < 1) return;
+  const here = (p.cs || {})[c.id] || [0, 0], gate = Math.round(c.fans * .35 * REF_TICKET[c.tier] / 1000) * 1000;
+  addChoice("lapHonour", `${p.name} retires: invite him back for a lap of honour?`, `${p.name} has retired and enters the hall of fame. He played ${here[0]} game${here[0] === 1 ? "" : "s"} for you (${here[1]} goal${here[1] === 1 ? "" : "s"}) and the supporters still remember him fondly${Object.entries(p.cs || {}).some(([k, v]) => +k !== c.id && v && v[0] > here[0]) ? ", though he made his name elsewhere" : ""}. A lap of honour before a home game would lift the fans and bring in a little extra, about ${money(gate)}.`,
+    ["Invite him back", "No thanks"], { name: p.name, gate }, 0);
+}
+DECIDE.lapHonour = (m, i) => { const c = my(), d = m.data || {};
+  if (i === 0) { earn("events", d.gate || 0); moodHit(c, 2); news(`${d.name} is back for a lap of honour: the crowd gives him a standing ovation, and it brings in ${money(d.gate || 0)}.`, true); }
+  else news(`${d.name} won't be back for a lap of honour.`); };
 DECIDE.testimonial = (m, i) => { const c = my(), d = m.data || {};
   if (i === 0) { earn("events", d.gate || 0); moodHit(c, 4); news(`${d.name}'s testimonial: a full house says goodbye, and it raises ${money(d.gate || 0)} for the club.`, true); }
   else { moodHit(c, -3); news(`No testimonial for ${d.name}: supporters are disappointed.`); } };
