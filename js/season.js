@@ -901,11 +901,11 @@ DECIDE.ySign = (m, i) => {
     acadCards([{ p, how: `${m.data.from === "abroad" ? "from abroad" : "from another academy"} for ${money(m.data.fee)} in compensation` }]); }
   else { if (!m.auto) overruleYouth("pass", [p]); delete G.players[p.id]; news(m.auto ? `The chance to sign ${p.name} for the academy has gone.` : `You pass on ${p.name}.`); }
 };
-/* (1.2.323) In-season finds: now and then (about once in five seasons) a boy turns up out of nowhere during the season,
+/* (1.2.323) In-season finds: now and then (about once in eight seasons) a boy turns up out of nowhere during the season,
    and he's better than most of an intake. Ten kinds of story; each is a free signing for the academy (or two, for twins),
    on top of the year's twelve. Most wait three weeks for your answer; the schools cup final boy only a week, as a rival
    club is on to him. */
-const FIND_RATE = 1 / (5 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty"];
+const FIND_RATE = 1 / (8 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty"];
 const surname = p => p.name.split(" ").slice(1).join(" ");
 function findPot(c) {
   const sp = intakeSpec(c);
