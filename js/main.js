@@ -651,6 +651,14 @@ function upgradeSave() {
         for (const m of G.inbox) if (!m.done && ((m.data && m.data.pid === p.id && (m.key === "treq" || m.key === "keepTerms")) || (m.type === "bid" && m.pid === p.id))) { m.done = true; m.answer = "withdrawn: he's staying"; }
         back.push(p.name); }
       if (back.length) news(`${back.join(" and ")} withdraw${back.length > 1 ? "" : "s"} ${back.length > 1 ? "their transfer requests" : "his transfer request"} and ${back.length > 1 ? "are" : "is"} off the transfer list.`, true); } }
+  /* 1.2.303, one-off (asked for): Jason Sparks stayed to help Lundy go up, and they did; turning down Fenport's bid
+     shouldn't have made him hand in a transfer request. The request goes (with its inbox card), he's settled, and he's
+     glad he stayed: no wish to move this season. */
+  if (G.club != null && !G.fixSparks303) { G.fixSparks303 = true; const c = my(), p = c && c.name === "Lundy FC" && c.squad.map(P).find(q => q && q.name === "Jason Sparks");
+    if (p) { const byReq = (p.req && listWho(p) === "req") || (p.list && !p.listBy); p.req = 0; if (byReq) { p.list = false; delete p.askP; } delete p.reqWhy; delete p.strike; delete p.struck; delete p.reqK; delete p.reqN;
+      p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); p.glad = G.year; delete p.wm;
+      G.inbox = G.inbox.filter(m => !(!m.done && ["treq", "keepTerms"].includes(m.key) && m.data && m.data.pid === p.id));
+      news(`Jason Sparks withdraws his transfer request: he stayed to get the club promoted, and he's glad he did.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

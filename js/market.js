@@ -282,6 +282,8 @@ const clubLabel = x => x.abroad ? `${x.name} (${COUNTRY[x.country].name})` : x.n
    unsettled, having asked to go, or being on the list push him. The answer holds for that club all window. */
 function wantsMove(p, buyer, c = my()) {
   if (!p || !buyer) return false; const k = `${buyer.id}:${windowId()}`; if (p.wm && p.wm.k === k) return p.wm.v;
+  // (1.2.303) He stayed to get you promoted and you went up: he's glad he stayed, and isn't looking to leave for a season.
+  if (c.id === G.club && p.glad && p.glad >= G.year && !p.req) return (p.wm = { k, v: false }).v;
   const there = aiAppeal(p, buyer, buyer.abroad || isMine(buyer) ? null : aiWage(p, buyer)), here = aiAppeal(p, c, p.wage);
   if (there <= -1) return (p.wm = { k, v: false }).v;
   const love = Math.min(1, loveOf(p, c.id) / LEGEND), recent = (p.dealY || 0) >= G.year - 1 || (p.payLog || []).some(x => x.y >= G.year - 1 && ["new deal", "pay rise", "contract renewal"].includes(x.why));
