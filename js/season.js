@@ -1162,7 +1162,7 @@ function devReport(c = my()) {
     body: any ? `How your players' ratings changed over ${seasonLabel(G.year)}.${pu || pd ? ` Potential: ${pu} up, ${pd} down (your staff's estimate now in brackets).` : ""}` : `None of your players' ratings or potential changed over ${seasonLabel(G.year)}.`, up, down, pot, same, go: "squad" });
 }
 function addMsg(m) { m.id = G.nextMsg++; m.y = G.year; m.w = whenLabel(); m.age = 0; G.inbox.unshift(m); if (G.inbox.length > 60) G.inbox.length = 60; return m; }
-const openDecisions = () => G.inbox.filter(m => (m.type === "bid" || m.type === "choice") && !m.done);
+const openDecisions = () => (sweepBids(), G.inbox).filter(m => (m.type === "bid" || m.type === "choice") && !m.done);
 /* (1.2.194) A bid you haven't answered gets a reminder after a week; leave it another week (or past deadline day) and it's turned down. */
 /* (1.2.211) Messages that arrived during this week's advance aren't aged until next week, so you always get to see them
    (deadline-day bids used to be turned down in the same week they arrived). */
@@ -1172,6 +1172,7 @@ function settleInbox() {
     m.age++; if (m.done) continue;
     // (1.2.145) An approach for an academy player closes once he's no longer in the academy (promoted, or gone).
     if (m.key === "acadPoach") { const q = G.players[m.data.pid]; if (!q || !q.acad || q.club !== G.club) { m.done = true; m.answer = q && q.club === G.club ? "lapsed: he's in the first team now" : "lapsed"; continue; } }
+    if ((m.type === "bid" || m.type === "war") && bidGone(m)) { const q = G.players[m.pid]; m.done = true; m.answer = q && q.loan && q.loan.from === G.club ? "lapsed: he's out on loan" : "lapsed: he's left the club"; continue; }
     if ((m.type === "bid" || m.type === "war") && m.age === 1 && !m.deadline && !m.reminded) { const p = G.players[m.pid]; m.reminded = true;
       if (p && p.club === G.club) addMsg({ type: "info", title: `Reminder: ${m.type === "war" ? `clubs are still fighting over ${p.name}` : `${CL(m.club) ? clubLabel(CL(m.club)) : "a club"}'s ${money(m.amt)} bid for ${p.name} needs an answer`}`, body: "Answer it this week, or it's turned down." }); }
     if (m.type === "bid" && (m.age >= 2 || (m.deadline && m.age >= 1))) { const p = G.players[m.pid], c = my();

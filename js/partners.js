@@ -13,7 +13,7 @@ function loanOut(p, to, share = .5) {
   const c = my(); logMove("loanout", p, { club: to.name, share, wage: p.wage, by: "you" }); p.loan = { from: c.id, to: to.id, share };
   c.squad = c.squad.filter(id => id !== p.id); to.squad.push(p.id); p.club = to.id; capSquad(to, p);
   (G.loanList ||= []).push(p.id);
-  p.loanList = false;
+  p.loanList = false; lapseBids(p, "he's gone out on loan");
   news(`${p.name} goes on loan to ${to.name}${to.abroad ? ` in ${COUNTRY[to.country].name}` : ""} for the rest of the season. They pay ${share >= 1 ? "all" : Math.round(share * 100) + "%"} of his wages.`);
 }
 // Loan targets: young players a club would lend (not in its first team), from English or foreign clubs.

@@ -461,7 +461,12 @@ function dealChance(p, buyer) {
 // (1.2.236) Some won't even talk about a new contract: the less likely he'd sign one, the likelier he won't hear of it
 // (none of it when he'd probably sign; up to about half for a lad set on a far bigger club). Fixed for the bid.
 const noTalk = (m, p, buyer) => m.noTalk ??= ((m.id * 2654435761 + p.id * 40503) >>> 0) % 1000 / 1000 < clamp((.55 - dealChance(p, buyer)) * 1.2, 0, .5);
+// (1.2.315) A bid or bidding war for a player who's no longer with you (gone on loan, sold, released) lapses.
+function lapseBids(p, why) { for (const m of G.inbox) if ((m.type === "bid" || m.type === "war") && !m.done && m.pid === p.id) { m.done = true; m.answer = `lapsed: ${why}`; } }
+const bidGone = m => { const p = G.players[m.pid]; return !p || p.club !== G.club; };
+function sweepBids() { for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && bidGone(m)) { const p = G.players[m.pid]; m.done = true; m.answer = p && p.loan && p.loan.from === G.club ? "lapsed: he's out on loan" : "lapsed: he's left the club"; } }
 function answerBid(m, accept, auto) {
+  if (bidGone(m)) { const p = G.players[m.pid]; m.done = true; m.answer = p && p.loan && p.loan.from === G.club ? "lapsed: he's out on loan" : "lapsed: he's left the club"; return; }
   let deal = accept === 2; const sellOn = accept === 3; accept = accept === true || accept === 1 || sellOn;
   if (deal && G.players[m.pid] && CL(m.club) && m.keen && noTalk(m, G.players[m.pid], CL(m.club))) deal = false;  // he won't talk: a plain no
   if (deal) { const p0 = G.players[m.pid], b0 = CL(m.club);
