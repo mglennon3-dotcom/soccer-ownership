@@ -350,6 +350,7 @@ function newSignCard() {
       <p class="small muted">${x.loan ? "Loan arranged" : "Signed"} by ${by}</p>
       <p class="small" style="margin-top:4px">${starts ? `<span class="good">Straight into the first team</span>` : pos ? `Behind ${esc(pos.name)} (${rb(r20(pos.ovr))}) for now` : "Squad player"}</p></div>`; }).join("")}</div></section>`;
 }
+const fitWord = f => f >= .35 ? "great fit" : f >= .1 ? "good fit" : f > -.1 ? "average" : f > -.35 ? "poor fit" : "very poor";
 const fitText = f => f >= .35 ? `<span class="good">great</span>` : f >= .1 ? `<span class="good">good</span>` : f > -.1 ? "average" : f > -.35 ? `<span class="warn">poor</span>` : `<span class="bad">very poor</span>`;
 // The player's position at the head of an inbox card about him (bids, loan offers, requests).
 const posHead = p => p ? `<span class="pos">${p.pos}</span> ` : "";
@@ -757,6 +758,10 @@ function pgHire() {
   pool = pool.filter(x => (!F.phil || x.s.phil === F.phil) && (!F.focus || x.s.focus === F.focus) && (!F.form || x.s.form === F.form) && staffAvg20(x.s) >= F.min && x.s.age <= F.age
     && (!F.wage || (x.ask != null && x.ask <= F.wage)) && (!F.vis || (F.vis === "full" ? x.vm >= .75 : x.vm >= .5))
     && (!F.st || (F.st === "free" ? x.s.emp == null : x.s.emp != null)));
+  // (1.2.306) For a manager: how well your squad suits each style, shown in the Style list and above the filters.
+  const SF = role === "manager" ? (() => { const c = my(), sq = c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.to !== c.id && p.loan.from === c.id)).map(p => ({ p })), xi = pickXI(c), o = {};
+    for (const k of Object.keys(STYLES)) o[k] = sq.length ? (styleFit(sq, k) + (xi.length ? styleFit(xi, k) : styleFit(sq, k))) / 2 : 0;
+    o.best = Object.keys(STYLES).sort((a, b) => o[b] - o[a])[0]; return o; })() : null;
   const sel = (k, opts) => `<select data-act="hf" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(F[k]) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   const WAGES = [0, 5e3, 10e3, 15e3, 25e3, 50e3, 100e3, 250e3, 500e3, 1e6, 2.5e6, 5e6];
   const attrCols = Object.entries(R0.attrs).map(([k, l]) => ({ k: "a_" + k, l: { tac: "Tactics", mot: "Motiv.", dev: "Develop", judge: "Judge", reach: "Scouting", neg: "Negot.", net: "Contacts" }[k] || l, r: true, v: x => x.s.at[k], f: x => `<b class="num">${rb(sr20(x.s.at[k]))}</b>` }));
@@ -766,8 +771,9 @@ function pgHire() {
     <p class="small" style="margin-bottom:10px">${cur ? `Now: <b>${esc(cur.name)}</b>, ${esc(R0.phil[cur.phil].l)} · average ${rb(staffAvg20(cur))} · ${pw(cur.wage)}` : `<span class="warn">Vacant</span>`}</p>
     ${staffLevelsCard(role)}
     <div class="chips" style="margin-bottom:12px">${[["yes", `Would come (${yes})`], ["all", `Everyone (${all.length})`]].map(([k, l]) => `<button data-act="hf" data-k="who" data-v="${k}" aria-pressed="${F.who === k}">${l}</button>`).join("")}</div>
+    ${SF ? `<p class="small" style="margin-bottom:10px">How your squad suits each style: ${Object.keys(STYLES).sort((a, b) => SF[b] - SF[a]).map(k => `${esc(STYLES[k].l)} ${fitText(SF[k])}`).join(" · ")}. <span class="muted">From your players' attributes (the squad and the current first XI); ★ marks the best fit in the list.</span></p>` : ""}
     <div class="filters">
-      <label class="f">${role === "manager" ? "Style" : "Approach"}${sel("phil", [["", "Any"], ...Object.entries(R0.phil).map(([k, v]) => [k, v.l])])}</label>
+      <label class="f">${role === "manager" ? "Style" : "Approach"}${sel("phil", [["", "Any"], ...Object.entries(R0.phil).map(([k, v]) => [k, SF ? `${v.l} · ${fitWord(SF[k])}${k === SF.best ? " ★" : ""}` : v.l])])}</label>
       <label class="f">Focus${sel("focus", [["", "Any"], ...Object.entries(R0.focus).map(([k, v]) => [k, v.split(":")[0]])])}</label>
       ${role === "manager" ? `<label class="f">Formation${sel("form", [["", "Any"], ...FORM_KEYS.map(k => [k, k])])}</label>` : ""}
       <label class="f">Min average${sel("min", [[0, "Any"], [5, "5+"], [8, "8+"], [10, "10+"], [12, "12+"], [14, "14+"], [16, "16+"]])}</label>
