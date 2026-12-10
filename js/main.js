@@ -676,6 +676,12 @@ function upgradeSave() {
     for (const p of Object.values(G.players)) { const t = (p.tx || [])[(p.tx || []).length - 1]; if (!t || t[2] !== G.club || !(t[4] > 0) || p.club !== t[3] || p.club === G.club || p.club < 0) continue;
       const w = t[0] * 100 + (t[1] ? SUMMER_WEEKS + JAN[0] : 0); if (absWeek() - w >= 100) continue; if (!CL(p.club)) continue;
       p.buyW = w; p.yrs = Math.max(p.yrs || 0, p.age >= 33 ? 1 : 2); if (p.list && !p.req) p.list = false; } }
+  // 1.2.317: a summer story for a player who only joined this summer (a new academy boy back "overweight") is undone.
+  if (G.club != null && !G.sumNew317) { G.sumNew317 = true; const Y = G.year + (G.phase === "summer" ? 0 : 1);
+    for (const p of my().squad.map(P)) { if (!p || !p.sum || p.sum.y !== Y || (p.prog || []).length) continue;
+      if (/overweight|did nothing|short of fitness/i.test(p.sum.t)) { p.unfit = 0; p.fit = 100; }
+      for (const m of G.inbox) if (m.pid === p.id && m.type === "info" && m.y === G.year && /summer|overweight/i.test(m.title || "")) m.done = m.seen = true;
+      delete p.sum; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
