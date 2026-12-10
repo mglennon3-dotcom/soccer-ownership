@@ -695,6 +695,16 @@ function upgradeSave() {
     out.push(`Executive suites: ${suitesLet(c, was)} let at ${money(was)} become ${suitesLet(c, 213000)} at ${money(213000)}${wk ? ` (${d2 >= 0 ? "+" : "−"}${money(Math.abs(d2))} for the ${wk} weeks so far)` : ""}.`);
     c.prices.suite = 213000; if (d2) earn("suites", d2);
     addMsg({ type: "info", title: "Ticket prices reset for this season", body: out.join(" ") }); }
+  // 1.2.327: Lundy FC, a one-off: Mick Barlow wasn't offered a new deal when his contract ended. He's back, on a one-year deal
+  // at the wage he was on.
+  if (G.club != null && !G.barlow327 && my().name === "Lundy FC") { const c = my(), p = Object.values(G.players).find(q => q && q.name === "Mick Barlow" && (q.hist || []).some(h => h[1] === c.short));
+    if (p) { G.barlow327 = true;
+      if (p.club !== c.id) { const from = p.club >= 0 ? CL(p.club) : null; NEXT_FEE = 0; leaveClub(p); moveTo(p, c); registerNew(p, c, true);
+        p.tx = (p.tx || []).filter(t => !(t[0] >= G.year - 1 && (t[2] === -1 || t[3] === c.id)));  // his release and any move since never happened
+        if (p.wage <= 0) p.wage = demandWage(p, c);
+        news(`Correction: Mick Barlow is back${from ? ` from ${from.name}` : ""} on a one-year deal.`, true); }
+      p.acad = false; p.yrs = 1; p.dealY = G.year; delete p.noRenew;
+      addMsg({ type: "info", pid: p.id, title: "Mick Barlow re-signed", body: `${p.name} is back on a one-year deal at ${pw(p.wage)}.` }); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
