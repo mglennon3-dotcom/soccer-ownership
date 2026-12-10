@@ -950,6 +950,21 @@ function inSeasonFind(force) {
     penalty: [`The half-time penalty challenge`, `${p.name} (${p.pos}, ${p.age}), a fan picked out of the crowd for the half-time penalty challenge, scored all five, top corner every time, then showed some tricks on the way off. The coaches got his details. ${est(p)}.`],
   };
   const [title, body] = T[kind];
+  // (1.2.325) His story stays with him: on his player card, and in this season's stories if he signs.
+  const O = {
+    ballboy: `A ball boy at the club, spotted juggling behind the goal at half-time.`,
+    viral: `Signed after a clip of him in a park game went viral.`,
+    convert: `Came to football late, from ${T.convert[1].match(/played (.+?) until now/)?.[1] || "another sport"}, spotted at a schools athletics day.`,
+    reject: `Let go by ${big ? big.name : "a top club"}'s academy for being too small; he grew, and came to prove them wrong.`,
+    brother: `${bro ? bro.name : "A first-team player"}'s little brother, noticed tagging along to training.`,
+    twins: `One of the twins who came to an open trial together and both stood out.`,
+    bloomer: `A Sunday league goalscorer working on a building site, missed by every academy as a boy.`,
+    schools: `The star of the county schools cup final.`,
+    family: `Moved to the area from abroad with his family, and the local club called straight away.`,
+    refugee: `Arrived with his mother and sisters after the family fled the war at home; spotted playing in the park in borrowed boots.`,
+    penalty: `A fan picked from the crowd for the half-time penalty challenge, who scored all five.`,
+  }[kind];
+  for (const q of [p, p2]) if (q) q.origin = { y: G.year, w: whenLabel(), t: O };
   addChoice("find", title, body, kind === "twins" ? ["Sign both", "Pass"] : ["Sign him", "Pass"], { pid: p.id, pid2: p2 && p2.id, kind, bro: bro && bro.id, fast: kind === "schools" }, kind === "schools" ? 1 : 0);
   news(`${title}: ${p.name}${p2 ? ` and ${p2.name}` : ""}.`, true);
 }
@@ -964,6 +979,7 @@ DECIDE.find = (m, i) => {
     if (d.kind === "viral") { bumpMedia(3); if (R() < .3) for (const p of ps) { p.pot = Math.max(p.ovr, p.pot - ri(2, 5)); } }
     if (d.kind === "brother") { const b = G.players[d.bro]; if (b) { b.bro = ps[0].id; ps[0].bro = b.id; b.bond = (b.bond || 0) + 1; } }
     news(`${ps.map(p => p.name).join(" and ")} join${ps.length > 1 ? "" : "s"} the academy.`);
+    story(`${ps.map(p => p.name).join(" and ")} join${ps.length > 1 ? "" : "s"} your academy: ${ps[0].origin ? ps[0].origin.t.charAt(0).toLowerCase() + ps[0].origin.t.slice(1) : "a find in the season"}`, "find", 2);
     return;
   }
   if (d.kind === "schools") {

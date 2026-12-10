@@ -659,6 +659,7 @@ function playerModal(id) {
         ${wm > 1.05 ? ` <span class="warn">He wants about ${Math.round((wm - 1) * 100)}% over the going rate${mine && (pr.top.includes("money") || wm > 1.1) ? ", and won't take a relegation pay cut quietly" : ""}.</span>` : wm < .95 ? ` <span class="good">He'd take about ${Math.round((1 - wm) * 100)}% less to play near home.</span>` : ""}
         ${mine && !p.acad ? (fit.slots === 0 ? ` <span class="bad">The manager's ${esc(mgr().form || "")} has no place for a ${POS_NAME[p.pos].toLowerCase()}.</span>` : fit.style < -.4 ? ` <span class="warn">The ${esc(STYLES[mgr().phil].l.toLowerCase())} style doesn't suit his game.</span>` : fit.style > .4 ? ` <span class="good">The ${esc(STYLES[mgr().phil].l.toLowerCase())} style suits him.</span>` : "")
           + (fit.mates >= .4 ? ` <span class="good">He clicks with the players around him.</span>` : fit.mates <= -.4 ? ` <span class="warn">He doesn't click with the players around him.</span>` : "") : ""}</p>`; })()}
+    ${p.origin ? `<p class="small"><b>How he was found</b> <span class="muted">(${esc(seasonLabel(p.origin.y))})</span>: ${esc(p.origin.t)}</p>` : ""}
     ${p.sum && p.sum.y === G.year ? `<p class="small"><b>This summer:</b> ${esc(p.sum.t)}${sumMovesHTML(p.sum)}</p>` : ""}
     ${(h => h.length ? `<details class="small"><summary><b>Earlier summers</b> (${h.length})</summary>${h.map(S => `<p class="small" style="margin:6px 0"><b>Summer ${S.y}:</b> ${esc(S.t)}${sumMovesHTML(S)}</p>`).join("")}</details>` : "")([...(p.sums || []), p.sum].filter(S => S && S.y < G.year).sort((a, b) => b.y - a.y))}
     ${p.club >= 0 && p.age <= 27 && p.pot > p.ovr && challengeF(p) < 1 ? `<p class="small warn">Playing below his level (${CL(p.club).abroad ? `${esc(COUNTRY[CL(p.club).country].name)}'s league` : `the ${esc(LEAGUES[CL(p.club).lg].name)}`}, where the average starter is about ${Math.round(divLevel20(CL(p.club)))}): he's growing about ${Math.round((1 - challengeF(p)) * 100)}% slower than he would somewhere that tests him.</p>` : ""}
@@ -1142,7 +1143,7 @@ function poHTML(po, last) {
     ${po.semis.map(([h, a], i) => tie(h, a, `Semi-final ${i + 1}`)).join("")}
     ${po.final ? tie(po.final[0], po.final[1], "Final") : `<div class="row small muted" style="padding:4px 0">Final: winners of the semi-finals, at a neutral ground</div>`}</section>`;
 }
-const STORY_ICON = { deduction: "−", appeal: "⚖", admin: "!", takeover: "£", sack: "✕", uefa: "★", record: "€", clause: "⇄", statement: "€", shock: "⚡" };
+const STORY_ICON = { deduction: "−", appeal: "⚖", admin: "!", takeover: "£", sack: "✕", uefa: "★", record: "€", clause: "⇄", statement: "€", shock: "⚡", find: "✦" };
 let STORY_Y = null;
 function storiesHTML() {
   const S = G.stories || {}, ys = Object.keys(S).map(Number).sort((a, b) => b - a); if (!ys.length) return "";
