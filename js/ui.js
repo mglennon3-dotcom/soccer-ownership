@@ -1613,14 +1613,16 @@ function squadStats(c, ps, xi) {
 }
 
 // A report laid out as a table (targets): each row [what, level, result, met?], then a summary line.
-// (1.2.301) The end-of-season development report: one line a player, tap the name for his card.
+// (1.2.301) The end-of-season development report: one line a player, tap the name for his card. (1.2.302) With his
+// potential: an arrow if it moved, and your staff's estimate now.
 function devReportHTML(x) {
-  const line = ([id, a, b, nm, pos, age]) => { const p = G.players[id];
-    if (!p || p.retired) return `<div class="row between small" style="gap:8px;padding:3px 0;flex-wrap:nowrap;border-top:1px solid var(--line, rgba(127,127,127,.2))"><span style="flex:1;min-width:0">${esc(nm || "")} <span class="muted">${pos || ""}, ${age || ""} · retired</span></span><span class="num" style="white-space:nowrap">${a} → <b>${b}</b> <span class="${b > a ? "good" : "bad"}">${b > a ? "+" : "−"}${Math.abs(b - a)}</span></span></div>`;
-    const tag = p.acad ? " · academy" : p.loan && p.loan.from === G.club ? ` · on loan at ${esc((CL(p.loan.to) || {}).short || "")}` : p.club !== G.club ? ` · now at ${esc((CL(p.club) || {}).short || "elsewhere")}` : "";
-    return `<div class="row between small" style="gap:8px;padding:3px 0;flex-wrap:nowrap;border-top:1px solid var(--line, rgba(127,127,127,.2))"><span style="flex:1;min-width:0"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> <span class="muted">${p.pos}, ${p.age}${tag}</span></span><span class="num" style="white-space:nowrap">${a} → <b>${b}</b> <span class="${b > a ? "good" : "bad"}">${b > a ? "+" : "−"}${Math.abs(b - a)}</span></span></div>`; };
+  const chg = (a, b) => a === b ? `${b} <span class="muted">=</span>` : `${a} → <b>${b}</b> <span class="${b > a ? "good" : "bad"}">${b > a ? "+" : "−"}${Math.abs(b - a)}</span>`;
+  const line = ([id, a, b, nm, pos, age, dp]) => { const p = G.players[id], gone = !p || p.retired;
+    const tag = gone ? " · retired" : p.acad ? " · academy" : p.loan && p.loan.from === G.club ? ` · on loan at ${esc((CL(p.loan.to) || {}).short || "")}` : p.club !== G.club ? ` · now at ${esc((CL(p.club) || {}).short || "elsewhere")}` : "";
+    const potL = dp || (!gone && p.age <= 23) ? `<div class="small muted" style="text-align:right">Potential${dp ? ` <span class="${dp > 0 ? "good" : "bad"}">${dp > 0 ? "▲" : "▼"}</span>` : ""}${gone ? "" : ` (${range(potEstimate(p))})`}</div>` : "";
+    return `<div style="padding:3px 0;border-top:1px solid var(--line, rgba(127,127,127,.2))"><div class="row between small" style="gap:8px;flex-wrap:nowrap"><span style="flex:1;min-width:0">${gone ? esc(nm || "") : `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>`} <span class="muted">${gone ? pos || "" : p.pos}, ${gone ? age || "" : p.age}${tag}</span></span><span class="num" style="white-space:nowrap">${chg(a, b)}</span></div>${potL}</div>`; };
   const sec = (h, L) => L.length ? `<div class="small" style="font-weight:600;margin-top:8px">${h}</div>${L.map(line).join("")}` : "";
-  return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${sec("Improved", x.up || [])}${sec("Got worse", x.down || [])}${x.same ? `<p class="small muted" style="margin-top:6px">${x.same} other${x.same > 1 ? "s" : ""} the same as a year ago.</p>` : ""}<div class="row" style="margin-top:6px"><button class="btn sm" data-act="page" data-p="squad">Squad</button><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
+  return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${sec("Improved", x.up || [])}${sec("Got worse", x.down || [])}${sec("Rating unchanged, potential moved", x.pot || [])}${x.same ? `<p class="small muted" style="margin-top:6px">${x.same} other${x.same > 1 ? "s" : ""} the same as a year ago.</p>` : ""}<div class="row" style="margin-top:6px"><button class="btn sm" data-act="page" data-p="squad">Squad</button><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
 }
 function msgRows(x) {
   // Stacked, one block a target: readable on a phone. Status on the first line, level and result underneath.

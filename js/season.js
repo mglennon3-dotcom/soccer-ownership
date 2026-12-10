@@ -17,7 +17,7 @@ function roundRobin(ids) {
   return rounds.concat(rounds.map(rd => rd.map(([x, y]) => [y, x])));
 }
 function startSeason() {
-  for (const p of Object.values(G.players)) if (p.r0 == null) p.r0 = r20(p.ovr);  // a first season's arrows start here
+  for (const p of Object.values(G.players)) { if (p.r0 == null) p.r0 = r20(p.ovr); if (p.p0 == null) p.p0 = r20(Math.max(p.pot, p.ovr)); }  // a first season's arrows start here (1.2.302: potential too)
   for (const k of LG_KEYS) {
     const L = G.leagues[k]; L.rounds = roundRobin(shuffle(L.clubs.slice())); L.next = 0; L.tab = {};
     for (const id of L.clubs) L.tab[id] = { id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
@@ -1137,17 +1137,23 @@ function aiSign(c, pos, upgrade) {
 /* ---------- inbox ---------- */
 /* (1.2.301) The season's development report: every player of yours (on loan elsewhere too, academy included) whose rating
    is different from a year ago, on the 1-20 scale: the improvers first, biggest gains at the top, then those who went
-   backwards. Compared with his rating at the end of last season, or when the game began in its first season. */
+   backwards. Compared with his rating at the end of last season, or when the game began in its first season.
+   (1.2.302) And his potential: up or down (an arrow, as on his card: the true figure stays hidden; the line shows your
+   staff's estimate now). A player whose rating held but whose potential moved gets a line of his own. */
 function devReport(c = my()) {
   const ps = Object.values(G.players).filter(p => p && !p.retired && (p.club === c.id ? !(p.loan && p.loan.to === c.id) : p.loan && p.loan.from === c.id));
-  const up = [], down = []; let same = 0;
+  const up = [], down = [], pot = []; let same = 0;
   for (const p of ps) { const last = (p.prog || []).filter(r => r[0] < G.year).pop(); if (!last && p.r0 == null) continue;
     const a = last ? r20(last[2]) : p.r0, b = r20(p.ovr);  // (in the game's first season: his rating when it began)
-    if (a === b) { same++; continue; }
-    (b > a ? up : down).push([p.id, a, b, p.name, p.pos, p.age]); }
-  if (!up.length && !down.length && !same) return;
-  up.sort((x, y) => (y[2] - y[1]) - (x[2] - x[1]) || y[2] - x[2]); down.sort((x, y) => (x[2] - x[1]) - (y[2] - y[1]) || y[2] - x[2]);
-  addMsg({ type: "devReport", title: up.length || down.length ? `Player development: ${up.length} improved, ${down.length} got worse` : "Player development: no changes", body: up.length || down.length ? `How your players' ratings changed over ${seasonLabel(G.year)}.` : `None of your players' ratings changed over ${seasonLabel(G.year)}.`, up, down, same, go: "squad" });
+    const pa = last && last[7] != null ? r20(last[7]) : p.p0 ?? null, pb = r20(Math.max(p.pot, p.ovr)), dp = pa == null ? 0 : Math.sign(pb - pa);
+    const row = [p.id, a, b, p.name, p.pos, p.age, dp];
+    if (a === b) { if (dp) pot.push(row); else same++; continue; }
+    (b > a ? up : down).push(row); }
+  if (!up.length && !down.length && !pot.length && !same) return;
+  up.sort((x, y) => (y[2] - y[1]) - (x[2] - x[1]) || y[2] - x[2]); down.sort((x, y) => (x[2] - x[1]) - (y[2] - y[1]) || y[2] - x[2]); pot.sort((x, y) => y[6] - x[6] || y[2] - x[2]);
+  const all = [...up, ...down, ...pot], pu = all.filter(r => r[6] > 0).length, pd = all.filter(r => r[6] < 0).length, any = all.length;
+  addMsg({ type: "devReport", title: any ? `Player development: ${up.length} improved, ${down.length} got worse${pu || pd ? ` · potential: ${[pu ? `${pu} up` : "", pd ? `${pd} down` : ""].filter(Boolean).join(", ")}` : ""}` : "Player development: no changes",
+    body: any ? `How your players' ratings changed over ${seasonLabel(G.year)}.${pu || pd ? ` Potential: ${pu} up, ${pd} down (your staff's estimate now in brackets).` : ""}` : `None of your players' ratings or potential changed over ${seasonLabel(G.year)}.`, up, down, pot, same, go: "squad" });
 }
 function addMsg(m) { m.id = G.nextMsg++; m.y = G.year; m.w = whenLabel(); m.age = 0; G.inbox.unshift(m); if (G.inbox.length > 60) G.inbox.length = 60; return m; }
 const openDecisions = () => G.inbox.filter(m => (m.type === "bid" || m.type === "choice") && !m.done);
