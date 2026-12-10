@@ -182,7 +182,7 @@ function seasonWeek() {
   if (w === JAN[0] - 2) expiringReminder(my());  // (1.2.291)
   if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
-  youthScoutWeek(); eliteCap();
+  youthScoutWeek(); inSeasonFind(); eliteCap();
   if (w % 3 === 2) devTick(1 / 16);
   G.week++;
   if (G.week === JAN[0]) completeAgreed();  // the January window opens: sales agreed since the summer go through
@@ -901,6 +901,81 @@ DECIDE.ySign = (m, i) => {
     acadCards([{ p, how: `${m.data.from === "abroad" ? "from abroad" : "from another academy"} for ${money(m.data.fee)} in compensation` }]); }
   else { if (!m.auto) overruleYouth("pass", [p]); delete G.players[p.id]; news(m.auto ? `The chance to sign ${p.name} for the academy has gone.` : `You pass on ${p.name}.`); }
 };
+/* (1.2.323) In-season finds: now and then (about once in five seasons) a boy turns up out of nowhere during the season,
+   and he's better than most of an intake. Ten kinds of story; each is a free signing for the academy (or two, for twins),
+   on top of the year's twelve. Most wait three weeks for your answer; the schools cup final boy only a week, as a rival
+   club is on to him. */
+const FIND_RATE = 1 / (5 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty"];
+const surname = p => p.name.split(" ").slice(1).join(" ");
+function findPot(c) {
+  const sp = intakeSpec(c);
+  const pot = Math.round(oldToNew(Math.max(drawPotential(sp.mean + 4, sp.exc, gemMult(c)), drawPotential(sp.mean + 4, sp.exc, gemMult(c)))));
+  // on the better side, always: at least about the division's level, or well above an ordinary intake boy
+  return Math.max(pot, Math.round(from20(Math.min(17, Math.max(r20(oldToNew(sp.mean)) + rf(2, 3.5), r20(TIER_LVL[c.tier]) + rf(-.5, 1.5))))));
+}
+function inSeasonFind(force) {
+  const c = my(), lvl = c.fac.acad.lvl; if (!lvl || G.phase !== "season") return;
+  if (!force && (G.findY === G.year || G.week < 3 || G.week > SEASON_WEEKS - 4 || R() >= FIND_RATE)) return;
+  const room = 14 + lvl * 2 + (G.acadOnly ? 8 : 0) - c.squad.filter(id => P(id).acad).length; if (room <= 0) return;
+  const bros = c.squad.map(P).filter(q => q && !q.acad && q.nat === "ENG" && q.age <= 30);
+  const kinds = FIND_KINDS.filter(k => (k !== "brother" || bros.length) && (k !== "twins" || room >= 2) && (k !== "reject" || G.clubs.some(x => !x.abroad && x.tier === 1 && !isMine(x))));
+  const kind = force && kinds.includes(force) ? force : pick(kinds); G.findY = G.year;
+  const big = kind === "reject" ? pick(G.clubs.filter(x => !x.abroad && x.tier === 1 && !isMine(x)).sort((a, b) => b.rep - a.rep).slice(0, 6)) : null;
+  const bro = kind === "brother" ? pick(bros) : null;
+  const age = kind === "bloomer" ? 18 : kind === "convert" || kind === "reject" ? ri(16, 17) : kind === "ballboy" ? ri(15, 16) : ri(15, 17);
+  const pos = kind === "convert" ? (R() < .6 ? "GK" : pick(["CB", "ST"])) : kind === "penalty" ? pick(["ST", "ST", "W", "AM"]) : kind === "ballboy" ? pick(["W", "FB", "AM", "CM"]) : pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]);
+  const nat = kind === "family" ? pickNat("ENG") : "ENG";
+  const mk = (ps = pos) => {
+    const pot = findPot(c), raw = kind === "convert" ? rf(.4, .48) : rf(.5, .6);
+    let ovr = clamp(Math.round(pot * raw + (age - 15) * 2 + normal() * 2), 12, pot);
+    if (kind === "bloomer") ovr = clamp(Math.max(ovr, Math.round(TIER_LVL[c.tier] - rf(4, 9))), 12, pot - 2);
+    const tmp = { pot, ovr }; capScouted(tmp);
+    const p = makePlayer({ pos: ps, ovr: Math.min(tmp.ovr, tmp.pot), age, nat, club: -3, pot: tmp.pot, acad: true, wage: 500 });
+    p.yrs = 3; growthType(p); p.find = kind;
+    if (kind !== "family") { p.reg = c.region; if (c.area) p.near = c.area; }
+    if (kind === "reject") p.gs = clamp(p.gs + 12, 10, 95);  // a point to prove
+    return p;
+  };
+  const p = mk(); let p2 = null;
+  if (bro) p.name = `${p.name.split(" ")[0]} ${surname(bro)}`;
+  if (kind === "twins") { p2 = mk(pick(["GK", "CB", "FB", "DM", "CM", "AM", "W", "ST"])); p2.name = `${p2.name.split(" ")[0]} ${surname(p)}`; p2.pot = clamp(p.pot + ri(-3, 3), 20, 99); p2.ovr = Math.min(p2.ovr, p2.pot); p.twin = p2.id; p2.twin = p.id; }
+  const y = staffOf("youth"), who = y ? y.name : "The academy coaches", est = q => `${who} rate${y ? "s" : ""} his potential ${est20(potEstimate(q))} (rating now ${r20(q.ovr)})`;
+  const T = {
+    ballboy: [`A ball boy with a touch`, `${p.name} (${p.pos}, ${p.age}) has been a ball boy at your ground for two seasons. Warming up behind the goal before the last home game, he juggled a loose ball for the whole of half-time and the coaches couldn't stop watching. ${est(p)}. The fans already know him.`],
+    viral: [`A kid's video goes viral`, `A clip of ${p.name} (${p.pos}, ${p.age}) beating five boys and chipping the keeper in a local park game has been watched over a million times. Reporters are asking whether you'll sign him. ${est(p)}, though some think the hype is running ahead of him.`],
+    convert: [`A convert from another sport`, `${p.name} (${p.age}) has played ${p.pos === "GK" ? pick(["basketball", "cricket (as a wicketkeeper)", "handball"]) : pick(["rugby", "basketball"])} until now, and only kicked a ball for fun. The coaches saw him at a schools athletics day and want to make him a ${POS_NAME[p.pos].toLowerCase()}. He's raw: ${est(p)}.`],
+    reject: [`Released by ${big ? big.name : "a giant"}`, `${p.name} (${p.pos}, ${p.age}) has been let go by ${big ? big.name : "a top club"}'s academy, told he was too small. He's grown four inches since and has a point to prove. ${est(p)}.`],
+    brother: [`${bro ? bro.name : "A player"}'s little brother`, `${bro ? bro.name : "One of your players"} has been bringing his younger brother ${p.name} (${p.pos}, ${p.age}) to training, and the coaches have noticed. ${est(p)}. ${bro ? bro.name.split(" ")[0] : "His brother"} would love to see him at the club; turning him away won't go down well.`],
+    twins: [`Twins at the trial`, `${p.name} (${p.pos}) and ${p2 ? p2.name : ""} (${p2 ? p2.pos : ""}), twins aged ${p.age}, came to an open trial together and both stood out. They come as a pair: sign both or neither. ${est(p)}; for ${p2 ? p2.name.split(" ")[0] : "his brother"}, ${p2 ? `${est20(potEstimate(p2))} (rating now ${r20(p2.ovr)})` : ""}.`],
+    bloomer: [`A late bloomer from Sunday league`, `${p.name} (${p.pos}, 18) has been scoring for fun in Sunday league and working on a building site. Nobody picked him up as a boy; he's grown into himself since. He's closer to first-team level than most of the academy. ${est(p)}.`],
+    schools: [`Schools cup final: decide this week`, `${p.name} (${p.pos}, ${p.age}) ran the county schools cup final. A rival club's scout was there too: if you don't sign him this week, they will. ${est(p)}.`],
+    family: [`A new family in town`, `${p.name} (${p.pos}, ${p.age}) has just moved to the area with his family from abroad and turned up at a local club. The coaches there called you straight away. ${est(p)}.`],
+    penalty: [`The half-time penalty challenge`, `${p.name} (${p.pos}, ${p.age}), a fan picked out of the crowd for the half-time penalty challenge, scored all five, top corner every time, then showed some tricks on the way off. The coaches got his details. ${est(p)}.`],
+  };
+  const [title, body] = T[kind];
+  addChoice("find", title, body, kind === "twins" ? ["Sign both", "Pass"] : ["Sign him", "Pass"], { pid: p.id, pid2: p2 && p2.id, kind, bro: bro && bro.id, fast: kind === "schools" }, kind === "schools" ? 1 : 0);
+  news(`${title}: ${p.name}${p2 ? ` and ${p2.name}` : ""}.`, true);
+}
+DECIDE.find = (m, i) => {
+  const d = m.data, c = my(), ps = [d.pid, d.pid2].map(id => id != null && G.players[id]).filter(p => p && p.club === -3); if (!ps.length) return;
+  const how = { ballboy: "from the ball boys", viral: "after his video went viral", convert: "from another sport", reject: "after his release by a bigger club", brother: "to join his brother", twins: "with his twin", bloomer: "from Sunday league", schools: "after the schools cup final", family: "after moving to the area", penalty: "from the half-time penalty challenge" }[d.kind];
+  if (i === 0) {
+    for (const p of ps) { joinAcademy(p, c); logMove("youth", p, { club: "found in the season", fee: 0, by: "you" }); }
+    acadCards(ps.map(p => ({ p, how })));
+    if (d.kind === "ballboy" || d.kind === "penalty") moodHit(c, 2);
+    if (d.kind === "viral") { bumpMedia(3); if (R() < .3) for (const p of ps) { p.pot = Math.max(p.ovr, p.pot - ri(2, 5)); } }
+    if (d.kind === "brother") { const b = G.players[d.bro]; if (b) { b.bro = ps[0].id; ps[0].bro = b.id; b.bond = (b.bond || 0) + 1; } }
+    news(`${ps.map(p => p.name).join(" and ")} join${ps.length > 1 ? "" : "s"} the academy.`);
+    return;
+  }
+  if (d.kind === "schools") {
+    const rivals = G.clubs.filter(x => !x.abroad && x.lg === c.lg && !isMine(x) && x.acadLvl > 0), x = rivals.length ? pick(rivals) : null;
+    if (x) { for (const p of ps) { p.acad = true; joinAcademy(p, x); } news(`${ps[0].name} signs for ${x.name}'s academy instead.`, true); return; }
+  }
+  if (d.kind === "brother" && !m.auto) { const b = G.players[d.bro]; if (b && b.club === G.club) b.unsettled = Math.max(b.unsettled || 0, 4); }
+  for (const p of ps) delete G.players[p.id];
+  news(m.auto ? `The chance to sign ${ps.map(p => p.name).join(" and ")} has gone.` : `You pass on ${ps.map(p => p.name).join(" and ")}.`);
+};
 /* New faces among the free agents each summer: players released by clubs outside the game's leagues, back from abroad
    or out of university football, so the pool is never only veterans. Topped up to about 130 aged 29 or under, mostly
    at lower-division level with a few better ones. */
@@ -1187,7 +1262,7 @@ function settleInbox() {
       answerBid(m, deal ? 2 : false, true); }
     if (m.type === "war" && (m.age >= 2 || (m.deadline && m.age >= 1))) warKeep(m, true);
     if (m.type === "race" && (m.age >= 2 || lastWindowWeek())) settleRace(m);  // a week to improve your offer (or the window shuts)
-    if (m.type === "choice" && m.age >= 3) { m.auto = true; answerChoice(m, m.dflt); } }
+    if (m.type === "choice" && (m.age >= 3 || (m.data && m.data.fast && m.age >= 1))) { m.auto = true; answerChoice(m, m.dflt); } }
 }
 
 /* ---------- academy players turning 18 ----------
