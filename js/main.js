@@ -894,6 +894,9 @@ const ACT = {
     G.depth ||= {}; for (const role of keys) { const top = xi.filter((x, k) => key(x, k) === role).sort((a, b) => depthRating(b.p, role) - depthRating(a.p, role)).map(x => x.p.id);
       const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; }
     toast(`Your ${chem ? "best-chemistry" : "best-fitting"} XI are now the starters.`); render(); saveGame(); },
+  depthfree: async () => { const c = my(), F = freeDepth(c), moved = F.pick.map((p, i) => p && p.pos !== baseRole(F.keys[i]) ? `${p.name.split(" ").slice(-1)[0]} (${p.pos} → ${F.keys[i]})` : null).filter(Boolean);
+    if (!await ask(`Let ${mgr().name || "the manager"} redo the whole depth chart, putting players wherever they'd play best? Starters: ${F.pick.map((p, i) => p ? `${p.name.split(" ").slice(-1)[0]} (${F.keys[i]})` : "").filter(Boolean).join(", ")}.${moved.length ? ` Out of their usual position: ${moved.join(", ")}.` : " Everyone stays in his usual position."} Every position gets the best of the rest as cover. Your own orders are replaced.`)) return;
+    G.depth = F.depth; G.depthX = F.X; toast(`${mgr().name || "The manager"} has redone the depth chart${moved.length ? `: ${moved.length} player${moved.length > 1 ? "s" : ""} moved position` : ""}.`); render(); saveGame(); },
   depthreset: el => { if (G.depth) delete G.depth[el.dataset.role]; render(); saveGame(); },
   praise: el => { praiseDo(+el.dataset.id, el.dataset.t, el.dataset.how); render(); saveGame(); },
   optprice: el => { const c = my(), ks = el.dataset.k === "all" ? ["ticket", "st", "conc", "shirt", ...(c.fac.stadium.own && c.fac.stadium.suites ? ["suite"] : [])] : [el.dataset.k], done = [];

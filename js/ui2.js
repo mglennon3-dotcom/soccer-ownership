@@ -237,6 +237,25 @@ function myPlayerLine(p) {
 /* The best-fitting XI (1.2.33): the eleven fit, registered players whose ratings in the formation's positions add up
    highest (greedy, then swaps until no swap improves it). Ratings only: not the manager's youth focus, minutes targets
    or rotation. */
+/* (1.2.307) The manager's free reshuffle: he redoes the whole depth chart with no regard to anyone's usual position. The
+   best eleven he can make (each player where he rates highest, keepers in goal), then for every position the best of
+   everyone else as cover, up to seven deep; players from other positions are added to that position's chart. */
+function freeDepth(c = my()) {
+  const form = clubForm(c), slots = FORMS[form], keys = slots.map((s, i) => depthKey(slots, i)), roles = [...new Set(keys)];
+  const ok = p => p && !(p.loan && p.loan.from === c.id) && (!p.acad || p.age >= minPlayAge(c)), squad = c.squad.map(P).filter(ok), pool = squad.filter(p => avail(p) && isReg(p, c));
+  const val = (p, i) => (slots[i] === "GK") === (p.pos === "GK") ? depthRating(p, keys[i]) : -999;
+  const pick = new Array(slots.length).fill(null), used = new Set(), pairs = [];
+  slots.forEach((s, i) => pool.forEach(p => pairs.push([val(p, i), i, p]))); pairs.sort((a, b) => b[0] - a[0]);
+  for (const [v, i, p] of pairs) if (!pick[i] && !used.has(p.id) && v > -999) { pick[i] = p; used.add(p.id); }
+  for (let pass = 0, better = true; better && pass < 20; pass++) { better = false;
+    for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) { const a = pick[i], b = pick[j]; if (!a || !b) continue;
+      if (val(b, i) + val(a, j) > val(a, i) + val(b, j) + 1e-9) { pick[i] = b; pick[j] = a; better = true; } } }
+  const depth = {}, X = {};
+  for (const role of roles) { const n = keys.filter(k => k === role).length, top = pick.map((p, i) => keys[i] === role ? p : null).filter(Boolean).sort((a, b) => depthRating(b, role) - depthRating(a, role));
+    const rest = squad.filter(p => !used.has(p.id) && (role === "GK") === (p.pos === "GK")).sort((a, b) => depthRating(b, role) - depthRating(a, role)).slice(0, Math.max(0, (role === "GK" ? 3 : 7) - n));
+    depth[role] = [...top, ...rest].map(p => p.id); X[role] = [...top, ...rest].filter(p => p.pos !== baseRole(role)).map(p => p.id); }
+  return { pick, keys, depth, X };
+}
 function bestXI(c = my(), form) {
   const slots = FORMS[form || clubForm(c)], pool = c.squad.map(P).filter(p => avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) && (!p.acad || p.age >= minPlayAge(c)));
   // (1.2.192) Only players in that position's depth chart (his own position, or where you've added him): anyone else only to fill a gap.
@@ -583,7 +602,7 @@ function depthChart() {
     return `<details class="card depth-card" data-dcard="${role}"${open ? " open" : ""}><summary class="card-h" style="cursor:pointer"><h3>${esc(roleName(role))}</h3><span class="small muted">${starters.length ? `<b>${starters.join(", ")}</b> · ` : ""}${ranked.length} in the list${thin ? ' · <span class="warn">thin</span>' : ""}${mineL ? " · your order" : ""}</span></summary>
       <p class="small muted" style="margin:0 0 6px">${n} in the ${form}${mineL ? ` · <b>your order</b> · <button class="lnk" data-act="depthreset" data-role="${role}">let the manager pick</button>` : ""}</p><table class="tbl depth"><tbody>${rows.join("")}</tbody></table>${thin}${also}${away}${opts}</details>`;
   }).join("");
-  return `<p class="small muted" style="margin-bottom:10px">Every position in the ${form}, with your squad ranked by their rating there (out of 20, as the manager picks). A position badge means he'd be playing out of position. Injured players are greyed. Use ▲ ▼ to set your own order: the top players start there (when fit and registered), the next come in first. \"Insist he starts\" on a player's card still comes first.</p><div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">${G.depth && Object.keys(G.depth).length ? `<button class="btn sm primary" data-act="depthresetall">Manager's order everywhere</button>` : `<span class="small muted" style="align-self:center">Every position is in the manager's order.</span>`}<button class="btn sm" data-act="bestxi">Best XI as starters</button><button class="btn sm" data-act="bestxi" data-chem="1">Best chemistry XI</button><button class="btn sm" data-act="dcardall" data-v="1">Open all</button><button class="btn sm" data-act="dcardall" data-v="0">Close all</button></div><div class="grid2 depth-grid">${cards}</div>`;
+  return `<p class="small muted" style="margin-bottom:10px">Every position in the ${form}, with your squad ranked by their rating there (out of 20, as the manager picks). A position badge means he'd be playing out of position. Injured players are greyed. Use ▲ ▼ to set your own order: the top players start there (when fit and registered), the next come in first. \"Insist he starts\" on a player's card still comes first.</p><div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">${G.depth && Object.keys(G.depth).length ? `<button class="btn sm primary" data-act="depthresetall">Manager's order everywhere</button>` : `<span class="small muted" style="align-self:center">Every position is in the manager's order.</span>`}<button class="btn sm primary" data-act="depthfree" title="The manager redoes every position, moving players to wherever they'd play best">Manager's reshuffle (any position)</button><button class="btn sm" data-act="bestxi">Best XI as starters</button><button class="btn sm" data-act="bestxi" data-chem="1">Best chemistry XI</button><button class="btn sm" data-act="dcardall" data-v="1">Open all</button><button class="btn sm" data-act="dcardall" data-v="0">Close all</button></div><div class="grid2 depth-grid">${cards}</div>`;
 }
 /* The ring round a player on the tactics board: top left, how he fits with the attackers (his own line for a defender
    or keeper); top right, with the midfielders; bottom, with the playing style. Green clicks, amber is fine, red clashes. */
