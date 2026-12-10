@@ -1082,6 +1082,7 @@ const ACT = {
     if (windowOpen() && startRace(p, fee, wage)) { closeModal(); toast(`Other clubs are in for ${p.name} too: see your inbox.`); render(); saveGame(); return; }  // competition (1.2.60)
     if (!windowOpen() && p.club >= 0 && !proSigning(p)) { agreeIncoming(p, fee, wage); toast(`${p.name} says yes: the deal is agreed and goes through when the window opens.`); } else { ownerBuy(p, fee, wage); toast(`${p.name} says yes: he signs on ${pw(wage)}${fee > 0 ? `, fee ${money(fee)}` : ""}.`); }  /* a professional contract for a part-timer: any time */ closeModal(); render(); saveGame();
   },
+  unloan: el => { const p = P(+el.dataset.id); if (p && p.loanToMe) { delete p.loanToMe; news(`You pull out of the agreed loan for ${p.name}.`); } closeModal(); render(); saveGame(); },
   unagree: el => { const p = P(+el.dataset.id); if (p && p.toMe) { delete p.toMe; news(`You pull out of the agreed deal for ${p.name}.`); } closeModal(); render(); saveGame(); },
   cands: el => { HIRE_F.role = el.dataset.r; HIRE_F.phil = HIRE_F.focus = HIRE_F.form = ""; PAGE = "hire"; closeModal(); render(); scrollTo(0, 0); },
   ctab: el => { const v = el.dataset.v; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#ctab-offer").hidden = v !== "offer"; $("#ctab-xi").hidden = v !== "xi"; },  // (1.2.252) the tabs on a manager candidate's card

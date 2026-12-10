@@ -1117,7 +1117,7 @@ function marketWeek() {
   const c = my();
   if (lastWindowWeek()) { addMsg({ type: "info", title: "Transfer deadline day", body: "The window shuts at the end of this week. Clubs that haven't finished their business are making late bids, often over the odds: you have to answer every bid before the game moves on." });
     DEADLINE = true; bidsWeek(c); bidsWeek(c); }
-  if ((G.phase === "summer" && G.week === 0) || (G.phase === "season" && G.week === JAN[0])) { completeAgreed(c); completeIncoming(); }
+  if ((G.phase === "summer" && G.week === 0) || (G.phase === "season" && G.week === JAN[0])) { completeAgreed(c); completeIncoming(); if (G.phase === "season") completeLoansDue(); }
   headWeek(c); bidsWeek(c); DEADLINE = false; clauseWeek(c); loanOffersWeek(c); faDrain();
   if ((G.phase === "summer" && G.week === SUMMER_WEEKS - 2) || (G.phase === "season" && G.week === JAN[JAN.length - 2])) aiLoans();  // late in each window
   if ((G.phase === "summer" && G.week === 2) || (G.phase === "season" && G.week === JAN[0])) aiSellExpiring();

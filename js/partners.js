@@ -27,6 +27,10 @@ const lendsTo = (p, c = my()) => { const nt = naturalTier(p); return c.tier - nt
 const inTheirXI = p => pickXI(CL(p.club)).some(o => o.p === p);
 // Non-league football (the National Division and below) allows loans all season; above that, only in a window.
 const loansOpen = () => windowOpen() || (G.club != null && my().tier >= 5);
+/* (1.2.310) A loan agreed ahead of January: in the autumn, with the window shut, you can agree a loan now and he joins
+   when the January window opens (until the end of the season). It counts towards your five loans from the day it's agreed. */
+const preLoanOK = () => G.club != null && G.phase === "season" && G.week < JAN[0] && !loansOpen();
+const loansDue = () => Object.values(G.players).filter(q => q && q.loanToMe);
 /* Borrowing: you name the share of his wages you'll pay. Each club has a figure in mind for this window (lower for your
    partner club and for youngsters who need games, higher abroad); offer at least that and he comes. Below it they
    tell you what they want, and after three tries they stop listening. Some won't lend him at all. */
@@ -47,7 +51,7 @@ const loanPay = p => { if (p.club < 0 || !lendsTo(p)) return null; const T = pla
 /* At most five players on loan at any club at once (1.2.37): every way in counts (your requests, partner clubs, your head
    of recruitment, AI loans, AI borrowing, relegated clubs' forced loans). */
 const LOAN_MAX = 5, loansIn = c => c.squad.reduce((n, id) => { const q = G.players[id]; return n + (q && q.loan && q.loan.to === c.id ? 1 : 0); }, 0);
-const loanFull = c => loansIn(c) >= LOAN_MAX;
+const loanFull = c => loansIn(c) + (c.id === G.club ? loansDue().length : 0) >= LOAN_MAX;
 function askLoan(p, share) {
   if (G.acadOnly && !acadBack(p)) return { ok: false, t: "Academy only: no loans in, except players who came through your academy." };
   const from = CL(p.club), T = playerLoanTerms(p);
@@ -55,6 +59,9 @@ function askLoan(p, share) {
   if (loanFull(my())) return { ok: false, t: `You already have ${LOAN_MAX} players on loan, the most a club can have: send one back or wait for the summer.` };
   if (!lendsTo(p)) return { ok: false, t: `${from.name} won't send ${p.name} that far down: he's a ${TIER_NAME[naturalTier(p)]} player and they want him playing at that level.` };
   if (T.no) return { ok: false, t: `${from.name} want to keep ${p.name}: he isn't available on loan.` };
+  if (share >= T.min && preLoanOK()) { p.loanToMe = { from: from.id, share, y: G.year, w: G.week };
+    news(`Loan agreed: ${p.name} (${p.pos}, rated ${r20(p.ovr)}) will join from ${from.name} when the January window opens, until the end of the season; you'll pay ${Math.round(share * 100)}% of his wages.`, true);
+    return { ok: true, t: `${from.name} agree: ${p.name} joins on loan when the January window opens (week ${JAN[0]}), until the end of the season. You'll pay ${Math.round(share * 100)}% of his wages (${pw(p.wage * share)}).` }; }
   if (share >= T.min) { loanIn(p, from, share); return { ok: true, t: `${from.name} agree: ${p.name} joins on loan until the end of the season. You pay ${Math.round(share * 100)}% of his wages (${pw(p.wage * share)}).` }; }
   if (++T.tries >= 3) { T.no = true; return { ok: false, t: `${from.name} have had enough of haggling: ${p.name} isn't available to you this window.` }; }
   return { ok: false, t: `${from.name} say no: they want you to pay at least ${Math.round(T.min * 100)}% of his wages (${pw(p.wage * T.min)}). ${3 - T.tries} more ${3 - T.tries === 1 ? "try" : "tries"} before they give up.` };
@@ -66,6 +73,12 @@ function redoLoan(p, share) {
   if (share >= T.min) { p.loan.share = share; p.loan.redo = false; return { ok: true, t: `${from.name} agree: you now pay ${Math.round(share * 100)}% of ${p.name}'s wages (${pw(p.wage * share)}), down from ${Math.round(was * 100)}%.` }; }
   if (++T.tries >= 3) { p.loan.redo = false; return { ok: false, t: `${from.name} won't discuss it any more: you keep paying ${Math.round(was * 100)}% of his wages.` }; }
   return { ok: false, t: `${from.name} say no: they want you to pay at least ${Math.round(T.min * 100)}% (${pw(p.wage * T.min)}). ${3 - T.tries} more ${3 - T.tries === 1 ? "try" : "tries"}.` };
+}
+// (1.2.310) The January window opens: loans agreed ahead of it go through (if he's still at the club that agreed it).
+function completeLoansDue() {
+  for (const p of loansDue()) { const A = p.loanToMe, from = CL(A.from); delete p.loanToMe;
+    if (!from || p.club !== A.from || p.loan || p.retired) { news(`${p.name}'s agreed loan falls through: he's no longer at ${from ? from.name : "the club"}.`, true); continue; }
+    loanIn(p, from, A.share); }
 }
 function loanIn(p, from, share = .5, how) {
   if (G.acadOnly && !acadBack(p)) return false;  // (1.2.136) academy only: no loans in (1.2.256: except your own academy graduates)
