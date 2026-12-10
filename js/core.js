@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.311";
+const VERSION = "1.2.312";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -578,6 +578,8 @@ function newWorld(o) {
 // Released or out of contract: for his first three weeks on the market he weighs up offers, and AI clubs can't sign him
 // (you can). After that the clubs at his level move in.
 const absWeek = () => G.year * 100 + (G.phase === "summer" ? G.week : SUMMER_WEEKS + G.week);
+// (1.2.312) Bought for a fee by an AI club within the last year: it doesn't list, loan out or release him.
+const freshBuy = p => p && p.buyW != null && absWeek() - p.buyW < 100;
 const faFresh = q => q && q.faAt != null && absWeek() - q.faAt < 3;
 // (1.2.134) Who put him on the transfer list: he asked (req), your head of recruitment (rec), or you.
 const listWho = p => p.req ? "req" : p.listBy === "rec" ? "rec" : p.listBy === "target" ? "target" : "you";
@@ -597,7 +599,7 @@ function capSquad(c, keep) {
   if (!c || isMine(c)) return;
   const seniors = () => c.squad.map(P).filter(p => p && !p.acad);
   while (seniors().length > AI_MAX) {
-    const p = seniors().filter(q => q !== keep && !q.loan).sort((a, b) => valueOf(a) - valueOf(b))[0]; if (!p) break;
+    const p = seniors().filter(q => q !== keep && !q.loan && !freshBuy(q)).sort((a, b) => valueOf(a) - valueOf(b))[0]; if (!p) break;
     leaveClub(p); toFreeAgent(p);
   }
 }
@@ -611,6 +613,7 @@ function moveTo(p, c) { if (p.rt) delete p.rt; if (isMine(c) && (p.club !== c.id
         addMsg({ type: "info", pid: p.id, title: `Sell-on: ${money(cut)} from ${p.name}'s move`, body: `${p.name} has moved to ${c.name} for ${money(NEXT_FEE)}. The sell-on clause you put in when you sold him pays you ${money(cut)}.` }); } } }
   // Transfer history (player card): season, window, from, to and fee. NEXT_FEE is set by whoever just paid for him.
   if (p.club !== c.id) { (p.tx ||= []).push([G.phase === "playoffs" ? G.year + 1 : G.year, G.phase === "summer" || G.phase === "playoffs" ? 0 : 1, p.club, c.id, NEXT_FEE ?? 0]); if (p.tx.length > 12) p.tx.shift(); }
+  if (p.club !== c.id) { if (!isMine(c) && (NEXT_FEE || 0) > 0) p.buyW = absWeek(); else delete p.buyW; }
   NEXT_FEE = null;
   p.inW = windowId(); p.req = 0; delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; p.blocked = 0; p.unsettled = 0; delete p.clause; leaveClub(p); G.fa = G.fa.filter(id => id !== p.id); p.club = c.id; p.list = false; delete p.askP; p.keep = false; p.nfs = false; p.force = false; p.acad = false; c.squad.push(p.id); p.hist.push([G.year, c.short]);  if (!isMine(c)) capSquad(c, p); }
 /* A retirement makes room for a newcomer: one young player (17-20) joins the free agents for each who retires, a little

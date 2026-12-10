@@ -123,7 +123,7 @@ function aiLoans() {
   const dests = G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && x.tier <= 7);
   for (const c of G.clubs) { if (c.gone || c.abroad || isMine(c) || c.emb || seniors(c) < 22) continue;
     const xi = xiSet(c), ranked = c.squad.map(P).filter(q => q && !q.acad && !q.loan).sort((a, b) => b.ovr - a.ovr);
-    const cands = c.squad.map(P).filter(q => q && !q.loan && !xi.has(q.id) && q.inW !== windowId() && (q.acad ? q.age >= 18 && q.pot >= c.lvl - 4 : q.age <= 23 || (q.age <= 28 && ranked.indexOf(q) >= 20)));
+    const cands = c.squad.map(P).filter(q => q && !q.loan && !xi.has(q.id) && q.inW !== windowId() && !freshBuy(q) && (q.acad ? q.age >= 18 && q.pot >= c.lvl - 4 : q.age <= 23 || (q.age <= 28 && ranked.indexOf(q) >= 20)));
     let n = 0;
     for (const p of cands.sort((a, b) => (b.pot - b.ovr) - (a.pot - a.ovr))) { if (n >= 3 || R() > (p.age <= 23 && p.pot >= p.ovr + 3 ? .6 : .3)) continue;
       const to = dests.filter(x => x.tier > c.tier && x.tier <= c.tier + 2 && Math.abs((x.lvl || 0) - p.ovr) <= 4 && seniors(x) < AI_MAX && !derbyLevel(c, x) && !loanFull(x));
@@ -135,7 +135,7 @@ function aiLoans() {
 function aiBorrow(c, pos, target) {
   if (c.abroad || c.emb || loanFull(c)) return false;
   const pool = []; for (const x of G.clubs) { if (x.gone || x.abroad || isMine(x) || x === c || x.tier >= c.tier || x.tier < c.tier - 2 || derbyLevel(c, x)) continue; const xi = xiSet(x);
-    for (const id of x.squad) { const q = P(id); if (q && !q.loan && !q.acad && q.pos === pos && !xi.has(q.id) && q.age <= 27 && q.ovr >= target - 4 && q.ovr <= target + 4 && q.inW !== windowId()) pool.push([q, x]); } }
+    for (const id of x.squad) { const q = P(id); if (q && !q.loan && !q.acad && q.pos === pos && !xi.has(q.id) && q.age <= 27 && q.ovr >= target - 4 && q.ovr <= target + 4 && q.inW !== windowId() && !freshBuy(q)) pool.push([q, x]); } }
   if (!pool.length) return false; const [q, x] = pool.sort((a, b) => b[0].ovr - a[0].ovr)[0]; aiLoanMove(q, x, c); return true;
 }
 // Your share of wages: a loanee in costs you his share; a player out on loan still costs you the rest.

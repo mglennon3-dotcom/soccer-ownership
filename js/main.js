@@ -670,6 +670,12 @@ function upgradeSave() {
       G.inbox = G.inbox.filter(m => !(!m.done && ["treq", "keepTerms"].includes(m.key) && m.data && m.data.pid === p.id));
       for (const m of G.inbox) if (m.type === "bid" && !m.done && m.pid === p.id) m.keen = false;
       news(`${p.name} withdraws his transfer request and comes off the list: he's staying to help get the club promoted.`, true); } }
+  // 1.2.312: players you sold in the last year: their new clubs give them a proper contract and take them off the
+  // transfer and loan lists (unless they asked to go).
+  if (G.club != null && !G.soldFix312) { G.soldFix312 = true;
+    for (const p of Object.values(G.players)) { const t = (p.tx || [])[(p.tx || []).length - 1]; if (!t || t[2] !== G.club || !(t[4] > 0) || p.club !== t[3] || p.club === G.club || p.club < 0) continue;
+      const w = t[0] * 100 + (t[1] ? SUMMER_WEEKS + JAN[0] : 0); if (absWeek() - w >= 100) continue; if (!CL(p.club)) continue;
+      p.buyW = w; p.yrs = Math.max(p.yrs || 0, p.age >= 33 ? 1 : 2); if (p.list && !p.req) p.list = false; } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

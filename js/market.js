@@ -256,7 +256,7 @@ function sellToAI(p, byOwner, fee) {
   fee = fee ?? Math.round(valueOf(p) * rf(.75, 1.05) / 1000) * 1000;
   logMove("out", p, { club: buyer.name, fee, wage: p.wage, by: byOwner ? "you" : "administrators" });
   favSoldFans(p, c, buyer);
-  payFee(buyer, null, fee); moveTo(p, buyer); p.wage = aiWage(p, buyer); earn("sales", fee);
+  payFee(buyer, null, fee); moveTo(p, buyer); p.wage = aiWage(p, buyer); p.yrs = boughtYears(p, buyer); earn("sales", fee);
   news(`${p.name} is sold to ${buyer.name} for ${money(fee)}${byOwner ? " (your decision)" : ""}.`, true);
   return buyer;
 }
@@ -510,11 +510,13 @@ function answerBid(m, accept, auto) {
 /* (1.2.246) The manager understands losing a player who was forcing his way out: one who'd asked to go, one far too
    good for the division, or one who wanted the move to a much bigger club. Only other sales of his starters cost his trust. */
 const mgrUnderstands = (p, buyer, keen = p.wm && p.wm.v) => !!(p.req || outgrown(p, my()) >= .15 || (keen && buyer && (buyer.rep || 0) - (my().rep || 0) >= 15));
+// (1.2.312) A club that pays you a fee gives him a proper contract: at least two years (one past 32).
+const boughtYears = (p, c) => Math.max(p.age >= 33 ? 1 : 2, aiYears(p, c));
 function completeSale(p, buyer, amt, auto, sellOn) {
   if (!auto && !mgrUnderstands(p, buyer) && pickXI(my()).some(o => o.p === p)) meddled("manager", -6, `didn't want to lose ${p.name}.`, "Selling first-choice players");
   logMove("out", p, { club: clubLabel(buyer), fee: amt, wage: p.wage, by: auto && auto !== "ask" ? "recruit" : "you" });
   favSoldFans(p, my(), buyer);
-  leaveClub(p); payFee(buyer, null, amt); moveTo(p, buyer); p.wage = aiWage(p, buyer); earn("sales", amt);
+  leaveClub(p); payFee(buyer, null, amt); moveTo(p, buyer); p.wage = aiWage(p, buyer); p.yrs = boughtYears(p, buyer); earn("sales", amt);
   if (sellOn) p.sellOn = { club: G.club, pct: sellOn, y: G.year };
   news(`${p.name} joins ${clubLabel(buyer)} for ${money(amt)}${sellOn ? ` (with a ${Math.round(sellOn * 100)}% sell-on clause)` : ""}${auto === "ask" ? ", meeting your asking price" : auto ? ` (${staffOf("recruit") ? staffOf("recruit").name : "the club"} accepted)` : ""}.`, true);
 }

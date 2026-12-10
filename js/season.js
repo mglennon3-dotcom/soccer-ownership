@@ -489,7 +489,7 @@ function yearTurnover() {
     if (p.acad && p.age === 18 && p.club === G.club) (G.turn18 ||= []).push(p.id);  // your academy players turning 18: you're asked (see turn18Ask)
     // AI wages drift toward what the club pays for the player's rating: about a third of the gap a year, down as he declines, up as he improves.
     if (p.club >= 0 && !isMine(CL(p.club)) && !p.acad && !p.loan && p.stunC !== p.club) { /* a statement signing keeps his huge wage while he stays */ const go = aiWage(p, CL(p.club)); p.wage = Math.round((p.wage + (go - p.wage) * .35) / 100) * 100; }
-    if (p.club >= 0 && !isMine(CL(p.club)) && !p.acad) { const stays = p.age < 34 && renewsAI(p) && !(p.toMe && p.toMe.pre); p.yrs--; if (p.yrs <= 0) { if (stays) { p.yrs = aiYears(p, CL(p.club)); if (p.renewW) p.wage = p.renewW; delete p.renewW; } else { leaveClub(p); toFreeAgent(p); } } }
+    if (p.club >= 0 && !isMine(CL(p.club)) && !p.acad) { const stays = p.age < 34 && (renewsAI(p) || freshBuy(p)) && !(p.toMe && p.toMe.pre); p.yrs--; if (p.yrs <= 0) { if (stays) { p.yrs = aiYears(p, CL(p.club)); if (p.renewW) p.wage = p.renewW; delete p.renewW; } else { leaveClub(p); toFreeAgent(p); } } }
     // Veterans nobody signs hang up their boots sooner.
     const ch = p.age >= 39 ? 1 : p.club < 0 && p.age >= 33 ? Math.min(1, .4 + (p.age - 33) * .2) : p.age >= 33 ? (p.age - 32) * .14 * (p.ovr > 75 ? .7 : 1) : 0;
     if (R() < ch) { if (p.club === G.club) news(`${p.name} retires, aged ${p.age}.`); retire(p); }
@@ -1046,7 +1046,7 @@ function aiSquadCheck(c, light) {
     for (const pos of shuffle(POS.slice())) {
       const ps = sq().filter(p => p.pos === pos).sort((a, b) => b.ovr - a.ovr), need = Math.ceil(SQUAD_MIX[pos] / 2), up = room && ups < maxUp;
       const bar = up ? c.lvl + (c.chase || c.push ? 2 : 0) + (c.tier <= 2 && aiBill(c) < aiBudget(c) * .8 ? 1 : 0) : c.lvl - 6 + Math.max(0, ownStyle(c).spend) * .5;  // a top-two club with plenty unspent aims higher
-      const weak = ps[need - 1]; if (weak && weak.ovr < bar && (up || R() < clamp(.6 + ownStyle(c).spend * .05, .35, .9)) && aiBill(c) < aiBudget(c) * .95) { const n0 = c.squad.length; aiSign(c, pos, true); if (c.squad.length > n0) { ups++; if (!weak.keep && weak.ovr < c.lvl - 2) weak.list = true; } }  // an upgrade: the man he replaces is made available
+      const weak = ps[need - 1]; if (weak && weak.ovr < bar && (up || R() < clamp(.6 + ownStyle(c).spend * .05, .35, .9)) && aiBill(c) < aiBudget(c) * .95) { const n0 = c.squad.length; aiSign(c, pos, true); if (c.squad.length > n0) { ups++; if (!weak.keep && !freshBuy(weak) && weak.ovr < c.lvl - 2) weak.list = true; } }  // an upgrade: the man he replaces is made available
     } }
 }
 // An AI club short of a player promotes its best academy prospect at that position, if he's anywhere near ready.

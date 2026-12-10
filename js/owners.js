@@ -473,7 +473,7 @@ function administration(c) {
   // The club is sold out of administration to a new owner who clears the debts: the embargo lasts about a season.
   c.ded = 10; c.rep = Math.max(1, c.rep - 4); c.emb = { y: G.year }; c.tb = 0; c.debt = 0;
   const best = c.squad.map(P).filter(p => !p.acad && !p.loan).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
-  for (const p of best) { const b = buyerFor(p, 8, .6); if (b && b !== c) { aiTransfer(p, b, Math.round(aiFee(p) * .6 / 1e4) * 1e4); p.wage = aiWage(p, b); } }  // a fire sale
+  for (const p of best) { const b = buyerFor(p, 8, .6); if (b && b !== c) { aiTransfer(p, b, Math.round(aiFee(p) * .6 / 1e4) * 1e4); p.wage = aiWage(p, b); p.yrs = boughtYears(p, b); } }  // a fire sale
   const where = c.lg === my().lg || c.half === my().half;
   news(`${c.name} have gone into administration under ${c.own.name}. They start next season on minus ten points and have sold their best players.`, where);
   if (c.tier <= 4 || storyWorthy(c)) story(`${c.name} go into administration: minus ten points next season, and their best players sold.`, "admin", 3);
@@ -558,6 +558,7 @@ function aiListings() {
           const ch = .025 * (prefsOf(p, P_FACTORS).top.includes("money") ? 2 : 1) * (1.5 - loyaltyOf(p)) * (r20(p.ovr) >= 13 ? 1.5 : 1);
           if (R() < ch) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } }
         p.list = true; continue; }
+      if (freshBuy(p)) { p.list = false; continue; }  // (1.2.312) just bought: not listed within a year
       const spare = !xi.has(p.id) && (p.ovr < c.lvl - 5 || p.age >= 31);
       p.list = spare ? R() < .5 : xi.has(p.id) ? R() < S.sells * .03 : false; }
   }
