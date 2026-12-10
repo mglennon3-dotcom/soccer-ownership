@@ -662,13 +662,14 @@ function upgradeSave() {
   /* 1.2.304, one-off (asked for): Jarrell Latham is in the same position as Jason Sparks (staying to help Lundy go up):
      every grievance is cleared (any transfer request and its card, blocked moves, unsettled mood, pay grudges, a lost
      manager), and he's no wish to move this season. */
-  if (G.club != null && !G.fixLatham304) { G.fixLatham304 = true; const c = my(), p = c && c.name === "Lundy FC" && c.squad.map(P).find(q => q && q.name === "Jarrell Latham");
+  // (1.2.305: his name is spelt "Jarell": the first run missed him, so it runs again, matching either spelling)
+  if (G.club != null && !G.fixLatham305) { G.fixLatham305 = true; const c = my(), p = c && c.name === "Lundy FC" && [...c.squad, ...Object.values(G.players).filter(q => q && q.loan && q.loan.from === c.id).map(q => q.id)].map(P).find(q => q && /^jarr?ell latham$/i.test(q.name));
     if (p) { const byReq = (p.req && listWho(p) === "req") || (p.list && !p.listBy); p.req = 0; if (byReq) { p.list = false; delete p.askP; }
       for (const k of ["reqWhy", "strike", "struck", "reqK", "reqN", "mgrGrief", "wm"]) delete p[k];
       p.unsettled = 0; p.blocked = 0; p.payGrudge = 0; p.glad = G.year;
       G.inbox = G.inbox.filter(m => !(!m.done && ["treq", "keepTerms"].includes(m.key) && m.data && m.data.pid === p.id));
       for (const m of G.inbox) if (m.type === "bid" && !m.done && m.pid === p.id) m.keen = false;
-      news(`Jarrell Latham is settled: he's staying to help get the club promoted.`, true); } }
+      news(`${p.name} withdraws his transfer request and comes off the list: he's staying to help get the club promoted.`, true); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
