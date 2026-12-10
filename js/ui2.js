@@ -643,7 +643,7 @@ function tacticsShape() {
   const dv = k => avg(div.map(x => x[k])), line = (l, k) => { const me = L[k], them = dv(k), diff = r20(me) - r20(them);
     return `<div class="row between" style="padding:3px 0"><span>${l}</span><span>${rating(me)} <span class="small ${diff > 0 ? "good" : diff < 0 ? "bad" : "muted"}">${diff > 0 ? "+" + diff : diff < 0 ? diff : "level"} on the division average (${rb(r20(them))})</span></span></div>`; };
   const inXI = new Set(xi.map(o => o.p.id)), avail = c.squad.map(P).filter(p => !inXI.has(p.id) && !p.inj && (!p.acad || p.age >= 17));
-  const bench = avail.sort((a, b) => b.ovr - a.ovr).slice(0, 7), out2 = c.squad.map(P).filter(p => p.inj || p.unsettled > 0);
+  const bench = avail.sort((a, b) => b.ovr - a.ovr).slice(0, 7), out2 = c.squad.map(P).filter(p => p.inj || unsettledNow(p));
   const nf = nextFixture(), opp = nf ? CL(nf.h === c.id ? nf.a : nf.h) : null, oxi = opp ? pickXI(opp) : null;
   const focusTxt = { youth: "Gives young players a chance: he picks promising youngsters over slightly better senior players.", results: "Picks the strongest side every week.", balanced: "Balances results and bringing players through." }[M.focus];
   return `<div class="grid2"><div class="stack">

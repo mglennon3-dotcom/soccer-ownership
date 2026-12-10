@@ -769,7 +769,7 @@ function coachBondWeek(c) {
   if (!G.cbInit) { G.cbInit = true; const yrs = Math.max(0, G.year - (m.since || G.year)); for (const p of c.squad.map(P)) if (p && !p.acad && !p.cb) p.cb = { k, v: clamp(yrs * (xi.has(p.id) ? .2 : .08) * mot * aff(p), 0, .9) }; }
   for (const p of c.squad.map(P)) { if (!p || p.acad || (p.loan && p.loan.from === c.id)) continue;
     if (!p.cb || p.cb.k !== k) p.cb = { k, v: 0 };
-    p.cb.v = clamp(p.cb.v + (xi.has(p.id) ? .01 : .003) * mot * aff(p) - (p.unsettled > 0 ? .01 : 0), 0, 1); }
+    p.cb.v = clamp(p.cb.v + (xi.has(p.id) ? .01 : .003) * mot * aff(p) - (unsettledNow(p) ? .01 : 0), 0, 1); }
   G.mgrWas.pop = mgrPop(c);
 }
 function mgrFallout(c, last) {

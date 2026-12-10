@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.319";
+const VERSION = "1.2.320";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -577,6 +577,8 @@ function newWorld(o) {
 }
 // Released or out of contract: for his first three weeks on the market he weighs up offers, and AI clubs can't sign him
 // (you can). After that the clubs at his level move in.
+// (1.2.320) Unsettled at his own club: it doesn't follow him to a club he's on loan at.
+const unsettledNow = p => p.unsettled > 0 && !p.loan;
 const absWeek = () => G.year * 100 + (G.phase === "summer" ? G.week : SUMMER_WEEKS + G.week);
 // (1.2.312) Bought for a fee by an AI club within the last year: it doesn't list, loan out or release him.
 const freshBuy = p => p && p.buyW != null && absWeek() - p.buyW < 100;

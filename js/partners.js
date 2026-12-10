@@ -84,7 +84,7 @@ function loanIn(p, from, share = .5, how) {
   if (G.acadOnly && !acadBack(p)) return false;  // (1.2.136) academy only: no loans in (1.2.256: except your own academy graduates)
   if (embargoed(my())) { news(`${p.name}'s loan is blocked: the club is under a transfer embargo.`, true); return false; }
   if (loanFull(my())) { news(`${p.name}'s loan falls through: you already have ${LOAN_MAX} players on loan, the most allowed.`, true); return false; }
-  const c = my(); logMove("loanin", p, { club: clubLabel(from), share, wage: p.wage, by: how || "you" }); p.loan = { from: from.id, to: c.id, share, neg: true };
+  const c = my(); logMove("loanin", p, { club: clubLabel(from), share, wage: p.wage, by: how || "you" }); p.loan = { from: from.id, to: c.id, share, neg: true }; p.unsettled = 0;
   from.squad = from.squad.filter(id => id !== p.id); c.squad.push(p.id); p.club = c.id; registerNew(p, c);
   (G.loanList ||= []).push(p.id);
   // (1.2.93) The new-signing card on the Office page, as for any signing.
