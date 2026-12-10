@@ -66,7 +66,7 @@ function gkTrial(c, why) {
   const sp = intakeSpec(c), got = [];
   for (let i = 0; i < 2; i++) { const age = ri(15, 16), pot = Math.round(oldToNew(drawPotential(sp.mean, sp.exc, gemMult(c)))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
     const p = makePlayer({ pos: "GK", ovr, age, nat: "ENG", club: -3, pot, acad: true, lean: LEAN[sp.phil], wage: 500 }); p.yrs = 3; joinAcademy(p, c); acadLocal(p, c); growthType(p); got.push(p); }
-  addMsg({ type: "intake", title: `${why ? "Emergency g" : "G"}oalkeeper trial: 2 players join the academy`, body: (why ? why + " " : "") + got.map(p => `${p.name} (GK, ${p.age}), potential ${est20(potEstimate(p))}`).join("; ") + ".", pid: got[0].id });
+  acadCards(got.map(p => ({ p, how: `from ${why ? "an emergency" : "a"} goalkeeper trial`, note: why || "" })));
   news(`${why ? "An emergency" : "A"} goalkeeper trial day: ${got.map(p => p.name).join(" and ")} join the academy.`, true);
 }
 function gkTrialWeek(c) {
@@ -750,6 +750,12 @@ function eliteCap() {
     if (b < r) { p.ovr = Math.min(p.ovr, Math.floor(from20(b + .49))); if (p.eSeat === r) eliteStory(p, r, b); }
     if (b >= 17) p.eSeat = b; else delete p.eSeat; }
 }
+/* (1.2.311) A card in the inbox for each new academy player, as for a signing: who he is, how he came in, and (on the
+   card) his rating, potential and where he stands. The best prospect ends up on top. */
+function acadCards(L) {
+  L.slice().sort((a, b) => !!a.top - !!b.top || potEstimate(a.p)[1] - potEstimate(b.p)[1]).forEach(({ p, how, note }) =>
+    addMsg({ type: "info", acadNew: true, pid: p.id, title: `New academy player: ${p.name}`, body: `${POS_NAME[p.pos]}, ${p.age}, joins the academy ${how}.${note ? " " + note : ""}` }));
+}
 function youthIntake(c) {
   const s = intakeSpec(c); if (!s) return;
   const got = [];
@@ -773,7 +779,7 @@ function youthIntake(c) {
   if (isMine(c)) {
     const best = got.slice().sort((a, b) => potEstimate(b)[1] - potEstimate(a)[1])[0];
     const y = staffOf("youth");
-    addMsg({ type: "intake", title: `Youth intake: ${got.length} new player${got.length > 1 ? "s" : ""}`, body: best ? `${y ? y.name + " rates" : "The coaches rate"} ${best.name} (${best.pos}, ${best.age}) the pick of the group, potential ${est20(potEstimate(best))}.` : "", pid: best && best.id });
+    acadCards(got.map(p => ({ p, top: p === best, how: "from this summer's youth intake", note: p === best && got.length > 1 ? `${y ? y.name + " rates" : "The coaches rate"} him the pick of the ${got.length} in this year's intake.` : "" })));
   }
 }
 /* ---------- youth scouting ----------
@@ -836,9 +842,7 @@ function youthScoutWeek() {
     joinAcademy(p, c); acadLocal(p, c); got.push({ p, from, fee });
   }
   const where = { trial: "from a trial", academy: "from another academy", abroad: "from abroad" };
-  if (got.length) addMsg({ type: "intake", title: `${r[2]}: ${got.length} player${got.length > 1 ? "s" : ""} join${got.length > 1 ? "" : "s"} the academy`,
-    body: got.map(({ p, from }) => `${p.name} (${p.pos}, ${p.age}) ${where[from]}, potential ${est20(potEstimate(p))}`).join("; ") + "." + (asks.length ? ` ${y.name} also wants to sign ${asks.length} player${asks.length > 1 ? "s" : ""} who would cost compensation: see your inbox.` : ""),
-    pid: got.slice().sort((a, b) => potEstimate(b.p)[1] - potEstimate(a.p)[1])[0].p.id });
+  if (got.length) acadCards(got.map(({ p, from }) => ({ p, how: `${where[from]} (${r[2].toLowerCase()})`, note: `Found by ${y.name}'s scouts.` })));
   for (const { p, from, fee } of asks)
     addChoice("ySign", `${y.name} wants to sign ${p.name} (${p.pos}, ${p.age}) ${where[from]}`, `${y.name} rates his potential ${est20(potEstimate(p))} (rating now ${r20(p.ovr)}). His ${from === "abroad" ? "club abroad" : "academy"} wants ${money(fee)} in compensation. If you don't answer within three weeks, the chance goes.`, [`Sign him (${money(fee)})`, "Pass"], { pid: p.id, fee, from }, 1);
 }
@@ -859,6 +863,7 @@ function yApproach(p) {
   spend("acad", fee); payFee(null, x, fee); NEXT_FEE = 0; leaveClub(p); joinAcademy(p, c); p.acad = true; p.yrs = 3; p.wage = 500;
   logMove("youth", p, { club: x.name, fee, by: "you" });
   news(`${p.name} (${p.pos}, ${p.age}) leaves ${x.name}'s academy for yours: ${money(fee)} in compensation.`, true);
+  acadCards([{ p, how: `from ${x.name}'s academy for ${money(fee)} in compensation` }]);
   return { ok: true, t: `${p.name} joins your academy from ${x.name}. ${money(fee)} compensation is paid.` };
 }
 function joinAcademy(p, c) {
@@ -886,7 +891,8 @@ function overruleYouth(kind, ps) {
 }
 DECIDE.ySign = (m, i) => {
   const p = G.players[m.data.pid]; if (!p || p.club !== -3) return;
-  if (i === 0) { const c = my(); spend("acad", m.data.fee); joinAcademy(p, c); logMove("youth", p, { club: m.data.from === "abroad" ? "a club abroad" : "another academy", fee: m.data.fee, by: "you" }); news(`${p.name} (${p.pos}, ${p.age}) joins the academy for ${money(m.data.fee)} in compensation.`); }
+  if (i === 0) { const c = my(); spend("acad", m.data.fee); joinAcademy(p, c); logMove("youth", p, { club: m.data.from === "abroad" ? "a club abroad" : "another academy", fee: m.data.fee, by: "you" }); news(`${p.name} (${p.pos}, ${p.age}) joins the academy for ${money(m.data.fee)} in compensation.`);
+    acadCards([{ p, how: `${m.data.from === "abroad" ? "from abroad" : "from another academy"} for ${money(m.data.fee)} in compensation` }]); }
   else { if (!m.auto) overruleYouth("pass", [p]); delete G.players[p.id]; news(m.auto ? `The chance to sign ${p.name} for the academy has gone.` : `You pass on ${p.name}.`); }
 };
 /* New faces among the free agents each summer: players released by clubs outside the game's leagues, back from abroad
