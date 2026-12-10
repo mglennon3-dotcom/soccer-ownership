@@ -526,10 +526,25 @@ function poachWeek() {
   // Compensation: what's left of his contract, and a premium on top that rises with how badly they want him.
   const x = pick(suitors), down = x.tier > c.tier, offer = Math.round(s.wage * rf(1.4, 1.8) / 1000) * 1000, comp = Math.round(s.wage * Math.max(1, s.yrs) * (1.1 + OWNER_STYLES[x.own.style].poach * .5 + R() * .3) / 1000) * 1000;
   addChoice("poach", `${x.name} want to talk to ${s.name}`, `${x.own.name} (${OWNER_STYLES[x.own.style].l.toLowerCase()}) want your ${ROLES_STAFF[role].l.toLowerCase()} and offer ${money(comp)} in compensation (${pr(s, "his")} contract has ${Math.max(1, s.yrs)} year${Math.max(1, s.yrs) > 1 ? "s" : ""} left at ${money(s.wage)}). ${x.name} play in the ${LEAGUES[x.lg].name}. ${down ? `It's a step down, so they're offering ${pr(s, "him")} ${money(offer)} a year, ${Math.round((offer / s.wage - 1) * 100)}% more than you pay: for that ${pr(s, "he")}'d go. Refuse and ${pr(s, "he")}'ll be a little put out.` : `${pr(s, "He")}'d like to go; refuse and ${pr(s, "he")}'ll resent it.`}`,
-    [`Let ${pr(s, "him")} go for ${money(comp)}`, `Ask for ${money(Math.round(comp * 1.5 / 1000) * 1000)}`, "Refuse"], { role, club: x.id, comp, max: Math.round(comp * rf(1.1, 1.7) / 1000) * 1000 }, 2);
+    [`Let ${pr(s, "him")} go for ${money(comp)}`, `Ask for ${money(Math.round(comp * 1.5 / 1000) * 1000)}`, "Refuse", `Offer a new deal: ${money(poachDeal(s, offer))} a year for 3 years`], { role, club: x.id, comp, offer, max: Math.round(comp * rf(1.1, 1.7) / 1000) * 1000 }, 2);
 }
+/* (1.2.328) A new contract to keep someone another club is after: at least what they'd pay, and a fair rise on what you
+   pay now. A bigger club is harder to turn down (about half say yes; otherwise about four in five). Say no and the
+   approach stands: let them go, or refuse. */
+const poachDeal = (s, offer) => Math.round(Math.max(offer || 0, s.wage * 1.3) / 1000) * 1000;
 DECIDE.poach = (m, i) => {
   const s = staffOf(m.data.role), x = CL(m.data.club); if (!s) return;
+  if (i === 3) {
+    const w = poachDeal(s, m.data.offer), up = x.tier < my().tier, ch = (up ? .5 : .8) + (s.trust - 50) / 250;
+    if (R() < ch) { const was = s.wage; s.wage = w; s.yrs = 3; trust(m.data.role, 3, null, "A new contract");
+      news(`${s.name} signs a new three-year deal at ${money(w)} a year (was ${money(was)}) and turns ${x.name} down.`, true);
+      m.answer = `${m.opts[3]}: ${pr(s, "he")} stays`; return; }
+    m.answer = `${m.opts[3]}: turned down`;
+    addChoice("poach", `${s.name} turns down your new deal`, `${s.name} would rather talk to ${x.name}${up ? `: a bigger club` : ""}. They still offer ${money(m.data.comp)} in compensation. You can let ${pr(s, "him")} go, or refuse and keep ${pr(s, "him")} on ${pr(s, "his")} current deal.`,
+      [`Let ${pr(s, "him")} go for ${money(m.data.comp)}`, "Refuse"], { ...m.data, again: true }, 1);
+    return;
+  }
+  if (m.data.again && i === 1) i = 2;
   if (i === 1) {  // you ask for half as much again: they pay it if it's within what they'd go to, otherwise they walk away
     const ask = Math.round(m.data.comp * 1.5 / 1000) * 1000;
     if (ask <= m.data.max) { m.data.comp = ask; i = 0; } else { news(`${x.name} won't pay ${money(ask)} for ${s.name} and pull out. ${s.name} stays, a little disappointed.`); trust(m.data.role, -2, null, "A move elsewhere falling through"); return; }
