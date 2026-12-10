@@ -944,10 +944,24 @@ function progress(b) { const done = b.total - b.left, plan = b.plan || 0;
 // Ground ages and history: your grounds (opened, closed, capacity) and each stand's build year.
 const ageWord = a => a >= 80 ? ["historic, badly dated", "bad"] : a >= 60 ? ["old and dated", "warn"] : a >= 30 ? ["mature", ""] : a >= 10 ? ["modern", "good"] : ["brand new", "good"];
 // Your academy's name: earned by graduates who become first-team regulars.
+// (1.2.299) How the reputation is worked out, with the club's own numbers.
+function pedigreeHow(c) {
+  const eng = G.clubs.filter(x => (!x.gone || x.abroad) && !x.abroad).sort((a, b) => (b.ysc || 0) - (a.ysc || 0)), rank = eng.indexOf(c) + 1, sc = c.ysc || 0;
+  const at = i => eng[i] ? (eng[i].ysc || 0) : 0, renLine = Math.max(6, at(PED_N.eng[0] - 1)), goodLine = Math.max(2, at(PED_N.eng[0] + PED_N.eng[1] - 1));
+  const now = Object.values(G.players).filter(q => q && !q.acad && q.yAcad === c.id && (q.s && q.s.app || 0) >= 20 && r20(q.ovr) >= 13), pts = sum(now, q => r20(q.ovr) >= 18 ? 3 : r20(q.ovr) >= 16 ? 2 : 1);
+  const f = n => (Math.round(n * 10) / 10).toLocaleString("en-GB");
+  return `<details style="margin-top:8px"><summary class="small"><b>How it's worked out</b></summary>
+    <p class="small" style="margin:6px 0"><b>1. Production points.</b> Every summer, each player who came through your academy and played 20 or more games that season, for you or any other club, earns points by his rating: <b>1</b> if rated 13 to 15, <b>2</b> if 16 or 17, <b>3</b> if 18 or more. Below 13 he doesn't count.</p>
+    <p class="small" style="margin:6px 0"><b>2. A running score.</b> Your score keeps 80% of last year's each summer, then that season's points are added. One good generation lifts it for years; without new graduates it fades.</p>
+    <p class="small" style="margin:6px 0"><b>3. Ranked against everyone.</b> England's clubs are ranked by score. The top ${PED_N.eng[0]} (with a score of at least 6) are <span class="good">renowned</span>: +8 potential for the best, down to +4. The next ${PED_N.eng[1]} (at least 2) have <span class="good">a good record</span>: +3.8 down to +2.2. Everyone else gets a little from their own score, up to +1.5, and a few clubs have a poor record that costs potential. Clubs abroad are ranked separately (top ${PED_N.abroad[0]} renowned, next ${PED_N.abroad[1]} good, with no more than ${PED_BIG_MAX} renowned in Germany, Spain, Italy and France together).</p>
+    <p class="small" style="margin:6px 0"><b>4. What it does.</b> The bonus is added to the potential of every player in each new intake, and a better name finds more gems (exceptional prospects).</p>
+    <p class="small" style="margin:6px 0"><b>Your numbers:</b> score ${f(sc)}, ${ORD(rank)} in England. Renowned needs about ${f(renLine)}; a good record about ${f(goodLine)}. This season so far, ${now.length ? `${now.length} graduate${now.length > 1 ? "s" : ""} would count (${pts} point${pts > 1 ? "s" : ""}): ${now.slice(0, 6).map(q => esc(q.name)).join(", ")}${now.length > 6 ? "…" : ""}` : "none of your graduates have played 20 games at 13 or more"}. Points are added in the summer.</p></details>`;
+}
 function pedigreeCard(c) {
   const v = youthPedigree(c), w = pedigreeWord(c), top = G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && youthPedigree(x) >= 4).sort((a, b) => youthPedigree(b) - youthPedigree(a)).slice(0, 5);
   return `<section class="card"><div class="card-h"><h2>Academy reputation</h2><span class="small ${w ? w[1] : "muted"}">${w ? w[0] : "No reputation yet"}</span></div>
-    <p class="small muted">Young players choose academies with a name for bringing players through. Yours grows each season your own graduates are first-team regulars (20+ games), and fades slowly without them. A better reputation lifts every intake and finds more gems.${v ? ` Right now it adds about ${v > 0 ? "+" : ""}${v.toFixed(1)} to each player's potential.` : ""}</p>
+    <p class="small muted">Young players choose academies with a name for bringing players through. Yours grows each season your graduates play regularly at a good level, wherever they play, and fades slowly without them. A better reputation lifts every intake and finds more gems.${v ? ` Right now it adds about ${v > 0 ? "+" : ""}${v.toFixed(1)} to each player's potential.` : ""}</p>
+    ${pedigreeHow(c)}
     ${top.length ? `<p class="small" style="margin-top:8px">Clubs renowned for youth: ${top.map(x => `<button class="lnk" data-act="club" data-id="${x.id}">${esc(x.name)}</button> <span class="muted">(${TIER_NAME[x.tier]})</span>`).join(", ")}.</p>` : ""}</section>`;
 }
 // What the setting does, in a line: crowds, noise, spending, land next door, vacant land, the support it draws.
