@@ -233,6 +233,12 @@ const WIDE_SLOT = s => s === "FB" || s === "W";
 const slotSideAt = (slots, i) => WIDE_SLOT(slots[i]) ? (slots.slice(0, i).includes(slots[i]) ? "R" : "L") : null;
 function xiSides(xi) { const m = new Map(), seen = {};
   xi.map((o, k) => [o, o.i ?? k]).sort((a, b) => a[1] - b[1]).forEach(([o]) => { if (WIDE_SLOT(o.slot)) { m.set(o, seen[o.slot] ? "R" : "L"); seen[o.slot] = 1; } }); return m; }
+/* (1.2.354) Which lane each of the eleven plays in (L, C or R): full-backs and wingers by flank; two of a central
+   position split left and right, three go left, middle and right. */
+function xiLanes(xi) { const m = new Map(), sd = xiSides(xi), by = {};
+  xi.map((o, k) => [o, o.i ?? k]).sort((a, b) => a[1] - b[1]).forEach(([o]) => (by[o.slot] ||= []).push(o));
+  for (const o of xi) { if (sd.get(o)) { m.set(o, sd.get(o)); continue; } const g = by[o.slot], x = (g.indexOf(o) + .5) / g.length; m.set(o, x < .4 ? "L" : x > .6 ? "R" : "C"); }
+  return m; }
 const sidePen = (p, side) => side && footOf(p) !== "B" && footOf(p) !== side ? 4 : 0;
 /* Flank partnerships: a full-back and the winger on his side. Clicks: an overlapping full-back outside an inside forward
    (or behind a winger who covers or passes), a defensive or inverted full-back behind a winger who holds the width.
@@ -565,8 +571,8 @@ function playMatch(h, a, neutral, fr, kind) {
   for (const [c, xi] of [[H, xh], [A, xa]]) {
     const { off, on: subs } = subsFor(c, xi);
     const offAt = [...off].map(() => ri(55, 80)).sort((a, b) => a - b), offMin = new Map([...off].map((id, i) => [id, offAt[i]]));
-    { const W = WIN[c === H ? 0 : 1], offs = [...off]; for (const o of xi) W.set(o.p.id, { p: o.p, slot: o.slot, f: 0, t: offMin.get(o.p.id) || 90 });
-      subs.forEach((q, i) => { const o = xi.find(x => x.p.id === offs[i]); W.set(q.id, { p: q, slot: o ? o.slot : q.pos, f: offAt[i], t: 90 }); }); }
+    { const W = WIN[c === H ? 0 : 1], offs = [...off], LN = xiLanes(xi); for (const o of xi) W.set(o.p.id, { p: o.p, slot: o.slot, ln: LN.get(o), f: 0, t: offMin.get(o.p.id) || 90 });
+      subs.forEach((q, i) => { const o = xi.find(x => x.p.id === offs[i]); W.set(q.id, { p: q, slot: o ? o.slot : q.pos, ln: o ? LN.get(o) : "C", f: offAt[i], t: 90 }); }); }
     if (REP && !fr) (REP.bn ||= [[], []])[c === H ? 0 : 1] = benchFor(c, xi).map(p => p.id);
     if (REP) { const side = c === H ? 0 : 1; [...off].forEach((id, i) => { if (subs[i]) REP.sub[side].push([offAt[i], id, subs[i].id]); }); for (const q of subs) if (!inj0.has(q.id)) inj0.set(q.id, q.inj || 0); }
     const ragged = (pz === PSIZE.wide && clubStyle(c) === "press" ? 1.25 : 1) * (STYLE_TIRE[clubStyle(c)] || 1);
@@ -615,10 +621,21 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
     const sp = G0.sp, l2 = sp ? Math.max(lo, sp[0] + 1) : lo, h2 = sp ? Math.min(hi, sp[1]) : hi; G0.e.m = h2 >= l2 ? ri(l2, h2) : ri(lo, hi); } }
   const T = [0, 1].map(() => ({ sh: 0, sot: 0, xg: 0, sv: 0, tk: 0, int: 0, clr: 0, bk: 0, big: 0 }));
   const DEF_ROLE = { GK: 0, CB: 3, FB: 2, DM: 3, CM: 1.5, AM: .5, W: .4, ST: .2 }, CLR_ROLE = { GK: 0, CB: 4, FB: 1.5, DM: 1, CM: .4, AM: .1, W: .1, ST: .2 };
-  const defAct = (side, m, kind) => { const on = onAt(side, m).filter(w => w.slot !== "GK"); if (!on.length) return; const x = T[side];
-    if (kind === "bk") { st(wpick(on, w => DEF_ROLE[w.slot] * atq(w.p, "mar")).p.id).bk++; x.bk++; return; }
-    if (R() < .55) { st(wpick(on, w => DEF_ROLE[w.slot] * atq(w.p, "tac")).p.id).tk++; x.tk++; } else { st(wpick(on, w => DEF_ROLE[w.slot] * atq(w.p, "mar")).p.id).int++; x.int++; }
-    if (R() < .75) { st(wpick(on, w => CLR_ROLE[w.slot] * atq(w.p, "hea")).p.id).clr++; x.clr++; } };
+  /* (1.2.354) Where the attack came from: the lane of the man on the ball (wingers and full-backs down their flank,
+     a central player mostly through the middle, sometimes drifting wide). The defenders on that side (the attacker's
+     left is their right) make most of the tackles, interceptions and blocks; the far flank hardly any. Clearances
+     stay mostly with the centre-backs, a cross from that flank still nearer the full-back there. */
+  const laneOf = w => { const l = w && w.ln || "C"; if (WIDE_SLOT(w && w.slot)) { const a = w.p && archetypeAt(w.p, w.slot); return R() < (a && (a[3] === "IF" || a[3] === "IFB") ? .5 : .8) ? l : "C"; } const r = R(); return r < .6 ? (l === "C" ? "C" : R() < .5 ? l : "C") : r < .8 ? "L" : "R"; };
+  const MIR = { L: "R", R: "L", C: "C" };
+  const laneW = (w, ch) => { const f = MIR[ch], l = w.ln || "C", wide = WIDE_SLOT(w.slot);
+    if (f === "C") return wide ? .55 : l === "C" ? 1.3 : 1;
+    return wide ? (l === f ? 2.4 : .3) : l === f ? 1.3 : l === "C" ? 1 : .7; };
+  const attackLane = (side, m, md) => { const on = onAt(side, m).filter(w => w.slot !== "GK"); if (!on.length) return "C";
+    return laneOf(wpick(on, w => ({ CB: .3, FB: 1.4, DM: 1, CM: 2, AM: 2.5, W: 3.2, ST: 2.2 })[w.slot] * (md.kp[w.slot] || 1) * (((w.p.at.dri ?? 50) + (w.p.at.pas ?? 50) + (w.p.at.pac ?? 50)) / 150) ** 2)); };  // the better men on the ball see more of it
+  const defAct = (side, m, kind, ch = "C") => { const on = onAt(side, m).filter(w => w.slot !== "GK"); if (!on.length) return; const x = T[side];
+    if (kind === "bk") { st(wpick(on, w => DEF_ROLE[w.slot] * laneW(w, ch) * atq(w.p, "mar")).p.id).bk++; x.bk++; return; }
+    if (R() < .55) { st(wpick(on, w => DEF_ROLE[w.slot] * laneW(w, ch) * atq(w.p, "tac")).p.id).tk++; x.tk++; } else { st(wpick(on, w => DEF_ROLE[w.slot] * laneW(w, ch) * atq(w.p, "mar")).p.id).int++; x.int++; }
+    if (R() < .75) { st(wpick(on, w => CLR_ROLE[w.slot] * Math.sqrt(laneW(w, ch)) * atq(w.p, "hea")).p.id).clr++; x.clr++; } };
   const lean = 25 * (xg[0] - xg[1]) / Math.max(.2, xg[0] + xg[1]) + (POSS_STYLE[styles[0]] || 0) - (POSS_STYLE[styles[1]] || 0);
   const poss0 = Math.round(clamp(50 + lean + normal() * 3, 25, 75)), poss = [poss0, 100 - poss0];
   for (const side of [0, 1]) {
@@ -639,14 +656,15 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
       const others = on.filter(w => w !== sh && w.p !== sh.p);
       const as = goal ? (goal.a ? { p: goal.a } : null) : others.length && R() < .72 ? wpick(others, w => ({ GK: .1, CB: .6, FB: 1.6, DM: 1.2, CM: 2.4, AM: 4, W: 3.4, ST: 2 })[w.slot] * md.kp[w.slot] * (.5 + ((w.p.at.pas ?? 50) + (w.p.at.vis ?? 50)) / 200)) : null;
       if (as) { const c = st(as.p.id); c.kp++; c.xa += q; }
+      const ch = laneOf(as ? (WIN[side].get(as.p.id) || as) : sh);
       if (goal) { s.sot++; x.sot++; const dd = opp.filter(w => w.slot !== "GK");
-        if (dd.length) st(wpick(dd, w => ({ CB: 3, FB: 2.5, DM: 1.5, CM: .6, AM: .2, W: .3, ST: .1 })[w.slot] * Math.max(1, 105 - ((w.p.at.tac ?? 50) + (w.p.at.mar ?? 50)) / 2)).p.id).bt++; }
+        if (dd.length) st(wpick(dd, w => ({ CB: 3, FB: 2.5, DM: 1.5, CM: .6, AM: .2, W: .3, ST: .1 })[w.slot] * laneW(w, ch) * Math.max(1, 105 - ((w.p.at.tac ?? 50) + (w.p.at.mar ?? 50)) / 2)).p.id).bt++; }
       else if (R() < .2 + .12 * (sh.p.at.fin ?? 50) / 100) { s.sot++; x.sot++; const gk = opp.find(w => w.slot === "GK"); if (gk) { st(gk.p.id).sv++; T[D].sv++; } }
-      else if (R() < .35) defAct(D, m, "bk");
+      else if (R() < .35) defAct(D, m, "bk", ch);
     });
     // The attacks that came to nothing: most are broken up by a tackle or an interception (a centre-back makes about
     // three clearances, a tackle and a half and an interception a game, as in Touchline).
-    for (let k = poisson(Math.max(0, 90 * poss[side] / 100 - n) * .68); k > 0; k--) defAct(D, ri(1, 90), "tk");
+    for (let k = poisson(Math.max(0, 90 * poss[side] / 100 - n) * .68); k > 0; k--) { const m = ri(1, 90); defAct(D, m, "tk", attackLane(side, m, md)); }
   }
   // Ratings.
   const rate = {}, yel = new Set(CARDS.filter(k => k.yellow).map(k => k.p.id)), red = new Set(CARDS.filter(k => k.red).map(k => k.p.id));
