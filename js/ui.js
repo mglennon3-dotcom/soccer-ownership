@@ -123,6 +123,13 @@ const START_PRESETS = {
       "f-ftrain": "0", "f-facad": "1", "f-famen": "1", "f-fsuites": "2", "f-fheat": "" },
     wealth: "local", color: "#1f2937", color2: "#c2410c", chk: { "f-acadonly": true, "f-nodrop": true, "f-acadfree": false, "f-cheappro": false }, feat: ["landmark", "safe"], vent: ["fanzone"],
     vision: { style: "press", recruit: "potential", pri: { results: 0, youth: 4, finance: 3, fans: 1, commercial: 1, facilities: 1 } } },
+  // (1.2.357) Porthgwarra FC, as you set it up: Land's End, a century-old 800-seat wall of a ground, a lifelong fan's money, academy only.
+  porth: { l: "Porthgwarra FC", d: "The Seafarers: a Land's End village club at the bottom, World's End, a crumbling 800-seat ground on a huge site, a lifelong fan's savings, academy only.",
+    v: { "f-name": "Porthgwarra FC", "f-town": "Porthgwarra", "f-short": "PFC", "f-owner": "MG", "f-region": "South West", "f-area": "Porthgwarra (Land's End)", "f-loc": "village", "f-tier": "7", "f-founded": "1898", "f-nick": "The Seafarers",
+      "f-rep": "local", "f-fans": "small", "f-mix": "loyal", "f-own": "own", "f-gname": "World's End", "f-gcap": "800", "f-gage": "100", "f-glay": "seat", "f-gstyle": "wall", "f-gshape": "box", "f-groom": "60000", "f-psize": "tight", "f-ptype": "grass",
+      "f-ftrain": "0", "f-facad": "1", "f-yrep": "", "f-famen": "", "f-fsuites": "2", "f-fheat": "" },
+    wealth: "fan", color: "#1f4fc4", color2: "#ffffff", chk: { "f-acadonly": true, "f-nodrop": true, "f-acadfree": false, "f-cheappro": false }, feat: ["landmark", "safe"], vent: [],
+    vision: { style: "any", recruit: "potential", pri: { results: 0, youth: 4, finance: 2, fans: 2, commercial: 1, facilities: 1 } } },
   custom: { l: "Custom", d: "Start from the classic blank club and set everything yourself.",
     v: { "f-region": "London", "f-loc": "sub", "f-tier": "7", "f-rep": "unknown", "f-fans": "normal", "f-mix": "bal", "f-own": "rent", "f-gcap": "", "f-gage": "20", "f-glay": "mix", "f-groom": "some", "f-psize": "std", "f-ptype": "grass", "f-founded": "" }, wealth: "wealthy" },
 };
