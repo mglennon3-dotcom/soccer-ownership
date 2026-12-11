@@ -599,7 +599,10 @@ const POTM_WIN = .2;
 const RTW = { base: 6.15, off: .5, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .4, xa: .75, sot: .12, tk: .19, int: .17, clr: .07, bk: .27, bt: .45, sv: .4, cs: .55, ga: .25, noise: .45, top: 7.5, sq: .5 };
 const POSS_STYLE = { possession: 6, press: 2, wing: 1, direct: -3, counter: -5, defensive: -6 };
 const CHANCE_SPREAD = () => -Math.log((1 - R()) * (1 - R())) / 2;  // mean 1: mostly half-chances, the odd sitter
-const atq = (p, k) => Math.pow((p.at[k] ?? 50) / 50, 2);
+// (1.2.352) Straight in proportion to the attribute (it was squared): in the lower leagues, where a side's defenders
+// differ a lot, the best of them was making most of his side's tackles, interceptions and clearances and racking up
+// player of the match awards without a goal or an assist.
+const atq = (p, k) => Math.max(.2, (p.at[k] ?? 50) / 50);
 function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
   MD ||= styles.map(st => chMod(st, ""));
   const ps = new Map(), st = id => { let x = ps.get(id); if (!x) ps.set(id, x = { sh: 0, sot: 0, xg: 0, kp: 0, xa: 0, tk: 0, int: 0, clr: 0, bk: 0, sv: 0, bt: 0 }); return x; };
