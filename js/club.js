@@ -77,7 +77,10 @@ const stadiumUpkeep = c => { const S = c.fac.stadium; return S.own ? Math.round(
 /* Training ground and academy: levels 0-10. Level 0 means hired council pitches / no academy at all. */
 const facCost = (kind, lvl) => Math.round((kind === "acad" ? 100000 : 80000) * Math.pow(1.85, lvl - 1) / 1e4) * 1e4;
 const facWeeks = lvl => 8 + lvl * 5;
-const facUpkeep = (kind, lvl) => lvl === 0 ? (kind === "train" ? 20000 : 0) : Math.round((kind === "acad" ? 25000 : 18000) * Math.pow(1.55, lvl - 1));
+/* (1.2.359) Hiring council pitches (training level 0) costs what the division can afford: about €3k a year in the
+   Regional League, rising to €20k from the Football League up. */
+const PITCH_HIRE = { 7: 3000, 6: 6000, 5: 10000 };
+const facUpkeep = (kind, lvl, tier) => lvl === 0 ? (kind === "train" ? PITCH_HIRE[tier] ?? 20000 : 0) : Math.round((kind === "acad" ? 25000 : 18000) * Math.pow(1.55, lvl - 1));
 const FAC_NAME = { train: "Training ground", acad: "Academy" };
 const TRAIN_DESC = ["Hired council pitches", "Basic grass pitches and a portacabin", "Floodlit pitches and changing rooms", "A modest training base", "A good base with a gym", "Several pitches, gym and physio", "A modern complex with sports science", "An excellent complex", "A superb complex", "One of the best in the country", "World class"];
 const ACAD_DESC = ["No academy", "Evening sessions for local young players", "A small youth set-up", "A recognised academy", "A solid academy", "A good academy", "A category-two academy", "A strong category-two academy", "A category-one academy", "An elite academy", "World class"];
@@ -502,7 +505,7 @@ const acadFunded = c => isMine(c) && !!G.acadPatron && partTimeClub(c);
 // (1.2.174) Only with that toggle ticked: no automatic free academy below the Football League any more.
 const acadFree = c => isMine(c) && !!G.acadOnly && !!G.acadFreeAll;
 const acadUpkeep = c => acadFunded(c) || acadFree(c) ? 0 : facUpkeep("acad", c.fac.acad.lvl);
-const upkeep = c => c.fac.stadium.soldOld ? facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c) : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c) + facUpkeep("train", c.fac.train.lvl) + acadUpkeep(c);
+const upkeep = c => c.fac.stadium.soldOld ? facUpkeep("train", c.fac.train.lvl, c.tier) + acadUpkeep(c) : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c) + facUpkeep("train", c.fac.train.lvl, c.tier) + acadUpkeep(c);
 /* Transfer fees are amortised, as real clubs account for them: the cash goes when you pay, but the accounts (and the
    spending rule) charge the fee in equal parts over his contract, week by week. A new contract spreads what's left over
    the new length. If he's sold, released or leaves, whatever hasn't been charged yet is written off then, so a sale

@@ -300,7 +300,7 @@ function upgradeSave() {
      refund last season's academy upkeep (its share of the season's facility upkeep). */
   { const c = my();
     if (c && !G.fixPatron && c.name === "Porthgwarra FC" && partTimeClub(c)) { G.fixPatron = true; G.acadPatron = true;
-      const f = c.finLast, all = facUpkeep("acad", c.fac.acad.lvl) + facUpkeep("train", c.fac.train.lvl) + (c.fac.stadium.soldOld ? 0 : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c));
+      const f = c.finLast, all = facUpkeep("acad", c.fac.acad.lvl) + facUpkeep("train", c.fac.train.lvl, c.tier) + (c.fac.stadium.soldOld ? 0 : upkeepMult() * (stadiumUpkeep(c) + (c.fac.stadium.heat ? heatQuote(c).upkeep : 0)) + ventureUpkeep(c));
       const back = f && f.fac ? Math.round(f.fac * facUpkeep("acad", c.fac.acad.lvl) / Math.max(1, all)) : 0;
       if (back > 0) { c.cash += back; f.fac -= back; }
       news(`A former pro will pay the academy's upkeep each year until the club reaches full-time football${back ? `, and covers last season's too: ${money(back)} back into the club's account` : ""}.`, true); } }
