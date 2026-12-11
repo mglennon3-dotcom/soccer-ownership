@@ -980,7 +980,9 @@ function matchVerdict(r) {
   const R = r.rep; if (!R) return ""; const xd = R.xg[R.me] - R.xg[1 - R.me], d = r.gf - r.ga;
   return d > 0 ? (xd < -.4 ? "A smash and grab: they made the better chances, we took ours." : xd > 1 ? "A dominant win: we made far the better chances." : "A deserved win.")
     : d < 0 ? (xd > .4 ? "Hard to take: we made the better chances and lost." : xd < -1 ? "Well beaten: they made far the better chances." : "A fair defeat.")
-    : (Math.abs(xd) < .4 ? "Honours even." : xd > 0 ? "Two points dropped: we made the better chances." : "A point earned: they had the better of it.");
+        // (1.2.345) Points only in the league: a drawn cup tie is no 'points dropped'.
+    : (Math.abs(xd) < .4 ? "Honours even." : !LEAGUES[r.comp] ? (xd > 0 ? "We made the better chances but couldn't find a winner." : "They had the better of it: we did well to hold on.")
+      : xd > 0 ? "Two points dropped: we made the better chances." : "A point earned: they had the better of it.");
 }
 const matchComp = r => { const cupN = CUP_DEF[r.comp] ? CUP_DEF[r.comp].name : "";
   return r.label ? (cupN && !r.label.includes(cupN) ? `${cupN}, ${r.label}` : r.label) : r.comp === "F" ? "Friendly" : r.comp === "PO" ? "Play-off" : `${LEAGUES[r.comp] ? LEAGUES[r.comp].name : "League"}, week ${r.w + 1}`; };
