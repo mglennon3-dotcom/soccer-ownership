@@ -962,14 +962,59 @@ let STO_EDIT = null;  // the role whose targets are being changed
    the goals, cards, substitutions and injuries minute by minute, the player of the match, how each side set up (style,
    formation, the matchup), the chances (expected goals), the crowd and the weather, and both line-ups with each player's
    rating in the position he played. Games before this version have only the scorers and the crowd. */
+// (1.2.331) The player of the match: goals, assists, a clean sheet at the back, how he rates in the position, being on the winning side.
+function matchPotm(r) {
+  const R = r.rep; if (!R) return null; const me = R.me;
+  const goals = n => r.ev.filter(e => e.g === n).length, assists = n => r.ev.filter(e => e.a === n).length;
+  const gA = s => s === me ? r.ga : r.gf, won = s => (s === me ? r.gf - r.ga : r.ga - r.gf) > 0;
+  return [0, 1].flatMap(s => [...R.xi[s].map(([id, slot, rr]) => ({ id, slot, rr, s })), ...R.sub[s].map(([, , id]) => ({ id, slot: (G.players[id] || {}).pos, rr: 0, s }))])
+    .map(x => { const q = G.players[x.id]; if (!q) return null; const red = R.cards.some(k => k[2] === x.id && k[3] !== "Y");
+      return { ...x, q, v: goals(q.name) * 3 + assists(q.name) * 2 + (x.rr ? (r20(x.rr) - 10) * .25 : 0) + (!gA(x.s) && ["GK", "CB", "FB", "DM"].includes(x.slot) ? 2 : 0) + (won(x.s) ? 1.5 : 0) - (red ? 5 : 0) }; })
+    .filter(Boolean).sort((a, b) => b.v - a.v)[0] || null;
+}
+// The verdict: the result against the chances each side made.
+function matchVerdict(r) {
+  const R = r.rep; if (!R) return ""; const xd = R.xg[R.me] - R.xg[1 - R.me], d = r.gf - r.ga;
+  return d > 0 ? (xd < -.4 ? "A smash and grab: they made the better chances, we took ours." : xd > 1 ? "A dominant win: we made far the better chances." : "A deserved win.")
+    : d < 0 ? (xd > .4 ? "Hard to take: we made the better chances and lost." : xd < -1 ? "Well beaten: they made far the better chances." : "A fair defeat.")
+    : (Math.abs(xd) < .4 ? "Honours even." : xd > 0 ? "Two points dropped: we made the better chances." : "A point earned: they had the better of it.");
+}
+const matchComp = r => { const cupN = CUP_DEF[r.comp] ? CUP_DEF[r.comp].name : "";
+  return r.label ? (cupN && !r.label.includes(cupN) ? `${cupN}, ${r.label}` : r.label) : r.comp === "F" ? "Friendly" : r.comp === "PO" ? "Play-off" : `${LEAGUES[r.comp] ? LEAGUES[r.comp].name : "League"}, week ${r.w + 1}`; };
+/* (1.2.331) After each of your competitive games, a short write-up in the inbox, with a button to the full report. */
+function matchRecapWeek() {
+  const L = G.myRes || [];
+  L.forEach((r, i) => { if (r.sent || r.comp === "F") return; r.sent = true; if (!r.rep) return;
+    const c = my(), o = CL(r.opp), R = r.rep, me = R.me, last = n => n.split(" ").slice(-1)[0];
+    const venue = r.neutral ? `against ${o.name}` : r.home ? `at home to ${o.name}` : `away at ${o.name}`;
+    const head = `${r.gf > r.ga ? "Won" : r.gf < r.ga ? "Lost" : "Drew"} ${r.gf}–${r.ga} ${venue}${r.pens ? ` (${r.res === "W" ? "won" : "lost"} on penalties)` : ""}.`;
+    const mineG = r.ev.filter(e => e.side === me), theirG = r.ev.filter(e => e.side !== me), cnt = {};
+    for (const e of mineG) cnt[e.g] = (cnt[e.g] || 0) + 1;
+    const scorers = Object.entries(cnt).map(([n, k]) => k >= 3 ? `a hat-trick from ${last(n)}` : k === 2 ? `${last(n)} (2)` : last(n));
+    const bits = [];
+    if (scorers.length) bits.push(`${scorers.length === 1 && cnt[Object.keys(cnt)[0]] >= 3 ? "We had" : mineG.length === 1 ? "Goal from" : "Goals from"} ${scorers.join(", ").replace(/, ([^,]*)$/, " and $1")}.`);
+    // the story of the game: a late decider, a comeback, a lead thrown away
+    let run = 0, behind = false, ahead = false; for (const e of r.ev) { run += e.side === me ? 1 : -1; if (run < 0) behind = true; if (run > 0) ahead = true; }
+    const lastG = r.ev[r.ev.length - 1], d = r.gf - r.ga;
+    if (lastG && lastG.m >= 85 && (d === 0 || (d === 1 && lastG.side === me) || (d === -1 && lastG.side !== me))) bits.push(lastG.side === me ? `${last(lastG.g)} struck in the ${lastG.m}th minute${d > 0 ? " to win it" : " to rescue a point"}.` : `${o.name} ${d < 0 ? "won it" : "levelled"} in the ${lastG.m}th minute.`);
+    else if (behind && d > 0) bits.push("We came from behind to win.");
+    else if (ahead && d < 0) bits.push("We let a lead slip.");
+    const reds = R.cards.filter(k => k[3] !== "Y");
+    for (const k of reds) { const q = G.players[k[2]]; if (q) bits.push(k[1] === me ? `${q.name} was sent off on ${k[0]} minutes.` : `${o.name} had ${q.name} sent off on ${k[0]} minutes.`); }
+    bits.push(matchVerdict(r));
+    const potm = matchPotm(r); if (potm) bits.push(`Player of the match: ${potm.q.name}${potm.s === me ? "" : ` (${o.name})`}.`);
+    for (const [s, id, w] of R.inj) { const q = G.players[id]; if (q && s === me) bits.push(`${q.name} was injured and is out for ${w} week${w > 1 ? "s" : ""}.`); }
+    for (const m of G.inbox) if (m.recap && !m.seen && (m.age || 0) >= 1) m.seen = m.done = true;  // only this week's stay in the inbox (the rest are in your results)
+    addMsg({ type: "info", recap: true, mrep: i, my: G.year, title: `${r.res === "W" ? "Won" : r.res === "L" ? "Lost" : "Drew"}: ${c.name} ${r.gf}–${r.ga} ${o.name}`, body: `${matchComp(r)}. ${head} ${bits.join(" ")}` });
+  });
+}
 function matchReport(i) {
   const r = (G.myRes || [])[i]; if (!r) return;
   const o = CL(r.opp), c = my(), R = r.rep, me = R ? R.me : (r.home ? 0 : 1), them = 1 - me;
   const nm = id => { const q = G.players[id]; return q ? `<button class="lnk" data-act="player" data-id="${id}">${esc(q.name)}</button>` : "a former player"; };
   const short = id => { const q = G.players[id]; return q ? esc(q.name.split(" ").slice(-1)[0]) : "—"; };
   const sideName = s => s === me ? esc(c.name) : esc(o.name);
-  const cupN = CUP_DEF[r.comp] ? CUP_DEF[r.comp].name : "";
-  const comp = r.label ? esc(cupN && !r.label.includes(cupN) ? `${cupN}, ${r.label}` : r.label) : r.comp === "F" ? "Friendly" : r.comp === "PO" ? "Play-off" : `${esc(LEAGUES[r.comp] ? LEAGUES[r.comp].name : "League")}, week ${r.w + 1}`;
+  const comp = esc(matchComp(r));
   const hdr = `<div class="modal-h" style="--mc:${c.color}"><div style="flex:1"><p class="small muted" style="margin:0">${comp}${r.derby ? " · derby" : ""}</p>
     <h2 style="margin:4px 0">${r.home || r.neutral ? `${esc(c.name)} ${r.gf}–${r.ga} ${esc(o.name)}` : `${esc(o.name)} ${r.ga}–${r.gf} ${esc(c.name)}`}</h2>
     <p class="small muted" style="margin:0">${r.neutral ? "Neutral ground" : r.home ? "Home" : "Away"}${r.crowd ? ` · crowd ${r.crowd.toLocaleString("en-GB")}` : ""}${R && R.wx ? ` · ${esc(R.wx.toLowerCase())}` : ""}${r.pens ? ` · ${r.res === "W" ? "won" : "lost"} on penalties` : ""}</p></div>
@@ -984,18 +1029,8 @@ function matchReport(i) {
     ...R.cards.map(([m, s, id, k]) => [m, s, `${k === "Y" ? "🟨" : "🟥"} ${nm(id)}${k === "2Y" ? ' <span class="muted">(second yellow)</span>' : k === "R" ? ' <span class="muted">(straight red)</span>' : ""}`]),
     ...[0, 1].flatMap(s => R.sub[s].map(([m, off, on]) => [m, s, `⇄ ${nm(on)} <span class="muted">for ${short(off)}</span>`]))].sort((a, b) => a[0] - b[0]);
   const tl = lines.map(([m, s, t]) => `<div class="row small" style="gap:8px;padding:3px 0;${s === me ? "" : "flex-direction:row-reverse;text-align:right"}"><span class="muted num" style="min-width:2.2em">${m}'</span><span style="flex:1">${t}</span></div>`).join("");
-  // Player of the match: goals, assists, a clean sheet at the back, how he rates in the position, and being on the winning side
-  const goals = n => r.ev.filter(e => e.g === n).length, assists = n => r.ev.filter(e => e.a === n).length;
-  const gA = s => s === me ? r.ga : r.gf, won = s => (s === me ? r.gf - r.ga : r.ga - r.gf) > 0;
-  const cand = [0, 1].flatMap(s => [...R.xi[s].map(([id, slot, rr]) => ({ id, slot, rr, s })), ...R.sub[s].map(([, , id]) => ({ id, slot: (G.players[id] || {}).pos, rr: 0, s }))])
-    .map(x => { const q = G.players[x.id]; if (!q) return null; const red = R.cards.some(k => k[2] === x.id && k[3] !== "Y");
-      return { ...x, q, v: goals(q.name) * 3 + assists(q.name) * 2 + (x.rr ? (r20(x.rr) - 10) * .25 : 0) + (!gA(x.s) && ["GK", "CB", "FB", "DM"].includes(x.slot) ? 2 : 0) + (won(x.s) ? 1.5 : 0) - (red ? 5 : 0) }; })
-    .filter(Boolean).sort((a, b) => b.v - a.v)[0];
-  // The verdict: the result against the chances
-  const [xm, xt] = [R.xg[me], R.xg[them]], d = r.gf - r.ga, xd = xm - xt;
-  const verdict = d > 0 ? (xd < -.4 ? "A smash and grab: they made the better chances, we took ours." : xd > 1 ? "A dominant win: we made far the better chances." : "A deserved win.")
-    : d < 0 ? (xd > .4 ? "Hard to take: we made the better chances and lost." : xd < -1 ? "Well beaten: they made far the better chances." : "A fair defeat.")
-    : (Math.abs(xd) < .4 ? "Honours even." : xd > 0 ? "Two points dropped: we made the better chances." : "A point earned: they had the better of it.");
+  const cand = matchPotm(r), verdict = matchVerdict(r), [xm, xt] = [R.xg[me], R.xg[them]];
+  const goals = n => r.ev.filter(e => e.g === n).length;
   const edge = r.edge == null ? "" : r.edge > 0 ? '<span class="good">the matchup favoured us</span>' : r.edge < 0 ? '<span class="bad">the matchup favoured them</span>' : "an even matchup";
   const setup = s => `${esc(STYLES[R.st[s]] ? STYLES[R.st[s]].l : R.st[s])}, ${esc(R.form[s])}`;
   const injuries = R.inj.length ? `<p class="small"><b>Injuries:</b> ${R.inj.map(([s, id, w]) => `${nm(id)} (${sideName(s)}, out ${w} week${w > 1 ? "s" : ""})`).join(", ")}</p>` : "";
