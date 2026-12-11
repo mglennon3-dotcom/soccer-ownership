@@ -354,13 +354,15 @@ function styleEdge(s, o, f, g) { const m = MATCHUP[s][o]; if (m !== "q") return 
 /* (1.2.355) ...and how the two sides compare (d: our eleven's average rating minus theirs, on the shown 20-point scale).
    A side clearly the better (1.5 or more) backs itself and plays its own game; a little better, it's wary of sitting deep or
    playing on the break against a weaker side (and even a poor tactician won't pick those by mistake); the underdog
-   leans towards them. */
+   leans towards them.
+   (1.2.356) Any better side (half a point or more) now plays its own game, whatever style the change would have been
+   to: a change of plan is for a side that's level or the underdog. */
 const SIT_BACK = new Set(["defensive", "counter"]);
 function matchPlan(c, opp, xi, oxi) {
   const base = baseStyle(c), ob = baseStyle(opp), t = clamp(to20(clubTac(c) || 50), 1, 20), cost = .08 - .07 * (t - 1) / 19;
   const keep = { st: base, cost: 0, switched: false };
   const d = oxi && oxi.length ? to20(avg(xi.map(o => o.p.ovr))) - to20(avg(oxi.map(o => o.p.ovr))) : 0;
-  if (d >= 1.5 || styleEdge(base, ob) >= 0 || R() > .95 * (t - 1) / 19) return keep;
+  if (d >= .5 || styleEdge(base, ob) >= 0 || R() > .95 * (t - 1) / 19) return keep;
   const val = s => styleEdge(s, ob) + styleFit(xi, s) * .5 - (s === base ? 0 : cost * 6) - (SIT_BACK.has(s) ? .25 * d : 0);
   const others = Object.keys(STYLES).filter(s => s !== base);
   let pickS = others.sort((a, b) => val(b) - val(a))[0];
