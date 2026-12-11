@@ -965,6 +965,8 @@ let STO_EDIT = null;  // the role whose targets are being changed
 // (1.2.331) The player of the match: goals, assists, a clean sheet at the back, how he rates in the position, being on the winning side.
 function matchPotm(r) {
   const R = r.rep; if (!R) return null; const me = R.me;
+  // (1.2.341) With match stats, the best match rating.
+  if (R.ms && R.ms.pm != null && G.players[R.ms.pm]) { const id = R.ms.pm, s = [0, 1].find(s => R.xi[s].some(x => x[0] === id) || R.sub[s].some(x => x[2] === id)) ?? me; return { id, q: G.players[id], s, rt: R.ms.pl[id] && R.ms.pl[id][0] }; }
   const goals = n => r.ev.filter(e => e.g === n).length, assists = n => r.ev.filter(e => e.a === n).length;
   const gA = s => s === me ? r.ga : r.gf, won = s => (s === me ? r.gf - r.ga : r.ga - r.gf) > 0;
   return [0, 1].flatMap(s => [...R.xi[s].map(([id, slot, rr]) => ({ id, slot, rr, s })), ...R.sub[s].map(([, , id]) => ({ id, slot: (G.players[id] || {}).pos, rr: 0, s }))])
@@ -1066,7 +1068,7 @@ function matchReport(i) {
     : tab === "xi" ? `<section class="grid2" style="gap:16px">${lineup(me)}${lineup(them)}</section>
     <p class="small muted">${MS ? "Match ratings are out of 10: 6 is an ordinary game, 7 a good one, 8 and up outstanding." : "Ratings are each player's rating in the position he played (out of 20)."}</p>`
     : `<p class="lead" style="margin:0">${verdict}</p>
-    ${cand ? `<p class="small"><b>Player of the match:</b> ${nm(cand.q.id)} <span class="muted">(${sideName(cand.s)})</span></p>` : ""}
+    ${cand ? `<p class="small"><b>Player of the match:</b> ${nm(cand.q.id)} <span class="muted">(${sideName(cand.s)}${cand.rt ? `, rated ${cand.rt.toFixed(1)}` : ""})</span></p>` : ""}
     <section><h3 style="margin:0 0 6px">The game</h3>${tl || '<p class="small muted">Nothing of note.</p>'}${injuries}</section>`;
   modal(hdr + `<div class="modal-b">${tabs}${body}</div>`);
 }

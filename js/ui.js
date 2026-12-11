@@ -512,7 +512,7 @@ function pgSquad(loans, byPos) {  // loans: the Loans view (suggested, loan-list
 /* Career by club: games, goals and assists for each club he's played for since records began (earlier career, before
    this was kept, shows as one line), career totals, and his best season from the progression rows. */
 // His honours, most recent first, grouped with a count when he's won the same thing more than once.
-const ACC_ICON = { boot: "👟", assist: "🎯", glove: "🧤", title: "🏆", promo: "⬆️", cup: "🏆", euro: "🌍" };
+const ACC_ICON = { boot: "👟", assist: "🎯", glove: "🧤", title: "🏆", promo: "⬆️", cup: "🏆", euro: "🌍", pots: "⭐", ypots: "🌟", tots: "📋" };
 // His games by type: this season and his career (since they've been kept), with league clean sheets for a keeper.
 function compStatsHTML(p, only) {  // only: "season" (the Ratings tab) or "career" (the Stats tab)
   const S = only === "career" ? null : p.ss && p.ss.y === G.year ? p.ss : null, C = only === "season" ? null : p.ct; if (!S && !C) return only === "season" ? `<p class="small muted" style="margin-bottom:10px">No games yet this season.</p>` : "";
@@ -528,7 +528,7 @@ function compStatsHTML(p, only) {  // only: "season" (the Ratings tab) or "caree
 /* (1.2.338) Match stats: his average match rating and what he did, this season (and over his career on the Stats tab).
    Kept from version 1.2.338: earlier games have no stats. */
 function matchStatsHTML(p, only) {
-  const S = p.s && p.s.x, C = only === "career" && (p.cx || S) ? (p.cx || Array(13).fill(0)).map((v, i) => v + ((S || [])[i] || 0)) : null;
+  const S = p.s && p.s.x, C = only === "career" && (p.cx || S) ? Array.from({ length: 14 }, (_, i) => ((p.cx || [])[i] || 0) + ((S || [])[i] || 0)) : null;
   if (!(S && S[12]) && !(C && C[12])) return "";
   const cols = [S && S[12] ? ["This season", S] : null, C && C[12] ? ["Career", C] : null].filter(Boolean);
   const avg = v => v[12] ? (v[11] / v[12]).toFixed(2) : "—", f2 = x => (Math.round(x * 10) / 10).toFixed(1);
@@ -536,14 +536,14 @@ function matchStatsHTML(p, only) {
     ["Shots", v => `${v[0]}${v[0] ? ` <span class="muted">(${v[1]} on target)</span>` : ""}`, v => v[0]], ["Expected goals", v => f2(v[2]), v => v[2] >= .05],
     ["Key passes", v => v[3], v => v[3]], ["Expected assists", v => f2(v[4]), v => v[4] >= .05], ["Saves", v => v[9], v => v[9]],
     ["Tackles", v => v[5], v => v[5]], ["Interceptions", v => v[6], v => v[6]], ["Clearances", v => v[7], v => v[7]], ["Blocks", v => v[8], v => v[8]],
-    ["Beaten for a goal", v => v[10], v => v[10]]].filter(([, , show]) => cols.some(([, v]) => show(v)));
+    ["Beaten for a goal", v => v[10], v => v[10]], ["Player of the match", v => v[13] || 0, v => v[13]]].filter(([, , show]) => cols.some(([, v]) => show(v)));
   return `<details class="prog" open><summary class="small"><b>Match stats</b></summary><div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left"></th>${cols.map(([l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>
     ${rows.map(([l, f]) => `<tr><td style="text-align:left" class="small">${l}</td>${cols.map(([, v]) => `<td class="num">${f(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="small muted" style="margin-top:4px">Ratings are out of 10 (6 an ordinary game, 7 a good one). Kept from version 1.2.338.</p></details>`;
 }
 function honoursHTML(p) {
   const A = (p.acc || []).slice().reverse(); if (!A.length) return "";
-  const n = k => A.filter(x => x[1] === k).length, sum = [["title", "league title", "league titles"], ["promo", "promotion", "promotions"], ["cup", "cup", "cups"], ["euro", "European trophy", "European trophies"], ["boot", "Golden Boot", "Golden Boots"], ["assist", "assists award", "assists awards"], ["glove", "Golden Glove", "Golden Gloves"]]
+  const n = k => A.filter(x => x[1] === k).length, sum = [["title", "league title", "league titles"], ["promo", "promotion", "promotions"], ["cup", "cup", "cups"], ["euro", "European trophy", "European trophies"], ["boot", "Golden Boot", "Golden Boots"], ["assist", "assists award", "assists awards"], ["pots", "Player of the Season", "Player of the Season awards"], ["ypots", "Young Player of the Season", "Young Player of the Season awards"], ["tots", "Team of the Season", "Team of the Season places"], ["glove", "Golden Glove", "Golden Gloves"]]
     .filter(([k]) => n(k)).map(([k, one, many]) => `${ACC_ICON[k]} ${n(k)} ${n(k) > 1 ? many : one}`);
   return `<details class="prog" open><summary class="small"><b>Honours</b> <span class="muted">${sum.join(" · ")}</span></summary>
     <div class="stack" style="gap:4px;margin-top:6px">${A.map(([, k, t]) => `<div class="small">${ACC_ICON[k] || "★"} ${esc(t)}</div>`).join("")}</div></details>`;
@@ -1168,6 +1168,33 @@ function storiesHTML() {
   return `<section class="card"><div class="card-h"><h3>${y === G.year ? "This season's stories" : `Stories of ${seasonLabel(y)}`}</h3>${ys.length > 1 ? `<select data-act="storyy">${ys.map(v => `<option value="${v}" ${v === y ? "selected" : ""}>${seasonLabel(v)}</option>`).join("")}</select>` : ""}</div>
     ${list.length ? list.map(s => `<p class="small" style="margin:4px 0"><span class="muted" style="display:inline-block;width:1.2em">${STORY_ICON[s.k] || "·"}</span>${esc(s.t)} <span class="muted">${esc(s.w || "")}</span></p>`).join("") : `<p class="small muted">Nothing yet.</p>`}</section>`;
 }
+/* (1.2.341) Stats leaders: this season, every competition, for players at the division's clubs. The average rating
+   needs at least half the games his club has played. */
+const LEAD_OPTS = [["rt", "Average rating"], ["pm", "Player of the match awards"], ["g", "Goals"], ["a", "Assists"], ["sh", "Shots"], ["sot", "Shots on target"], ["xg", "Expected goals"],
+  ["kp", "Key passes"], ["xa", "Expected assists"], ["tk", "Tackles"], ["int", "Interceptions"], ["clr", "Clearances"], ["bk", "Blocks"], ["sv", "Saves"], ["cs", "League clean sheets"]];
+function leadersHTML(k) {
+  const key = LEAD_OPTS.some(o => o[0] === SUB.lead) ? SUB.lead : "rt", clubs = G.leagues[k].clubs.map(CL);
+  const played = Math.max(0, ...(table(k) || []).map(r => r.p || 0)), need = Math.max(3, Math.ceil(played * .5));
+  const ps = clubs.flatMap(c => c.squad.map(P)).filter(p => p && p.s && !(p.loan && p.loan.from === p.club));
+  const X = (p, i) => (p.s.x || [])[i] || 0;
+  const val = { rt: p => X(p, 12) >= need ? AVG_RT(p) : null, pm: p => X(p, 13), g: p => p.s.g, a: p => p.s.a, sh: p => X(p, 0), sot: p => X(p, 1), xg: p => X(p, 2), kp: p => X(p, 3), xa: p => X(p, 4),
+    tk: p => X(p, 5), int: p => X(p, 6), clr: p => X(p, 7), bk: p => X(p, 8), sv: p => X(p, 9), cs: p => p.ls && p.ls.y === G.year ? p.ls.cs : 0 }[key];
+  const fmt = v => key === "rt" ? v.toFixed(2) : key === "xg" || key === "xa" ? v.toFixed(1) : v;
+  const top = ps.map(p => [p, val(p)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  return `<section class="card"><div class="card-h"><h3>Stats leaders</h3><select data-act="lead">${LEAD_OPTS.map(([v, l]) => `<option value="${v}" ${v === key ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    ${top.length ? top.map(([p, v], i) => `<div class="row between small${p.club === G.club ? " rec-me" : ""}" style="padding:2px 0;gap:8px"><span>${i + 1}. <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> <span class="pos">${p.pos}</span> <span class="muted">${esc(CL(p.club).short)}</span></span><b class="num">${fmt(v)}${key === "rt" ? ` <span class="small muted">(${X(p, 12)})</span>` : ""}</b></div>`).join("") : `<p class="small muted">Nothing yet this season.</p>`}
+    <p class="small muted" style="margin-top:6px">This season, all competitions${key === "rt" ? `; at least ${need} games rated` : ""}. Match stats are kept from version 1.2.338.</p></section>`;
+}
+// Last season's awards for this division (Player and Young Player of the Season, Team of the Season).
+function awardsHTML(k) {
+  const A = G.awards && G.awards.by && G.awards.by[k]; if (!A) return "";
+  const who = (id, cid, n) => { const p = G.players[id], sh = `<span class="muted">${esc((CL(cid) || {}).short || "")}</span>`;
+    return p ? `<button class="lnk" data-act="player" data-id="${id}">${esc(p.name)}</button> ${sh}` : G.arch && G.arch[id] ? `<button class="lnk" data-act="retired" data-id="${id}">${esc(G.arch[id].n)}</button> ${sh} <span class="small muted">retired</span>` : `${esc(n || "—")} ${sh}`; };
+  return `<section class="card"><div class="card-h"><h3>Awards ${seasonLabel(G.awards.y)}</h3><span class="small muted">by average rating</span></div>
+    <p class="small" style="margin:2px 0">⭐ <b>Player of the Season:</b> ${who(A.pots[0], A.pots[2], A.pots[3])} <span class="muted">${A.pots[1].toFixed(2)}</span></p>
+    ${A.young ? `<p class="small" style="margin:2px 0">🌟 <b>Young Player of the Season:</b> ${who(A.young[0], A.young[2], A.young[3])} <span class="muted">${A.young[1].toFixed(2)}</span></p>` : ""}
+    <p class="small" style="margin:8px 0 2px"><b>Team of the Season</b></p>${A.tots.map(([id, slot, v, cid, n]) => `<div class="row between small${cid === G.club ? " rec-me" : ""}" style="padding:1px 0"><span><span class="pos">${slot}</span> ${who(id, cid, n)}</span><span class="num">${v.toFixed(2)}</span></div>`).join("")}</section>`;
+}
 function pgLeagueInner() {
   const k = SUB.league || my().lg;
   const opts = LG_KEYS.map(x => `<option value="${x}" ${x === k ? "selected" : ""}>${LEAGUES[x].name}</option>`).join("");
@@ -1178,7 +1205,7 @@ function pgLeagueInner() {
     ${tableHTML(k, table(k))}<p class="small muted" style="margin-top:8px">${LEAGUES[k].auto ? `Top ${LEAGUES[k].auto} promoted` : "Champions"}${LEAGUES[k].po ? `, ${ord(LEAGUES[k].po[0])}–${ord(LEAGUES[k].po[1])} play-offs` : ""}, bottom ${LEAGUES[k].down} ${LEAGUES[k].tier === 7 ? "drop out of the pyramid" : "relegated"}.</p></section>
     ${poHTML(po, !G.po && G.poLast && G.poLast[k] === po)}
     ${k === my().lg ? `<section class="card"><div class="card-h"><h3>Your results</h3></div>${(G.myRes || []).length ? resultsList((G.myRes || []).slice().reverse()) : "<p class='muted'>None yet.</p>"}</section>` : ""}</div>
-    <div class="stack">${storiesHTML()}<section class="card"><div class="card-h"><h3>Top scorers</h3></div>${scorers.length ? scorers.map(p => `<div class="row between small"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button><span class="muted">${esc(CL(p.club).short)}</span><b class="num">${lg(p)}</b></div>`).join("") : "<p class='muted'>None yet.</p>"}</section></div></div>`;
+    <div class="stack">${storiesHTML()}${leadersHTML(k)}${awardsHTML(k)}<section class="card"><div class="card-h"><h3>Top scorers</h3></div>${scorers.length ? scorers.map(p => `<div class="row between small"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button><span class="muted">${esc(CL(p.club).short)}</span><b class="num">${lg(p)}</b></div>`).join("") : "<p class='muted'>None yet.</p>"}</section></div></div>`;
 }
 const FAN_COL = { hard: "var(--loss)", loyal: "var(--win)", fair: "var(--accent)", comm: "#5b8def" };
 const fanBar = c => { const m = fanMix(c); return `<div class="fanbar">${Object.keys(FAN_KINDS).map(k => `<i style="width:${m[k]}%;background:${FAN_COL[k]}" title="${FAN_KINDS[k][0]} ${m[k]}%"></i>`).join("")}</div>`; };

@@ -371,8 +371,14 @@ function poisson(l) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= R
 function scorer(xi, kind) {
   const w = kind === "g" ? { ST: 5, W: 3, AM: 3, CM: 1.3, DM: .5, FB: .5, CB: .7, GK: 0 } : { ST: 1.5, W: 3, AM: 3.5, CM: 2.5, DM: 1, FB: 1.5, CB: .4, GK: .05 };
   const k = kind === "g" ? "fin" : "pas";
-  const o = xi.length ? wpick(xi, o => w[o.slot] * Math.pow((o.p.at[k] || 30) / 50, 2)) : null;
-  return o ? o.p : null;
+  if (!xi.length) return null;
+  // (1.2.340) Finishing counts less steeply (to the power 1.5, was 2), and no one player takes more than about 35% of
+  // his side's goals or assists: a star in a weak team was scoring 60-70 a season, over 40% of his side's goals.
+  // The real record share is around 40%; most top scorers get a quarter to a third.
+  const ws = xi.map(o => w[o.slot] * Math.pow((o.p.at[k] || 30) / 50, 1.5)), tot = ws.reduce((a, b) => a + b, 0);
+  const capped = ws.map(v => Math.min(v, .35 / .65 * (tot - v)));
+  let r = R() * capped.reduce((a, b) => a + b, 0); for (let i = 0; i < xi.length; i++) if ((r -= capped[i]) < 0) return xi[i].p;
+  return xi[xi.length - 1].p;
 }
 /* A side that can't field eleven (everyone sold, injured or suspended) signs trialists from the free agents to make up
    the numbers, so a match is never played a man short by accident. Only your club can end up here. */
@@ -530,7 +536,7 @@ function playMatch(h, a, neutral, fr, kind) {
    headers, playmakers make the key passes; a missed shot is sometimes blocked, an attack that comes to nothing is
    broken up by a tackle or interception (and often cleared), and a goal leaves one defender beaten. Each player then
    gets a rating out of 10, by Touchline's formula: 6 for turning up, plus what he did, the result, and a little luck. */
-const MSX = { sh: 0, sot: 1, xg: 2, kp: 3, xa: 4, tk: 5, int: 6, clr: 7, bk: 8, sv: 9, bt: 10, rt: 11, rn: 12 };
+const MSX = { sh: 0, sot: 1, xg: 2, kp: 3, xa: 4, tk: 5, int: 6, clr: 7, bk: 8, sv: 9, bt: 10, rt: 11, rn: 12, pm: 13 };
 const RTW = { base: 6, off: .64, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .5, xa: .9, sot: .12, tk: .15, int: .13, clr: .05, bk: .25, bt: .45, sv: .3, cs: .8, ga: .25, noise: .45 };
 const POSS_STYLE = { possession: 6, press: 2, wing: 1, direct: -3, counter: -5, defensive: -6 };
 const CHANCE_SPREAD = () => -Math.log((1 - R()) * (1 - R())) / 2;  // mean 1: mostly half-chances, the odd sitter
@@ -589,16 +595,18 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full) {
     let rt = W.base + m * ctx + did; if (yel.has(p.id)) rt -= .2; if (red.has(p.id)) rt -= 2;
     rate[p.id] = Math.round(clamp(rt, 3, 10) * 10) / 10;
   }
+  // (1.2.341) Player of the match: the best rating (on the winning side if it's a tie), counted in his season.
+  let pm = null, pmv = -1; for (const side of [0, 1]) for (const w of WIN[side].values()) { const v = rate[w.p.id] + (goals[side] > goals[1 - side] ? .001 : 0); if (v > pmv) { pmv = v; pm = w.p.id; } }
   // Into each player's season.
   for (const side of [0, 1]) for (const w of WIN[side].values()) {
-    const p = w.p, x = ps.get(p.id), v = (p.s.x ||= Array(13).fill(0));
+    const p = w.p, x = ps.get(p.id), v = (p.s.x ||= Array(14).fill(0));
     if (x) for (const k in x) if (x[k]) v[MSX[k]] = k === "xg" || k === "xa" ? Math.round((v[MSX[k]] + x[k]) * 100) / 100 : v[MSX[k]] + x[k];
-    v[MSX.rt] = Math.round((v[MSX.rt] + rate[p.id]) * 10) / 10; v[MSX.rn]++;
+    v[MSX.rt] = Math.round((v[MSX.rt] + rate[p.id]) * 10) / 10; v[MSX.rn]++; if (p.id === pm) v[MSX.pm] = (v[MSX.pm] || 0) + 1;
   }
   if (!full) return null;
   // For the match report: the team totals and each player's line [rating, shots, on target, key passes, tackles, interceptions, clearances, blocks, saves].
   const pl = {}; for (const side of [0, 1]) for (const w of WIN[side].values()) { const x = ps.get(w.p.id) || {}; pl[w.p.id] = [rate[w.p.id], x.sh || 0, x.sot || 0, x.kp || 0, x.tk || 0, x.int || 0, x.clr || 0, x.bk || 0, x.sv || 0]; }
-  return { poss, t: T.map(x => [x.sh, x.sot, Math.round(x.xg * 10) / 10, x.big, x.sv, x.tk, x.int, x.clr, x.bk]), pl };
+  return { poss, t: T.map(x => [x.sh, x.sot, Math.round(x.xg * 10) / 10, x.big, x.sv, x.tk, x.int, x.clr, x.bk]), pl, pm };
 }
 /* Sharpness (fitness, 0-100): a full game costs 6-16 points (less with stamina), a friendly half that; it comes back
    each week, faster with better training. Managers rest players who drop below about 85. */

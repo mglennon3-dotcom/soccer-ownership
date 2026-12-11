@@ -286,6 +286,29 @@ function seasonAwards(k) {
   for (const p of best(p => p.ls.g)) accAdd(p, "boot", `Golden Boot, ${L.name} ${lbl} (${p.ls.g} goals)`);
   for (const p of best(p => p.ls.a)) accAdd(p, "assist", `Most assists, ${L.name} ${lbl} (${p.ls.a})`);
   for (const p of best(p => p.ls.cs, p => p.pos === "GK")) accAdd(p, "glove", `Golden Glove, ${L.name} ${lbl} (${p.ls.cs} clean sheets)`);
+  try { ratingAwards(k); } catch (e) { console.error("ratingAwards", e); }
+}
+/* (1.2.341) Awards by match rating, for each division: Player of the Season (the best average rating), Young Player of
+   the Season (21 or under) and a Team of the Season (4-3-3), from players who played at least half the league season
+   for a club in it (all competitions count toward the average). Kept for the League page (G.awards) and on the
+   players' records; the Premier Division's and your division's are in the news. */
+const AVG_RT = p => p.s && p.s.x && p.s.x[12] ? p.s.x[11] / p.s.x[12] : 0;
+const TOTS_SLOTS = [["GK", ["GK"]], ["FB", ["FB"]], ["CB", ["CB"]], ["CB", ["CB"]], ["FB", ["FB"]], ["DM", ["DM", "CM"]], ["CM", ["CM", "DM", "AM"]], ["AM", ["AM", "CM"]], ["W", ["W"]], ["ST", ["ST"]], ["W", ["W", "AM"]]];
+function ratingAwards(k) {
+  const L = LEAGUES[k], lbl = seasonLabel(G.year), need = Math.round((G.leagues[k].clubs.length - 1) * 2 * .5);
+  const el = G.leagues[k].clubs.flatMap(id => CL(id).squad.map(P)).filter(p => p && !(p.loan && p.loan.from === p.club) && (p.s.x || [])[12] >= need).sort((a, b) => AVG_RT(b) - AVG_RT(a));
+  if (!el.length) return;
+  const r2 = p => Math.round(AVG_RT(p) * 100) / 100, pots = el[0], young = el.find(p => p.age <= 21), used = new Set(), tots = [];
+  for (const [slot, ok] of TOTS_SLOTS) { const p = el.find(p => !used.has(p.id) && ok.includes(p.pos)); if (p) { used.add(p.id); tots.push([p.id, p.pos, r2(p)]); } }
+  accAdd(pots, "pots", `Player of the Season, ${L.name} ${lbl} (average rating ${r2(pots).toFixed(2)})`);
+  if (young) accAdd(young, "ypots", `Young Player of the Season, ${L.name} ${lbl} (average rating ${r2(young).toFixed(2)})`);
+  for (const [id] of tots) accAdd(P(id), "tots", `Team of the Season, ${L.name} ${lbl}`);
+  const A = (G.awards && G.awards.y === G.year ? G.awards : (G.awards = { y: G.year, by: {} }));
+  A.by[k] = { pots: [pots.id, r2(pots), pots.club, pots.name], young: young ? [young.id, r2(young), young.club, young.name] : null, tots: tots.map(([id, slot, v]) => [id, slot, v, P(id).club, P(id).name]) };
+  const club = p => CL(p.club) ? CL(p.club).name : "";
+  if (L.tier === 1 || k === my().lg) news(`${L.name} awards ${lbl}: Player of the Season ${pots.name} (${club(pots)}, average ${r2(pots).toFixed(2)})${young ? `; Young Player of the Season ${young.name} (${club(young)})` : ""}.`, pots.club === G.club || (young && young.club === G.club));
+  const mine = tots.map(([id]) => P(id)).filter(p => p.club === G.club);
+  if (mine.length) news(`In the ${L.name} Team of the Season: ${mine.map(p => p.name).join(", ")}.`, true);
 }
 
 /* ---------- the end of the season ---------- */
@@ -512,7 +535,7 @@ function yearTurnover() {
     const lgClub = p.loanedAt && p.loanedAt.y === G.year && !splitLoan ? G.clubs.find(x => x.short === p.loanedAt.short && (!x.gone || x.abroad)) : p.club >= 0 ? CL(p.club) : null;
     (p.prog ||= []).push([G.year, p.age, p.ovr, club, here[0], here[1], here[2], p.pot, 0, p.wage, lgKeyWas(lgClub)]);  // [10] the league that season (1.2.162)  // [8] spare, [9] his wage that season if (p.prog.length > 10) p.prog.shift();
     wrecSeason(p);  // (1.2.159) all-time season records, before the numbers are cleared
-    p.tot[0] += p.s.app; p.tot[1] += p.s.g; if (p.s.sub) p.tsub = (p.tsub || 0) + p.s.sub; if (p.s.x) p.cx = p.s.x.map((v, i) => Math.round((v + ((p.cx || [])[i] || 0)) * 100) / 100); p.age++;
+    p.tot[0] += p.s.app; p.tot[1] += p.s.g; if (p.s.sub) p.tsub = (p.tsub || 0) + p.s.sub; if (p.s.x) p.cx = Array.from({ length: Math.max(14, p.s.x.length, (p.cx || []).length) }, (_, i) => Math.round(((p.s.x[i] || 0) + ((p.cx || [])[i] || 0)) * 100) / 100); p.age++;
     if (p.acad && p.age === 18 && p.club === G.club) (G.turn18 ||= []).push(p.id);  // your academy players turning 18: you're asked (see turn18Ask)
     // AI wages drift toward what the club pays for the player's rating: about a third of the gap a year, down as he declines, up as he improves.
     if (p.club >= 0 && !isMine(CL(p.club)) && !p.acad && !p.loan && p.stunC !== p.club) { /* a statement signing keeps his huge wage while he stays */ const go = aiWage(p, CL(p.club)); p.wage = Math.round((p.wage + (go - p.wage) * .35) / 100) * 100; }

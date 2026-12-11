@@ -1296,6 +1296,7 @@ const CHANGE = {
   vset: el => { if (el.closest("#f-vision")) { START_V[el.dataset.k] = el.value; return; } vision()[el.dataset.k] = el.value; render(); },
   buyf: el => { BUYF[el.dataset.k] = el.type === "checkbox" ? el.checked : +el.value; render(); },
   lgsel: el => { SUB.league = el.value; render(); },
+  lead: el => { SUB.lead = el.value; render(); },
   archfx: el => { const D = G.archDraft, k = el.dataset.k; if (!D) return; if (k === "shape") D.shape = el.value; else if (k.startsWith("style.")) D.styles[k.slice(6)] = el.value; else if (k.startsWith("feat.")) D.feat[k.slice(5)] = el.checked; render(); },
   sd: el => { const d = (G.stDraft ||= standPlan(my().fac.stadium.own ? my().fac.stadium.cap : 1500)), k = el.dataset.k; if (my().fac.stadium.own) G.rgOpen = true;
     if (k === "family") d.family = el.value; else if (k === "corp") d.corp = Math.max(0, Math.min(Math.round(num(el)), Math.floor((d.stands.W.cap || 0) * .15)));

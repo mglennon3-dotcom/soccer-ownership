@@ -31,7 +31,7 @@ const favCount = c => c.squad.filter(id => favLevel(P(id), c.id) >= 1).length;
 
 /* (1.2.268) What else the fans remember from his season at the club he's at: trophies, a big haul of goals or assists,
    clean sheets for keepers and defenders, and individual honours. */
-const LOVE_ACC = { title: 30, cup: 20, euro: 40, promo: 15, boot: 15, glove: 15, assist: 10 };
+const LOVE_ACC = { title: 30, cup: 20, euro: 40, promo: 15, boot: 15, glove: 15, assist: 10, pots: 20, ypots: 10, tots: 8 };
 function loveExtra(p) {
   let x = 0; const g = p.s.g || 0, a = p.s.a || 0, cs = p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0;
   if (p.pos === "GK") x += cs * 1.5 + (cs >= 15 ? 10 : 0);
