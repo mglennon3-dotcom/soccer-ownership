@@ -351,15 +351,21 @@ function styleEdge(s, o, f, g) { const m = MATCHUP[s][o]; if (m !== "q") return 
 /* The manager's plan for a game: his usual style, unless the matchup is against him and he sees it. His tactics (out of
    20) decide how often he spots it, whether he picks the right answer, and how well the side plays a style it isn't
    built for. Returns { st, cost, switched }. */
-function matchPlan(c, opp, xi) {
+/* (1.2.355) ...and how the two sides compare (d: our eleven's average rating minus theirs, on the shown 20-point scale).
+   A side clearly the better (1.5 or more) backs itself and plays its own game; a little better, it's wary of sitting deep or
+   playing on the break against a weaker side (and even a poor tactician won't pick those by mistake); the underdog
+   leans towards them. */
+const SIT_BACK = new Set(["defensive", "counter"]);
+function matchPlan(c, opp, xi, oxi) {
   const base = baseStyle(c), ob = baseStyle(opp), t = clamp(to20(clubTac(c) || 50), 1, 20), cost = .08 - .07 * (t - 1) / 19;
   const keep = { st: base, cost: 0, switched: false };
-  if (styleEdge(base, ob) >= 0 || R() > .95 * (t - 1) / 19) return keep;
-  const val = s => styleEdge(s, ob) + styleFit(xi, s) * .5 - (s === base ? 0 : cost * 6);
+  const d = oxi && oxi.length ? to20(avg(xi.map(o => o.p.ovr))) - to20(avg(oxi.map(o => o.p.ovr))) : 0;
+  if (d >= 1.5 || styleEdge(base, ob) >= 0 || R() > .95 * (t - 1) / 19) return keep;
+  const val = s => styleEdge(s, ob) + styleFit(xi, s) * .5 - (s === base ? 0 : cost * 6) - (SIT_BACK.has(s) ? .25 * d : 0);
   const others = Object.keys(STYLES).filter(s => s !== base);
   let pickS = others.sort((a, b) => val(b) - val(a))[0];
-  const wrong = Math.max(0, (16 - t) / 11 * .4);
-  if (R() < wrong) pickS = pick(others); else if (val(pickS) <= val(base)) return keep;
+  const wrong = Math.max(0, (16 - t) / 11 * .4), pool = d > .5 ? others.filter(s => !SIT_BACK.has(s)) : others;
+  if (R() < wrong && pool.length) pickS = pick(pool); else if (val(pickS) <= val(base)) return keep;
   return { st: pickS, cost, switched: true };
 }
 /* (1.2.342) The shape of a formation. Team strength is an average over the eleven, so on its own a side with four
@@ -480,7 +486,7 @@ function playMatch(h, a, neutral, fr, kind) {
   MATCH_ST = null;
   const H = CL(h), A = CL(a), xh = pickXI(H, false, { opp: A, kind, lesser: MATCH_LESSER }), xa = pickXI(A, false, { opp: H, kind, lesser: MATCH_LESSER });
   // Each manager's plan for the game (he may change his style for a bad matchup), then each side's strength playing it.
-  const plH = matchPlan(H, A, xh), plA = matchPlan(A, H, xa); MATCH_ST = { [h]: plH.st, [a]: plA.st };
+  const plH = matchPlan(H, A, xh, xa), plA = matchPlan(A, H, xa, xh); MATCH_ST = { [h]: plH.st, [a]: plA.st };
   const ph = teamPower(H, xh), pa = teamPower(A, xa);
   const sh = STYLES[clubStyle(H)], sa = STYLES[clubStyle(A)], fh = styleFit(xh, clubStyle(H)), fa = styleFit(xa, clubStyle(A));
   const adv = neutral ? 0 : 2 + fanShare(H, "hard") * 2 + LOC(H).adv + (isMine(H) ? terraceShare(H) * 1.2 + fzK(H) * .3 - hospShare(H) * 3 + archAtmos(H) : 0), wx = G.wx && !(isMine(H) && hasFeat(H, "retroof")) ? wxAt(H) : WX.clear;
