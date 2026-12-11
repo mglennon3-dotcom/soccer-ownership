@@ -593,7 +593,10 @@ function playMatch(h, a, neutral, fr, kind) {
    gets a rating out of 10, by Touchline's formula: 6 for turning up, plus what he did, the result, and a little luck. */
 const MSX = { sh: 0, sot: 1, xg: 2, kp: 3, xa: 4, tk: 5, int: 6, clr: 7, bk: 8, sv: 9, bt: 10, rt: 11, rn: 12, pm: 13 };
 const POTM_WIN = .2;
-const RTW = { base: 6, off: .75, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .5, xa: .9, sot: .12, tk: .22, int: .2, clr: .09, bk: .3, bt: .45, sv: .4, cs: .8, ga: .25, noise: .45 };
+/* (1.2.351) Ratings: an ordinary game a little higher (about 6.5), a little less for defending (defenders were topping
+   the season charts), and the top end squeezed (above 7.5 each extra point counts 60%): a 10 now takes something
+   special, about one in 2,500 player-games, where it was nearly one in a hundred. */
+const RTW = { base: 6.15, off: .5, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .4, xa: .75, sot: .12, tk: .19, int: .17, clr: .07, bk: .27, bt: .45, sv: .4, cs: .55, ga: .25, noise: .45, top: 7.5, sq: .5 };
 const POSS_STYLE = { possession: 6, press: 2, wing: 1, direct: -3, counter: -5, defensive: -6 };
 const CHANCE_SPREAD = () => -Math.log((1 - R()) * (1 - R())) / 2;  // mean 1: mostly half-chances, the odd sitter
 const atq = (p, k) => Math.pow((p.at[k] ?? 50) / 50, 2);
@@ -652,7 +655,7 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
     let ctx = (us > them ? W.res : us < them ? -W.res : 0) + normal() * W.noise - W.off;
     if (POS_LINE[p.pos] === "DEF" || p.pos === "GK") { ctx -= them * W.ga; if (!them && w.t - w.f >= 60) ctx += W.cs; }
     let rt = W.base + m * ctx + did; if (yel.has(p.id)) rt -= .2; if (red.has(p.id)) rt -= 2;
-    rate[p.id] = Math.round(clamp(rt, 3, 10) * 10) / 10;
+    if (rt > W.top) rt = W.top + (rt - W.top) * W.sq; rate[p.id] = Math.round(clamp(rt, 3, 10) * 10) / 10;
   }
   // (1.2.341) Player of the match: (1.2.346) the winning side's players are favoured, as with a real panel's pick.
   // (1.2.341) Player of the match: the best rating (on the winning side if it's a tie), counted in his season.
