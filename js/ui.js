@@ -1537,8 +1537,12 @@ function hofCard() {
 }
 
 /* ---------- modal ---------- */
-function modal(html) { const m = $("#modal"); m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`; }
-function closeModal() { const had = $("#modal").innerHTML !== ""; $("#modal").innerHTML = "";
+function modal(html) { const m = $("#modal"), fresh = m.innerHTML === ""; m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`;
+  document.documentElement.classList.add("modal-open");
+  // (1.2.328) iPhone: a pop-up opened from far down a long page could be painted only in part, over the wrong spot,
+  // until the page moved. Start it at its top and nudge the page so it's drawn where it should be.
+  if (fresh) { const s = m.firstElementChild; if (s) s.scrollTop = 0; requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); }); } }
+function closeModal() { const had = $("#modal").innerHTML !== ""; $("#modal").innerHTML = ""; document.documentElement.classList.remove("modal-open");
   if (had) requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); });  // (1.2.113) taps line up again once the pop-up's gone (iPhone)
 }
 
