@@ -356,20 +356,58 @@ function matchPlan(c, opp, xi) {
   if (R() < wrong) pickS = pick(others); else if (val(pickS) <= val(base)) return keep;
   return { st: pickS, cost, switched: true };
 }
+/* (1.2.342) The shape of a formation. Team strength is an average over the eleven, so on its own a side with four
+   forwards attacked no harder than one with two (and, needing its second-best winger and striker, came out weaker:
+   the 4-4-2 was the worst formation in the game). Now the more of the side's weight is up front, the more it attacks
+   and the less it defends, and the other way round. Wing-backs (the outside men in a back three with no full-backs
+   behind them: 3-5-2, 3-4-3) attack more than full-backs. */
+const WB_FORMS = new Set(["3-5-2", "3-4-3"]), WB_W = [.55, .45, .5];
+const slotW = (slot, form) => slot === "FB" && WB_FORMS.has(form) ? WB_W : SLOT_W[slot];
+const SHAPE_K = .6, SHAPE = (() => { const t = {}; for (const [f, sl] of Object.entries(FORMS)) t[f] = [0, 2].map(k => sl.reduce((s, x) => s + slotW(x, f)[k], 0));
+  const ma = avg(Object.values(t).map(v => v[0])), md = avg(Object.values(t).map(v => v[1]));
+  for (const f in t) t[f] = [SHAPE_K * (t[f][0] - ma), SHAPE_K * (t[f][1] - md)]; return t; })();
 function teamPower(c, xi) {
   let a = 0, m = 0, d = 0, wa = 0, wm = 0, wd = 0;
-  const sd = xiSides(xi);
-  for (const o of xi) { const { p, slot } = o, r = roleRating(p, slot) - sidePen(p, sd.get(o)) - (unsettledNow(p) ? 3 : 0) - (p.low > 0 ? 2 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = SLOT_W[slot]; a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
+  const sd = xiSides(xi), form = clubForm(c);
+  for (const o of xi) { const { p, slot } = o, r = roleRating(p, slot) - sidePen(p, sd.get(o)) - (unsettledNow(p) ? 3 : 0) - (p.low > 0 ? 2 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = slotW(slot, form); a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
   const missing = 11 - xi.length;  // a side short of players is badly weakened
   const A = a / (wa || 1), M = m / (wm || 1), D = d / (wd || 1);
   const morale = ((isMine(c) ? c.morale : 55) - 55) / 15;  // about +-3
   const tac = (clubTac(c) - 50) / 20 + prepBonus(c);  // about +-2.5, plus pre-season sharpness or rust
   const ch = archChem(xi, clubStyle(c));
-  return { atk: .65 * A + .35 * M + morale + tac + ch.atk - missing * 4, def: .7 * D + .3 * M + morale + tac + ch.def - missing * 4 };
+  const sh = SHAPE[form] || [0, 0];
+  return { atk: .65 * A + .35 * M + morale + tac + ch.atk + sh[0] - missing * 4, def: .7 * D + .3 * M + morale + tac + ch.def + sh[1] - missing * 4 };
 }
 function poisson(l) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= R(); } while (p > L); return k - 1; }
-function scorer(xi, kind) {
-  const w = kind === "g" ? { ST: 5, W: 3, AM: 3, CM: 1.3, DM: .5, FB: .5, CB: .7, GK: 0 } : { ST: 1.5, W: 3, AM: 3.5, CM: 2.5, DM: 1, FB: 1.5, CB: .4, GK: .05 };
+/* (1.2.342) Who gets the chances, by style and formation. Each style shares out the shots (and goals) and the final
+   balls (and assists) its own way: possession through the middle, wing play down the flanks and onto heads, direct
+   balls from the back to the striker, the counter through the wingers and the forwards. q: how good the chances are
+   (possession and the counter make fewer, better ones; pressing and direct play more, scrappier ones: about the same
+   expected goals either way). head: the share of the other shots that are headers. */
+const STYLE_CH = {
+  possession: { sh: { CM: 1.3, AM: 1.3, DM: 1.2, ST: .85 }, kp: { CM: 1.35, DM: 1.4, AM: 1.2, FB: .9, W: .85, ST: .8 }, head: .13, q: 1.15 },
+  press: { sh: { AM: 1.2, W: 1.15, CM: 1.15, DM: 1.1 }, kp: { AM: 1.15, W: 1.15, CM: 1.1, ST: 1.2, CB: .8 }, head: .17, q: .92 },
+  counter: { sh: { ST: 1.15, W: 1.3, AM: 1.1, CM: .75, DM: .7, CB: .8, FB: .8 }, kp: { W: 1.35, AM: 1.2, ST: 1.3, CM: .85, FB: .85, DM: .8 }, head: .13, q: 1.15 },
+  direct: { sh: { ST: 1.3, CB: 1.4, CM: .8, AM: .85, W: .85 }, kp: { CB: 1.8, DM: 1.2, FB: 1.2, ST: 1.6, AM: .75, W: .85, CM: .9, GK: 3 }, head: .32, q: .9 },
+  defensive: { sh: { ST: 1.2, CB: 1.3, CM: .85, AM: .9, FB: .7 }, kp: { W: 1.15, ST: 1.25, FB: .8, CM: .9 }, head: .26, q: 1.03 },
+  wing: { sh: { ST: 1.15, W: 1.2, CM: .8, AM: .8, DM: .8 }, kp: { FB: 1.7, W: 1.45, CM: .75, AM: .8, DM: .8 }, head: .34, q: 1 },
+};
+// ...and the formation's own lean: wing-backs get forward, two strikers feed off each other, a lone striker is fed.
+const FORM_CH = {
+  "4-4-2": { sh: { ST: 1.05 }, kp: { ST: 1.25, W: 1.1 }, head: .04 },
+  "4-3-3": { sh: { W: 1.1 }, kp: { W: 1.05 } },
+  "4-2-3-1": { sh: { AM: 1.15 }, kp: { AM: 1.1 } },
+  "4-1-2-1-2": { kp: { ST: 1.2, AM: 1.1, FB: 1.15 } },
+  "3-5-2": { sh: { FB: 1.6 }, kp: { FB: 1.35, ST: 1.15 }, head: .02 },
+  "3-4-3": { sh: { FB: 1.5 }, kp: { FB: 1.3 } },
+  "5-3-2": { sh: { FB: .8 }, kp: { FB: .9, ST: 1.15, CM: 1.1 } },
+};
+const CH_MODS = {}, chMod = (st, f) => CH_MODS[st + "|" + f] ||= (() => { const S = STYLE_CH[st] || {}, F = FORM_CH[f] || {}, m = (k, sl) => ((S[k] || {})[sl] ?? 1) * ((F[k] || {})[sl] ?? 1);
+  const o = { sh: {}, kp: {}, head: clamp((S.head ?? .2) + (F.head || 0), .08, .45), q: S.q || 1 }; for (const sl of Object.keys(SLOT_W)) { o.sh[sl] = m("sh", sl); o.kp[sl] = m("kp", sl); } return o; })();
+const chModOf = c => chMod(clubStyle(c), clubForm(c));
+function scorer(xi, kind, md) {
+  const w0 = kind === "g" ? { ST: 5, W: 3, AM: 3, CM: 1.3, DM: .5, FB: .5, CB: .7, GK: 0 } : { ST: 1.5, W: 3, AM: 3.5, CM: 2.5, DM: 1, FB: 1.5, CB: .4, GK: .05 };
+  const w = md ? Object.fromEntries(Object.entries(w0).map(([k, v]) => [k, v * md[kind === "g" ? "sh" : "kp"][k]])) : w0;
   const k = kind === "g" ? "fin" : "pas";
   if (!xi.length) return null;
   // (1.2.340) Finishing counts less steeply (to the power 1.5, was 2), and no one player takes more than about 35% of
@@ -472,9 +510,10 @@ function playMatch(h, a, neutral, fr, kind) {
   const soft = l => l <= 2.2 ? l : 2.2 + (1 - Math.exp(-(l - 2.2)));
   const hg = poisson(clamp(soft(lh), .1, 3.2)), ag = poisson(clamp(soft(la), .1, 3.2));
   const ev = [], GL = [];
+  const MD = [chModOf(H), chModOf(A)];
   for (const [xi, n, side] of [[xh, hg, 0], [xa, ag, 1]]) for (let i = 0; i < n; i++) {
-    const g = scorer(xi, "g"); if (!g) continue; if (!fr) addStat(g, 1); if (!fr && !kind) lsOf(g).g++; let as = null;
-    if (R() < .7) { as = scorer(xi.filter(o => o.p !== g), "a"); if (as && !fr) { addStat(as, 2); if (!kind) lsOf(as).a++; } }
+    const g = scorer(xi, "g", MD[side]); if (!g) continue; if (!fr) addStat(g, 1); if (!fr && !kind) lsOf(g).g++; let as = null;
+    if (R() < .7) { as = scorer(xi.filter(o => o.p !== g), "a", MD[side]); if (as && !fr) { addStat(as, 2); if (!kind) lsOf(as).a++; } }
     const e = { m: ri(1, 90), side, g: g.name, a: as ? as.name : null }; ev.push(e); GL.push({ e, side, g, a: as });
   }
   /* Substitutions: up to three (five in a friendly). The most tired outfield starters come off, each replaced by a
@@ -520,7 +559,7 @@ function playMatch(h, a, neutral, fr, kind) {
   }
   if (!fr && !kind) for (const [xi, conceded] of [[xh, ag], [xa, hg]]) { const gk = xi.find(o => o.slot === "GK"); if (gk && !conceded) lsOf(gk.p).cs++; }  // a league clean sheet for the keeper
   if (!fr) applyCards(CARDS, [H, A]);
-  let MS = null; if (!fr) try { MS = matchStats(WIN, GL, [soft(lh), soft(la)], [hg, ag], CARDS, [clubStyle(H), clubStyle(A)], !!REP); } catch (e) { console.error("matchStats", e); }
+  let MS = null; if (!fr) try { MS = matchStats(WIN, GL, [soft(lh), soft(la)], [hg, ag], CARDS, [clubStyle(H), clubStyle(A)], !!REP, MD); } catch (e) { console.error("matchStats", e); }
   if (REP && MS) REP.ms = MS;
   ev.sort((x, y) => x.m - y.m);
   MATCH_ST = null;
@@ -541,7 +580,8 @@ const RTW = { base: 6, off: .64, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp
 const POSS_STYLE = { possession: 6, press: 2, wing: 1, direct: -3, counter: -5, defensive: -6 };
 const CHANCE_SPREAD = () => -Math.log((1 - R()) * (1 - R())) / 2;  // mean 1: mostly half-chances, the odd sitter
 const atq = (p, k) => Math.pow((p.at[k] ?? 50) / 50, 2);
-function matchStats(WIN, GL, xg, goals, CARDS, styles, full) {
+function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
+  MD ||= styles.map(st => chMod(st, ""));
   const ps = new Map(), st = id => { let x = ps.get(id); if (!x) ps.set(id, x = { sh: 0, sot: 0, xg: 0, kp: 0, xa: 0, tk: 0, int: 0, clr: 0, bk: 0, sv: 0, bt: 0 }); return x; };
   for (const k of CARDS) if (k.red) { const w = WIN[k.side].get(k.p.id); if (w) w.t = Math.min(w.t, k.m); }
   const onAt = (side, m) => [...WIN[side].values()].filter(w => w.f < m && w.t >= m);
@@ -557,8 +597,8 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full) {
   const lean = 25 * (xg[0] - xg[1]) / Math.max(.2, xg[0] + xg[1]) + (POSS_STYLE[styles[0]] || 0) - (POSS_STYLE[styles[1]] || 0);
   const poss0 = Math.round(clamp(50 + lean + normal() * 3, 25, 75)), poss = [poss0, 100 - poss0];
   for (const side of [0, 1]) {
-    const D = 1 - side, mine = GL.filter(x => x.side === side), n = Math.max(mine.length, poisson(Math.max(.3, xg[side]) / .11));
-    const qs = Array.from({ length: n }, () => Math.min(.85, .11 * CHANCE_SPREAD()));
+    const D = 1 - side, mine = GL.filter(x => x.side === side), md = MD[side], n = Math.max(mine.length, poisson(Math.max(.3, xg[side]) / (.11 * md.q)));
+    const qs = Array.from({ length: n }, () => Math.min(.85, .11 * md.q * CHANCE_SPREAD()));
     // Which of the chances went in: the better ones likelier.
     const idx = qs.map((q, i) => i), gq = [];
     for (let g = 0; g < mine.length; g++) { const i = wpick(idx.filter(i => !gq.includes(i)), i => qs[i] + .02); gq.push(i); }
@@ -568,11 +608,11 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full) {
       const on = onAt(side, m), opp = onAt(D, m); if (!on.length) return;
       let sh;
       if (goal) sh = WIN[side].get(goal.g.id) || { p: goal.g, slot: goal.g.pos };
-      else if (R() < .2) sh = wpick(on, w => ({ GK: 0, CB: 1.3, FB: .4, DM: .8, CM: .8, AM: .8, W: 1.2, ST: 5 })[w.slot] * atq(w.p, "hea"));
-      else sh = wpick(on, w => ({ GK: 0, CB: .5, FB: .5, DM: .8, CM: 1.6, AM: 3, W: 4, ST: 6 })[w.slot] * (.5 + (w.p.at.fin ?? 50) / 100));
+      else if (R() < md.head) sh = wpick(on, w => ({ GK: 0, CB: 1.3, FB: .4, DM: .8, CM: .8, AM: .8, W: 1.2, ST: 5 })[w.slot] * (w.slot === "CB" ? md.sh.CB : 1) * atq(w.p, "hea"));
+      else sh = wpick(on, w => ({ GK: 0, CB: .5, FB: .5, DM: .8, CM: 1.6, AM: 3, W: 4, ST: 6 })[w.slot] * md.sh[w.slot] * (.5 + (w.p.at.fin ?? 50) / 100));
       const s = st(sh.p.id); s.sh++; s.xg += q; x.sh++; x.xg += q; if (q >= .25) x.big++;
       const others = on.filter(w => w !== sh && w.p !== sh.p);
-      const as = goal ? (goal.a ? { p: goal.a } : null) : others.length && R() < .72 ? wpick(others, w => ({ GK: .1, CB: .6, FB: 1.6, DM: 1.2, CM: 2.4, AM: 4, W: 3.4, ST: 2 })[w.slot] * (.5 + ((w.p.at.pas ?? 50) + (w.p.at.vis ?? 50)) / 200)) : null;
+      const as = goal ? (goal.a ? { p: goal.a } : null) : others.length && R() < .72 ? wpick(others, w => ({ GK: .1, CB: .6, FB: 1.6, DM: 1.2, CM: 2.4, AM: 4, W: 3.4, ST: 2 })[w.slot] * md.kp[w.slot] * (.5 + ((w.p.at.pas ?? 50) + (w.p.at.vis ?? 50)) / 200)) : null;
       if (as) { const c = st(as.p.id); c.kp++; c.xa += q; }
       if (goal) { s.sot++; x.sot++; const dd = opp.filter(w => w.slot !== "GK");
         if (dd.length) st(wpick(dd, w => ({ CB: 3, FB: 2.5, DM: 1.5, CM: .6, AM: .2, W: .3, ST: .1 })[w.slot] * Math.max(1, 105 - ((w.p.at.tac ?? 50) + (w.p.at.mar ?? 50)) / 2)).p.id).bt++; }

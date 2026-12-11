@@ -480,7 +480,8 @@ const PITCH_LINES = `<svg class="lines" viewBox="0 0 68 96" preserveAspectRatio=
 // Attack, midfield and defence of a side as the match engine weighs them (before morale and tactics).
 function lineStrength(xi) {
   let a = 0, m = 0, d = 0, wa = 0, wm = 0, wd = 0;
-  for (const { p, slot } of xi) { const r = roleRating(p, slot), w = SLOT_W[slot]; a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
+  const form = clubForm(my());
+  for (const { p, slot } of xi) { const r = roleRating(p, slot), w = slotW(slot, form); a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
   return { a: a / (wa || 1), m: m / (wm || 1), d: d / (wd || 1) };
 }
 // Fitness (sharpness): a small bar on the pitch and a percentage elsewhere; amber below 85%, red below 70%.
