@@ -456,8 +456,8 @@ function cardsFor(sides) {
   const out = [];
   for (const [xi, side] of sides) for (const { p, slot } of xi) {
     const k = aggK(p);
-    if (R() < .0025 * k) { out.push({ p, side, red: "straight", m: 5 + Math.floor(84 * Math.sqrt(R())) }); continue; }  // later in the game more often
-    if (R() < (YC_P[slot] || .1) * k) { const m = ri(10, 88); out.push({ p, side, yellow: true, m }); if (R() < .018 * k) out.push({ p, side, red: "second", m: ri(m + 1, 90) }); }
+    if (R() < .0025 * k) { out.push({ p, side, red: "straight", m: ri(1, 90) }); continue; }  // (1.2.348) any time in the game
+    if (R() < (YC_P[slot] || .1) * k) { const m = 5 + Math.floor(83 * Math.pow(R(), .8)); /* (1.2.348) bookings a little likelier as the game goes on (so second yellows mostly come after the break) */ out.push({ p, side, yellow: true, m }); if (R() < .018 * k) out.push({ p, side, red: "second", m: ri(m + 1, 90) }); }
   }
   return out;
 }
