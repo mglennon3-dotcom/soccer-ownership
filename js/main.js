@@ -705,6 +705,16 @@ function upgradeSave() {
         news(`Correction: Mick Barlow is back${from ? ` from ${from.name}` : ""} on a one-year deal.`, true); }
       p.acad = false; p.yrs = 1; p.dealY = G.year; delete p.noRenew;
       addMsg({ type: "info", pid: p.id, title: "Mick Barlow re-signed", body: `${p.name} is back on a one-year deal at ${pw(p.wage)}.` }); } }
+  // 1.2.329: a manager who retired was treated as a walkout: the players close to him are settled again, their transfer
+  // requests over it withdrawn (and the listing undone if you hadn't chosen it), and the morale hit given back.
+  if (G.club != null && !G.retMgr329) { G.retMgr329 = true; const c = my();
+    const gone = new Set(G.news.filter(n => n.y >= G.year - 1).map(n => (n.t.match(/^(.+?) retires as manager at /) || [])[1]).filter(Boolean)), fixed = [];
+    for (const p of c.squad.map(P)) { if (!p || !p.mgrGrief || !gone.has(p.mgrGrief.name)) continue;
+      p.unsettled = 0; delete p.mgrGrief; fixed.push(p.name);
+      const m = G.inbox.find(q => q.key === "treq" && q.data && q.data.pid === p.id && (q.data.why || []).some(w => /manager/.test(w)));
+      if (m && !m.done) { m.done = true; m.answer = "withdrawn: the manager retired"; p.req = 0; } else if (m && m.auto) { p.list = false; p.req = 0; } }
+    if (fixed.length) { c.morale = clamp((c.morale || 55) + 8, 20, 95);
+      addMsg({ type: "info", title: "The dressing room has settled", body: `Your manager retired rather than walking out. ${fixed.join(", ")} ${fixed.length > 1 ? "are" : "is"} settled again, and any transfer request over it is withdrawn.` }); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];

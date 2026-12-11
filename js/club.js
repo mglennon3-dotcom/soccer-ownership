@@ -775,6 +775,9 @@ function coachBondWeek(c) {
 function mgrFallout(c, last) {
   const close = c.squad.map(P).filter(p => p && !p.acad && p.cb && p.cb.k === last.k && p.cb.v >= .5).sort((a, b) => b.cb.v - a.cb.v);
   if (!close.length || last.pop < .25) return;
+  // (1.2.329) A manager who retires (announced a year ahead) leaves with the players' blessing: no unsettled players, no
+  // transfer requests, no hit to morale.
+  if (last.retired) { news(`${last.name} retires, and the dressing room gives ${last.him || "him"} a fond send-off: ${close.length} player${close.length > 1 ? "s were" : " was"} close to ${last.him || "him"}.`, true); return; }
   const pop = last.pop, dest = last.to != null ? CL(last.to) : null, asked = [];
   c.morale = clamp((c.morale || 55) - Math.round(pop * 18), 20, 95);
   for (const p of close) {
