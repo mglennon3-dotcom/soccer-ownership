@@ -668,7 +668,7 @@ function playerModal(id) {
   const PT = [["ratings", "Ratings"], [deal, deal === "contract" ? "Contract" : "Offer"], ["transfers", "Transfers"], ["stats", "Stats"], ["honours", "Honours"]];
   if (pacts) PT.splice(2, 0, ["playing", "Playing time"]);
   const PT_BAR = `<div class="chips ptabs" style="margin:12px 0">${PT.map(([k, l]) => `<button data-act="ptab" data-id="${p.id}" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
-  const RATINGS = `${compStatsHTML(p, "season")}${matchStatsHTML(p, "season")}${attrs}${mine ? depthSpotsHTML(p) : ""}
+  const RATINGS = `${compStatsHTML(p, "season")}${attrs}${mine ? depthSpotsHTML(p) : ""}
     ${(a => a ? `<p><b>${esc(a[0])}.</b> <span class="muted">${esc(a[2])}</span>${knownPlayer(p) ? "" : ` <span class="small muted">(scouting report)</span>`}</p>` : knownPlayer(p) ? "" : `<p class="small muted">Type of player: not known (your scouting isn't good enough to say).</p>`)(archRead(p))}
     ${knownPlayer(p) ? "" : `<p class="small muted">Scouting level ${Math.round(scoutLvl(p))}/20: ${scoutLvl(p) >= 16 ? "a detailed, reliable report" : scoutLvl(p) >= 10 ? "a decent report, with gaps" : scoutLvl(p) >= 5 ? "a thin report: treat it with care" : "barely a report at all"}.</p>`}
     ${(() => { const pr = prefsOf(p, P_FACTORS), wm = wageMult(p, my()), h = homeOf(p), fit = systemFit(p);
