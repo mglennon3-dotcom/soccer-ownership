@@ -506,19 +506,29 @@ function playMatch(h, a, neutral, fr, kind) {
   /* (1.2.154) Cards. Each starter may be booked (defenders and holding midfielders most, keepers least); now and then one
      is sent off, straight or for a second yellow. A red card hurts his side for the rest of the game. */
   const CARDS = fr ? [] : cardsFor([[xh, 0], [xa, 1]]);
-  for (const k of CARDS) if (k.red) { const left = (90 - k.m) / 90; if (k.side === 0) { lh *= 1 - .6 * left; la *= 1 + .45 * left; } else { la *= 1 - .6 * left; lh *= 1 + .45 * left; } }
   // (1.2.250) Diminishing returns at the top end: a side far better than its opponent (a club that has outgrown its
   // division, a cup mismatch) wins comfortably, but its expected goals level off towards about 3.2 instead of running
   // to 6 (which gave 7-0s and 12-0s). Ordinary games, nearly all under 2.2, are untouched.
   const soft = l => l <= 2.2 ? l : 2.2 + (1 - Math.exp(-(l - 2.2)));
-  const hg = poisson(clamp(soft(lh), .1, 3.2)), ag = poisson(clamp(soft(la), .1, 3.2));
-  const ev = [], GL = [];
-  const MD = [chModOf(H), chModOf(A)];
-  for (const [xi, n, side] of [[xh, hg, 0], [xa, ag, 1]]) for (let i = 0; i < n; i++) {
-    const g = scorer(xi, "g", MD[side]); if (!g) continue; if (!fr) addStat(g, 1); if (!fr && !kind) lsOf(g).g++; let as = null;
-    if (R() < .7) { as = scorer(xi.filter(o => o.p !== g), "a", MD[side]); if (as && !fr) { addStat(as, 2); if (!kind) lsOf(as).a++; } }
-    const e = { m: ri(1, 90), side, g: g.name, a: as ? as.name : null }; ev.push(e); GL.push({ e, side, g, a: as });
-  }
+  /* (1.2.347) The game is played in spells between sendings-off: before a red both sides play at full strength; after
+     it the side down to ten scores about a third less and the other side half as much again. (A red used to trim each
+     side's goals for the whole game, then the goals were scattered over the 90 minutes, so a side down to ten didn't
+     suffer for it after the red: one ahead at the time won 90%, one level lost only 20%.) A player sent off can't
+     score or set one up after he's gone. */
+  const base = [clamp(soft(lh), .1, 3.2), clamp(soft(la), .1, 3.2)], reds = CARDS.filter(k => k.red).sort((x, y) => x.m - y.m);
+  const cuts = [0, ...reds.map(k => k.m), 90], ev = [], GL = [], MD = [chModOf(H), chModOf(A)], XI = [xh, xa];
+  const offBy = (side, m) => new Set(reds.filter(k => k.side === side && k.m < m).map(k => k.p));
+  for (let si = 0; si < cuts.length - 1; si++) { const f = cuts[si], t = cuts[si + 1]; if (t <= f) continue;
+    const down = [0, 1].map(s => reds.filter(k => k.side === s && k.m <= f).length);
+    for (const side of [0, 1]) { const rate = base[side] * Math.pow(.65, down[side]) * Math.pow(1.5, down[1 - side]) * (t - f) / 90;
+      for (let i = poisson(rate); i > 0; i--) { const m = ri(f + 1, t), off = offBy(side, m), xi = XI[side].filter(o => !off.has(o.p));
+        const g = scorer(xi, "g", MD[side]); if (!g) continue; if (!fr) addStat(g, 1); if (!fr && !kind) lsOf(g).g++; let as = null;
+        if (R() < .7) { as = scorer(xi.filter(o => o.p !== g), "a", MD[side]); if (as && !fr) { addStat(as, 2); if (!kind) lsOf(as).a++; } }
+        const e = { m, side, g: g.name, a: as ? as.name : null }; ev.push(e); GL.push({ e, side, g, a: as, sp: [f, t] }); } } }
+  const hg = GL.filter(x => x.side === 0).length, ag = GL.filter(x => x.side === 1).length;
+  // matchStats takes each side's expected goals (as made in the game) for its chances.
+  lh = 0; la = 0; for (let si = 0; si < cuts.length - 1; si++) { const f = cuts[si], t = cuts[si + 1]; if (t <= f) continue; const down = [0, 1].map(s => reds.filter(k => k.side === s && k.m <= f).length);
+    lh += base[0] * Math.pow(.65, down[0]) * Math.pow(1.5, down[1]) * (t - f) / 90; la += base[1] * Math.pow(.65, down[1]) * Math.pow(1.5, down[0]) * (t - f) / 90; }
   /* Substitutions: up to three (five in a friendly). The most tired outfield starters come off, each replaced by a
      bench player from the same part of the pitch; the manager spreads the minutes, favouring those who've played least.
      Your own side in competitive games goes by your depth chart instead: the first-choice cover comes on. */
@@ -562,13 +572,13 @@ function playMatch(h, a, neutral, fr, kind) {
   }
   if (!fr && !kind) for (const [xi, conceded] of [[xh, ag], [xa, hg]]) { const gk = xi.find(o => o.slot === "GK"); if (gk && !conceded) lsOf(gk.p).cs++; }  // a league clean sheet for the keeper
   if (!fr) applyCards(CARDS, [H, A]);
-  let MS = null; if (!fr) try { MS = matchStats(WIN, GL, [soft(lh), soft(la)], [hg, ag], CARDS, [clubStyle(H), clubStyle(A)], !!REP, MD); } catch (e) { console.error("matchStats", e); }
+  let MS = null; if (!fr) try { MS = matchStats(WIN, GL, [lh, la], [hg, ag], CARDS, [clubStyle(H), clubStyle(A)], !!REP, MD); } catch (e) { console.error("matchStats", e); }
   if (REP && MS) REP.ms = MS;
   ev.sort((x, y) => x.m - y.m);
   MATCH_ST = null;
-  if (REP) { REP.xg = [r1(soft(lh)), r1(soft(la))];
+  if (REP) { REP.xg = [r1(lh), r1(la)];
     for (const [id, i0] of inj0) { const q = G.players[id]; if (q && (q.inj || 0) > i0) REP.inj.push([xh.some(o => o.p === q) || (REP.sub[0].some(x => x[2] === id)) ? 0 : 1, id, q.inj]); } }
-  return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(soft(lh)), r1(soft(la))], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e, rep: REP };
+  return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(lh), r1(la)], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e, rep: REP };
 }
 /* ---------- (1.2.338) Match stats and ratings, after Touchline Manager's engine ----------
    The score is decided above; this plays out the chances behind it. Each side's shots come from its expected goals
@@ -591,7 +601,9 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
   const onAt = (side, m) => [...WIN[side].values()].filter(w => w.f < m && w.t >= m);
   // A goal can't come while the scorer (or the man who set it up) is off the pitch.
   for (const G0 of GL) { const a = WIN[G0.side].get(G0.g.id), b = G0.a && WIN[G0.side].get(G0.a.id); if (!a) continue;
-    const lo = Math.max(a.f, b ? b.f : 0) + 1, hi = Math.min(a.t, b ? b.t : 90); if (hi >= lo && (G0.e.m < lo || G0.e.m > hi)) G0.e.m = ri(lo, hi); }
+    const lo = Math.max(a.f, b ? b.f : 0) + 1, hi = Math.min(a.t, b ? b.t : 90); if (hi >= lo && (G0.e.m < lo || G0.e.m > hi)) {
+    // (1.2.347) ...kept within its spell (before or after a sending-off) where it can be
+    const sp = G0.sp, l2 = sp ? Math.max(lo, sp[0] + 1) : lo, h2 = sp ? Math.min(hi, sp[1]) : hi; G0.e.m = h2 >= l2 ? ri(l2, h2) : ri(lo, hi); } }
   const T = [0, 1].map(() => ({ sh: 0, sot: 0, xg: 0, sv: 0, tk: 0, int: 0, clr: 0, bk: 0, big: 0 }));
   const DEF_ROLE = { GK: 0, CB: 3, FB: 2, DM: 3, CM: 1.5, AM: .5, W: .4, ST: .2 }, CLR_ROLE = { GK: 0, CB: 4, FB: 1.5, DM: 1, CM: .4, AM: .1, W: .1, ST: .2 };
   const defAct = (side, m, kind) => { const on = onAt(side, m).filter(w => w.slot !== "GK"); if (!on.length) return; const x = T[side];
