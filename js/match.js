@@ -475,7 +475,7 @@ function playMatch(h, a, neutral, fr, kind) {
      bench player from the same part of the pitch; the manager spreads the minutes, favouring those who've played least.
      Your own side in competitive games goes by your depth chart instead: the first-choice cover comes on. */
   const subsFor = (c, xi) => {
-    const n = fr ? 5 : xi.length >= 11 ? 3 : 0; if (!n) return { off: new Set(), on: [] };
+    const n = fr || xi.length >= 11 ? 5 : 0;  // (1.2.336) five substitutes in every game if (!n) return { off: new Set(), on: [] };
     const used = new Set(xi.map(o => o.p.id)), bench = c.squad.map(P).filter(p => avail(p) && !used.has(p.id) && p.pos !== "GK" && (!p.acad || p.age >= 17 || (isMine(c) && p.minT && p.age >= minPlayAge(c))) && (!isMine(c) || isReg(p, c)) && !(p.loan && p.loan.from === c.id));
     const off = new Set(), on = [];
     const byFit = xi.filter(o => o.slot !== "GK").sort((a, b) => (a.p.fit ?? 100) - (b.p.fit ?? 100));
