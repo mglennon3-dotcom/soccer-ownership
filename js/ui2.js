@@ -1034,20 +1034,38 @@ function matchReport(i) {
   const edge = r.edge == null ? "" : r.edge > 0 ? '<span class="good">the matchup favoured us</span>' : r.edge < 0 ? '<span class="bad">the matchup favoured them</span>' : "an even matchup";
   const setup = s => `${esc(STYLES[R.st[s]] ? STYLES[R.st[s]].l : R.st[s])}, ${esc(R.form[s])}`;
   const injuries = R.inj.length ? `<p class="small"><b>Injuries:</b> ${R.inj.map(([s, id, w]) => `${nm(id)} (${sideName(s)}, out ${w} week${w > 1 ? "s" : ""})`).join(", ")}</p>` : "";
-  const lineup = s => `<div><h3 style="margin:0 0 6px">${sideName(s)}</h3>${R.xi[s].map(([id, slot, rr]) => `<div class="row between small" style="padding:2px 0;gap:6px"><span><span class="pos">${slot}</span> ${nm(id)}${r.ev.some(e => e.side === s && G.players[id] && e.g === G.players[id].name) ? " ⚽".repeat(goals(G.players[id].name)) : ""}${R.cards.some(k => k[2] === id && k[3] !== "Y") ? " 🟥" : R.cards.some(k => k[2] === id) ? " 🟨" : ""}${R.sub[s].some(x => x[1] === id) ? ` <span class="muted">off ${R.sub[s].find(x => x[1] === id)[0]}'</span>` : ""}</span>${rating(rr)}</div>`).join("")}
-    ${R.sub[s].length ? `<p class="small muted" style="margin-top:4px">Subs used: ${R.sub[s].map(([m, , on]) => `${short(on)} ${m}'`).join(", ")}</p>` : ""}${R.bn && R.bn[s] ? `<p class="small muted" style="margin-top:2px">Unused: ${R.bn[s].filter(id => !R.sub[s].some(x => x[2] === id)).map(short).join(", ") || "none"}</p>` : ""}</div>`;
+  // (1.2.338) Match ratings (out of 10) and each player's stats, from the match stats.
+  const MS = R.ms, rtC = v => v >= 8 ? "good" : v < 5.8 ? "bad" : v >= 7 ? "" : "muted";
+  const mrt = id => MS && MS.pl[id] ? `<b class="num ${rtC(MS.pl[id][0])}">${MS.pl[id][0].toFixed(1)}</b>` : "";
+  const sline = id => { const v = MS && MS.pl[id]; if (!v) return ""; const [, sh, sot, kp, tk, int, clr, bk, sv] = v, b = [];
+    if (sh) b.push(`${sh} shot${sh > 1 ? "s" : ""}${sot ? ` (${sot} on target)` : ""}`); if (kp) b.push(`${kp} key pass${kp > 1 ? "es" : ""}`); if (sv) b.push(`${sv} save${sv > 1 ? "s" : ""}`);
+    if (tk) b.push(`${tk} tackle${tk > 1 ? "s" : ""}`); if (int) b.push(`${int} interception${int > 1 ? "s" : ""}`); if (clr) b.push(`${clr} clearance${clr > 1 ? "s" : ""}`); if (bk) b.push(`${bk} block${bk > 1 ? "s" : ""}`);
+    return b.length ? `<div class="small muted" style="padding:0 0 3px 2.6em;line-height:1.3">${b.join(" · ")}</div>` : ""; };
+  const prow = (s, id, slot, rr, extra) => `<div class="row between small" style="padding:2px 0;gap:6px"><span><span class="pos">${slot}</span> ${nm(id)}${r.ev.some(e => e.side === s && G.players[id] && e.g === G.players[id].name) ? " ⚽".repeat(goals(G.players[id].name)) : ""}${R.cards.some(k => k[2] === id && k[3] !== "Y") ? " 🟥" : R.cards.some(k => k[2] === id) ? " 🟨" : ""}${extra}</span>${MS ? mrt(id) : rating(rr)}</div>${sline(id)}`;
+  const lineup = s => `<div><h3 style="margin:0 0 6px">${sideName(s)}</h3>${R.xi[s].map(([id, slot, rr]) => prow(s, id, slot, rr, R.sub[s].some(x => x[1] === id) ? ` <span class="muted">off ${R.sub[s].find(x => x[1] === id)[0]}'</span>` : "")).join("")}
+    ${MS ? R.sub[s].map(([m, off, on]) => prow(s, on, (R.xi[s].find(x => x[0] === off) || [, "SUB"])[1], 0, ` <span class="muted">on ${m}'</span>`)).join("") : R.sub[s].length ? `<p class="small muted" style="margin-top:4px">Subs used: ${R.sub[s].map(([m, , on]) => `${short(on)} ${m}'`).join(", ")}</p>` : ""}${R.bn && R.bn[s] ? `<p class="small muted" style="margin-top:2px">Unused: ${R.bn[s].filter(id => !R.sub[s].some(x => x[2] === id)).map(short).join(", ") || "none"}</p>` : ""}</div>`;
+  const yc = s => R.cards.filter(k => k[1] === s && k[3] === "Y").length, rc = s => R.cards.filter(k => k[1] === s && k[3] !== "Y").length;
+  const srow = (l, a, b, hi = 1) => `<div class="row small" style="padding:3px 0;gap:8px"><b class="num ${hi && a > b ? "good" : ""}" style="min-width:3.2em">${a}</b><span class="muted" style="flex:1;text-align:center">${l}</span><b class="num ${hi && b > a ? "good" : ""}" style="min-width:3.2em;text-align:right">${b}</b></div>`;
+  const stats = MS ? `<section><h3 style="margin:0 0 6px">Match stats</h3>
+    <div class="row small" style="gap:8px;padding:0 0 4px"><b style="min-width:3.2em">${esc(c.short)}</b><span style="flex:1"></span><b style="min-width:3.2em;text-align:right">${esc(o.short)}</b></div>
+    <div style="display:flex;height:6px;border-radius:3px;overflow:hidden;margin-bottom:4px"><span style="width:${MS.poss[me]}%;background:${c.color}"></span><span style="flex:1;background:var(--line, #555)"></span></div>
+    ${srow("Possession", MS.poss[me] + "%", MS.poss[them] + "%", 0)}${srow("Shots", MS.t[me][0], MS.t[them][0])}${srow("On target", MS.t[me][1], MS.t[them][1])}
+    ${srow("Expected goals", MS.t[me][2].toFixed(1), MS.t[them][2].toFixed(1))}${srow("Big chances", MS.t[me][3], MS.t[them][3])}${srow("Saves", MS.t[me][4], MS.t[them][4])}
+    ${srow("Tackles", MS.t[me][5], MS.t[them][5])}${srow("Interceptions", MS.t[me][6], MS.t[them][6])}${srow("Clearances", MS.t[me][7], MS.t[them][7])}${srow("Blocks", MS.t[me][8], MS.t[them][8])}
+    ${srow("Yellow cards", yc(me), yc(them), 0)}${rc(me) || rc(them) ? srow("Red cards", rc(me), rc(them), 0) : ""}</section>` : "";
   modal(hdr + `<div class="modal-b">
     <p class="lead" style="margin:0">${verdict}</p>
     ${cand ? `<p class="small"><b>Player of the match:</b> ${nm(cand.q.id)} <span class="muted">(${sideName(cand.s)})</span></p>` : ""}
     <section><h3 style="margin:0 0 6px">The game</h3>${tl || '<p class="small muted">Nothing of note.</p>'}${injuries}</section>
+    ${stats}
     <section><h3 style="margin:0 0 6px">How it was played</h3><dl class="ledger">
-      <dt>Chances (expected goals)</dt><dd>${xm.toFixed(1)} – ${xt.toFixed(1)}</dd>
+      ${MS ? "" : `<dt>Chances (expected goals)</dt><dd>${xm.toFixed(1)} – ${xt.toFixed(1)}</dd>`}
       <dt>${esc(c.name)}</dt><dd>${setup(me)}${r.plan ? ' <span class="good small">(changed plan for this game)</span>' : ""}</dd>
       <dt>${esc(o.name)}</dt><dd>${setup(them)}</dd>
       ${edge ? `<dt>Matchup</dt><dd>${edge}</dd>` : ""}
       ${r.fit != null ? `<dt>Squad suits our style</dt><dd>${fitText(r.fit)}</dd>` : ""}</dl></section>
     <section class="grid2" style="gap:16px">${lineup(me)}${lineup(them)}</section>
-    <p class="small muted">Ratings are each player's rating in the position he played (out of 20).</p></div>`);
+    <p class="small muted">${MS ? "Match ratings are out of 10: 6 is an ordinary game, 7 a good one, 8 and up outstanding." : "Ratings are each player's rating in the position he played (out of 20)."}</p></div>`);
 }
 
 /* ---------- (1.2.334) Storylines: the game world's long-running stories ----------

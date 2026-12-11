@@ -465,11 +465,11 @@ function playMatch(h, a, neutral, fr, kind) {
   // to 6 (which gave 7-0s and 12-0s). Ordinary games, nearly all under 2.2, are untouched.
   const soft = l => l <= 2.2 ? l : 2.2 + (1 - Math.exp(-(l - 2.2)));
   const hg = poisson(clamp(soft(lh), .1, 3.2)), ag = poisson(clamp(soft(la), .1, 3.2));
-  const ev = [];
+  const ev = [], GL = [];
   for (const [xi, n, side] of [[xh, hg, 0], [xa, ag, 1]]) for (let i = 0; i < n; i++) {
     const g = scorer(xi, "g"); if (!g) continue; if (!fr) addStat(g, 1); if (!fr && !kind) lsOf(g).g++; let as = null;
     if (R() < .7) { as = scorer(xi.filter(o => o.p !== g), "a"); if (as && !fr) { addStat(as, 2); if (!kind) lsOf(as).a++; } }
-    ev.push({ m: ri(1, 90), side, g: g.name, a: as ? as.name : null });
+    const e = { m: ri(1, 90), side, g: g.name, a: as ? as.name : null }; ev.push(e); GL.push({ e, side, g, a: as });
   }
   /* Substitutions: up to three (five in a friendly). The most tired outfield starters come off, each replaced by a
      bench player from the same part of the pitch; the manager spreads the minutes, favouring those who've played least.
@@ -500,9 +500,12 @@ function playMatch(h, a, neutral, fr, kind) {
   const REP = isMine(H) || isMine(A) ? { me: isMine(H) ? 0 : 1, xi: [xh, xa].map(x => x.map(o => [o.p.id, o.slot, Math.round(roleRating(o.p, o.slot))])), sub: [[], []],
     cards: CARDS.map(k => [k.m, k.side, k.p.id, k.red ? (k.red === "straight" ? "R" : "2Y") : "Y"]), inj: [], st: [plH.st, plA.st], form: [clubForm(H), clubForm(A)], wx: wx && wx.l, xg: null } : null;
   const inj0 = REP ? new Map([...xh, ...xa].map(o => [o.p.id, o.p.inj || 0])) : null;
+  const WIN = [new Map(), new Map()];  // (1.2.338) who was on the pitch when, for the match stats
   for (const [c, xi] of [[H, xh], [A, xa]]) {
     const { off, on: subs } = subsFor(c, xi);
     const offAt = [...off].map(() => ri(55, 80)).sort((a, b) => a - b), offMin = new Map([...off].map((id, i) => [id, offAt[i]]));
+    { const W = WIN[c === H ? 0 : 1], offs = [...off]; for (const o of xi) W.set(o.p.id, { p: o.p, slot: o.slot, f: 0, t: offMin.get(o.p.id) || 90 });
+      subs.forEach((q, i) => { const o = xi.find(x => x.p.id === offs[i]); W.set(q.id, { p: q, slot: o ? o.slot : q.pos, f: offAt[i], t: 90 }); }); }
     if (REP && !fr) (REP.bn ||= [[], []])[c === H ? 0 : 1] = benchFor(c, xi).map(p => p.id);
     if (REP) { const side = c === H ? 0 : 1; [...off].forEach((id, i) => { if (subs[i]) REP.sub[side].push([offAt[i], id, subs[i].id]); }); for (const q of subs) if (!inj0.has(q.id)) inj0.set(q.id, q.inj || 0); }
     const ragged = (pz === PSIZE.wide && clubStyle(c) === "press" ? 1.25 : 1) * (STYLE_TIRE[clubStyle(c)] || 1);
@@ -511,11 +514,91 @@ function playMatch(h, a, neutral, fr, kind) {
   }
   if (!fr && !kind) for (const [xi, conceded] of [[xh, ag], [xa, hg]]) { const gk = xi.find(o => o.slot === "GK"); if (gk && !conceded) lsOf(gk.p).cs++; }  // a league clean sheet for the keeper
   if (!fr) applyCards(CARDS, [H, A]);
+  let MS = null; if (!fr) try { MS = matchStats(WIN, GL, [soft(lh), soft(la)], [hg, ag], CARDS, [clubStyle(H), clubStyle(A)], !!REP); } catch (e) { console.error("matchStats", e); }
+  if (REP && MS) REP.ms = MS;
   ev.sort((x, y) => x.m - y.m);
   MATCH_ST = null;
   if (REP) { REP.xg = [r1(soft(lh)), r1(soft(la))];
     for (const [id, i0] of inj0) { const q = G.players[id]; if (q && (q.inj || 0) > i0) REP.inj.push([xh.some(o => o.p === q) || (REP.sub[0].some(x => x[2] === id)) ? 0 : 1, id, q.inj]); } }
   return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(soft(lh)), r1(soft(la))], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e, rep: REP };
+}
+/* ---------- (1.2.338) Match stats and ratings, after Touchline Manager's engine ----------
+   The score is decided above; this plays out the chances behind it. Each side's shots come from its expected goals
+   (about one shot per 0.11 xG, a dozen a game), each with its own quality (most are half-chances, a few tap-ins), and
+   the goals are among them, the better chances likelier. Shooters, creators, keepers and defenders are picked by role
+   and attributes from the players on the pitch at that minute: strikers and wingers shoot, the best in the air get the
+   headers, playmakers make the key passes; a missed shot is sometimes blocked, an attack that comes to nothing is
+   broken up by a tackle or interception (and often cleared), and a goal leaves one defender beaten. Each player then
+   gets a rating out of 10, by Touchline's formula: 6 for turning up, plus what he did, the result, and a little luck. */
+const MSX = { sh: 0, sot: 1, xg: 2, kp: 3, xa: 4, tk: 5, int: 6, clr: 7, bk: 8, sv: 9, bt: 10, rt: 11, rn: 12 };
+const RTW = { base: 6, off: .64, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .5, xa: .9, sot: .12, tk: .15, int: .13, clr: .05, bk: .25, bt: .45, sv: .3, cs: .8, ga: .25, noise: .45 };
+const POSS_STYLE = { possession: 6, press: 2, wing: 1, direct: -3, counter: -5, defensive: -6 };
+const CHANCE_SPREAD = () => -Math.log((1 - R()) * (1 - R())) / 2;  // mean 1: mostly half-chances, the odd sitter
+const atq = (p, k) => Math.pow((p.at[k] ?? 50) / 50, 2);
+function matchStats(WIN, GL, xg, goals, CARDS, styles, full) {
+  const ps = new Map(), st = id => { let x = ps.get(id); if (!x) ps.set(id, x = { sh: 0, sot: 0, xg: 0, kp: 0, xa: 0, tk: 0, int: 0, clr: 0, bk: 0, sv: 0, bt: 0 }); return x; };
+  for (const k of CARDS) if (k.red) { const w = WIN[k.side].get(k.p.id); if (w) w.t = Math.min(w.t, k.m); }
+  const onAt = (side, m) => [...WIN[side].values()].filter(w => w.f < m && w.t >= m);
+  // A goal can't come while the scorer (or the man who set it up) is off the pitch.
+  for (const G0 of GL) { const a = WIN[G0.side].get(G0.g.id), b = G0.a && WIN[G0.side].get(G0.a.id); if (!a) continue;
+    const lo = Math.max(a.f, b ? b.f : 0) + 1, hi = Math.min(a.t, b ? b.t : 90); if (hi >= lo && (G0.e.m < lo || G0.e.m > hi)) G0.e.m = ri(lo, hi); }
+  const T = [0, 1].map(() => ({ sh: 0, sot: 0, xg: 0, sv: 0, tk: 0, int: 0, clr: 0, bk: 0, big: 0 }));
+  const DEF_ROLE = { GK: 0, CB: 3, FB: 2, DM: 3, CM: 1.5, AM: .5, W: .4, ST: .2 }, CLR_ROLE = { GK: 0, CB: 4, FB: 1.5, DM: 1, CM: .4, AM: .1, W: .1, ST: .2 };
+  const defAct = (side, m, kind) => { const on = onAt(side, m).filter(w => w.slot !== "GK"); if (!on.length) return; const x = T[side];
+    if (kind === "bk") { st(wpick(on, w => DEF_ROLE[w.slot] * atq(w.p, "mar")).p.id).bk++; x.bk++; return; }
+    if (R() < .55) { st(wpick(on, w => DEF_ROLE[w.slot] * atq(w.p, "tac")).p.id).tk++; x.tk++; } else { st(wpick(on, w => DEF_ROLE[w.slot] * atq(w.p, "mar")).p.id).int++; x.int++; }
+    if (R() < .75) { st(wpick(on, w => CLR_ROLE[w.slot] * atq(w.p, "hea")).p.id).clr++; x.clr++; } };
+  const lean = 25 * (xg[0] - xg[1]) / Math.max(.2, xg[0] + xg[1]) + (POSS_STYLE[styles[0]] || 0) - (POSS_STYLE[styles[1]] || 0);
+  const poss0 = Math.round(clamp(50 + lean + normal() * 3, 25, 75)), poss = [poss0, 100 - poss0];
+  for (const side of [0, 1]) {
+    const D = 1 - side, mine = GL.filter(x => x.side === side), n = Math.max(mine.length, poisson(Math.max(.3, xg[side]) / .11));
+    const qs = Array.from({ length: n }, () => Math.min(.85, .11 * CHANCE_SPREAD()));
+    // Which of the chances went in: the better ones likelier.
+    const idx = qs.map((q, i) => i), gq = [];
+    for (let g = 0; g < mine.length; g++) { const i = wpick(idx.filter(i => !gq.includes(i)), i => qs[i] + .02); gq.push(i); }
+    const x = T[side];
+    qs.forEach((q, i) => {
+      const gi = gq.indexOf(i), goal = gi >= 0 ? mine[gi] : null, m = goal ? goal.e.m : ri(1, 90);
+      const on = onAt(side, m), opp = onAt(D, m); if (!on.length) return;
+      let sh;
+      if (goal) sh = WIN[side].get(goal.g.id) || { p: goal.g, slot: goal.g.pos };
+      else if (R() < .2) sh = wpick(on, w => ({ GK: 0, CB: 1.3, FB: .4, DM: .8, CM: .8, AM: .8, W: 1.2, ST: 5 })[w.slot] * atq(w.p, "hea"));
+      else sh = wpick(on, w => ({ GK: 0, CB: .5, FB: .5, DM: .8, CM: 1.6, AM: 3, W: 4, ST: 6 })[w.slot] * (.5 + (w.p.at.fin ?? 50) / 100));
+      const s = st(sh.p.id); s.sh++; s.xg += q; x.sh++; x.xg += q; if (q >= .25) x.big++;
+      const others = on.filter(w => w !== sh && w.p !== sh.p);
+      const as = goal ? (goal.a ? { p: goal.a } : null) : others.length && R() < .72 ? wpick(others, w => ({ GK: .1, CB: .6, FB: 1.6, DM: 1.2, CM: 2.4, AM: 4, W: 3.4, ST: 2 })[w.slot] * (.5 + ((w.p.at.pas ?? 50) + (w.p.at.vis ?? 50)) / 200)) : null;
+      if (as) { const c = st(as.p.id); c.kp++; c.xa += q; }
+      if (goal) { s.sot++; x.sot++; const dd = opp.filter(w => w.slot !== "GK");
+        if (dd.length) st(wpick(dd, w => ({ CB: 3, FB: 2.5, DM: 1.5, CM: .6, AM: .2, W: .3, ST: .1 })[w.slot] * Math.max(1, 105 - ((w.p.at.tac ?? 50) + (w.p.at.mar ?? 50)) / 2)).p.id).bt++; }
+      else if (R() < .2 + .12 * (sh.p.at.fin ?? 50) / 100) { s.sot++; x.sot++; const gk = opp.find(w => w.slot === "GK"); if (gk) { st(gk.p.id).sv++; T[D].sv++; } }
+      else if (R() < .35) defAct(D, m, "bk");
+    });
+    // The attacks that came to nothing: most are broken up by a tackle or an interception (a centre-back makes about
+    // three clearances, a tackle and a half and an interception a game, as in Touchline).
+    for (let k = poisson(Math.max(0, 90 * poss[side] / 100 - n) * .68); k > 0; k--) defAct(D, ri(1, 90), "tk");
+  }
+  // Ratings.
+  const rate = {}, yel = new Set(CARDS.filter(k => k.yellow).map(k => k.p.id)), red = new Set(CARDS.filter(k => k.red).map(k => k.p.id));
+  for (const side of [0, 1]) for (const w of WIN[side].values()) {
+    const p = w.p, x = ps.get(p.id) || {}, m = clamp((w.t - w.f) / 90, 0, 1), us = goals[side], them = goals[1 - side];
+    const g = GL.filter(e => e.side === side && e.g === p).length, a = GL.filter(e => e.side === side && e.a === p).length, W = RTW;
+    const did = g * W.g + a * W.a + W.xg * (x.xg || 0) - W.miss * Math.max(0, (x.xg || 0) - g) + W.kp * (x.kp || 0) + W.xa * Math.max(0, (x.xa || 0) - a) + W.sot * (x.sot || 0)
+      + W.tk * (x.tk || 0) + W.int * (x.int || 0) + W.clr * (x.clr || 0) + W.bk * (x.bk || 0) - W.bt * (x.bt || 0) + (p.pos === "GK" ? W.sv * (x.sv || 0) : 0);
+    let ctx = (us > them ? W.res : us < them ? -W.res : 0) + normal() * W.noise - W.off;
+    if (POS_LINE[p.pos] === "DEF" || p.pos === "GK") { ctx -= them * W.ga; if (!them && w.t - w.f >= 60) ctx += W.cs; }
+    let rt = W.base + m * ctx + did; if (yel.has(p.id)) rt -= .2; if (red.has(p.id)) rt -= 2;
+    rate[p.id] = Math.round(clamp(rt, 3, 10) * 10) / 10;
+  }
+  // Into each player's season.
+  for (const side of [0, 1]) for (const w of WIN[side].values()) {
+    const p = w.p, x = ps.get(p.id), v = (p.s.x ||= Array(13).fill(0));
+    if (x) for (const k in x) if (x[k]) v[MSX[k]] = k === "xg" || k === "xa" ? Math.round((v[MSX[k]] + x[k]) * 100) / 100 : v[MSX[k]] + x[k];
+    v[MSX.rt] = Math.round((v[MSX.rt] + rate[p.id]) * 10) / 10; v[MSX.rn]++;
+  }
+  if (!full) return null;
+  // For the match report: the team totals and each player's line [rating, shots, on target, key passes, tackles, interceptions, clearances, blocks, saves].
+  const pl = {}; for (const side of [0, 1]) for (const w of WIN[side].values()) { const x = ps.get(w.p.id) || {}; pl[w.p.id] = [rate[w.p.id], x.sh || 0, x.sot || 0, x.kp || 0, x.tk || 0, x.int || 0, x.clr || 0, x.bk || 0, x.sv || 0]; }
+  return { poss, t: T.map(x => [x.sh, x.sot, Math.round(x.xg * 10) / 10, x.big, x.sv, x.tk, x.int, x.clr, x.bk]), pl };
 }
 /* Sharpness (fitness, 0-100): a full game costs 6-16 points (less with stamina), a friendly half that; it comes back
    each week, faster with better training. Managers rest players who drop below about 85. */

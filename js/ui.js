@@ -525,6 +525,22 @@ function compStatsHTML(p, only) {  // only: "season" (the Ratings tab) or "caree
   return `<details class="prog" open><summary class="small"><b>${only === "season" ? "This season" : only === "career" ? "Career by competition" : "By competition"}</b></summary><div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left"></th><th>Apps</th><th>Gls</th><th>Ast</th></tr></thead><tbody>
     ${block(S, "This season")}${block(C, "Career (since records by competition began)")}</tbody></table></div>${cs}</details>`;
 }
+/* (1.2.338) Match stats: his average match rating and what he did, this season (and over his career on the Stats tab).
+   Kept from version 1.2.338: earlier games have no stats. */
+function matchStatsHTML(p, only) {
+  const S = p.s && p.s.x, C = only === "career" && (p.cx || S) ? (p.cx || Array(13).fill(0)).map((v, i) => v + ((S || [])[i] || 0)) : null;
+  if (!(S && S[12]) && !(C && C[12])) return "";
+  const cols = [S && S[12] ? ["This season", S] : null, C && C[12] ? ["Career", C] : null].filter(Boolean);
+  const avg = v => v[12] ? (v[11] / v[12]).toFixed(2) : "—", f2 = x => (Math.round(x * 10) / 10).toFixed(1);
+  const rows = [["Average rating", v => `<b>${avg(v)}</b>`, () => true], ["Games rated", v => v[12], () => true],
+    ["Shots", v => `${v[0]}${v[0] ? ` <span class="muted">(${v[1]} on target)</span>` : ""}`, v => v[0]], ["Expected goals", v => f2(v[2]), v => v[2] >= .05],
+    ["Key passes", v => v[3], v => v[3]], ["Expected assists", v => f2(v[4]), v => v[4] >= .05], ["Saves", v => v[9], v => v[9]],
+    ["Tackles", v => v[5], v => v[5]], ["Interceptions", v => v[6], v => v[6]], ["Clearances", v => v[7], v => v[7]], ["Blocks", v => v[8], v => v[8]],
+    ["Beaten for a goal", v => v[10], v => v[10]]].filter(([, , show]) => cols.some(([, v]) => show(v)));
+  return `<details class="prog" open><summary class="small"><b>Match stats</b></summary><div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left"></th>${cols.map(([l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map(([l, f]) => `<tr><td style="text-align:left" class="small">${l}</td>${cols.map(([, v]) => `<td class="num">${f(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="small muted" style="margin-top:4px">Ratings are out of 10 (6 an ordinary game, 7 a good one). Kept from version 1.2.338.</p></details>`;
+}
 function honoursHTML(p) {
   const A = (p.acc || []).slice().reverse(); if (!A.length) return "";
   const n = k => A.filter(x => x[1] === k).length, sum = [["title", "league title", "league titles"], ["promo", "promotion", "promotions"], ["cup", "cup", "cups"], ["euro", "European trophy", "European trophies"], ["boot", "Golden Boot", "Golden Boots"], ["assist", "assists award", "assists awards"], ["glove", "Golden Glove", "Golden Gloves"]]
@@ -652,7 +668,7 @@ function playerModal(id) {
   const PT = [["ratings", "Ratings"], [deal, deal === "contract" ? "Contract" : "Offer"], ["transfers", "Transfers"], ["stats", "Stats"], ["honours", "Honours"]];
   if (pacts) PT.splice(2, 0, ["playing", "Playing time"]);
   const PT_BAR = `<div class="chips ptabs" style="margin:12px 0">${PT.map(([k, l]) => `<button data-act="ptab" data-id="${p.id}" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
-  const RATINGS = `${compStatsHTML(p, "season")}${attrs}${mine ? depthSpotsHTML(p) : ""}
+  const RATINGS = `${compStatsHTML(p, "season")}${matchStatsHTML(p, "season")}${attrs}${mine ? depthSpotsHTML(p) : ""}
     ${(a => a ? `<p><b>${esc(a[0])}.</b> <span class="muted">${esc(a[2])}</span>${knownPlayer(p) ? "" : ` <span class="small muted">(scouting report)</span>`}</p>` : knownPlayer(p) ? "" : `<p class="small muted">Type of player: not known (your scouting isn't good enough to say).</p>`)(archRead(p))}
     ${knownPlayer(p) ? "" : `<p class="small muted">Scouting level ${Math.round(scoutLvl(p))}/20: ${scoutLvl(p) >= 16 ? "a detailed, reliable report" : scoutLvl(p) >= 10 ? "a decent report, with gaps" : scoutLvl(p) >= 5 ? "a thin report: treat it with care" : "barely a report at all"}.</p>`}
     ${(() => { const pr = prefsOf(p, P_FACTORS), wm = wageMult(p, my()), h = homeOf(p), fit = systemFit(p);
@@ -675,7 +691,7 @@ function playerModal(id) {
       : `<p class="small muted">${esc(c.name)} receive ${money(yAppFee(p))} in youth compensation, and he decides. A better academy and a bigger club pull him; being settled where he is, especially as a local lad, holds him. One approach a season.</p>
       <p class="small">${ch >= .6 ? 'He\'s <span class="good">likely to come</span>' : ch >= .35 ? "He could go either way" : ch >= .15 ? 'He\'s <span class="warn">unlikely to come</span>' : 'He\'s <span class="bad">very unlikely to come</span>'}.</p>
       <div class="row" style="margin-top:6px"><button class="btn sm" data-act="yapproach" data-id="${p.id}">Approach (${money(yAppFee(p))})</button></div>` : `<p class="small muted">You need an academy of your own first.</p>`}</div>`; }
-  const STATS = `${compStatsHTML(p, "career")}${careerHTML(p)}${progressionHTML(p, mine, mine || (c && c.lg === my().lg))}`;
+  const STATS = `${compStatsHTML(p, "career")}${matchStatsHTML(p, "career")}${careerHTML(p)}${progressionHTML(p, mine, mine || (c && c.lg === my().lg))}`;
   const TRANSFERS = `${mine ? `${tacts}<div style="margin:8px 0">${joinedLine(p)}</div>` : ""}${transfersHTML(p) || `<p class="small muted">No transfers on record.</p>`}
     ${p.hist.length ? `<p class="small muted" style="margin-top:6px">Clubs: ${p.hist.map(h => `${h[0]} ${esc(h[1])}`).join(" · ")}</p>` : ""}`;
   const PT_BODY = { ratings: RATINGS, contract: `${mine && !p.acad && !(p.loan && p.loan.to === G.club) && p.yrs <= 1 ? letGoBox(p) : ""}${mine && !p.acad && !(p.loan && p.loan.to === G.club) && !p.noRenew ? renewBox(p) : ""}${mine || (p.payLog || []).length ? contractHistoryHTML(p) : ""}${acts}`, offer: acts, playing: pacts, transfers: TRANSFERS, stats: STATS, honours: HONOURS }[tab] || RATINGS;
