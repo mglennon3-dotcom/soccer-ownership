@@ -956,3 +956,61 @@ function staffTargetsCard(role) {
     <div class="row" style="margin-top:10px"><button class="btn primary" data-act="setsobj" data-role="${role}">Set targets</button></div></section>`;
 }
 let STO_EDIT = null;  // the role whose targets are being changed
+
+/* ---------- match report (1.2.330) ----------
+   Tap a score in your results: the game in full. The verdict (how the result compares with the chances each side made),
+   the goals, cards, substitutions and injuries minute by minute, the player of the match, how each side set up (style,
+   formation, the matchup), the chances (expected goals), the crowd and the weather, and both line-ups with each player's
+   rating in the position he played. Games before this version have only the scorers and the crowd. */
+function matchReport(i) {
+  const r = (G.myRes || [])[i]; if (!r) return;
+  const o = CL(r.opp), c = my(), R = r.rep, me = R ? R.me : (r.home ? 0 : 1), them = 1 - me;
+  const nm = id => { const q = G.players[id]; return q ? `<button class="lnk" data-act="player" data-id="${id}">${esc(q.name)}</button>` : "a former player"; };
+  const short = id => { const q = G.players[id]; return q ? esc(q.name.split(" ").slice(-1)[0]) : "—"; };
+  const sideName = s => s === me ? esc(c.name) : esc(o.name);
+  const cupN = CUP_DEF[r.comp] ? CUP_DEF[r.comp].name : "";
+  const comp = r.label ? esc(cupN && !r.label.includes(cupN) ? `${cupN}, ${r.label}` : r.label) : r.comp === "F" ? "Friendly" : r.comp === "PO" ? "Play-off" : `${esc(LEAGUES[r.comp] ? LEAGUES[r.comp].name : "League")}, week ${r.w + 1}`;
+  const hdr = `<div class="modal-h" style="--mc:${c.color}"><div style="flex:1"><p class="small muted" style="margin:0">${comp}${r.derby ? " · derby" : ""}</p>
+    <h2 style="margin:4px 0">${r.home || r.neutral ? `${esc(c.name)} ${r.gf}–${r.ga} ${esc(o.name)}` : `${esc(o.name)} ${r.ga}–${r.gf} ${esc(c.name)}`}</h2>
+    <p class="small muted" style="margin:0">${r.neutral ? "Neutral ground" : r.home ? "Home" : "Away"}${r.crowd ? ` · crowd ${r.crowd.toLocaleString("en-GB")}` : ""}${R && R.wx ? ` · ${esc(R.wx.toLowerCase())}` : ""}${r.pens ? ` · ${r.res === "W" ? "won" : "lost"} on penalties` : ""}</p></div>
+    <button class="btn modal-x" data-act="close" aria-label="Close">✕</button></div>`;
+  if (!R) {
+    const sc = s => r.ev.filter(e => e.side === s).map(e => `${esc(e.g)} ${e.m}'`).join(", ") || "none";
+    return modal(hdr + `<div class="modal-b"><p class="small"><b>${esc(c.name)}:</b> ${sc(me)}</p><p class="small"><b>${esc(o.name)}:</b> ${sc(them)}</p>
+      <p class="small muted">A full report is kept for games played from version 1.2.330.</p></div>`);
+  }
+  // Minute by minute
+  const lines = [...r.ev.map(e => [e.m, e.side, `⚽ <b>${esc(e.g)}</b>${e.a ? ` <span class="muted">(assist: ${esc(e.a)})</span>` : ""}`]),
+    ...R.cards.map(([m, s, id, k]) => [m, s, `${k === "Y" ? "🟨" : "🟥"} ${nm(id)}${k === "2Y" ? ' <span class="muted">(second yellow)</span>' : k === "R" ? ' <span class="muted">(straight red)</span>' : ""}`]),
+    ...[0, 1].flatMap(s => R.sub[s].map(([m, off, on]) => [m, s, `⇄ ${nm(on)} <span class="muted">for ${short(off)}</span>`]))].sort((a, b) => a[0] - b[0]);
+  const tl = lines.map(([m, s, t]) => `<div class="row small" style="gap:8px;padding:3px 0;${s === me ? "" : "flex-direction:row-reverse;text-align:right"}"><span class="muted num" style="min-width:2.2em">${m}'</span><span style="flex:1">${t}</span></div>`).join("");
+  // Player of the match: goals, assists, a clean sheet at the back, how he rates in the position, and being on the winning side
+  const goals = n => r.ev.filter(e => e.g === n).length, assists = n => r.ev.filter(e => e.a === n).length;
+  const gA = s => s === me ? r.ga : r.gf, won = s => (s === me ? r.gf - r.ga : r.ga - r.gf) > 0;
+  const cand = [0, 1].flatMap(s => [...R.xi[s].map(([id, slot, rr]) => ({ id, slot, rr, s })), ...R.sub[s].map(([, , id]) => ({ id, slot: (G.players[id] || {}).pos, rr: 0, s }))])
+    .map(x => { const q = G.players[x.id]; if (!q) return null; const red = R.cards.some(k => k[2] === x.id && k[3] !== "Y");
+      return { ...x, q, v: goals(q.name) * 3 + assists(q.name) * 2 + (x.rr ? (r20(x.rr) - 10) * .25 : 0) + (!gA(x.s) && ["GK", "CB", "FB", "DM"].includes(x.slot) ? 2 : 0) + (won(x.s) ? 1.5 : 0) - (red ? 5 : 0) }; })
+    .filter(Boolean).sort((a, b) => b.v - a.v)[0];
+  // The verdict: the result against the chances
+  const [xm, xt] = [R.xg[me], R.xg[them]], d = r.gf - r.ga, xd = xm - xt;
+  const verdict = d > 0 ? (xd < -.4 ? "A smash and grab: they made the better chances, we took ours." : xd > 1 ? "A dominant win: we made far the better chances." : "A deserved win.")
+    : d < 0 ? (xd > .4 ? "Hard to take: we made the better chances and lost." : xd < -1 ? "Well beaten: they made far the better chances." : "A fair defeat.")
+    : (Math.abs(xd) < .4 ? "Honours even." : xd > 0 ? "Two points dropped: we made the better chances." : "A point earned: they had the better of it.");
+  const edge = r.edge == null ? "" : r.edge > 0 ? '<span class="good">the matchup favoured us</span>' : r.edge < 0 ? '<span class="bad">the matchup favoured them</span>' : "an even matchup";
+  const setup = s => `${esc(STYLES[R.st[s]] ? STYLES[R.st[s]].l : R.st[s])}, ${esc(R.form[s])}`;
+  const injuries = R.inj.length ? `<p class="small"><b>Injuries:</b> ${R.inj.map(([s, id, w]) => `${nm(id)} (${sideName(s)}, out ${w} week${w > 1 ? "s" : ""})`).join(", ")}</p>` : "";
+  const lineup = s => `<div><h3 style="margin:0 0 6px">${sideName(s)}</h3>${R.xi[s].map(([id, slot, rr]) => `<div class="row between small" style="padding:2px 0;gap:6px"><span><span class="pos">${slot}</span> ${nm(id)}${r.ev.some(e => e.side === s && G.players[id] && e.g === G.players[id].name) ? " ⚽".repeat(goals(G.players[id].name)) : ""}${R.cards.some(k => k[2] === id && k[3] !== "Y") ? " 🟥" : R.cards.some(k => k[2] === id) ? " 🟨" : ""}${R.sub[s].some(x => x[1] === id) ? ` <span class="muted">off ${R.sub[s].find(x => x[1] === id)[0]}'</span>` : ""}</span>${rating(rr)}</div>`).join("")}
+    ${R.sub[s].length ? `<p class="small muted" style="margin-top:4px">Subs used: ${R.sub[s].map(([m, , on]) => `${short(on)} ${m}'`).join(", ")}</p>` : ""}</div>`;
+  modal(hdr + `<div class="modal-b">
+    <p class="lead" style="margin:0">${verdict}</p>
+    ${cand ? `<p class="small"><b>Player of the match:</b> ${nm(cand.q.id)} <span class="muted">(${sideName(cand.s)})</span></p>` : ""}
+    <section><h3 style="margin:0 0 6px">The game</h3>${tl || '<p class="small muted">Nothing of note.</p>'}${injuries}</section>
+    <section><h3 style="margin:0 0 6px">How it was played</h3><dl class="ledger">
+      <dt>Chances (expected goals)</dt><dd>${xm.toFixed(1)} – ${xt.toFixed(1)}</dd>
+      <dt>${esc(c.name)}</dt><dd>${setup(me)}${r.plan ? ' <span class="good small">(changed plan for this game)</span>' : ""}</dd>
+      <dt>${esc(o.name)}</dt><dd>${setup(them)}</dd>
+      ${edge ? `<dt>Matchup</dt><dd>${edge}</dd>` : ""}
+      ${r.fit != null ? `<dt>Squad suits our style</dt><dd>${fitText(r.fit)}</dd>` : ""}</dl></section>
+    <section class="grid2" style="gap:16px">${lineup(me)}${lineup(them)}</section>
+    <p class="small muted">Ratings are each player's rating in the position he played (out of 20).</p></div>`);
+}

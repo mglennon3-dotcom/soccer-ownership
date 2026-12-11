@@ -1005,6 +1005,7 @@ const ACT = {
     SIM_RUN = true; SIM_HIT = []; try { await advanceN(80, () => (G.phase !== ph && !(ph === "season" && G.phase === "playoffs" && !myPlayoff())) || G.year !== y, true); } finally { SIM_RUN = false; }
     if (SIM_HIT.length) { const t = SIM_HIT.join(" "); SIM_HIT = []; tell("Sim paused: a player has left", `${t} Make any changes you need (asking prices, release clauses, the team), then carry on.`); } },
   close: () => { if (ASKING) return ACT.askno(); closeModal(); }, closebg: (el, e) => { if (e.target === el) ACT.close(); },
+  matchrep: el => matchReport(+el.dataset.i),
   club: el => clubModal(+el.dataset.id), player: el => playerModal(+el.dataset.id), retired: el => retiredModal(+el.dataset.id),
   bidctr: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; const t = counterBid(m, num($("#ctr" + m.id)), el.dataset.so === "1"); BID_SAY = t ? { id: m.id, t } : null; if (t) toast(t); render(); saveGame(); },
   race: async el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || m.done) return; const v = el.dataset.v, p = G.players[m.pid];

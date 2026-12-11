@@ -494,9 +494,14 @@ function playMatch(h, a, neutral, fr, kind) {
     }
     return { off, on };
   };
+  // (1.2.330) A match report for your own games: line-ups, substitutions, cards, injuries, the plans and the weather.
+  const REP = isMine(H) || isMine(A) ? { me: isMine(H) ? 0 : 1, xi: [xh, xa].map(x => x.map(o => [o.p.id, o.slot, Math.round(roleRating(o.p, o.slot))])), sub: [[], []],
+    cards: CARDS.map(k => [k.m, k.side, k.p.id, k.red ? (k.red === "straight" ? "R" : "2Y") : "Y"]), inj: [], st: [plH.st, plA.st], form: [clubForm(H), clubForm(A)], wx: wx && wx.l, xg: null } : null;
+  const inj0 = REP ? new Map([...xh, ...xa].map(o => [o.p.id, o.p.inj || 0])) : null;
   for (const [c, xi] of [[H, xh], [A, xa]]) {
     const { off, on: subs } = subsFor(c, xi);
     const offAt = [...off].map(() => ri(55, 80)).sort((a, b) => a - b), offMin = new Map([...off].map((id, i) => [id, offAt[i]]));
+    if (REP) { const side = c === H ? 0 : 1; [...off].forEach((id, i) => { if (subs[i]) REP.sub[side].push([offAt[i], id, subs[i].id]); }); for (const q of subs) if (!inj0.has(q.id)) inj0.set(q.id, q.inj || 0); }
     const ragged = (pz === PSIZE.wide && clubStyle(c) === "press" ? 1.25 : 1) * (STYLE_TIRE[clubStyle(c)] || 1);
     for (const { p } of xi) { tire(p, (off.has(p.id) ? .7 : 1) * ragged, fr); if (fr) { if (R() < .5) injuryCheck(p, pq); continue; } if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.min = (p.s.min || 0) + (offMin.get(p.id) || 90); injuryCheck(p, pq); }
     for (const [i, p] of subs.entries()) { tire(p, .35, fr); if (fr) continue; p.s.min = (p.s.min || 0) + 90 - (offAt[i] || 70); if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.sub = (p.s.sub || 0) + 1; if (p.club >= 0) { const b = scOf(p).by[p.club]; b[3] = (b[3] || 0) + 1; } if (R() < .4) injuryCheck(p, pq); }
@@ -505,7 +510,9 @@ function playMatch(h, a, neutral, fr, kind) {
   if (!fr) applyCards(CARDS, [H, A]);
   ev.sort((x, y) => x.m - y.m);
   MATCH_ST = null;
-  return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(soft(lh)), r1(soft(la))], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e };
+  if (REP) { REP.xg = [r1(soft(lh)), r1(soft(la))];
+    for (const [id, i0] of inj0) { const q = G.players[id]; if (q && (q.inj || 0) > i0) REP.inj.push([xh.some(o => o.p === q) || (REP.sub[0].some(x => x[2] === id)) ? 0 : 1, id, q.inj]); } }
+  return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(soft(lh)), r1(soft(la))], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e, rep: REP };
 }
 /* Sharpness (fitness, 0-100): a full game costs 6-16 points (less with stamina), a friendly half that; it comes back
    each week, faster with better training. Managers rest players who drop below about 85. */
