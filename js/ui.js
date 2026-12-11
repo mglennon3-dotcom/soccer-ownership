@@ -273,6 +273,25 @@ function checklist() {
     if (free) out.push([`${free} pre-season week${free > 1 ? "s have" : " has"} no friendly yet${have < 2 ? `: with fewer than two, the side starts the season rusty` : ""}. Arrange them on Competitions → Pre-season.`, "league"]); }
   return out;
 }
+/* (1.2.353) A player's average match rating this season (all his games), shaded: good from 7, poor below 6.2. */
+const avgRt = p => p && p.s && p.s.x && p.s.x[12] ? p.s.x[11] / p.s.x[12] : null;
+const rtCell = (p, d = 2) => { const v = avgRt(p); return v == null ? `<span class="muted">—</span>` : `<span class="${v >= 7 ? "good" : v < 6.2 ? "bad" : ""}" title="Average match rating this season, ${p.s.x[12]} game${p.s.x[12] > 1 ? "s" : ""}">${v.toFixed(d)}</span>`; };
+/* (1.2.353) Special seasons: two or more trophies in one season (a domestic double, a treble and so on), from the
+   club's whole history; those before you took over are marked. */
+function specialSeasons(c) {
+  const LN = new Set(Object.values(LEAGUES).map(L => L.name)), CN = new Set(Object.values(CUP_DEF).map(D => D.name)), EN = new Set(Object.values(CONT).map(D => D.name)), by = {};
+  for (const [y, n] of c.trophies || []) (by[y] ||= []).push(n);
+  return Object.entries(by).filter(([, T]) => T.length >= 2).map(([y, T]) => { const L = T.some(n => LN.has(n)), C = T.filter(n => CN.has(n)).length, E = T.filter(n => EN.has(n)).length;
+    const name = L && C >= 2 && E ? (C >= 3 ? "The quintuple" : "The quadruple") : L && C && E ? "The treble" : L && C >= 3 ? "Domestic clean sweep" : L && C === 2 ? "Domestic treble" : L && C ? "Domestic double"
+      : L && E ? "League and European double" : C >= 2 && E ? "Cup treble" : C && E ? "Cup and European double" : C >= 3 ? "Cup treble" : C === 2 ? "Domestic cup double" : `${T.length} trophies`;
+    return { y: +y, name, T }; }).sort((a, b) => b.y - a.y);
+}
+function specialSeasonsCard(c) {
+  const S = specialSeasons(c), from = ownFrom(c);
+  return `<section class="card"><div class="card-h"><h3>Special seasons</h3><span class="small muted">${S.length ? `${S.length} in the club's history` : ""}</span></div>
+    ${S.length ? S.map(x => `<div style="padding:4px 0"><div class="row between"><b>🏆 ${x.name}</b><span class="small muted">${seasonLabel(x.y)}${x.y < from ? " · before you" : ""}</span></div><p class="small muted">${x.T.map(esc).join(" · ")}</p></div>`).join("")
+      : `<p class="small muted">No doubles or trebles yet: win two trophies in the same season (the league and a cup, two cups, or one with a European trophy).</p>`}</section>`;
+}
 function pgHome() {
   const c = my(), nf = nextFixture(), last = (G.myRes || []).slice(-6).reverse(), todo = checklist();
   const fx = nf ? `<p class="lead">${nf.h === c.id ? "Home" : "Away"} to ${clubLink(CL(nf.h === c.id ? nf.a : nf.h))} <span class="muted">· week ${nf.w + 1}</span></p>` : G.phase === "summer" ? `<p class="lead">Pre-season. The first league game is in ${SUMMER_WEEKS - G.week} week${SUMMER_WEEKS - G.week > 1 ? "s" : ""}.</p>` : G.phase === "playoffs" ? (() => { const m = myPlayoff(); if (!m) return `<p class="lead">The regular season is over: the play-offs are being played.</p>`;
@@ -312,6 +331,7 @@ function pgHome() {
     ${needsCard(c)}
   </div></div>`,
     club: () => `<div class="grid2"><div class="stack">
+    ${specialSeasonsCard(c)}
     <section class="card"><div class="card-h"><h3>The club</h3></div><dl class="ledger">
       <dt>Supporters</dt><dd>${c.fans.toLocaleString("en-GB")} · ${word(moodWord(c.mood))}</dd>
       <dt>Ground</dt><dd>${capacity(c).toLocaleString("en-GB")}${atHome(c) ? "" : " (rented)"}</dd>
@@ -498,6 +518,7 @@ function pgSquad(loans, byPos) {  // loans: the Loans view (suggested, loan-list
       { k: "app", l: "Apps", r: true, v: p => myS(p).app, f: p => { const s = myS(p); return s.sub ? `${s.app - s.sub}<span class="small muted"> (${s.sub})</span>` : s.app; } },
       { k: "fit", l: "Fit", r: true, v: p => p.fit ?? 100, f: p => { const f = Math.round(p.fit ?? 100); return `<span class="small ${f < 70 ? "bad" : f < 85 ? "warn" : ""}">${f}%</span>`; } },
       { k: "g", l: "Gls", r: true, v: p => myS(p).g, f: p => myS(p).g },
+      { k: "avr", l: "Avg rtg", r: true, v: p => avgRt(p) ?? -1, f: p => rtCell(p) },
       // A loanee: what you pay (your share), with his full wage and the share underneath.
       { k: "wage", l: "Wage", r: true, v: p => myWage(p), f: p => p.loan && p.loan.to === c.id ? `${pw(myWage(p))}<br><span class="small muted">${Math.round(p.loan.share * 100)}% of ${pw(p.wage)}</span>` : pw(p.wage) },
       { k: "yrs", l: "Contract", r: true, v: p => p.acad ? 99 : p.yrs, f: p => p.acad ? "Youth" : p.yrs + "y" },
@@ -1685,6 +1706,7 @@ function squadStats(c, ps, xi) {
     { k: "g", l: "Gls", r: true, v: p => myS(p).g, f: p => myS(p).g ? `<b>${myS(p).g}</b>` : 0 },
     { k: "a", l: "Ast", r: true, v: p => myS(p).a, f: p => myS(p).a },
     { k: "ga", l: "G+A", r: true, v: ga, f: ga },
+    { k: "avr", l: "Avg rtg", r: true, v: p => avgRt(p) ?? -1, f: p => rtCell(p) },
     { k: "p90", l: "G+A /90", r: true, v: p => per90(p) ?? -1, f: p => per90(p) == null ? `<span class="muted">—</span>` : per90(p).toFixed(2) },
     { k: "form", l: "Form", left: true, v: p => p.s.app >= 10 ? seasonForm(p) : -9, f: p => { if ((p.s.app || 0) < 10) return `<span class="small muted">too few games</span>`; const f = seasonForm(p), w = f >= 1.2 ? "exceptional" : f >= .5 ? "very good" : f >= .15 ? "good" : f <= -.5 ? "poor" : f <= -.15 ? "below par" : "steady"; return `<span class="small ${f >= .15 ? "good" : f <= -.15 ? "bad" : "muted"}">${w}</span>`; } },
     { k: "club", l: "For us", r: true, v: p => atClub(p)[0], f: p => `<span class="small">${atClub(p)[0]} · ${atClub(p)[1]}g · ${atClub(p)[2]}a</span>` },
