@@ -9,23 +9,31 @@ async function saveGame() {
   G.saveId = G.saveId || "c" + Date.now();
   let wins = ""; try { wins = winsLine(); } catch (e) {}
   const c = my(), info = c ? `${seasonLabel(G.year)} · ${LEAGUES[c.lg].name} · ${money(G.owner.wealth)}` : `${seasonLabel(G.year)} · between clubs · ${money(G.owner.wealth)}`;
-  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
+  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, wv: 2, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
   catch (e) { toast("Couldn't save: " + e.message); }
 }
 /* (1.2.271) The start screen's line of wins for each save: trophies by competition and, in academy only, how many
    seasons the Premier title and the Champions Cup took. Saves from before this are read once and the line kept. */
 function winsLine() {
-  if (G.club == null) return ""; const R = ownerRecord(), n = {};
-  for (const t of R.trophies) n[t[1]] = (n[t[1]] || 0) + 1;
-  const rank = k => k === TIER_NAME[1] ? 0 : k === "Champions Cup" ? 1 : /Division|League/.test(k) ? 3 : 2;
-  const parts = Object.entries(n).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).map(([k, v]) => `${k}${v > 1 ? " ×" + v : ""}`);
-  let out = R.trophies.length ? `🏆 ${R.trophies.length}: ${parts.slice(0, 6).join(", ")}${parts.length > 6 ? ", …" : ""}` : "No trophies yet";
+  // (1.2.332) Short lines, not a list: how many and of what kind; the best of them; the academy challenge.
+  if (G.club == null) return ""; const R = ownerRecord(), T = R.trophies;
+  const isLg = k => Object.values(LEAGUES).some(L => L.name === k), isEu = k => /Champions Cup|Continental Shield/.test(k);
+  const lg = T.filter(t => isLg(t[1])), eu = T.filter(t => isEu(t[1])), cup = T.filter(t => !isLg(t[1]) && !isEu(t[1]));
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const kinds = [lg.length && pl(lg.length, "league title", "league titles"), cup.length && pl(cup.length, "cup", "cups"), eu.length && pl(eu.length, "European trophy", "European trophies")].filter(Boolean);
+  const lines = [T.length ? `🏆 ${pl(T.length, "trophy", "trophies")}: ${kinds.join(", ")}` : "No trophies yet"];
+  if (T.length) {  // the best of them (the latest, if won more than once)
+    const lgTier = k => (Object.values(LEAGUES).find(L => L.name === k) || { tier: 9 }).tier;
+    const worth = k => /Champions Cup/.test(k) ? 100 : isLg(k) && lgTier(k) === 1 ? 90 : isEu(k) ? 80 : isLg(k) ? 70 - lgTier(k) : 50;  // Champions Cup, Premier title, Shield, other titles, cups
+    const best = T.slice().sort((a, b) => worth(b[1]) - worth(a[1]) || b[0] - a[0])[0];
+    const times = T.filter(t => t[1] === best[1]).length;
+    lines.push(`Best: ${best[1]} ${isLg(best[1]) ? "champions" : "winners"}${times > 1 ? ` (${times} times)` : ` (${seasonLabel(best[0])})`}`); }
   if (G.acadOnly) { const A = acadChallenge(), yrs = y => `${y - A.from + 1} seasons`;
-    out += ` · Academy: Premier title ${A.pd != null ? "in " + yrs(A.pd) : "not yet"}, Champions Cup ${A.cc != null ? "in " + yrs(A.cc) : "not yet"}`; }
-  return out;
+    lines.push(`Academy challenge: Premier title ${A.pd != null ? "in " + yrs(A.pd) : "still to win"} · Champions Cup ${A.cc != null ? "in " + yrs(A.cc) : "still to win"}`); }
+  return lines.join("\n");
 }
 async function savesWins(all) {
-  for (const s of all) { if (s.wins != null || !s.g) continue; const keep = G;
+  for (const s of all) { if ((s.wins != null && s.wv === 2) || !s.g) continue; const keep = G; s.wv = 2;
     try { G = JSON.parse(s.g); s.wins = winsLine(); await dbDo("readwrite", st => st.put(s, s.id)); } catch (e) { s.wins = ""; } finally { G = keep; } }
   return all;
 }
