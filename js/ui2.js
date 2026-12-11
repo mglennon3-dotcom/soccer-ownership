@@ -1049,3 +1049,110 @@ function matchReport(i) {
     <section class="grid2" style="gap:16px">${lineup(me)}${lineup(them)}</section>
     <p class="small muted">Ratings are each player's rating in the position he played (out of 20).</p></div>`);
 }
+
+/* ---------- (1.2.334) Storylines: the game world's long-running stories ----------
+   Each club keeps its league season by season (c.tl: [year, league key, position]), added as each season ends. Older
+   seasons are pieced together once from players' season rows, your own season history and league titles. From that
+   and the trophy cabinets come the History tab's storylines: fallen giants, climbs from nowhere, dynasties, first
+   trophies, free falls and yo-yo clubs, plus the biggest shocks and the turmoil recorded in the season stories. */
+function tlAdd(c, y, k, pos) {
+  if (!c || c.abroad || !LEAGUES[k]) return; const L = (c.tl ||= []), i = L.findIndex(r => r[0] === y);
+  if (i >= 0) { if (pos != null || L[i][2] == null) L[i] = [y, k, pos ?? L[i][2]]; } else { L.push([y, k, pos ?? null]); L.sort((a, b) => a[0] - b[0]); }
+}
+function tlBackfill() {
+  const byShort = {}; for (const c of G.clubs) if (!c.abroad) (byShort[c.short] ||= []).push(c);
+  const vote = {};
+  for (const p of Object.values(G.players)) for (const r of p.prog || []) {
+    if (!r || typeof r[3] !== "string" || r[3].includes("(") || typeof r[10] !== "string" || !LEAGUES[r[10]]) continue;
+    let cs = byShort[r[3]]; if (!cs) continue;
+    if (cs.length > 1) cs = cs.filter(c => p.cs && p.cs[c.id]); if (cs.length !== 1) continue;
+    const v = ((vote[cs[0].id] ||= {})[r[0]] ||= {}); v[r[10]] = (v[r[10]] || 0) + 1;
+  }
+  for (const [id, ys] of Object.entries(vote)) for (const [y, v] of Object.entries(ys)) {
+    const [k, n] = Object.entries(v).sort((a, b) => b[1] - a[1])[0]; if (n >= 3) tlAdd(CL(+id), +y, k, null);
+  }
+  const byName = {}; for (const k of LG_KEYS) byName[LEAGUES[k].name] = k;
+  for (const c of G.clubs) if (!c.abroad) {
+    for (const [y, t] of c.trophies || []) if (byName[t]) tlAdd(c, y, byName[t], 1);
+    if (c.lastF && c.lastF.y && LEAGUES[c.lg]) { const k = LG_KEYS.find(x => LEAGUES[x].tier === c.lastF.tier && (c.tl || []).some(r => r[1] === x)) || null; if (k) tlAdd(c, c.lastF.y, k, c.lastF.pos); }
+  }
+  const me = my(); if (me) for (const h of G.history || []) if ((!h.club || h.club === me.name) && LEAGUES[h.lg]) tlAdd(me, h.y, h.lg, h.pos);
+}
+const MAJOR = () => [TIER_NAME[1], "National Cup", "League Cup", "Champions Cup", "Continental Shield"];
+function storylines() {
+  const out = { giants: [], climbs: [], dyn: [], firsts: [], falls: [], yoyo: [], shocks: [], turmoil: [] };
+  const tierOf = k => LEAGUES[k].tier, lname = k => LEAGUES[k].name, Y = G.year;
+  const clubs = G.clubs.filter(c => !c.abroad && !c.gone);
+  const Y0 = Math.min(Y, ...clubs.flatMap(c => (c.trophies || []).map(t => t[0])));  // the game world's first season: "first ever" means little before five seasons
+  for (const c of clubs) {
+    const L = (c.tl || []).filter(r => LEAGUES[r[1]]), maj = (c.trophies || []).filter(t => MAJOR().includes(t[1]));
+    const nowT = c.tier;
+    // Fallen giants: once in the top two (or a winner of a major trophy), now three or more divisions lower.
+    if (L.length) {
+      const best = Math.min(...L.map(r => tierOf(r[1]))), bestY = Math.max(...L.filter(r => tierOf(r[1]) === best).map(r => r[0]));
+      const after = L.filter(r => r[0] > bestY), low = after.length ? Math.max(...after.map(r => tierOf(r[1]))) : nowT, lowR = after.find(r => tierOf(r[1]) === low);
+      const big = best <= 2 || maj.length;
+      if (big && nowT - best >= 3 || big && low - best >= 4) {
+        const glory = maj.slice(-2).map(t => `${t[1]} winners in ${seasonLabel(t[0])}`);
+        out.giants.push({ c, d: low - best + (nowT - best), y: bestY, t: `${glory.length ? glory.join(", ") + ". " : ""}In the ${TIER_NAME[best]} as late as ${seasonLabel(bestY)}${lowR && tierOf(lowR[1]) > nowT ? `${lowR[0] === bestY + 1 ? `, then straight down to the ${lname(lowR[1])} the very next season` : `, down to the ${lname(lowR[1])} by ${seasonLabel(lowR[0])}`}. Now climbing back: ${LEAGUES[c.lg].name}.` : `. Now in the ${LEAGUES[c.lg].name}.`}` });
+      }
+      // Climbs from nowhere: up three or more divisions from their low point.
+      const worst = Math.max(...L.map(r => tierOf(r[1]))), wY = Math.max(...L.filter(r => tierOf(r[1]) === worst).map(r => r[0]));
+      const since = L.filter(r => r[0] > wY), hi = Math.min(nowT, ...since.map(r => tierOf(r[1]))), hiR = since.find(r => tierOf(r[1]) === hi);
+      if (worst - hi >= 3) {
+        const won = (c.trophies || []).filter(t => t[0] > wY).map(t => t[1]), ups = since.reduce((n, r, i) => n + (tierOf(r[1]) < tierOf((i ? since[i - 1] : L.find(x => x[0] === wY))[1]) ? 1 : 0), 0) + (since.length && nowT < tierOf(since[since.length - 1][1]) ? 1 : 0);
+        out.climbs.push({ c, d: worst - hi, y: wY, t: `In the ${TIER_NAME[worst]} in ${seasonLabel(wY)}, up to the ${TIER_NAME[hi]}${hiR ? ` by ${seasonLabel(hiR[0])}` : ""}${ups >= 2 ? `: ${ups} promotions` : ""}${won.length ? `, with ${won.length} title${won.length > 1 ? "s" : ""} on the way (latest: ${won[won.length - 1]})` : ""}.${hi < nowT ? ` Now in the ${LEAGUES[c.lg].name}.` : ""}` });
+      }
+      // Free falls: three or more relegations in a row.
+      let run = 0, from = null, best3 = null;
+      for (let i = 1; i < L.length; i++) { if (L[i][0] === L[i - 1][0] + 1 && tierOf(L[i][1]) > tierOf(L[i - 1][1])) { if (!run) from = L[i - 1]; run++; if (run >= 3) best3 = { from, to: L[i], n: run }; } else run = 0; }
+      if (best3) out.falls.push({ c, d: best3.n, y: best3.to[0], t: `${best3.n} relegations in a row: from the ${lname(best3.from[1])} in ${seasonLabel(best3.from[0])} to the ${lname(best3.to[1])} by ${seasonLabel(best3.to[0])}.` });
+      // Yo-yo clubs: up and down again and again in the last ten seasons.
+      const rec = L.filter(r => r[0] >= Y - 10); let sw = 0; for (let i = 1; i < rec.length; i++) if (rec[i][0] === rec[i - 1][0] + 1 && tierOf(rec[i][1]) !== tierOf(rec[i - 1][1])) sw++;
+      if (sw >= 5) out.yoyo.push({ c, d: sw, y: Y, t: `${sw} promotions and relegations in the last ten seasons, between the ${[...new Set(rec.map(r => TIER_NAME[tierOf(r[1])]))].sort().join(", ").replace(/, ([^,]*)$/, " and $1")}.` });
+    }
+    // Dynasties: three or more league titles or Champions Cups within seven seasons, and seasons with three or more majors.
+    const titles = maj.filter(t => t[1] === TIER_NAME[1] || t[1] === "Champions Cup"), years = [...new Set(maj.map(t => t[0]))];
+    for (let i = 0; i < titles.length; i++) {
+      const win = titles.filter(t => t[0] >= titles[i][0] && t[0] < titles[i][0] + 7);
+      const lg = win.filter(t => t[1] === TIER_NAME[1]).length, cc = win.length - lg;
+      if (win.length >= 3) {
+        const sweeps = years.filter(y => y >= titles[i][0] && y < titles[i][0] + 7).map(y => [y, maj.filter(t => t[0] === y).length]).filter(v => v[1] >= 3);
+        const last = win[win.length - 1][0];
+        out.dyn.push({ c, d: win.length + sweeps.length, y: last, t: `${lg ? `${lg} league title${lg > 1 ? "s" : ""}` : ""}${lg && cc ? " and " : ""}${cc ? `${cc} Champions Cup${cc > 1 ? "s" : ""}` : ""} between ${seasonLabel(win[0][0])} and ${seasonLabel(last)}${sweeps.length ? `, with ${[[4, "a clean sweep", "clean sweeps"], [3, "a treble", "trebles"]].map(([n, one, many]) => { const ys = sweeps.filter(v => v[1] === n).map(v => seasonLabel(v[0])); return ys.length ? `${ys.length > 1 ? many : one} in ${ys.join(", ").replace(/, ([^,]*)$/, " and $1")}` : ""; }).filter(Boolean).join(" and ")}` : ""}.` });
+        break;
+      }
+    }
+    if (!out.dyn.some(o => o.c === c)) for (const y of years) { const n = maj.filter(t => t[0] === y).length; if (n >= 3 && y >= Y - 15) out.dyn.push({ c, d: n, y, t: `${n === 4 ? "A clean sweep" : n === 3 ? "A treble" : `${n} trophies`} in ${seasonLabel(y)}: ${maj.filter(t => t[0] === y).map(t => t[1]).join(", ")}.` }); }
+    // First-ever major trophies in the last ten seasons.
+    maj.forEach((t, i) => { if (t[0] >= Y - 10 && t[0] >= Y0 + 5 && !maj.slice(0, i).some(x => x[1] === t[1])) {
+      const tierThen = ((c.tl || []).find(r => r[0] === t[0]) || [])[1];
+      out.firsts.push({ c, d: 0, y: t[0], t: `Their first ${t[1]}${t[1] === TIER_NAME[1] ? " title" : ""}, in ${seasonLabel(t[0])}${tierThen && t[1] !== TIER_NAME[1] && tierOf(tierThen) > 1 ? `, as a ${lname(tierThen)} side` : ""}.` }); } });
+  }
+  // From the season stories: shock champions and the favourites who went down, administrations, UEFA bans, sackings.
+  const S = G.stories || {}, sacks = {};
+  for (const [y, list] of Object.entries(S)) for (const s of list) {
+    if (s.k === "shock" && s.i >= 3) out.shocks.push({ y: +y, t: s.t });
+    if (s.k === "admin" || s.k === "uefa" && /ban/.test(s.t)) out.turmoil.push({ y: +y, t: s.t });
+    if (s.k === "sack" && +y >= Y - 3) { const n = s.t.split(" sack ")[0]; sacks[n] = (sacks[n] || 0) + 1; }
+  }
+  for (const n of Object.keys(sacks)) if (sacks[n] >= 3) out.turmoil.push({ y: Y, t: `${n} have sacked ${sacks[n]} managers in the last few seasons.`, d: sacks[n] });
+  const by = (a, b) => b.d - a.d || b.y - a.y;
+  out.giants.sort(by); out.climbs.sort(by); out.dyn.sort(by); out.falls.sort(by); out.yoyo.sort(by);
+  out.firsts.sort((a, b) => b.y - a.y); out.shocks.sort((a, b) => b.y - a.y); out.turmoil.sort((a, b) => b.y - a.y || (b.d || 0) - (a.d || 0));
+  return out;
+}
+function storylinesHTML() {
+  const S = storylines(), nm = c => `${isMine(c) ? "<b>" : ""}${clubLink(c)}${isMine(c) ? "</b>" : ""}`;
+  const sec = (title, sub, list, n = 6) => list.length ? `<section class="card"><div class="card-h"><h3>${title}</h3><span class="small muted">${sub}</span></div>
+    ${list.slice(0, n).map(o => `<p class="small" style="margin:6px 0">${o.c ? `${nm(o.c)}: ` : `<span class="muted">${seasonLabel(o.y)}</span> `}${esc(o.t)}</p>`).join("")}</section>` : "";
+  const body = sec("Fallen giants", "once at the top, now far below", S.giants)
+    + sec("From nowhere", "the biggest climbs", S.climbs)
+    + sec("Dynasties", "eras of dominance", S.dyn)
+    + sec("First-time winners", "the last ten seasons", S.firsts, 8)
+    + sec("Free falls", "relegation after relegation", S.falls)
+    + sec("Yo-yo clubs", "never staying put", S.yoyo, 4)
+    + sec("The biggest shocks", "from the season stories", S.shocks, 8)
+    + sec("Turmoil", "administrations, bans and sackings", S.turmoil, 8);
+  return body || `<section class="card"><p class="muted">No storylines yet: give it a few seasons.</p></section>`;
+}

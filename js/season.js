@@ -298,7 +298,7 @@ function endSeason() {
     if (isMine(champ) && L.name === TIER_NAME[1]) acadMilestone(TIER_NAME[1]);
     for (const p of accSquad(champ, 10)) accAdd(p, "title", `${L.name} champions ${seasonLabel(G.year)}`);
     if (L.tier === 1) titleRivals(ids);
-    ids.forEach((id, i) => { const x = CL(id); if (!isMine(x)) x.push = i < Math.max(2, Math.round(ids.length * .25)); x.lastF = { y: G.year, tier: L.tier, pos: i + 1, n: ids.length }; });
+    ids.forEach((id, i) => { const x = CL(id); if (!isMine(x)) x.push = i < Math.max(2, Math.round(ids.length * .25)); x.lastF = { y: G.year, tier: L.tier, pos: i + 1, n: ids.length }; tlAdd(x, G.year, k, i + 1); });
     if (champ.id === G.club) news(`CHAMPIONS! ${mine.name} win the ${L.name}.`, true);
     if (ABOVE[k]) {
       const up = ids.slice(0, L.auto); if (G.po[k] && G.po[k].win != null) up.push(G.po[k].win);

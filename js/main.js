@@ -723,6 +723,7 @@ function upgradeSave() {
       if (m && !m.done) { m.done = true; m.answer = "withdrawn: the manager retired"; p.req = 0; } else if (m && m.auto) { p.list = false; p.req = 0; } }
     if (fixed.length) { c.morale = clamp((c.morale || 55) + 8, 20, 95);
       addMsg({ type: "info", title: "The dressing room has settled", body: `Your manager retired rather than walking out. ${fixed.join(", ")} ${fixed.length > 1 ? "are" : "is"} settled again, and any transfer request over it is withdrawn.` }); } }
+  if (!G.tl334) { G.tl334 = true; try { tlBackfill(); } catch (e) { console.error("tlBackfill", e); } }
   /* Contract lengths (1.0.17-18): this summer's renewals by your head of recruitment and last season's and this
      summer's signings had a random length; give them what the new rules would have (never shorter than they have). */
   if (G.club != null && !G.yrs3) { G.yrs3 = true; const c = my(), fixed = [];
