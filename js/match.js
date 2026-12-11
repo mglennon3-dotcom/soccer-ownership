@@ -516,19 +516,22 @@ function playMatch(h, a, neutral, fr, kind) {
      suffer for it after the red: one ahead at the time won 90%, one level lost only 20%.) A player sent off can't
      score or set one up after he's gone. */
   const base = [clamp(soft(lh), .1, 3.2), clamp(soft(la), .1, 3.2)], reds = CARDS.filter(k => k.red).sort((x, y) => x.m - y.m);
-  const cuts = [0, ...reds.map(k => k.m), 90], ev = [], GL = [], MD = [chModOf(H), chModOf(A)], XI = [xh, xa];
+  // (1.2.349) ...and ten men tire: the longer a side has been down to ten, the more it tells (an early red hurts far more
+  // than a late one). Over the first hour a man down, the side's scoring falls from about two thirds to about half of
+  // normal and the other side's rises from half as much again to three quarters. Played in five-minute spells.
+  const cuts = [...new Set([...Array.from({ length: 19 }, (_, i) => i * 5), ...reds.map(k => k.m)])].sort((x, y) => x - y), ev = [], GL = [], MD = [chModOf(H), chModOf(A)], XI = [xh, xa];
   const offBy = (side, m) => new Set(reds.filter(k => k.side === side && k.m < m).map(k => k.p));
+  const manDown = (side, f, t) => reds.filter(k => k.side === side && k.m <= f).reduce((x, k) => x + Math.min(1, ((f + t) / 2 - k.m) / 60), 0);  // each red, by how tired his side is now
+  const nDown = (side, f) => reds.filter(k => k.side === side && k.m <= f).length;
+  const rateOf = (side, f, t) => base[side] * (t - f) / 90 * Math.pow(.65, nDown(side, f)) * Math.pow(.77, manDown(side, f, t)) * Math.pow(1.5, nDown(1 - side, f)) * Math.pow(1.17, manDown(1 - side, f, t));
+  lh = 0; la = 0;
   for (let si = 0; si < cuts.length - 1; si++) { const f = cuts[si], t = cuts[si + 1]; if (t <= f) continue;
-    const down = [0, 1].map(s => reds.filter(k => k.side === s && k.m <= f).length);
-    for (const side of [0, 1]) { const rate = base[side] * Math.pow(.65, down[side]) * Math.pow(1.5, down[1 - side]) * (t - f) / 90;
+    for (const side of [0, 1]) { const rate = rateOf(side, f, t); if (side) la += rate; else lh += rate;
       for (let i = poisson(rate); i > 0; i--) { const m = ri(f + 1, t), off = offBy(side, m), xi = XI[side].filter(o => !off.has(o.p));
         const g = scorer(xi, "g", MD[side]); if (!g) continue; if (!fr) addStat(g, 1); if (!fr && !kind) lsOf(g).g++; let as = null;
         if (R() < .7) { as = scorer(xi.filter(o => o.p !== g), "a", MD[side]); if (as && !fr) { addStat(as, 2); if (!kind) lsOf(as).a++; } }
         const e = { m, side, g: g.name, a: as ? as.name : null }; ev.push(e); GL.push({ e, side, g, a: as, sp: [f, t] }); } } }
   const hg = GL.filter(x => x.side === 0).length, ag = GL.filter(x => x.side === 1).length;
-  // matchStats takes each side's expected goals (as made in the game) for its chances.
-  lh = 0; la = 0; for (let si = 0; si < cuts.length - 1; si++) { const f = cuts[si], t = cuts[si + 1]; if (t <= f) continue; const down = [0, 1].map(s => reds.filter(k => k.side === s && k.m <= f).length);
-    lh += base[0] * Math.pow(.65, down[0]) * Math.pow(1.5, down[1]) * (t - f) / 90; la += base[1] * Math.pow(.65, down[1]) * Math.pow(1.5, down[0]) * (t - f) / 90; }
   /* Substitutions: up to three (five in a friendly). The most tired outfield starters come off, each replaced by a
      bench player from the same part of the pitch; the manager spreads the minutes, favouring those who've played least.
      Your own side in competitive games goes by your depth chart instead: the first-choice cover comes on. */
