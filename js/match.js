@@ -517,13 +517,13 @@ function playMatch(h, a, neutral, fr, kind) {
      score or set one up after he's gone. */
   const base = [clamp(soft(lh), .1, 3.2), clamp(soft(la), .1, 3.2)], reds = CARDS.filter(k => k.red).sort((x, y) => x.m - y.m);
   // (1.2.349) ...and ten men tire: the longer a side has been down to ten, the more it tells (an early red hurts far more
-  // than a late one). Over the first hour a man down, the side's scoring falls from about two thirds to about half of
-  // normal and the other side's rises from half as much again to three quarters. Played in five-minute spells.
+  // than a late one). (1.2.350) Over the first 45 minutes a man down, the side's scoring falls from about two thirds to
+  // under half of normal and the other side's rises from half as much again to nearly double. Played in five-minute spells.
   const cuts = [...new Set([...Array.from({ length: 19 }, (_, i) => i * 5), ...reds.map(k => k.m)])].sort((x, y) => x - y), ev = [], GL = [], MD = [chModOf(H), chModOf(A)], XI = [xh, xa];
   const offBy = (side, m) => new Set(reds.filter(k => k.side === side && k.m < m).map(k => k.p));
-  const manDown = (side, f, t) => reds.filter(k => k.side === side && k.m <= f).reduce((x, k) => x + Math.min(1, ((f + t) / 2 - k.m) / 60), 0);  // each red, by how tired his side is now
+  const manDown = (side, f, t) => reds.filter(k => k.side === side && k.m <= f).reduce((x, k) => x + Math.min(1, ((f + t) / 2 - k.m) / 45), 0);  // each red, by how tired his side is now
   const nDown = (side, f) => reds.filter(k => k.side === side && k.m <= f).length;
-  const rateOf = (side, f, t) => base[side] * (t - f) / 90 * Math.pow(.65, nDown(side, f)) * Math.pow(.77, manDown(side, f, t)) * Math.pow(1.5, nDown(1 - side, f)) * Math.pow(1.17, manDown(1 - side, f, t));
+  const rateOf = (side, f, t) => base[side] * (t - f) / 90 * Math.pow(.65, nDown(side, f)) * Math.pow(.68, manDown(side, f, t)) * Math.pow(1.5, nDown(1 - side, f)) * Math.pow(1.3, manDown(1 - side, f, t));
   lh = 0; la = 0;
   for (let si = 0; si < cuts.length - 1; si++) { const f = cuts[si], t = cuts[si + 1]; if (t <= f) continue;
     for (const side of [0, 1]) { const rate = rateOf(side, f, t); if (side) la += rate; else lh += rate;
