@@ -388,19 +388,21 @@ const STYLE_CH = {
   possession: { sh: { CM: 1.3, AM: 1.3, DM: 1.2, ST: .85 }, kp: { CM: 1.35, DM: 1.4, AM: 1.2, FB: .9, W: .85, ST: .8 }, head: .13, q: 1.15 },
   press: { sh: { AM: 1.2, W: 1.15, CM: 1.15, DM: 1.1 }, kp: { AM: 1.15, W: 1.15, CM: 1.1, ST: 1.2, CB: .8 }, head: .17, q: .92 },
   counter: { sh: { ST: 1.15, W: 1.3, AM: 1.1, CM: .75, DM: .7, CB: .8, FB: .8 }, kp: { W: 1.35, AM: 1.2, ST: 1.3, CM: .85, FB: .85, DM: .8 }, head: .13, q: 1.15 },
-  direct: { sh: { ST: 1.3, CB: 1.4, CM: .8, AM: .85, W: .85 }, kp: { CB: 1.8, DM: 1.2, FB: 1.2, ST: 1.6, AM: .75, W: .85, CM: .9, GK: 3 }, head: .32, q: .9 },
-  defensive: { sh: { ST: 1.2, CB: 1.3, CM: .85, AM: .9, FB: .7 }, kp: { W: 1.15, ST: 1.25, FB: .8, CM: .9 }, head: .26, q: 1.03 },
+  direct: { sh: { ST: 1.3, CB: 1.05, CM: .8, AM: .85, W: .85 }, kp: { CB: 1.8, DM: 1.2, FB: 1.2, ST: 1.6, AM: .75, W: .85, CM: .9, GK: 3 }, head: .32, q: .9 },
+  defensive: { sh: { ST: 1.2, CB: 1, CM: .85, AM: .9, FB: .7 }, kp: { W: 1.15, ST: 1.25, FB: .8, CM: .9 }, head: .26, q: 1.03 },
   wing: { sh: { ST: 1.15, W: 1.2, CM: .8, AM: .8, DM: .8 }, kp: { FB: 1.7, W: 1.45, CM: .75, AM: .8, DM: .8 }, head: .34, q: 1 },
 };
 // ...and the formation's own lean: wing-backs get forward, two strikers feed off each other, a lone striker is fed.
+// (1.2.343) Two strikers share the goals (no pair should take 70-80% of a side's goals, as they did), and with no
+// wingers the midfielders get forward to score more: a strike pair now takes about 55-60%.
 const FORM_CH = {
-  "4-4-2": { sh: { ST: 1.05 }, kp: { ST: 1.25, W: 1.1 }, head: .04 },
+  "4-4-2": { sh: { ST: .85, CM: 1.2 }, kp: { ST: 1.25, W: 1.1 }, head: .04 },
   "4-3-3": { sh: { W: 1.1 }, kp: { W: 1.05 } },
   "4-2-3-1": { sh: { AM: 1.15 }, kp: { AM: 1.1 } },
-  "4-1-2-1-2": { kp: { ST: 1.2, AM: 1.1, FB: 1.15 } },
-  "3-5-2": { sh: { FB: 1.6 }, kp: { FB: 1.35, ST: 1.15 }, head: .02 },
+  "4-1-2-1-2": { sh: { ST: .7, CM: 1.5, AM: 1.3, DM: 1.3 }, kp: { ST: 1.2, AM: 1.1, FB: 1.15 } },
+  "3-5-2": { sh: { ST: .6, CM: 1.7, DM: 1.5, FB: 2.2 }, kp: { FB: 1.35, ST: 1.15 }, head: .02 },
   "3-4-3": { sh: { FB: 1.5 }, kp: { FB: 1.3 } },
-  "5-3-2": { sh: { FB: .8 }, kp: { FB: .9, ST: 1.15, CM: 1.1 } },
+  "5-3-2": { sh: { ST: .6, CM: 1.8, DM: 1.5, FB: 1.3 }, kp: { FB: .9, ST: 1.15, CM: 1.1 } },
 };
 const CH_MODS = {}, chMod = (st, f) => CH_MODS[st + "|" + f] ||= (() => { const S = STYLE_CH[st] || {}, F = FORM_CH[f] || {}, m = (k, sl) => ((S[k] || {})[sl] ?? 1) * ((F[k] || {})[sl] ?? 1);
   const o = { sh: {}, kp: {}, head: clamp((S.head ?? .2) + (F.head || 0), .08, .45), q: S.q || 1 }; for (const sl of Object.keys(SLOT_W)) { o.sh[sl] = m("sh", sl); o.kp[sl] = m("kp", sl); } return o; })();
@@ -576,7 +578,7 @@ function playMatch(h, a, neutral, fr, kind) {
    broken up by a tackle or interception (and often cleared), and a goal leaves one defender beaten. Each player then
    gets a rating out of 10, by Touchline's formula: 6 for turning up, plus what he did, the result, and a little luck. */
 const MSX = { sh: 0, sot: 1, xg: 2, kp: 3, xa: 4, tk: 5, int: 6, clr: 7, bk: 8, sv: 9, bt: 10, rt: 11, rn: 12, pm: 13 };
-const RTW = { base: 6, off: .64, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .5, xa: .9, sot: .12, tk: .15, int: .13, clr: .05, bk: .25, bt: .45, sv: .3, cs: .8, ga: .25, noise: .45 };
+const RTW = { base: 6, off: .75, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .5, xa: .9, sot: .12, tk: .22, int: .2, clr: .09, bk: .3, bt: .45, sv: .4, cs: .8, ga: .25, noise: .45 };
 const POSS_STYLE = { possession: 6, press: 2, wing: 1, direct: -3, counter: -5, defensive: -6 };
 const CHANCE_SPREAD = () => -Math.log((1 - R()) * (1 - R())) / 2;  // mean 1: mostly half-chances, the odd sitter
 const atq = (p, k) => Math.pow((p.at[k] ?? 50) / 50, 2);
