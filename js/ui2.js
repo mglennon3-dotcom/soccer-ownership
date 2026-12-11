@@ -643,7 +643,7 @@ function tacticsShape() {
   const dv = k => avg(div.map(x => x[k])), line = (l, k) => { const me = L[k], them = dv(k), diff = r20(me) - r20(them);
     return `<div class="row between" style="padding:3px 0"><span>${l}</span><span>${rating(me)} <span class="small ${diff > 0 ? "good" : diff < 0 ? "bad" : "muted"}">${diff > 0 ? "+" + diff : diff < 0 ? diff : "level"} on the division average (${rb(r20(them))})</span></span></div>`; };
   const inXI = new Set(xi.map(o => o.p.id)), avail = c.squad.map(P).filter(p => !inXI.has(p.id) && !p.inj && (!p.acad || p.age >= 17));
-  const bench = avail.sort((a, b) => b.ovr - a.ovr).slice(0, 7), out2 = c.squad.map(P).filter(p => p.inj || unsettledNow(p));
+  const bench = benchFor(c, xi), out2 = c.squad.map(P).filter(p => p.inj || unsettledNow(p));
   const nf = nextFixture(), opp = nf ? CL(nf.h === c.id ? nf.a : nf.h) : null, oxi = opp ? pickXI(opp) : null;
   const focusTxt = { youth: "Gives young players a chance: he picks promising youngsters over slightly better senior players.", results: "Picks the strongest side every week.", balanced: "Balances results and bringing players through." }[M.focus];
   return `<div class="grid2"><div class="stack">
@@ -652,7 +652,7 @@ function tacticsShape() {
       ${missing > 0 ? `<p class="small bad" style="margin-top:8px">${missing} place${missing > 1 ? "s" : ""} empty: not enough fit players.</p>` : ""}
       <p class="small muted" style="margin-top:8px">The number is each player's rating in that position (out of 20); under his name, the type of player he is in that position (the codes are below). A dashed ring means he's playing out of position. Tap a player for his card.</p>${typeKey()}
       <p class="small muted" style="margin-top:4px"><b>The coloured ring</b> shows how each player fits: top left with the attackers (a defender's with the other defenders), top right with the midfielders, bottom with the playing style. A central or defensive midfielder's has four parts: attackers top left, midfielders top right, defenders bottom right, the playing style bottom left. <span style="color:${CHEM_COL(1)}">●</span> clicks · <span style="color:${CHEM_COL(0)}">●</span> fine · <span style="color:${CHEM_COL(-1)}">●</span> clashes.</p></section>
-    <section class="card"><div class="card-h"><h3>Substitutes</h3></div>${bench.length ? bench.map(p => `<div class="row between small" style="padding:2px 0"><span><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button></span><span>${fitTxt(p)} ${rating(p.ovr)}</span></div>`).join("") : "<p class='small muted'>Nobody else is fit.</p>"}
+    <section class="card"><div class="card-h"><h3>Substitutes</h3><span class="small muted">the bench of ${BENCH}, from your depth chart</span></div>${bench.length ? bench.map(p => `<div class="row between small" style="padding:2px 0"><span><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button></span><span>${fitTxt(p)} ${rating(p.ovr)}</span></div>`).join("") : "<p class='small muted'>Nobody else is fit.</p>"}
       ${out2.length ? `<h3 style="margin:12px 0 6px">Unavailable or unsettled</h3>${out2.map(p => `<p class="small">${esc(p.name)} (${p.pos}): ${p.inj ? `injured, ${p.inj} week${p.inj > 1 ? "s" : ""}` : "unsettled, playing below his best"}</p>`).join("")}` : ""}</section>
   </div><div class="stack">
     <section class="card"><div class="card-h"><h2>How we play</h2></div>
@@ -1035,7 +1035,7 @@ function matchReport(i) {
   const setup = s => `${esc(STYLES[R.st[s]] ? STYLES[R.st[s]].l : R.st[s])}, ${esc(R.form[s])}`;
   const injuries = R.inj.length ? `<p class="small"><b>Injuries:</b> ${R.inj.map(([s, id, w]) => `${nm(id)} (${sideName(s)}, out ${w} week${w > 1 ? "s" : ""})`).join(", ")}</p>` : "";
   const lineup = s => `<div><h3 style="margin:0 0 6px">${sideName(s)}</h3>${R.xi[s].map(([id, slot, rr]) => `<div class="row between small" style="padding:2px 0;gap:6px"><span><span class="pos">${slot}</span> ${nm(id)}${r.ev.some(e => e.side === s && G.players[id] && e.g === G.players[id].name) ? " ⚽".repeat(goals(G.players[id].name)) : ""}${R.cards.some(k => k[2] === id && k[3] !== "Y") ? " 🟥" : R.cards.some(k => k[2] === id) ? " 🟨" : ""}${R.sub[s].some(x => x[1] === id) ? ` <span class="muted">off ${R.sub[s].find(x => x[1] === id)[0]}'</span>` : ""}</span>${rating(rr)}</div>`).join("")}
-    ${R.sub[s].length ? `<p class="small muted" style="margin-top:4px">Subs used: ${R.sub[s].map(([m, , on]) => `${short(on)} ${m}'`).join(", ")}</p>` : ""}</div>`;
+    ${R.sub[s].length ? `<p class="small muted" style="margin-top:4px">Subs used: ${R.sub[s].map(([m, , on]) => `${short(on)} ${m}'`).join(", ")}</p>` : ""}${R.bn && R.bn[s] ? `<p class="small muted" style="margin-top:2px">Unused: ${R.bn[s].filter(id => !R.sub[s].some(x => x[2] === id)).map(short).join(", ") || "none"}</p>` : ""}</div>`;
   modal(hdr + `<div class="modal-b">
     <p class="lead" style="margin:0">${verdict}</p>
     ${cand ? `<p class="small"><b>Player of the match:</b> ${nm(cand.q.id)} <span class="muted">(${sideName(cand.s)})</span></p>` : ""}

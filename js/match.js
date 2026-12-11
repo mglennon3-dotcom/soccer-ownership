@@ -475,8 +475,10 @@ function playMatch(h, a, neutral, fr, kind) {
      bench player from the same part of the pitch; the manager spreads the minutes, favouring those who've played least.
      Your own side in competitive games goes by your depth chart instead: the first-choice cover comes on. */
   const subsFor = (c, xi) => {
-    const n = fr || xi.length >= 11 ? 5 : 0;  // (1.2.336) five substitutes in every game if (!n) return { off: new Set(), on: [] };
-    const used = new Set(xi.map(o => o.p.id)), bench = c.squad.map(P).filter(p => avail(p) && !used.has(p.id) && p.pos !== "GK" && (!p.acad || p.age >= 17 || (isMine(c) && p.minT && p.age >= minPlayAge(c))) && (!isMine(c) || isReg(p, c)) && !(p.loan && p.loan.from === c.id));
+    const n = fr || xi.length >= 11 ? 5 : 0;  // (1.2.336) five substitutes in every game
+    if (!n) return { off: new Set(), on: [] };
+    // (1.2.337) Only the named bench of nine can come on (in a friendly, anyone). Keepers stay on the bench.
+    const bench = (fr ? benchPool(c, xi) : benchFor(c, xi)).filter(p => p.pos !== "GK");
     const off = new Set(), on = [];
     const byFit = xi.filter(o => o.slot !== "GK").sort((a, b) => (a.p.fit ?? 100) - (b.p.fit ?? 100));
     // (1.2.132) Your players behind on a minutes target come on first: for the most tired starter in their own area of the team.
@@ -501,6 +503,7 @@ function playMatch(h, a, neutral, fr, kind) {
   for (const [c, xi] of [[H, xh], [A, xa]]) {
     const { off, on: subs } = subsFor(c, xi);
     const offAt = [...off].map(() => ri(55, 80)).sort((a, b) => a - b), offMin = new Map([...off].map((id, i) => [id, offAt[i]]));
+    if (REP && !fr) (REP.bn ||= [[], []])[c === H ? 0 : 1] = benchFor(c, xi).map(p => p.id);
     if (REP) { const side = c === H ? 0 : 1; [...off].forEach((id, i) => { if (subs[i]) REP.sub[side].push([offAt[i], id, subs[i].id]); }); for (const q of subs) if (!inj0.has(q.id)) inj0.set(q.id, q.inj || 0); }
     const ragged = (pz === PSIZE.wide && clubStyle(c) === "press" ? 1.25 : 1) * (STYLE_TIRE[clubStyle(c)] || 1);
     for (const { p } of xi) { tire(p, (off.has(p.id) ? .7 : 1) * ragged, fr); if (fr) { if (R() < .5) injuryCheck(p, pq); continue; } if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.min = (p.s.min || 0) + (offMin.get(p.id) || 90); injuryCheck(p, pq); }
@@ -555,6 +558,30 @@ const seasonPlayers = c => [...c.squad.map(P).filter(Boolean), ...goneFrom(c)];
 const clubS = (p, cid) => { if (p.club === cid) return myS(p); const v = seasonAt(p, cid); return { app: v[0] || 0, g: v[1] || 0, a: v[2] || 0, sub: v[3] || 0 }; };
 function addStat(p, k) { if (p.club >= 0) (scOf(p).by[p.club] ||= [0, 0, 0])[k]++; const t = MATCH_CT; ssOf(p)[t][k]++; ((p.ct ||= { L: [0, 0, 0], C: [0, 0, 0], E: [0, 0, 0] })[t])[k]++; p.s[["app", "g", "a"][k]]++; if (p.club >= 0) ((p.cs ||= {})[p.club] ||= [0, 0, 0])[k]++; }
 // (1.2.333) Appearances off the bench, by competition and by club, so they show as starts (subs).
+/* (1.2.337) The bench: nine named substitutes, from those fit, registered and allowed to play, outside the XI. */
+function benchPool(c, xi) {
+  const used = new Set(xi.map(o => o.p.id));
+  return c.squad.map(P).filter(p => p && avail(p) && !used.has(p.id) && (!p.acad || p.age >= 17 || (isMine(c) && p.minT && p.age >= minPlayAge(c))) && (!isMine(c) || isReg(p, c)) && !(p.loan && p.loan.from === c.id));
+}
+const BENCH = 9;
+/* Your bench comes from the depth chart: a reserve keeper, then anyone behind on a minutes target (they need the
+   games), then the first backup for each position in the side, then the second, and so on. Other clubs name a keeper
+   and their best eight outfield players, at least two from each part of the pitch where they can. */
+function benchFor(c, xi) {
+  const pool = benchPool(c, xi), ids = new Set(pool.map(p => p.id)), out = [], add = p => { if (p && ids.has(p.id) && !out.includes(p) && out.length < BENCH) out.push(p); };
+  const gks = pool.filter(p => p.pos === "GK").sort((a, b) => b.ovr - a.ovr), outf = pool.filter(p => p.pos !== "GK").sort((a, b) => b.ovr - a.ovr);
+  if (isMine(c)) {
+    add(((depthSync(c, "GK") || []).map(P).find(p => p && ids.has(p.id))) || gks[0]);
+    for (const q of outf.filter(q => minBehind(q) > 0).sort((a, b) => minBehind(b) - minBehind(a))) add(q);
+    const slots = FORMS[clubForm(c)], lists = xi.filter(o => o.slot !== "GK").map(o => (depthSync(c, o.i != null ? depthKey(slots, o.i) : o.slot) || []).map(P).filter(p => p && ids.has(p.id) && p.pos !== "GK"));
+    for (let r = 0; out.length < BENCH && lists.some(L => L.length > r); r++) for (const L of lists) add(L[r]);
+  } else {
+    add(gks[0]);
+    for (const ln of ["DEF", "MID", "ATT"]) outf.filter(p => POS_LINE[p.pos] === ln).slice(0, 2).forEach(add);
+  }
+  outf.forEach(add);
+  return out;
+}
 function subTrack(p) { const t = MATCH_CT, x = ssOf(p)[t]; x[3] = (x[3] || 0) + 1; const y = (p.ct ||= { L: [0, 0, 0], C: [0, 0, 0], E: [0, 0, 0] })[t]; y[3] = (y[3] || 0) + 1;
   if (p.club >= 0 && p.cs && p.cs[p.club]) p.cs[p.club][3] = (p.cs[p.club][3] || 0) + 1; }
 const LONG_INJ = 6;  // weeks out that make an injury long-term (the insurance pays out on these too)
