@@ -1008,6 +1008,7 @@ function matchRecapWeek() {
     addMsg({ type: "info", recap: true, mrep: i, my: G.year, title: `${r.res === "W" ? "Won" : r.res === "L" ? "Lost" : "Drew"}: ${c.name} ${r.gf}–${r.ga} ${o.name}`, body: `${matchComp(r)}. ${head} ${bits.join(" ")}` });
   });
 }
+let MREP_TAB = "sum";  // (1.2.339) the match report's tab: summary, stats, line-ups
 function matchReport(i) {
   const r = (G.myRes || [])[i]; if (!r) return;
   const o = CL(r.opp), c = my(), R = r.rep, me = R ? R.me : (r.home ? 0 : 1), them = 1 - me;
@@ -1053,19 +1054,21 @@ function matchReport(i) {
     ${srow("Expected goals", MS.t[me][2].toFixed(1), MS.t[them][2].toFixed(1))}${srow("Big chances", MS.t[me][3], MS.t[them][3])}${srow("Saves", MS.t[me][4], MS.t[them][4])}
     ${srow("Tackles", MS.t[me][5], MS.t[them][5])}${srow("Interceptions", MS.t[me][6], MS.t[them][6])}${srow("Clearances", MS.t[me][7], MS.t[them][7])}${srow("Blocks", MS.t[me][8], MS.t[them][8])}
     ${srow("Yellow cards", yc(me), yc(them), 0)}${rc(me) || rc(them) ? srow("Red cards", rc(me), rc(them), 0) : ""}</section>` : "";
-  modal(hdr + `<div class="modal-b">
-    <p class="lead" style="margin:0">${verdict}</p>
-    ${cand ? `<p class="small"><b>Player of the match:</b> ${nm(cand.q.id)} <span class="muted">(${sideName(cand.s)})</span></p>` : ""}
-    <section><h3 style="margin:0 0 6px">The game</h3>${tl || '<p class="small muted">Nothing of note.</p>'}${injuries}</section>
-    ${stats}
-    <section><h3 style="margin:0 0 6px">How it was played</h3><dl class="ledger">
+  const tab = ["sum", "stats", "xi"].includes(MREP_TAB) ? MREP_TAB : "sum";
+  const tabs = `<div class="chips" style="margin:0 0 4px">${[["sum", "Summary"], ["stats", "Stats"], ["xi", "Line-ups"]].map(([k, l]) => `<button data-act="mreptab" data-k="${k}" data-i="${i}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
+  const howPlayed = `<section><h3 style="margin:0 0 6px">How it was played</h3><dl class="ledger">
       ${MS ? "" : `<dt>Chances (expected goals)</dt><dd>${xm.toFixed(1)} – ${xt.toFixed(1)}</dd>`}
       <dt>${esc(c.name)}</dt><dd>${setup(me)}${r.plan ? ' <span class="good small">(changed plan for this game)</span>' : ""}</dd>
       <dt>${esc(o.name)}</dt><dd>${setup(them)}</dd>
       ${edge ? `<dt>Matchup</dt><dd>${edge}</dd>` : ""}
-      ${r.fit != null ? `<dt>Squad suits our style</dt><dd>${fitText(r.fit)}</dd>` : ""}</dl></section>
-    <section class="grid2" style="gap:16px">${lineup(me)}${lineup(them)}</section>
-    <p class="small muted">${MS ? "Match ratings are out of 10: 6 is an ordinary game, 7 a good one, 8 and up outstanding." : "Ratings are each player's rating in the position he played (out of 20)."}</p></div>`);
+      ${r.fit != null ? `<dt>Squad suits our style</dt><dd>${fitText(r.fit)}</dd>` : ""}</dl></section>`;
+  const body = tab === "stats" ? `${stats || '<p class="small muted">Match stats are kept for games from version 1.2.338.</p>'}${howPlayed}`
+    : tab === "xi" ? `<section class="grid2" style="gap:16px">${lineup(me)}${lineup(them)}</section>
+    <p class="small muted">${MS ? "Match ratings are out of 10: 6 is an ordinary game, 7 a good one, 8 and up outstanding." : "Ratings are each player's rating in the position he played (out of 20)."}</p>`
+    : `<p class="lead" style="margin:0">${verdict}</p>
+    ${cand ? `<p class="small"><b>Player of the match:</b> ${nm(cand.q.id)} <span class="muted">(${sideName(cand.s)})</span></p>` : ""}
+    <section><h3 style="margin:0 0 6px">The game</h3>${tl || '<p class="small muted">Nothing of note.</p>'}${injuries}</section>`;
+  modal(hdr + `<div class="modal-b">${tabs}${body}</div>`);
 }
 
 /* ---------- (1.2.334) Storylines: the game world's long-running stories ----------
