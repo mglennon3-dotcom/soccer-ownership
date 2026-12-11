@@ -191,7 +191,10 @@ function seasonWeek() {
   // the Premier clubs' revenue for the squad cost rule, and who's expected to finish where (by strength), for the season's
   // shocks and for players at a club that misses out on Europe.
   if (w === 1) { for (const x of G.clubs) if (!x.gone && !x.abroad && x.tier === 1) plAgree(x);
-    G.expRank = {}; for (const k of LG_KEYS) G.leagues[k].clubs.map(CL).sort((a, b) => (b.lvl || 0) - (a.lvl || 0)).forEach((c, i) => G.expRank[c.id] = i + 1); }
+    // (1.2.335) Expected by the squads they actually have (the best sixteen players, so depth counts), not by the club's
+    // usual standard: a club that has sold its stars isn't still expected to finish 3rd.
+    const sq = c => { const o = c.squad.map(P).filter(p => p && !p.loan).map(p => p.ovr).sort((a, b) => b - a).slice(0, 16); return o.length ? o.reduce((a, b) => a + b, 0) / o.length : c.lvl || 0; };
+    G.expRank = {}; for (const k of LG_KEYS) G.leagues[k].clubs.map(CL).map(c => [c, sq(c)]).sort((a, b) => b[1] - a[1]).forEach(([c], i) => G.expRank[c.id] = i + 1); }
   if (w === JAN[0] || w === JAN[2]) foreignLoans();
   chargesWeek();
   // (1.2.151) Mid-season: the forecast stops using your pre-season budget and follows your position. A reminder to look.
@@ -359,9 +362,11 @@ function endSeason() {
   // The season's shocks, in the top two divisions and yours.
   for (const k of LG_KEYS) { const L = LEAGUES[k]; if (L.tier > 2 && k !== mine.lg) continue; const ids = table(k).map(r => r.id), n = ids.length;
     ids.forEach((id, i) => { const c = CL(id), e = (G.expRank || {})[id]; if (!e) return; const pos = i + 1;
-      if (pos === 1 && e >= 7) story(`Shock champions: ${c.name}, expected around ${ord(e)}, win the ${L.name}.`, "shock", 3);
-      else if (e <= 4 && pos > n - (L.down || 3) - 2) story(`${c.name}, expected to finish around ${ord(e)}, ${pos > n - (L.down || 3) ? "are relegated" : "end up in a relegation fight"} (${ord(pos)}).`, "shock", 3);
-      else if (e >= n - 5 && pos <= (L.tier === 1 ? 4 : 2)) story(`${c.name}, tipped to struggle, finish ${ord(pos)} in the ${L.name}.`, "shock", 2); }); }
+      // (1.2.335) Rarer: champions from 8th or lower, a top-three favourite relegated (or a top-two one in a fight), a
+      // bottom-three pick in the top four (top two below the Premier).
+      if (pos === 1 && e >= 8) story(`Shock champions: ${c.name}, expected around ${ord(e)}, win the ${L.name}.`, "shock", 3);
+      else if (e <= 3 && pos > n - (L.down || 3) || e <= 2 && pos > n - (L.down || 3) - 2) story(`${c.name}, expected to finish around ${ord(e)}, ${pos > n - (L.down || 3) ? "are relegated" : "end up in a relegation fight"} (${ord(pos)}).`, "shock", 3);
+      else if (e >= n - 2 && pos <= (L.tier === 1 ? 4 : 2)) story(`${c.name}, tipped to struggle, finish ${ord(pos)} in the ${L.name}.`, "shock", 2); }); }
   // Apply the moves
   G.lgWas = { y: G.year, m: Object.fromEntries(G.clubs.filter(x => x.lg).map(x => [x.id, x.lg])) };  // (1.2.162) the leagues the season was played in, for players' season rows
   // (1.2.294) Once a season: a season's end that crashed and was run again used to apply the moves a second time

@@ -1144,7 +1144,7 @@ function poHTML(po, last) {
     ${po.semis.map(([h, a], i) => tie(h, a, `Semi-final ${i + 1}`)).join("")}
     ${po.final ? tie(po.final[0], po.final[1], "Final") : `<div class="row small muted" style="padding:4px 0">Final: winners of the semi-finals, at a neutral ground</div>`}</section>`;
 }
-const STORY_ICON = { deduction: "−", appeal: "⚖", admin: "!", takeover: "£", sack: "✕", uefa: "★", record: "€", clause: "⇄", statement: "€", shock: "⚡", find: "✦" };
+const STORY_ICON = { deduction: "−", appeal: "⚖", admin: "!", takeover: "£", sack: "✕", uefa: "★", record: "€", clause: "⇄", statement: "€", shock: "⚡", find: "✦", scandal: "!" };
 let STORY_Y = null;
 function storiesHTML() {
   const S = G.stories || {}, ys = Object.keys(S).map(Number).sort((a, b) => b - a); if (!ys.length) return "";

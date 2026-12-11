@@ -999,5 +999,6 @@ function caughtCooking(c) {
   c.rep = Math.max(5, Math.min(c.rep, TIER_REP[5])); c.debt = 0; c.ded = 0; delete c.splash; delete c.cook; c.chase = 0;
   c.own = newOwner(c, pick(["local", "fanowned", "moneyball"])); aiSquadCheck(c, false); c.lvl = clubStandard(c);
   G.cook = null; G.cookNext = G.year + ri(10, 18);
+  story(`Scandal: ${c.name}'s owner is caught cooking the books. The club is thrown out of the ${from} into the ${LEAGUES[c.lg].name}.`, "scandal", 3);
   news(`SCANDAL: ${c.name}'s owner ${old} has been caught cooking the books, hiding about ${money(hole)} of losses. The club is thrown out of the ${from} into the ${LEAGUES[c.lg].name} and ${old} is forced to sell to ${c.own.name}. ${gone.length} players' contracts are torn up and they're free agents${swap ? `; ${swap.name} move up to take the vacant place in the ${from}, and a club from each division below moves up behind them` : ""}.`, true);
 }

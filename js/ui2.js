@@ -1094,7 +1094,7 @@ function storylines() {
       const big = best <= 2 || maj.length;
       if (big && nowT - best >= 3 || big && low - best >= 4) {
         const glory = maj.slice(-2).map(t => `${t[1]} winners in ${seasonLabel(t[0])}`);
-        out.giants.push({ c, d: low - best + (nowT - best), y: bestY, t: `${glory.length ? glory.join(", ") + ". " : ""}In the ${TIER_NAME[best]} as late as ${seasonLabel(bestY)}${lowR && tierOf(lowR[1]) > nowT ? `${lowR[0] === bestY + 1 ? `, then straight down to the ${lname(lowR[1])} the very next season` : `, down to the ${lname(lowR[1])} by ${seasonLabel(lowR[0])}`}. Now climbing back: ${LEAGUES[c.lg].name}.` : `. Now in the ${LEAGUES[c.lg].name}.`}` });
+        out.giants.push({ c, d: low - best + (nowT - best), y: bestY, t: `${glory.length ? glory.join(", ") + ". " : ""}In the ${TIER_NAME[best]} as late as ${seasonLabel(bestY)}${lowR && tierOf(lowR[1]) > nowT ? `${lowR[0] === bestY + 1 && tierOf(lowR[1]) - best >= 2 ? `, then thrown down to the ${lname(lowR[1])} the next season when the owner was caught cooking the books` : lowR[0] === bestY + 1 ? `, then straight down to the ${lname(lowR[1])} the very next season` : `, down to the ${lname(lowR[1])} by ${seasonLabel(lowR[0])}`}. Now climbing back: ${LEAGUES[c.lg].name}.` : `. Now in the ${LEAGUES[c.lg].name}.`}` });
       }
       // Climbs from nowhere: up three or more divisions from their low point.
       const worst = Math.max(...L.map(r => tierOf(r[1]))), wY = Math.max(...L.filter(r => tierOf(r[1]) === worst).map(r => r[0]));
@@ -1133,7 +1133,7 @@ function storylines() {
   const S = G.stories || {}, sacks = {};
   for (const [y, list] of Object.entries(S)) for (const s of list) {
     if (s.k === "shock" && s.i >= 3) out.shocks.push({ y: +y, t: s.t });
-    if (s.k === "admin" || s.k === "uefa" && /ban/.test(s.t)) out.turmoil.push({ y: +y, t: s.t });
+    if (s.k === "admin" || s.k === "scandal" || s.k === "uefa" && /ban/.test(s.t)) out.turmoil.push({ y: +y, t: s.t });
     if (s.k === "sack" && +y >= Y - 3) { const n = s.t.split(" sack ")[0]; sacks[n] = (sacks[n] || 0) + 1; }
   }
   for (const n of Object.keys(sacks)) if (sacks[n] >= 3) out.turmoil.push({ y: Y, t: `${n} have sacked ${sacks[n]} managers in the last few seasons.`, d: sacks[n] });
