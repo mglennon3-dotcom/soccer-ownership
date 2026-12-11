@@ -507,7 +507,7 @@ function yearTurnover() {
     const lgClub = p.loanedAt && p.loanedAt.y === G.year && !splitLoan ? G.clubs.find(x => x.short === p.loanedAt.short && (!x.gone || x.abroad)) : p.club >= 0 ? CL(p.club) : null;
     (p.prog ||= []).push([G.year, p.age, p.ovr, club, here[0], here[1], here[2], p.pot, 0, p.wage, lgKeyWas(lgClub)]);  // [10] the league that season (1.2.162)  // [8] spare, [9] his wage that season if (p.prog.length > 10) p.prog.shift();
     wrecSeason(p);  // (1.2.159) all-time season records, before the numbers are cleared
-    p.tot[0] += p.s.app; p.tot[1] += p.s.g; p.age++;
+    p.tot[0] += p.s.app; p.tot[1] += p.s.g; if (p.s.sub) p.tsub = (p.tsub || 0) + p.s.sub; p.age++;
     if (p.acad && p.age === 18 && p.club === G.club) (G.turn18 ||= []).push(p.id);  // your academy players turning 18: you're asked (see turn18Ask)
     // AI wages drift toward what the club pays for the player's rating: about a third of the gap a year, down as he declines, up as he improves.
     if (p.club >= 0 && !isMine(CL(p.club)) && !p.acad && !p.loan && p.stunC !== p.club) { /* a statement signing keeps his huge wage while he stays */ const go = aiWage(p, CL(p.club)); p.wage = Math.round((p.wage + (go - p.wage) * .35) / 100) * 100; }

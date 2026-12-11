@@ -504,7 +504,7 @@ function playMatch(h, a, neutral, fr, kind) {
     if (REP) { const side = c === H ? 0 : 1; [...off].forEach((id, i) => { if (subs[i]) REP.sub[side].push([offAt[i], id, subs[i].id]); }); for (const q of subs) if (!inj0.has(q.id)) inj0.set(q.id, q.inj || 0); }
     const ragged = (pz === PSIZE.wide && clubStyle(c) === "press" ? 1.25 : 1) * (STYLE_TIRE[clubStyle(c)] || 1);
     for (const { p } of xi) { tire(p, (off.has(p.id) ? .7 : 1) * ragged, fr); if (fr) { if (R() < .5) injuryCheck(p, pq); continue; } if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.min = (p.s.min || 0) + (offMin.get(p.id) || 90); injuryCheck(p, pq); }
-    for (const [i, p] of subs.entries()) { tire(p, .35, fr); if (fr) continue; p.s.min = (p.s.min || 0) + 90 - (offAt[i] || 70); if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.sub = (p.s.sub || 0) + 1; if (p.club >= 0) { const b = scOf(p).by[p.club]; b[3] = (b[3] || 0) + 1; } if (R() < .4) injuryCheck(p, pq); }
+    for (const [i, p] of subs.entries()) { tire(p, .35, fr); if (fr) continue; p.s.min = (p.s.min || 0) + 90 - (offAt[i] || 70); if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.sub = (p.s.sub || 0) + 1; subTrack(p); if (p.club >= 0) { const b = scOf(p).by[p.club]; b[3] = (b[3] || 0) + 1; } if (R() < .4) injuryCheck(p, pq); }
   }
   if (!fr && !kind) for (const [xi, conceded] of [[xh, ag], [xa, hg]]) { const gk = xi.find(o => o.slot === "GK"); if (gk && !conceded) lsOf(gk.p).cs++; }  // a league clean sheet for the keeper
   if (!fr) applyCards(CARDS, [H, A]);
@@ -545,7 +545,7 @@ const ssOf = p => p.ss && p.ss.y === G.year ? p.ss : (p.ss = { y: G.year, L: [0,
 // This season, club by club (p.sc.by[club] = [apps, goals, assists]): a player who moves mid-season keeps each club's share.
 // Started part-way through a season (an old save), his games so far go to the club he's at.
 const scOf = p => p.sc && p.sc.y === G.year ? p.sc : (p.sc = { y: G.year, by: p.club >= 0 && p.s && p.s.app ? { [p.club]: [p.s.app, p.s.g, p.s.a, p.s.sub || 0] } : {} });
-const seasonAt = (p, cid) => { const S = p.sc && p.sc.y === G.year && p.sc.by[cid]; return S || (p.sc && p.sc.y === G.year ? [0, 0, 0] : p.club === cid ? [p.s.app, p.s.g, p.s.a] : [0, 0, 0]); };
+const seasonAt = (p, cid) => { const S = p.sc && p.sc.y === G.year && p.sc.by[cid]; return S || (p.sc && p.sc.y === G.year ? [0, 0, 0] : p.club === cid ? [p.s.app, p.s.g, p.s.a, p.s.sub || 0] : [0, 0, 0]); };
 // His season for his current club only (apps, goals, assists, sub appearances): what your squad screens count.
 const myS = p => { const v = p.club >= 0 ? seasonAt(p, p.club) : [p.s.app, p.s.g, p.s.a], split = p.sc && p.sc.y === G.year && p.sc.by[p.club];
   return { app: v[0], g: v[1], a: v[2], sub: split ? split[3] || 0 : p.s.sub || 0 }; };
@@ -554,6 +554,9 @@ const goneFrom = c => Object.values(G.players).filter(p => p.club !== c.id && p.
 const seasonPlayers = c => [...c.squad.map(P).filter(Boolean), ...goneFrom(c)];
 const clubS = (p, cid) => { if (p.club === cid) return myS(p); const v = seasonAt(p, cid); return { app: v[0] || 0, g: v[1] || 0, a: v[2] || 0, sub: v[3] || 0 }; };
 function addStat(p, k) { if (p.club >= 0) (scOf(p).by[p.club] ||= [0, 0, 0])[k]++; const t = MATCH_CT; ssOf(p)[t][k]++; ((p.ct ||= { L: [0, 0, 0], C: [0, 0, 0], E: [0, 0, 0] })[t])[k]++; p.s[["app", "g", "a"][k]]++; if (p.club >= 0) ((p.cs ||= {})[p.club] ||= [0, 0, 0])[k]++; }
+// (1.2.333) Appearances off the bench, by competition and by club, so they show as starts (subs).
+function subTrack(p) { const t = MATCH_CT, x = ssOf(p)[t]; x[3] = (x[3] || 0) + 1; const y = (p.ct ||= { L: [0, 0, 0], C: [0, 0, 0], E: [0, 0, 0] })[t]; y[3] = (y[3] || 0) + 1;
+  if (p.club >= 0 && p.cs && p.cs[p.club]) p.cs[p.club][3] = (p.cs[p.club][3] || 0) + 1; }
 const LONG_INJ = 6;  // weeks out that make an injury long-term (the insurance pays out on these too)
 function injuryCheck(p, pq) {
   const c = CL(p.club), tl = isMine(c) ? c.fac.train.lvl : c.train, surf = pq != null && pq < 60 ? 1 + (60 - pq) / 50 : 1;
