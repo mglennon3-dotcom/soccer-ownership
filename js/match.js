@@ -445,7 +445,8 @@ function emergencyXI(c) {
    A booking: about one in eight starters a game (a centre-back or holding midfielder more, a keeper rarely); five
    yellows in a season is a one-game ban, ten two games, fifteen three. A red: a straight one about once in 250 starts
    (three games), or a second yellow (one game). A player's aggression scales all of it. Bans are served in the club's next competitive games. */
-const YC_P = { GK: .03, CB: .15, FB: .13, DM: .17, CM: .12, AM: .08, W: .08, ST: .1 };
+// (1.2.346) About a quarter more bookings (about 3.4 a game, as in English football), fewer reds (about 0.12 a game).
+const YC_P = { GK: .04, CB: .19, FB: .165, DM: .215, CM: .15, AM: .1, W: .1, ST: .125 };
 /* Aggression (1-100, about 50 on average; shown 1-20): a hard tackler or a physical player more, a defender or holding
    midfielder more again. It scales his chance of a booking or a red: from about half the usual for the calmest to
    about one and a half times for the most aggressive. Fixed for life once drawn. */
@@ -455,8 +456,8 @@ function cardsFor(sides) {
   const out = [];
   for (const [xi, side] of sides) for (const { p, slot } of xi) {
     const k = aggK(p);
-    if (R() < .004 * k) { out.push({ p, side, red: "straight", m: ri(5, 89) }); continue; }
-    if (R() < (YC_P[slot] || .1) * k) { const m = ri(10, 88); out.push({ p, side, yellow: true, m }); if (R() < .025 * k) out.push({ p, side, red: "second", m: ri(m + 1, 90) }); }
+    if (R() < .0025 * k) { out.push({ p, side, red: "straight", m: 5 + Math.floor(84 * Math.sqrt(R())) }); continue; }  // later in the game more often
+    if (R() < (YC_P[slot] || .1) * k) { const m = ri(10, 88); out.push({ p, side, yellow: true, m }); if (R() < .018 * k) out.push({ p, side, red: "second", m: ri(m + 1, 90) }); }
   }
   return out;
 }
@@ -505,7 +506,7 @@ function playMatch(h, a, neutral, fr, kind) {
   /* (1.2.154) Cards. Each starter may be booked (defenders and holding midfielders most, keepers least); now and then one
      is sent off, straight or for a second yellow. A red card hurts his side for the rest of the game. */
   const CARDS = fr ? [] : cardsFor([[xh, 0], [xa, 1]]);
-  for (const k of CARDS) if (k.red) { const left = (90 - k.m) / 90; if (k.side === 0) { lh *= 1 - .3 * left; la *= 1 + .25 * left; } else { la *= 1 - .3 * left; lh *= 1 + .25 * left; } }
+  for (const k of CARDS) if (k.red) { const left = (90 - k.m) / 90; if (k.side === 0) { lh *= 1 - .6 * left; la *= 1 + .45 * left; } else { la *= 1 - .6 * left; lh *= 1 + .45 * left; } }
   // (1.2.250) Diminishing returns at the top end: a side far better than its opponent (a club that has outgrown its
   // division, a cup mismatch) wins comfortably, but its expected goals level off towards about 3.2 instead of running
   // to 6 (which gave 7-0s and 12-0s). Ordinary games, nearly all under 2.2, are untouched.
@@ -578,6 +579,7 @@ function playMatch(h, a, neutral, fr, kind) {
    broken up by a tackle or interception (and often cleared), and a goal leaves one defender beaten. Each player then
    gets a rating out of 10, by Touchline's formula: 6 for turning up, plus what he did, the result, and a little luck. */
 const MSX = { sh: 0, sot: 1, xg: 2, kp: 3, xa: 4, tk: 5, int: 6, clr: 7, bk: 8, sv: 9, bt: 10, rt: 11, rn: 12, pm: 13 };
+const POTM_WIN = .2;
 const RTW = { base: 6, off: .75, res: .4, g: 1.15, a: .85, xg: .25, miss: .4, kp: .5, xa: .9, sot: .12, tk: .22, int: .2, clr: .09, bk: .3, bt: .45, sv: .4, cs: .8, ga: .25, noise: .45 };
 const POSS_STYLE = { possession: 6, press: 2, wing: 1, direct: -3, counter: -5, defensive: -6 };
 const CHANCE_SPREAD = () => -Math.log((1 - R()) * (1 - R())) / 2;  // mean 1: mostly half-chances, the odd sitter
@@ -637,8 +639,9 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
     let rt = W.base + m * ctx + did; if (yel.has(p.id)) rt -= .2; if (red.has(p.id)) rt -= 2;
     rate[p.id] = Math.round(clamp(rt, 3, 10) * 10) / 10;
   }
+  // (1.2.341) Player of the match: (1.2.346) the winning side's players are favoured, as with a real panel's pick.
   // (1.2.341) Player of the match: the best rating (on the winning side if it's a tie), counted in his season.
-  let pm = null, pmv = -1; for (const side of [0, 1]) for (const w of WIN[side].values()) { const v = rate[w.p.id] + (goals[side] > goals[1 - side] ? .001 : 0); if (v > pmv) { pmv = v; pm = w.p.id; } }
+  let pm = null, pmv = -1; for (const side of [0, 1]) for (const w of WIN[side].values()) { const v = rate[w.p.id] + (goals[side] > goals[1 - side] ? POTM_WIN : 0); if (v > pmv) { pmv = v; pm = w.p.id; } }
   // Into each player's season.
   for (const side of [0, 1]) for (const w of WIN[side].values()) {
     const p = w.p, x = ps.get(p.id), v = (p.s.x ||= Array(14).fill(0));
