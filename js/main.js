@@ -1447,6 +1447,8 @@ function fixDouble2028(c) {
       if (p.ls && p.ls.y === Y && p.ls.cs && p.cst) p.cst -= p.ls.cs; }
   }
   const W = G.wrec && G.wrec.sea; if (W) for (const k of Object.keys(W)) { const seen = new Set(); W[k] = W[k].filter(e => { if (e.y !== Y) return true; if (seen.has(e.id)) return false; seen.add(e.id); return true; }); }
+  // The play-off finals were played twice; promotion went by the first, so the record keeps the first.
+  for (const x of Object.values(G.poLast || {})) if (x && x.res && x.res.length === 4) { x.res.pop(); x.win = x.res[2].w; }
   for (const s of Object.values(c.staff || {})) if (s) s.age--;
   for (const U of Object.values(G.pools || {})) for (const s of U.list || []) s.age--;
   for (const x of G.clubs) if (x && x.coach && !isMine(x) && x.coach.age) x.coach.age--;
