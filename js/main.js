@@ -873,6 +873,7 @@ function upgradeSave() {
   // (1.2.362) One-off: Porthgwarra FC's 2028 season end ran twice (an error stopped it halfway, Continue ran it again).
   if (!G.fixDbl28) { G.fixDbl28 = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && (c.trophies || []).filter(t => t[0] === 2028 && t[1] === "Regional League South").length === 2) try { fixDouble2028(c); } catch (e) { console.error("fix 2028", e); } }
   // (1.2.363) ...and the rest of what it doubled: players' honours (titles, promotions, awards), retired players' records, news.
+  if (!G.fixDbl28c) { G.fixDbl28c = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028c(c); } catch (e) { console.error("fix 2028c", e); } }
   if (!G.fixDbl28b) { G.fixDbl28b = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028b(c); } catch (e) { console.error("fix 2028b", e); } }
   if (!G.midInt1) { G.midInt1 = true; if (G.club != null && G.acadOnly && G.phase === "season" && G.week >= MID_INTAKE_WK) midIntake(); }
   if (!G.intake2) { G.intake2 = true; if (G.club != null && my() && my().fac.acad.lvl) { youthIntake(my()); saveGame(); } }
@@ -1463,6 +1464,25 @@ function fixDouble2028(c) {
 }
 
 // (1.2.363) The second part of the 2028 repair: one copy of each 2028 entry where the second run added an identical one.
+function fixDouble2028c(c) {
+  // The 2028 season's end ran twice: the second run paid the merit, TV and promotion-bonus money again (into a fresh
+  // ledger that then replaced the season's accounts), raised wages a second time and counted contracts down again.
+  const out = [], Y = 2028, h = G.history[0], fl = c.finLast || {};
+  { const x = (fl.prize || 0) + (fl.tv || 0) + (fl.spons || 0);
+    if (h && h.y === Y && x && Math.round(h.inc) === x) { c.cash -= x; const loss = Math.max(0, (h.cost || 0) - x); G.taxLoss = Math.max(0, (G.taxLoss || 0) - loss);
+      fl.prize = 0; fl.tv = 0; fl.spons = 0; h.inc = 0; out.push(`the ${money(x)} of prize, TV and sponsor money paid a second time is taken back`); } }
+  const twice = [];
+  for (const p of c.squad.map(P)) { const L = p && p.payLog; if (!L || L.length < 2) continue; const [a, b] = L;
+    if (a.y === Y && b.y === Y && a.why === "promotion clause" && b.why === "promotion clause" && p.wage === a.to) {
+      p.wage = a.from; if (b.yrs > p.yrs) p.yrs = b.yrs; L.shift(); twice.push(p.name); } }
+  if (twice.length) out.push(`the promotion clause applied twice for ${twice.join(", ")}: their wages and contract lengths are back to what they should be`);
+  { const ended = n => G.news.filter(m => m && m.y === Y && m.w === "Play-offs" && m.t.startsWith(`${n}'s contract as `) && m.t.includes("has ended"));
+    const st = Object.values(c.staff).filter(Boolean);
+    if (st.some(s => ended(s.name).length >= 2)) for (const s of st) { const e = ended(s.name);
+      if (e.length === 1 && s.yrs <= 0) { s.yrs = 1; delete s.expiring; G.news = G.news.filter(m => m !== e[0]); out.push(`${s.name}'s contract hadn't really ended: a year is left on it`); }
+      else if (e.length >= 2) G.news = G.news.filter(m => !e.slice(1).includes(m)); } }
+  if (out.length) news(`Correction (2028 season's end): ${out.join("; ")}. Club cash: ${money(c.cash)}. The 2028 accounts were overwritten by the repeat and can't be recovered.`, true);
+}
 function fixDouble2028b(c) {
   const Y = 2028, key = x => JSON.stringify(x), once = (L, isY) => { if (!Array.isArray(L)) return L; const seen = new Set(); return L.filter(x => { if (!isY(x)) return true; const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
   const yr = x => Array.isArray(x) && x[0] === Y;
