@@ -870,6 +870,8 @@ function upgradeSave() {
   if (!G.retro40) { G.retro40 = true; if (G.club != null) retroCosts(my()); }
   if (!G.pay8) { G.pay8 = true; if (G.club != null) for (const st of Object.values(my().staff).filter(Boolean)) { const w = Math.ceil(effDemand(st) / 1000) * 1000; if (st.wage > w) st.wage = w; } }
   // (1.2.360) One-off: an academy-only save already past this season's mid-season intake gets it now.
+  // (1.2.362) One-off: Porthgwarra FC's 2028 season end ran twice (an error stopped it halfway, Continue ran it again).
+  if (!G.fixDbl28) { G.fixDbl28 = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && (c.trophies || []).filter(t => t[0] === 2028 && t[1] === "Regional League South").length === 2) try { fixDouble2028(c); } catch (e) { console.error("fix 2028", e); } }
   if (!G.midInt1) { G.midInt1 = true; if (G.club != null && G.acadOnly && G.phase === "season" && G.week >= MID_INTAKE_WK) midIntake(); }
   if (!G.intake2) { G.intake2 = true; if (G.club != null && my() && my().fac.acad.lvl) { youthIntake(my()); saveGame(); } }
 }
@@ -1421,3 +1423,32 @@ window.addEventListener("resize", () => floatHead(true));
 // iPhones close web apps in the background without warning: save whenever the game is put away.
 document.addEventListener("visibilitychange", () => { if (document.hidden && G && G.club != null) saveGame(); });
 window.addEventListener("pagehide", () => { if (G && G.club != null) saveGame(); });
+
+/* (1.2.362) Undo what the second run of 2028's season end doubled: titles (and the "double" it gave you), the foreign
+   champions the first run crowned, a second set of 2028 history rows and the season counted twice in career totals,
+   season records listed twice, everyone a year too old (players before the second run's first new player, staff,
+   managers), and the second academy intake. */
+function fixDouble2028(c) {
+  const Y = 2028, B = 13701, msgs = [];
+  for (const x of G.clubs) if (x && x.trophies) { const seen = new Set(); x.trophies = x.trophies.filter(t => { if (t[0] !== Y) return true; if (seen.has(t[1])) return false; seen.add(t[1]); return true; }); }
+  for (const [code, L] of Object.entries(G.fchamps || {})) { const ys = L.filter(e => e[0] === Y); if (ys.length < 2) continue; const [a, b] = ys; L.splice(L.indexOf(a), 1);
+    if (a[1] !== b[1]) { const x = CL(a[1]), nm = `${COUNTRY[code].name} champions`; if (x && x.trophies) { const i = x.trophies.findIndex(t => t[0] === Y && t[1] === nm); if (i >= 0) x.trophies.splice(i, 1); } } }
+  if (G.achs) delete G.achs["double." + Y];
+  const dbl = /^🏅 The double: (.+) and \1$/; G.news = G.news.filter(n => !dbl.test(n.t)); G.inbox = G.inbox.filter(m => !dbl.test(m.title || ""));
+  // The second intake (still in your academy) goes.
+  const extra = c.squad.map(id => G.players[id]).filter(p => p && p.id >= B && p.acad && p.yAcad === c.id && p.hist && p.hist[0] && p.hist[0][0] === Y);
+  for (const p of extra) { c.squad = c.squad.filter(id => id !== p.id); delete G.players[p.id]; G.inbox = G.inbox.filter(m => m.pid !== p.id); }
+  for (const p of Object.values(G.players)) { if (!p) continue;
+    if (p.id < B) p.age--;
+    const rows = (p.prog || []).filter(r => r[0] === Y);
+    if (p.id >= 11964 && p.id < B) { p.prog = (p.prog || []).filter(r => r[0] !== Y); continue; }  // new in the first run: no 2028 season to record
+    if (rows.length >= 2 && rows.length % 2 === 0) { for (const r of rows.slice(rows.length / 2)) p.prog.splice(p.prog.lastIndexOf(r), 1);
+      if (p.last && p.tot) { p.tot[0] -= p.last.app || 0; p.tot[1] -= p.last.g || 0; }
+      if (p.ls && p.ls.y === Y && p.ls.cs && p.cst) p.cst -= p.ls.cs; }
+  }
+  const W = G.wrec && G.wrec.sea; if (W) for (const k of Object.keys(W)) { const seen = new Set(); W[k] = W[k].filter(e => { if (e.y !== Y) return true; if (seen.has(e.id)) return false; seen.add(e.id); return true; }); }
+  for (const s of Object.values(c.staff || {})) if (s) s.age--;
+  for (const U of Object.values(G.pools || {})) for (const s of U.list || []) s.age--;
+  for (const x of G.clubs) if (x && x.coach && !isMine(x) && x.coach.age) x.coach.age--;
+  news(`Correction: the end of the 2028 season ran twice. The second academy intake (${extra.length} players) has gone, everyone's age is right again, the league title is counted once, and the season's numbers aren't counted twice in career records.`, true);
+}
