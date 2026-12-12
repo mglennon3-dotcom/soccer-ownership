@@ -876,6 +876,7 @@ function upgradeSave() {
   if (!G.fixDbl28c) { G.fixDbl28c = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028c(c); } catch (e) { console.error("fix 2028c", e); } }
   if (!G.fixDbl28b) { G.fixDbl28b = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028b(c); } catch (e) { console.error("fix 2028b", e); } }
   if (!G.fixDbl28d) { G.fixDbl28d = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28 && G.year === 2029) try { fixDouble2028d(c); } catch (e) { console.error("fix 2028d", e); } }
+  if (!G.fixDbl28e) { G.fixDbl28e = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28 && G.year === 2029) try { fixDouble2028e(c); } catch (e) { console.error("fix 2028e", e); } }
   if (!G.midInt1) { G.midInt1 = true; if (G.club != null && G.acadOnly && G.phase === "season" && G.week >= MID_INTAKE_WK) midIntake(); }
   if (!G.intake2) { G.intake2 = true; if (G.club != null && my() && my().fac.acad.lvl) { youthIntake(my()); saveGame(); } }
 }
@@ -1472,17 +1473,18 @@ function fixDouble2028c(c) {
   { const x = (fl.prize || 0) + (fl.tv || 0) + (fl.spons || 0);
     if (h && h.y === Y && x && Math.round(h.inc) === x) { c.cash -= x; const loss = Math.max(0, (h.cost || 0) - x); G.taxLoss = Math.max(0, (G.taxLoss || 0) - loss);
       fl.prize = 0; fl.tv = 0; fl.spons = 0; h.inc = 0; out.push(`the ${money(x)} of prize, TV and sponsor money paid a second time is taken back`); } }
-  const twice = [];
+  const twice = []; let extra = 0;
   for (const p of c.squad.map(P)) { const L = p && p.payLog; if (!L || L.length < 2) continue; const [a, b] = L;
     if (a.y === Y && b.y === Y && a.why === "promotion clause" && b.why === "promotion clause" && p.wage === a.to) {
-      p.wage = a.from; if (b.yrs > p.yrs) p.yrs = b.yrs; L.shift(); twice.push(p.name); } }
-  if (twice.length) out.push(`the promotion clause applied twice for ${twice.join(", ")}: their wages and contract lengths are back to what they should be`);
+      extra += a.to - a.from; p.wage = a.from; if (b.yrs > p.yrs) p.yrs = b.yrs; L.shift(); twice.push(p.name); } }
+  const back = G.year === Y + 1 ? Math.round(extra * wkIdx() / YEAR_TICKS()) : 0; if (back > 0) c.cash += back;  // the extra wages paid since
+  if (twice.length) out.push(`the promotion clause applied twice for ${twice.join(", ")}: their wages and contract lengths are back to what they should be${back > 0 ? ` and the ${money(back)} overpaid since is refunded` : ""}`);
   { const ended = n => G.news.filter(m => m && m.y === Y && m.w === "Play-offs" && m.t.startsWith(`${n}'s contract as `) && m.t.includes("has ended"));
     const st = Object.values(c.staff).filter(Boolean);
     if (st.some(s => ended(s.name).length >= 2)) for (const s of st) { const e = ended(s.name);
       if (e.length === 1 && s.yrs <= 0) { s.yrs = 1; delete s.expiring; G.news = G.news.filter(m => m !== e[0]); out.push(`${s.name}'s contract hadn't really ended: a year is left on it`); }
       else if (e.length >= 2) G.news = G.news.filter(m => !e.slice(1).includes(m)); } }
-  if (out.length) news(`Correction (2028 season's end): ${out.join("; ")}. Club cash: ${money(c.cash)}. The 2028 accounts were overwritten by the repeat and can't be recovered.`, true);
+  if (out.length) news(`Correction (2028 season's end): ${out.join("; ")}. Club cash: ${money(c.cash)}. The detailed 2028 accounts were overwritten by the repeat.`, true);
 }
 function fixDouble2028d(c) {
   // More of the repeated 2028 season end: other clubs' contracts counted down twice, reputation drifted twice, and
@@ -1510,6 +1512,40 @@ function fixDouble2028d(c) {
       if (p.tsub && p.tot) p.tsub = Math.max(0, Math.round(p.tsub - p.tsub * a / (p.tot[0] + a))); }
     if (n) done.push(`${n} players' match stats count 2028 once`); }
   if (done.length) news(`Correction (2028 season's end): ${done.join("; ")}.`, true);
+}
+function fixDouble2028e(c) {
+  // The money side of the repeated 2028 season end. Your spending-rule record got a second, bogus 2028 entry (the
+  // real one gives back the season's income). Every other club's accounts ran twice: the owner paid for a loss (or took
+  // his share of a profit) twice, debts were paid down twice, the spending-rule record got a second 2028 entry, and
+  // the summer's first transfers were booked to 2028. The repeat also re-judged the squad cost rule after the first
+  // run's summer signings: one UEFA fine and three points deductions that shouldn't have happened, and one club's
+  // proper deduction replaced by a smaller one.
+  const Y = 2028, done = [];
+  { const P2 = c.psr || [], h = G.history[0], bad = P2[P2.length - 1];
+    if (bad && P2.length >= 2 && bad[0] === 9500 && bad[1] === 39500) {  // (prize, TV and bonus money less the grading works)
+      P2.pop(); const real = P2[P2.length - 1]; if (real && h && h.y === Y) { h.inc = real[1]; h.cost = real[1] - real[0]; }
+      done.push("your spending-rule record has the real 2028 season again (the season's history line shows its income, and costs before academy and building spending)"); } }
+  let n = 0, w = 0;
+  for (const x of G.clubs) { if (!x || x.abroad || x.gone || isMine(x)) continue; const f = x.aiFin, P2 = x.psr || [], o = x.own;
+    if (!f || f.y !== Y || !P2.length || P2[P2.length - 1][0] !== f.net || P2[P2.length - 1][1] !== f.inc) continue;
+    P2.pop(); if (x.fee3 && x.fee3.length) x.fee3.pop(); x.tnet = (x.tnet || 0) + f.fees; if (x.feeAvg != null) x.feeAvg = Math.round(2 * x.feeAvg - f.fees);
+    if (x.debt) x.debt = Math.round(x.debt / .955);
+    if (o && o.style !== "fanowned" && !(o.since >= Y)) { const d = f.net < 0 ? f.net : f.net * (o.style === "stripper" ? 1 : OWNER_TAKE); o.wealth = Math.max(0, Math.round(o.wealth - d)); w += Math.abs(d); }
+    if (o) o.lost = Math.max(0, (o.lost || 0) - Math.max(0, -f.net)); n++; }
+  if (n) done.push(`${n} other clubs' accounts count 2028 once (their owners' money is back where it was)`);
+  // The second UEFA fine: the newer of two 2028 fines on the same club goes back to its owner.
+  { const fines = G.news.filter(m => m && m.y === Y && m.w === "Play-offs" && /^UEFA fine /.test(m.t)), seen = new Set(), val = t => { const m = t.match(/€([\d.,]+)(k|M)?/); return m ? parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1) : 0; };
+    for (const m of fines.slice().reverse()) { const nm = m.t.slice(10, m.t.indexOf(" €")); if (!seen.has(nm)) { seen.add(nm); continue; }
+      const x = G.clubs.find(y => y && y.name === nm && !y.abroad); if (x && x.own) { x.own.wealth += val(m.t); G.news = G.news.filter(z => z !== m); done.push(`${nm}'s second UEFA fine (${money(val(m.t))}) is refunded`); } } }
+  // Points deductions: the first run's stand; the repeat's go.
+  { const ch = (G.charges || []).filter(x => x.y === Y && x.why === "breaking the squad cost rule"), fix = [];
+    const fixed = { "Gilwell Rovers": 6, "Halgate Athletic": 0, "Chiphurst Town": 0, "Penwood Albion": 0 };
+    const run2 = ch.filter(x => CL(x.id) && fixed[CL(x.id).name] != null && x.pen === 3);
+    if (ch.length === 5 && run2.length === 4) { G.charges = G.charges.filter(x => !run2.includes(x));
+      for (const x of run2) { const k = CL(x.id), want = fixed[k.name], d = want - 3; k.ded = Math.max(0, (k.ded || 0) + d); const row = G.leagues[k.lg] && G.leagues[k.lg].tab && G.leagues[k.lg].tab[k.id]; if (row) row.pts -= d;
+        if (!want && k.scrBan === Y + 1) delete k.scrBan; fix.push(want ? `${k.name} serve their original ${want}-point deduction` : `${k.name}'s 3-point deduction is cancelled`); }
+      done.push(fix.join(", ")); } }
+  if (done.length) news(`Correction (2028 season's end, the money): ${done.join("; ")}.`, true);
 }
 function fixDouble2028b(c) {
   const Y = 2028, key = x => JSON.stringify(x), once = (L, isY) => { if (!Array.isArray(L)) return L; const seen = new Set(); return L.filter(x => { if (!isY(x)) return true; const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
