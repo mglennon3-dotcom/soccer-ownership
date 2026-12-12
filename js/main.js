@@ -880,6 +880,8 @@ function upgradeSave() {
   if (!G.fixDbl28f) { G.fixDbl28f = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28 && G.year === 2029) try { fixDouble2028f(c); } catch (e) { console.error("fix 2028f", e); } }
   // (1.2.368) Porthgwarra FC: Ivan Conti back on a three-year contract as manager, at his current wage.
   // (1.2.369) Porthgwarra FC: Roy Matthews and Alf Pascoe settle again (their deadline-day bids arrived after the window).
+  // (1.2.371) A player whose sale is agreed doesn't ask for a pay rise: any such request still waiting goes.
+  if (G.club != null) G.inbox = G.inbox.filter(m => !(m.key === "raise" && !m.done && m.data && G.players[m.data.pid] && G.players[m.data.pid].agreed));
   if (!G.unsetRA && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year === 2031) { G.unsetRA = true; const ok = [];
     for (const p of c.squad.map(P)) if (p && ["Roy Matthews", "Alf Pascoe"].includes(p.name)) { p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); if (p.req === G.year) { delete p.req; p.list = false; } ok.push(p.name); }
     if (ok.length) news(`${ok.join(" and ")} ${ok.length > 1 ? "have" : "has"} put the blocked move behind ${ok.length > 1 ? "them" : "him"}: settled again.`, true); } }

@@ -144,7 +144,7 @@ function payReviews() {
   let n = 0;
   for (const p of c.squad.map(P)) {
     if (n >= 2) break;
-    if (p.acad || p.loan || p.age > 35 || p.payY === G.year || (p.payFreeze && G.year < p.payFreeze) || joinedThisSeason(p) || G.inbox.some(m => m.key === "raise" && !m.done && m.data.pid === p.id)) continue;
+    if (p.acad || p.loan || p.agreed || p.age > 35 || p.payY === G.year || (p.payFreeze && G.year < p.payFreeze) || joinedThisSeason(p) || G.inbox.some(m => m.key === "raise" && !m.done && m.data.pid === p.id)) continue;
     const form = Math.max(0, seasonForm(p)), star = form >= .9 && p.s.app >= 10;
     // A breakout season: he wants paying like the player he's become, and he'll threaten to go if you won't.
     // What he asks for: what it would take to keep him (the figure on his contract page), plus 10-20% for the season he's had.

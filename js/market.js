@@ -505,6 +505,7 @@ function answerBid(m, accept, auto) {
   if (accept && m.pre) {
     // Agreed out of the window: he joins them when the next one opens.
     p.agreed = { club: buyer.id, amt: m.amt, auto: !!auto, sellOn: m.sellOn }; m.answer = "agreed: he joins when the window opens";
+    G.inbox = G.inbox.filter(x => !(x.key === "raise" && !x.done && x.data && x.data.pid === p.id));  // (1.2.371) he's leaving: no pay talks
     news(`${p.name} will join ${clubLabel(buyer)} for ${money(m.amt)} when the transfer window opens${auto === "ask" ? " (your asking price)" : auto ? ` (${staffOf("recruit") ? staffOf("recruit").name : "the club"} accepted)` : ""}. Until then he stays and plays for you.`, true);
     return;
   }
