@@ -249,6 +249,7 @@ function headWeek(c) {
 
 }
 const lastWindowWeek = () => (G.phase === "summer" && G.week === SUMMER_WEEKS - 1) || (G.phase === "season" && G.week === JAN[JAN.length - 1]);
+const deadlineEve = () => (G.phase === "summer" && G.week === SUMMER_WEEKS - 2) || (G.phase === "season" && G.week === JAN[JAN.length - 2]);  // played now, the next week is deadline day
 /* A forced sale (administration): the administrators take what a club at his level will pay. */
 function sellToAI(p, byOwner, fee) {
   const c = my(), buyer = G.clubs.filter(x => !x.gone && !isMine(x) && Math.abs(x.lvl - p.ovr) < 6).sort(() => R() - .5)[0];
@@ -567,7 +568,7 @@ function maybeWar(m, p, buyer) {
   if (!rivals.length) return false;
   const bids = [{ id: buyer.id, amt: m.amt, max: bidMax(m) }, ...rivals.map(x => { const amt = feeRound(m.amt * rf(1.04, 1.2)); return { id: x.id, amt, max: Math.max(amt, Math.min(tbOf(x), feeRound(amt * rf(1.03, 1.35)))) }; })];
   m.answer = "accepted: then other clubs came in";
-  addMsg({ type: "war", pid: p.id, bids, keen: m.keen, rec: m.rec, deadline: m.deadline || (lastWindowWeek() ? true : undefined), title: `Bidding war for ${p.name}!` });
+  addMsg({ type: "war", pid: p.id, bids, keen: m.keen, rec: m.rec, deadline: m.deadline || (lastWindowWeek() || deadlineEve() ? true : undefined), title: `Bidding war for ${p.name}!` });
   news(`Word gets out that you've accepted ${money(m.amt)} for ${p.name}: ${rivals.map(x => clubLabel(x)).join(" and ")} come in with higher offers.`, true);
   return true;
 }
@@ -1122,10 +1123,13 @@ function expiringReminder(c) {
 }
 function marketWeek() {
   const c = my();
-  if (lastWindowWeek()) { addMsg({ type: "info", title: "Transfer deadline day", body: "The window shuts at the end of this week. Clubs that haven't finished their business are making late bids, often over the odds: you have to answer every bid before the game moves on." });
+  // (1.2.369) Deadline day's bids arrive as its week starts (they used to come with the window's closing, so you met
+  // them in the first week after it), and nothing new comes in as the window shuts.
+  const closing = lastWindowWeek();
+  if (deadlineEve()) { addMsg({ type: "info", title: "Transfer deadline day", body: "The window shuts at the end of this week. Clubs that haven't finished their business are making late bids, often over the odds: you have to answer every bid before the game moves on." });
     DEADLINE = true; bidsWeek(c); bidsWeek(c); }
   if ((G.phase === "summer" && G.week === 0) || (G.phase === "season" && G.week === JAN[0])) { completeAgreed(c); completeIncoming(); if (G.phase === "season") completeLoansDue(); }
-  headWeek(c); bidsWeek(c); DEADLINE = false; clauseWeek(c); loanOffersWeek(c); faDrain();
+  headWeek(c); if (!closing) { bidsWeek(c); clauseWeek(c); } DEADLINE = false; loanOffersWeek(c); faDrain();
   if ((G.phase === "summer" && G.week === SUMMER_WEEKS - 2) || (G.phase === "season" && G.week === JAN[JAN.length - 2])) aiLoans();  // late in each window
   if ((G.phase === "summer" && G.week === 2) || (G.phase === "season" && G.week === JAN[0])) aiSellExpiring();
   if (G.phase === "season" && G.week === JAN[0]) { janRecalls(); starMoves(); }  // (1.2.202) stars on the market get a January look too
@@ -1140,7 +1144,7 @@ function marketWeek() {
     addMsg({ type: "info", title: "The transfer window has closed", body: G.phase === "summer" ? "Until the January window, only free agents can join straight away. Players at other clubs can agree to join when it opens." : "Until the summer, only free agents can join straight away. Players at other clubs can agree to join in the summer, and anyone in the last months of his contract can sign a pre-contract with you." }); }
   // Opening, and a week's warning before it shuts.
   if ((G.phase === "summer" && G.week === 0) || (G.phase === "season" && G.week === JAN[0])) addMsg({ type: "info", title: G.phase === "summer" ? "The summer transfer window is open" : "The January transfer window is open", body: `It closes at the end of ${G.phase === "summer" ? `pre-season (${SUMMER_WEEKS} weeks)` : `week ${JAN[JAN.length - 1] + 1} (${JAN.length} weeks)`}. Players at other clubs can join straight away while it's open.` });
-  if ((G.phase === "summer" && G.week === SUMMER_WEEKS - 2) || (G.phase === "season" && G.week === JAN[JAN.length - 2])) addMsg({ type: "info", title: "The transfer window closes next week", body: "Anything you want done before it shuts has to be agreed this week or next. After that, players at other clubs can only agree to join when the next window opens." });
+  if ((G.phase === "summer" && G.week === SUMMER_WEEKS - 3) || (G.phase === "season" && G.week === JAN[JAN.length - 3])) addMsg({ type: "info", title: "The transfer window closes next week", body: "Anything you want done before it shuts has to be agreed this week or next. After that, players at other clubs can only agree to join when the next window opens." });
 }
 
 /* (1.2.253) Academy only: in a window, former academy players who'd like to come home have their agents call you.
