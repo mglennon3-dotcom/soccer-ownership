@@ -614,7 +614,7 @@ function suggView(p, c = my(), loan = false) {
   if (!s) return { ok: false, w: "There's no head of recruitment to ask." };
   if (p.club === c.id) return { ok: false, w: "He's ours." };
   if (loan) {
-    if (!loanable(p)) return { ok: false, w: "Not a loan: clubs only lend players 23 or under." };
+    if (!loanable(p)) return { ok: false, w: "Not a loan: his club doesn't lend him out." };
     if (loanFull(c)) return { ok: false, w: `We already have ${LOAN_MAX} players on loan, the most allowed: one has to go back first.` };
     if (!lendsTo(p, c)) return { ok: false, w: `${CL(p.club).name} won't lend him this far down: he's a ${TIER_NAME[naturalTier(p)]} player and they want him playing at that level.` };
     if (inTheirXI(p)) return { ok: false, w: "He's in their first team: they won't lend him." };
