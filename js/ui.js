@@ -691,7 +691,7 @@ function playerModal(id) {
   // (1.2.253) Academy only: only your own academy graduates can be signed back.
   if (G.acadOnly && !mine && !lentOut && !acadBack(p)) acts = `<p class="small muted">Academy only: you can only sign players who came through your academy.</p>`;
   // Tabs: ratings (and what drives him), contract (yours) or transfer (another club's), stats, honours.
-  if (PCARD.id !== p.id) PCARD = { id: p.id, tab: "ratings" };
+  const same = PCARD.id === p.id && !!$("#modal").innerHTML; if (PCARD.id !== p.id) PCARD = { id: p.id, tab: "ratings" };
   const deal = mine || lentOut ? "contract" : "offer", tab = PCARD.tab === "contract" || PCARD.tab === "offer" ? deal : PCARD.tab === "playing" && !pacts ? "ratings" : PCARD.tab;
   // (1.2.196) Transfers: how he joined, every move and his clubs (off the Contract and Stats tabs).
   const PT = [["ratings", "Ratings"], [deal, deal === "contract" ? "Contract" : "Offer"], ["transfers", "Transfers"], ["stats", "Stats"], ["honours", "Honours"]];
@@ -724,6 +724,7 @@ function playerModal(id) {
   const TRANSFERS = `${mine ? `${tacts}<div style="margin:8px 0">${joinedLine(p)}</div>` : ""}${transfersHTML(p) || `<p class="small muted">No transfers on record.</p>`}
     ${p.hist.length ? `<p class="small muted" style="margin-top:6px">Clubs: ${p.hist.map(h => `${h[0]} ${esc(h[1])}`).join(" · ")}</p>` : ""}`;
   const PT_BODY = { ratings: RATINGS, contract: `${mine && !p.acad && !(p.loan && p.loan.to === G.club) && p.yrs <= 1 ? letGoBox(p) : ""}${mine && !p.acad && !(p.loan && p.loan.to === G.club) && !p.noRenew ? renewBox(p) : ""}${mine || (p.payLog || []).length ? contractHistoryHTML(p) : ""}${acts}`, offer: acts, playing: pacts, transfers: TRANSFERS, stats: STATS, honours: HONOURS }[tab] || RATINGS;
+  MODAL_KEEP = same;
   modal(`<div class="modal-h" style="--mc:${c ? c.color : "var(--muted)"}"><div><p class="eyebrow">${POS_NAME[p.pos]}${p.pos !== "GK" ? ` · ${FOOT_NAME[footOf(p)].toLowerCase()}` : ""} · ${p.age} · ${esc(NAT_NAME[p.nat] || p.nat)}</p><h2>${esc(p.name)}${wkChip(p)}${acaChip(p)}${mine ? "" : ` <button class="fav-btn ${isFav(p.id) ? "on" : ""}" data-act="fav" data-id="${p.id}" aria-pressed="${isFav(p.id)}" title="${isFav(p.id) ? "Remove from favourites" : "Add to favourites"}">${isFav(p.id) ? "★" : "☆"}</button>`}</h2><p class="small muted">${archetypeOf(p) ? `<b class="arch">${esc(archetypeOf(p)[0])}</b> · ` : ""}${c ? esc(c.name) : p.club === -2 ? "Plays abroad" : "Free agent"}${p.acad ? " · academy" : ""}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
     <div class="modal-b"><dl class="facts"><div><dt>Rating</dt><dd>${range(est)}${sumArrow(p, "Rating")}</dd></div><div><dt>Potential (est.)</dt><dd>${range(potEstimate(p))}${sumArrow(p, "Potential")}</dd></div><div><dt>Value</dt><dd>${money(valueOf(p))}</dd></div><div><dt>Wage</dt><dd>${pw(p.wage)}${p.loan && p.loan.to === G.club ? `<br><span class="small">you pay ${pw(myWage(p))} (${Math.round(p.loan.share * 100)}%)</span>` : p.loan && p.loan.from === G.club ? `<br><span class="small">you pay ${pw(p.wage * (1 - p.loan.share))} (${Math.round((1 - p.loan.share) * 100)}%)</span>` : ""}</dd></div><div><dt>Contract</dt><dd>${p.acad ? "Youth terms" : contractLeft(p)}${!p.acad && contractType(p) ? `, ${contractType(p)}` : ""}${mine && !p.acad && !(p.loan && p.loan.to === G.club) ? `<br><span class="small">+25% if promoted, −25% if relegated</span>` : ""}</dd></div><div><dt>Season</dt><dd>${p.ban > 0 ? `<span class="bad">Suspended: ${p.ban} game${p.ban > 1 ? "s" : ""}</span><br>` : ""}${p.s.yc || p.s.rc ? `<span class="small muted">${p.s.yc || 0} booking${p.s.yc === 1 ? "" : "s"}${p.s.rc ? ` · ${p.s.rc} red` : ""}${(p.s.yc || 0) % 5 === 4 ? " · one more and he's banned" : ""}</span><br>` : ""}${(() => { const by = p.sc && p.sc.y === G.year ? Object.entries(p.sc.by) : []; if (by.length < 2 || p.club < 0) return `${apS(p.s.app, p.s.sub)} apps${p.club === G.club && (p.s.min || p.minT) ? ` (${(p.s.min || 0).toLocaleString("en-GB")} min${p.minT ? ` of ${p.minT.toLocaleString("en-GB")}` : ""})` : ""}, ${p.s.g} goal${p.s.g === 1 ? "" : "s"}, ${p.s.a} assist${p.s.a === 1 ? "" : "s"}`; const h = seasonAt(p, p.club); return `${apS(h[0], h[3])} app${h[0] === 1 ? "" : "s"}, ${h[1]} goal${h[1] === 1 ? "" : "s"}, ${h[2]} assist${h[2] === 1 ? "" : "s"} for ${esc(CL(p.club).short)}<br><span class="small muted">${by.filter(([cid]) => +cid !== p.club).map(([cid, v]) => `${apS(v[0], v[3])} apps, ${v[1]} goals for ${esc(CL(+cid) ? CL(+cid).short : "another club")}`).join("; ")}</span>`; })()}</dd></div><div><dt>Career</dt><dd>${apS(p.tot[0] + p.s.app, (p.tsub || 0) + (p.s.sub || 0))} apps, ${p.tot[1] + p.s.g} goals</dd></div>${p.inj ? `<div><dt>Injured</dt><dd class="bad">${p.inj} weeks</dd></div>` : ""}</dl>
     ${PT_BAR}${PT_BODY}</div>`);
@@ -1612,11 +1613,15 @@ function hofCard() {
 }
 
 /* ---------- modal ---------- */
-function modal(html) { const m = $("#modal"), fresh = m.innerHTML === ""; m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`;
+let MODAL_KEEP = false;  // (1.2.379) the next modal() redraws the same card: keep its scroll
+function modal(html) { const m = $("#modal"), fresh = m.innerHTML === "", keep = MODAL_KEEP, top = keep && m.firstElementChild ? m.firstElementChild.scrollTop : 0; MODAL_KEEP = false; m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`;
   document.documentElement.classList.add("modal-open");
   // (1.2.328) iPhone: a pop-up opened from far down a long page could be painted only in part, over the wrong spot,
   // until the page moved. Start it at its top and nudge the page so it's drawn where it should be.
-  if (fresh) { const s = m.firstElementChild; if (s) s.scrollTop = 0; requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); }); } }
+  if (fresh) { const s = m.firstElementChild; if (s) s.scrollTop = 0; requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); }); }
+  // (1.2.379) Redrawn in place (a tab on a player's card, an action in it): it stays where you'd scrolled to, rather
+  // than jumping back to its top, and is nudged so the iPhone paints all of it.
+  else { const s = m.firstElementChild; if (s) { s.scrollTop = keep ? top : 0; requestAnimationFrame(() => { s.scrollTop = top + 1; s.scrollTop = top; }); } } }
 function closeModal() { const had = $("#modal").innerHTML !== ""; $("#modal").innerHTML = ""; document.documentElement.classList.remove("modal-open");
   if (had) requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); });  // (1.2.113) taps line up again once the pop-up's gone (iPhone)
 }
