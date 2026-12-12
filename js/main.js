@@ -877,6 +877,7 @@ function upgradeSave() {
   if (!G.fixDbl28b) { G.fixDbl28b = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028b(c); } catch (e) { console.error("fix 2028b", e); } }
   if (!G.fixDbl28d) { G.fixDbl28d = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28 && G.year === 2029) try { fixDouble2028d(c); } catch (e) { console.error("fix 2028d", e); } }
   if (!G.fixDbl28e) { G.fixDbl28e = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28 && G.year === 2029) try { fixDouble2028e(c); } catch (e) { console.error("fix 2028e", e); } }
+  if (!G.fixDbl28f) { G.fixDbl28f = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28 && G.year === 2029) try { fixDouble2028f(c); } catch (e) { console.error("fix 2028f", e); } }
   if (!G.midInt1) { G.midInt1 = true; if (G.club != null && G.acadOnly && G.phase === "season" && G.week >= MID_INTAKE_WK) midIntake(); }
   if (!G.intake2) { G.intake2 = true; if (G.club != null && my() && my().fac.acad.lvl) { youthIntake(my()); saveGame(); } }
 }
@@ -1546,6 +1547,38 @@ function fixDouble2028e(c) {
         if (!want && k.scrBan === Y + 1) delete k.scrBan; fix.push(want ? `${k.name} serve their original ${want}-point deduction` : `${k.name}'s 3-point deduction is cancelled`); }
       done.push(fix.join(", ")); } }
   if (done.length) news(`Correction (2028 season's end, the money): ${done.join("; ")}.`, true);
+}
+function fixDouble2028f(c) {
+  // The last of the repeated 2028 season end: sponsor deals and parachutes counted down twice, the fan mix shifted
+  // twice, the manager's trust for meeting the league target given twice, two stories told twice, and other clubs'
+  // wages drifted twice. Also undoes the staff reputation cut in fixDouble2028d: their summer review only ran once.
+  const Y = 2028, done = [];
+  { const ds = c.deals.filter(d => ["Bardsley Bros Accountants", "The Royal Oak, Porthgwarra", "Porthgwarra Plumbing & Heating"].includes(d.brand));
+    for (const d of ds) d.yrs++; if (ds.length) done.push(`your sponsor deals with ${ds.map(d => d.brand).join(", ")} each get back the year they lost`); }
+  { let n = 0, back = []; const tierOf = k => LEAGUES[k] && LEAGUES[k].tier;
+    for (const x of G.clubs) { if (!x || x.abroad || x.gone || !x.lg) continue;
+      if (x.para) { if (x.para.i > 0) { x.para.i--; n++; } continue; }
+      // a parachute the repeat ended a year early: relegated at the end of 2029 - n from a division with them, not up since
+      const tl = (x.tl || []).slice().sort((a, b) => a[0] - b[0]); const tierIn = y => y === Y + 1 ? x.tier : (tl.find(r => r[0] === y) ? tierOf(tl.find(r => r[0] === y)[1]) : null);
+      for (const ft of [1, 2, 3, 4]) for (const nn of [2, 3]) { const Yr = Y + 1 - nn; if ((PARA[ft] || []).length !== nn && !(ft === 1 && nn === 2)) continue;
+        if (tierIn(Yr) !== ft || !(tierIn(Yr + 1) > ft)) continue; let ok = true; for (let y = Yr + 1; y <= Y + 1; y++) if (!(tierIn(y) > ft)) ok = false;
+        if (ft === 1 && (tierIn(Yr - 1) === 1 || tierIn(Yr - 1) == null) !== (nn === 3)) ok = false;  // two or more seasons up there: three payments, not two
+        if (ok && !x.para) { x.para = { from: ft, i: nn - 1, n: nn }; back.push(x.name); } } }
+    if (n || back.length) done.push(`parachute payments are a year less far along for ${n} relegated clubs${back.length ? `, and ${back.join(", ")} get their last one back` : ""}`); }
+  { const m = fanMix(c), m0 = { ...m }, keep = news; news = () => {}; try { fanCultureSummer(c, true, false); } finally { news = keep; }
+    const inv = {}; for (const k in m0) inv[k] = Math.max(5, 2 * m0[k] - (m[k] || 0)); const t = sum(Object.values(inv), v => v);
+    for (const k in m) delete m[k]; for (const k in inv) m[k] = Math.round(inv[k] / t * 100);
+    done.push(`your supporters' mix shifts once: ${Object.entries(m).map(([k, v]) => `${FAN_KINDS[k] ? FAN_KINDS[k][0].toLowerCase() : k} ${v}%`).join(", ")}`); }
+  for (const s of Object.values(c.staff).filter(Boolean)) { if (G.fixDbl28d && s.rep != null) s.rep = Math.min(99, s.rep + 3);
+    for (const e of s.tlog || []) if (e.y === Y && e.k === "Meeting the league target" && e.n === 2) { s.trust = clamp(s.trust - e.d / 2, 0, 100); e.d /= 2; e.n = 1; done.push(`${s.name}'s trust from meeting the league target counts once`); } }
+  { const L = G.stories && G.stories[Y]; if (Array.isArray(L)) { const seen = new Set(); G.stories[Y] = L.filter(x => { const k = JSON.stringify(x); if (seen.has(k)) return false; seen.add(k); return true; }); } }
+  { let n = 0; for (const p of Object.values(G.players)) { if (!p || p.club < 0 || p.acad || p.loan || p.stunC === p.club) continue; const x = CL(p.club); if (!x || x.abroad || isMine(x)) continue;
+      if ((p.tx || []).some(t => t[0] === Y + 1)) continue;  // moved since: a new contract
+      const go = aiWage(p, x), w = (p.wage - .35 * go) / .65; if (w < p.wage * .75 || w > p.wage * 1.4) continue;  // (not a drift: his rating or club changed since)
+      const nw = Math.round(w / 100) * 100;
+      if (nw > 0 && nw !== p.wage) { p.wage = nw; n++; } }
+    if (n) done.push(`${n} players' wages at other clubs drift once toward the going rate`); }
+  if (done.length) news(`Correction (2028 season's end): ${done.join("; ")}.`, true);
 }
 function fixDouble2028b(c) {
   const Y = 2028, key = x => JSON.stringify(x), once = (L, isY) => { if (!Array.isArray(L)) return L; const seen = new Set(); return L.filter(x => { if (!isY(x)) return true; const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
