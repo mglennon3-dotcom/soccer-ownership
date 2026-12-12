@@ -9,7 +9,7 @@ async function saveGame() {
   G.saveId = G.saveId || "c" + Date.now();
   let wins = ""; try { wins = winsLine(); } catch (e) {}
   const c = my(), info = c ? `${seasonLabel(G.year)} · ${LEAGUES[c.lg].name} · ${money(G.owner.wealth)}` : `${seasonLabel(G.year)} · between clubs · ${money(G.owner.wealth)}`;
-  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, wv: 6, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
+  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, wv: 7, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
   catch (e) { toast("Couldn't save: " + e.message); }
 }
 /* (1.2.271) The start screen's line of wins for each save: trophies by competition and, in academy only, how many
@@ -25,11 +25,11 @@ function winsLine() {
   const top = lg.filter(t => lgTier(t[1]) === 1).length, cc = eu.filter(t => /Champions Cup/.test(t[1])).length;
   const lines = [`🏆 Trophies: ${T.length}`, `Premier Division titles: ${top}`, `European trophies: ${eu.length}`, `Champions Cups: ${cc}`];
   if (G.acadOnly) { const A = acadChallenge(), yrs = y => `${y - A.from + 1} seasons`;
-    lines.push(`Academy challenge: Premier title ${A.pd != null ? "in " + yrs(A.pd) : "still to win"} · Champions Cup ${A.cc != null ? "in " + yrs(A.cc) : "still to win"}`); }
+    lines.unshift(`Academy challenge: Premier title ${A.pd != null ? "in " + yrs(A.pd) : "still to win"} · Champions Cup ${A.cc != null ? "in " + yrs(A.cc) : "still to win"}`); }
   return lines.join("\n");
 }
 async function savesWins(all) {
-  for (const s of all) { if ((s.wins != null && s.wv === 6) || !s.g) continue; const keep = G; s.wv = 6;
+  for (const s of all) { if ((s.wins != null && s.wv === 7) || !s.g) continue; const keep = G; s.wv = 7;
     try { G = JSON.parse(s.g); const c = G.club != null && G.clubs.find(x => x && x.id === G.club); if (c && c.trophies) { const seen = new Set(); c.trophies = c.trophies.filter(t => { const k = t[0] + "|" + t[1]; if (seen.has(k)) return false; seen.add(k); return true; }); } s.wins = winsLine(); await dbDo("readwrite", st => st.put(s, s.id)); } catch (e) { s.wins = ""; } finally { G = keep; } }
   return all;
 }
