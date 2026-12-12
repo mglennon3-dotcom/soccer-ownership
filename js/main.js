@@ -1438,6 +1438,11 @@ function fixDouble2028(c) {
   // The second intake (still in your academy) goes.
   const extra = c.squad.map(id => G.players[id]).filter(p => p && p.id >= B && p.acad && p.yAcad === c.id && p.hist && p.hist[0] && p.hist[0][0] === Y);
   for (const p of extra) { c.squad = c.squad.filter(id => id !== p.id); delete G.players[p.id]; G.inbox = G.inbox.filter(m => m.pid !== p.id); }
+  // Every other club's second intake goes too, if he's still in an academy or a free agent (anyone already in a senior squad stays).
+  let other = 0; const gone = new Set();
+  for (const p of Object.values(G.players)) { if (!p || p.id < B || p.yAcad == null || p.yAcad === c.id || !p.hist || !p.hist[0] || p.hist[0][0] !== Y || !(p.acad || p.club < 0)) continue;
+    const x = p.club >= 0 ? CL(p.club) : null; if (x && x.squad) x.squad = x.squad.filter(id => id !== p.id); gone.add(p.id); delete G.players[p.id]; other++; }
+  if (gone.size) { G.fa = (G.fa || []).filter(id => !gone.has(id)); G.wonders = (G.wonders || []).filter(w => !gone.has(w.id)); G.inbox = G.inbox.filter(m => !gone.has(m.pid)); }
   for (const p of Object.values(G.players)) { if (!p) continue;
     if (p.id < B) p.age--;
     const rows = (p.prog || []).filter(r => r[0] === Y);
@@ -1452,5 +1457,5 @@ function fixDouble2028(c) {
   for (const s of Object.values(c.staff || {})) if (s) s.age--;
   for (const U of Object.values(G.pools || {})) for (const s of U.list || []) s.age--;
   for (const x of G.clubs) if (x && x.coach && !isMine(x) && x.coach.age) x.coach.age--;
-  news(`Correction: the end of the 2028 season ran twice. The second academy intake (${extra.length} players) has gone, everyone's age is right again, the league title is counted once, and the season's numbers aren't counted twice in career records.`, true);
+  news(`Correction: the end of the 2028 season ran twice. The second academy intake has gone (your ${extra.length} players and ${other} at other clubs), everyone's age is right again, the league title is counted once, and the season's numbers aren't counted twice in career records.`, true);
 }
