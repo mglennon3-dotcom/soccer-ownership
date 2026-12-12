@@ -1021,6 +1021,7 @@ const ACT = {
   adv: el => advanceN(+el.dataset.n || 1),
   advmenu: () => modal(`<div class="modal-h"><h2>Continue</h2><button class="btn modal-x" data-act="close">✕</button></div><div class="modal-b"><div class="stack">
     <button class="btn" data-act="adv" data-n="1">One week</button><button class="btn" data-act="adv" data-n="4">Four weeks</button>
+    ${G.phase === "season" && G.week < JAN[0] ? `<button class="btn" data-act="advjan">Go to the January transfer window</button>` : ""}
     <button class="btn" data-act="advto" data-k="phase">${G.phase === "summer" ? "To the start of the season" : "To the end of the season"}</button>
     <p class="small muted">A week or four stops early when something needs your answer. Simming to the end (or start) of the season doesn't stop for questions: bids are turned down, and it only pauses if a club meets a player's asking price or release clause.</p></div></div>`),
   /* (1.2.287) Straight through: it doesn't stop for anything you'd have to answer. Bids are turned down and other
@@ -1029,6 +1030,11 @@ const ACT = {
   advto: async () => { const ph = G.phase, y = G.year, to = ph === "summer" ? "the start of the season" : "the end of the season";
     if (!await ask(`Sim straight to ${to}? It won't stop for questions: bids for your players are turned down and other questions are left for your staff to answer as they usually would. The exception: a club that meets a player's asking price or pays his release clause gets him, and the sim stops there to let you know.`, "Sim on")) return;
     SIM_RUN = true; SIM_HIT = []; try { await advanceN(80, () => (G.phase !== ph && !(ph === "season" && G.phase === "playoffs" && !myPlayoff())) || G.year !== y, true); } finally { SIM_RUN = false; }
+    if (SIM_HIT.length) { const t = SIM_HIT.join(" "); SIM_HIT = []; tell("Sim paused: a player has left", `${t} Make any changes you need (asking prices, release clauses, the team), then carry on.`); } },
+  // (1.2.370) Straight on to the January window's first week, the same way as simming to the season's end.
+  advjan: async () => { if (G.phase !== "season" || G.week >= JAN[0]) return;
+    if (!await ask("Sim straight to the January transfer window? It won't stop for questions: bids for your players are turned down and other questions are left for your staff to answer as they usually would. The exception: a club that meets a player's asking price or pays his release clause gets him, and the sim stops there to let you know.", "Sim on")) return;
+    closeModal(); SIM_RUN = true; SIM_HIT = []; try { await advanceN(JAN[0] - G.week, () => G.phase !== "season" || G.week >= JAN[0], true); } finally { SIM_RUN = false; }
     if (SIM_HIT.length) { const t = SIM_HIT.join(" "); SIM_HIT = []; tell("Sim paused: a player has left", `${t} Make any changes you need (asking prices, release clauses, the team), then carry on.`); } },
   close: () => { if (ASKING) return ACT.askno(); closeModal(); }, closebg: (el, e) => { if (e.target === el) ACT.close(); },
   matchrep: el => { MREP_TAB = "sum"; matchReport(+el.dataset.i); },
