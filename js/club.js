@@ -463,10 +463,15 @@ function makeOffers(slot) {
 // (1.2.152) A one-off in-season commercial window (G.commExtra, this season only) opens it too.
 const commExtraOn = () => !!G.commExtra && G.commExtra.y === G.year && G.phase === "season";
 const commOpen = () => G.phase === "summer" || commExtraOn();
+// (1.2.378) Outside the window a slot with no sponsor can still be filled: brands make offers for it all year (no asking
+// the agency, no replacing a sponsor). Deals run to the usual summer end, the part-season counting as a year.
+const slotEmpty = (c, k) => !c.deals.some(d => d.slot === k && d.yrs > 0);
+const canSign = (c, k) => commOpen() || slotEmpty(c, k);
 function refreshOffers(c, force) {
-  if (!commOpen()) return;
+  const open = commOpen();
   for (const s of Object.keys(SLOTS)) {
     if (SLOTS[s].need && !SLOTS[s].need(c)) continue;
+    if (!open) { if (slotEmpty(c, s) && !c.offers.some(o => o.slot === s)) c.offers = c.offers.concat(makeOffers(s)); else if (!slotEmpty(c, s)) c.offers = c.offers.filter(o => o.slot !== s); continue; }
     const deal = c.deals.find(d => d.slot === s), have = c.offers.filter(o => o.slot === s);
     // Offers come when the slot is free, and on request in a deal's last year or once you've outgrown it by a quarter
     // (a new deal replaces the old one from signing). Outgrow it by half and brands come to you.
