@@ -429,10 +429,11 @@ function endSeason() {
   linkCheck();
   ownersSummer();
   diversitySummer();
-  yearTurnover();
-  acadDropouts(mine);
-  feedersSummer();
-  staffSummer();
+  /* (1.2.362) An error in any of the summer's steps used to stop the season's end halfway, the half-done state was
+     saved, and pressing Continue ran it all again: two youth intakes, everyone two years older, titles awarded twice.
+     Now each step that can fail is caught on its own, and the turnover runs at most once a year. */
+  if (G.turnY !== G.year) { G.turnY = G.year; yearTurnover(); }
+  for (const [k, f] of [["academy dropouts", () => acadDropouts(mine)], ["feeders", feedersSummer], ["staff", staffSummer]]) try { f(); } catch (e) { console.error(k, e); }
   if (G.sTrust && G.sTrust.freeze === G.year) { G.sTrust.freeze = 0; delete G.sTrust.fp; }
   G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; mine.prep = 0;
   G.poLast = G.po; G.year++; G.phase = "summer"; G.week = 0; G.po = null;
@@ -561,7 +562,11 @@ function yearTurnover() {
       else if (p.ovr >= c.lvl - 12 || p.pot >= c.lvl + 3) { p.acad = false; p.yrs = aiYears(p, c); p.wage = aiWage(p, c); } else { leaveClub(p); toFreeAgent(p); } }
     youthIntake(c);
   }
-  capIntakes(pid0);
+  try { capIntakes(pid0); } catch (e) { console.error("intakes", e); }
+  try { turnoverTail(); } catch (e) { console.error("turnover", e); }
+}
+// (1.2.362) The rest of the summer turnover (the market's moves), caught as one: an error here can't stop the season's end.
+function turnoverTail() {
   // The free-agent pool is kept to a sensible size: the least employable drift out of the game. Only players 24 and
   // over below the National Division's standard are trimmed (the best 600 of them stay); anyone better stays on the
   // market through the summer (faDrain moves them on once the window shuts), and under-24s still have a chance to make it.
