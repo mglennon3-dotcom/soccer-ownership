@@ -9,7 +9,7 @@ async function saveGame() {
   G.saveId = G.saveId || "c" + Date.now();
   let wins = ""; try { wins = winsLine(); } catch (e) {}
   const c = my(), info = c ? `${seasonLabel(G.year)} · ${LEAGUES[c.lg].name} · ${money(G.owner.wealth)}` : `${seasonLabel(G.year)} · between clubs · ${money(G.owner.wealth)}`;
-  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, wv: 4, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
+  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, wv: 5, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
   catch (e) { toast("Couldn't save: " + e.message); }
 }
 /* (1.2.271) The start screen's line of wins for each save: trophies by competition and, in academy only, how many
@@ -20,22 +20,16 @@ function winsLine() {
   const isLg = k => Object.values(LEAGUES).some(L => L.name === k), isEu = k => /Champions Cup|Continental Shield/.test(k);
   const lg = T.filter(t => isLg(t[1])), eu = T.filter(t => isEu(t[1])), cup = T.filter(t => !isLg(t[1]) && !isEu(t[1]));
   const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  // (1.2.372) A "league title" is the Premier Division only; every honour is listed by its competition, best first.
+  // (1.2.373) Four counts: trophies, Premier Division titles, European trophies, and the highest of them (Champions Cups).
   const lgTier = k => (Object.values(LEAGUES).find(L => L.name === k) || { tier: 9 }).tier;
-  const worth = k => /Champions Cup/.test(k) ? 100 : isLg(k) && lgTier(k) === 1 ? 90 : isEu(k) ? 80 : isLg(k) ? 70 - lgTier(k) : 50;  // Champions Cup, Premier title, Shield, other titles, cups
-  const top = lg.filter(t => lgTier(t[1]) === 1).length;
-  const lines = [T.length ? `🏆 ${pl(T.length, "trophy", "trophies")}${top ? ` · ${pl(top, "league title", "league titles")}` : ""}` : "No trophies yet"];
-  if (T.length) { const groups = {};
-    for (const t of T) (groups[t[1]] ||= []).push(t[0]);
-    const G2 = Object.entries(groups).sort((a, b) => worth(b[0]) - worth(a[0]) || Math.max(...b[1]) - Math.max(...a[1]));
-    const one = ([k, ys]) => `${k}${ys.length > 1 ? ` ×${ys.length}` : ` (${seasonLabel(ys[0])})`}`;
-    lines.push(G2.slice(0, 4).map(one).join(" · ") + (G2.length > 4 ? ` · and ${G2.length - 4} more` : "")); }
+  const top = lg.filter(t => lgTier(t[1]) === 1).length, cc = eu.filter(t => /Champions Cup/.test(t[1])).length;
+  const lines = [`🏆 Trophies: ${T.length} · Premier Division titles: ${top}`, `European trophies: ${eu.length} · Champions Cups: ${cc}`];
   if (G.acadOnly) { const A = acadChallenge(), yrs = y => `${y - A.from + 1} seasons`;
     lines.push(`Academy challenge: Premier title ${A.pd != null ? "in " + yrs(A.pd) : "still to win"} · Champions Cup ${A.cc != null ? "in " + yrs(A.cc) : "still to win"}`); }
   return lines.join("\n");
 }
 async function savesWins(all) {
-  for (const s of all) { if ((s.wins != null && s.wv === 4) || !s.g) continue; const keep = G; s.wv = 4;
+  for (const s of all) { if ((s.wins != null && s.wv === 5) || !s.g) continue; const keep = G; s.wv = 5;
     try { G = JSON.parse(s.g); const c = G.club != null && G.clubs.find(x => x && x.id === G.club); if (c && c.trophies) { const seen = new Set(); c.trophies = c.trophies.filter(t => { const k = t[0] + "|" + t[1]; if (seen.has(k)) return false; seen.add(k); return true; }); } s.wins = winsLine(); await dbDo("readwrite", st => st.put(s, s.id)); } catch (e) { s.wins = ""; } finally { G = keep; } }
   return all;
 }
