@@ -9,7 +9,7 @@ async function saveGame() {
   G.saveId = G.saveId || "c" + Date.now();
   let wins = ""; try { wins = winsLine(); } catch (e) {}
   const c = my(), info = c ? `${seasonLabel(G.year)} · ${LEAGUES[c.lg].name} · ${money(G.owner.wealth)}` : `${seasonLabel(G.year)} · between clubs · ${money(G.owner.wealth)}`;
-  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, wv: 2, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
+  try { await dbDo("readwrite", st => st.put({ id: G.saveId, name: c ? c.name : "Between clubs", info, wins, wv: 3, at: Date.now(), g: JSON.stringify(G) }, G.saveId)); }
   catch (e) { toast("Couldn't save: " + e.message); }
 }
 /* (1.2.271) The start screen's line of wins for each save: trophies by competition and, in academy only, how many
@@ -33,8 +33,8 @@ function winsLine() {
   return lines.join("\n");
 }
 async function savesWins(all) {
-  for (const s of all) { if ((s.wins != null && s.wv === 2) || !s.g) continue; const keep = G; s.wv = 2;
-    try { G = JSON.parse(s.g); s.wins = winsLine(); await dbDo("readwrite", st => st.put(s, s.id)); } catch (e) { s.wins = ""; } finally { G = keep; } }
+  for (const s of all) { if ((s.wins != null && s.wv === 3) || !s.g) continue; const keep = G; s.wv = 3;
+    try { G = JSON.parse(s.g); const c = G.club != null && G.clubs.find(x => x && x.id === G.club); if (c && c.trophies) { const seen = new Set(); c.trophies = c.trophies.filter(t => { const k = t[0] + "|" + t[1]; if (seen.has(k)) return false; seen.add(k); return true; }); } s.wins = winsLine(); await dbDo("readwrite", st => st.put(s, s.id)); } catch (e) { s.wins = ""; } finally { G = keep; } }
   return all;
 }
 async function listSaves() { try { const all = await dbDo("readonly", st => st.getAll()); return (all || []).sort((a, b) => b.at - a.at); } catch { return []; } }
@@ -872,6 +872,8 @@ function upgradeSave() {
   // (1.2.360) One-off: an academy-only save already past this season's mid-season intake gets it now.
   // (1.2.362) One-off: Porthgwarra FC's 2028 season end ran twice (an error stopped it halfway, Continue ran it again).
   if (!G.fixDbl28) { G.fixDbl28 = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && (c.trophies || []).filter(t => t[0] === 2028 && t[1] === "Regional League South").length === 2) try { fixDouble2028(c); } catch (e) { console.error("fix 2028", e); } }
+  // (1.2.363) ...and the rest of what it doubled: players' honours (titles, promotions, awards), retired players' records, news.
+  if (!G.fixDbl28b) { G.fixDbl28b = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028b(c); } catch (e) { console.error("fix 2028b", e); } }
   if (!G.midInt1) { G.midInt1 = true; if (G.club != null && G.acadOnly && G.phase === "season" && G.week >= MID_INTAKE_WK) midIntake(); }
   if (!G.intake2) { G.intake2 = true; if (G.club != null && my() && my().fac.acad.lvl) { youthIntake(my()); saveGame(); } }
 }
@@ -1458,4 +1460,25 @@ function fixDouble2028(c) {
   for (const U of Object.values(G.pools || {})) for (const s of U.list || []) s.age--;
   for (const x of G.clubs) if (x && x.coach && !isMine(x) && x.coach.age) x.coach.age--;
   news(`Correction: the end of the 2028 season ran twice. The second academy intake has gone (your ${extra.length} players and ${other} at other clubs), everyone's age is right again, the league title is counted once, and the season's numbers aren't counted twice in career records.`, true);
+}
+
+// (1.2.363) The second part of the 2028 repair: one copy of each 2028 entry where the second run added an identical one.
+function fixDouble2028b(c) {
+  const Y = 2028, key = x => JSON.stringify(x), once = (L, isY) => { if (!Array.isArray(L)) return L; const seen = new Set(); return L.filter(x => { if (!isY(x)) return true; const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
+  const yr = x => Array.isArray(x) && x[0] === Y;
+  let n = 0;
+  for (const p of [...Object.values(G.players), ...Object.values(G.arch || {})]) { if (!p) continue;
+    if (p.acc) { const a = once(p.acc, yr); n += p.acc.length - a.length; p.acc = a; }
+    if (p.hist) p.hist = p.hist.filter((h, i) => !(yr(h) && i > 0 && key(p.hist[i - 1]) === key(h)));
+    // A player's 2028 rows from the second run carry an age a year older: they go (the first repair only caught exact
+    // pairs, not a player it had moved between the runs, who also got an empty row at his new club).
+    if (p.prog && G.players[p.id] === p) { const rows = p.prog.filter(yr); if (rows.length >= 2) { const a0 = Math.min(...rows.map(r => r[1])), late = rows.filter(r => r[1] > a0);
+      if (late.length && late.length < rows.length) { p.prog = p.prog.filter(r => !late.includes(r)); const app = sum(late, r => r[4] || 0), g = sum(late, r => r[5] || 0); if (p.tot && app) { p.tot[0] -= app; p.tot[1] -= g; } if (app && p.ls && p.ls.y === Y && p.ls.cs && p.cst) p.cst -= p.ls.cs; } } }
+    // A retired player's rows: [season, club, apps, goals, assists]; one 2028 row for each season's numbers (the second
+    // run added a copy, or a "free agent" copy for a player it had just released).
+    if (p.prog && G.arch && G.arch[p.id] === p) { const seen = new Set(); p.prog = p.prog.filter(r => { if (!yr(r)) return true; const k = r.slice(2, 5).join("|"); if (!seen.has(k) && !seen.has(r[1]) && !(r[2] === 0 && seen.size)) { seen.add(k); seen.add(r[1]); return true; } p.app -= r[2] || 0; p.g -= r[3] || 0; return false; }); } }
+  for (const x of G.clubs) if (x && Array.isArray(x.uefa)) x.uefa = once(x.uefa, u => u && u.y === Y);
+  G.news = once(G.news, m => m && m.y === Y && m.w === "Play-offs");
+  { const seen = new Set(); G.inbox = G.inbox.filter(m => { if (m.y !== Y || m.w !== "Play-offs" || m.type === "choice") return true; const k = m.type + "|" + m.title; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  news(`Correction: players' 2028 honours were also recorded twice (${n} titles, promotions and awards). Each now counts once.`, true);
 }
