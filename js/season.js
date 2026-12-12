@@ -186,6 +186,7 @@ function seasonWeek() {
     }
   }
   cupWeek(w); contWeek(w); foreignDomestic(w); ownersCheck(w);
+  if (w === MID_INTAKE_WK) try { midIntake(); } catch (e) { console.error("mid intake", e); }
   if (w === JAN[0]) { partnerWindow(); aiListings(); levelSample(); }
   // (1.2.213) Early in the season (this used to sit in the transfer-window code, which doesn't run then, so it never happened):
   // the Premier clubs' revenue for the squad cost rule, and who's expected to finish where (by strength), for the season's
@@ -811,8 +812,11 @@ function acadCards(L) {
   L.slice().sort((a, b) => !!a.top - !!b.top || potEstimate(a.p)[1] - potEstimate(b.p)[1]).forEach(({ p, how, note }) =>
     addMsg({ type: "info", acadNew: true, pid: p.id, title: `New academy player: ${p.name}`, body: `${POS_NAME[p.pos]}, ${p.age}, joins the academy ${how}.${note ? " " + note : ""}` }));
 }
-function youthIntake(c) {
-  const s = intakeSpec(c); if (!s) return;
+/* (1.2.360) Academy only: a second, smaller intake of 6 at mid-season (week 23), on top of the summer's. */
+const MID_INTAKE = 6, MID_INTAKE_WK = 23;
+function midIntake() { const c = my(); if (!G.acadOnly || !c || !c.fac.acad.lvl || G.midIntY === G.year) return; G.midIntY = G.year; youthIntake(c, MID_INTAKE); }
+function youthIntake(c, nMid) {
+  const s0 = intakeSpec(c); if (!s0) return; const s = nMid ? { ...s0, n: nMid } : s0, when = nMid ? "mid-season" : "summer";
   const got = [];
   // A golden generation: now and then an academy, often a modest one, turns up several gems in one intake.
   const gold = R() < GOLD_RATE * gemMult(c) ? Math.min(s.n, ri(2, 4)) : 0;
@@ -834,7 +838,7 @@ function youthIntake(c) {
   if (isMine(c)) {
     const best = got.slice().sort((a, b) => potEstimate(b)[1] - potEstimate(a)[1])[0];
     const y = staffOf("youth");
-    acadCards(got.map(p => ({ p, top: p === best, how: "from this summer's youth intake", note: p === best && got.length > 1 ? `${y ? y.name + " rates" : "The coaches rate"} him the pick of the ${got.length} in this year's intake.` : "" })));
+    acadCards(got.map(p => ({ p, top: p === best, how: `from the ${when === "summer" ? "summer's" : "mid-season"} youth intake`, note: p === best && got.length > 1 ? `${y ? y.name + " rates" : "The coaches rate"} him the pick of the ${got.length} in this ${when === "summer" ? "year's" : "mid-season"} intake.` : "" })));
   }
 }
 /* ---------- youth scouting ----------

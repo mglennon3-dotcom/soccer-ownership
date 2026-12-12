@@ -869,6 +869,8 @@ function upgradeSave() {
   for (const id of G.foreign || []) { const c = CL(id); if (!c) continue; if (!(c.cap > 0)) c.cap = foreignCap(c.base ?? c.lvl); if (!(c.fans > 0)) c.fans = foreignFans(c.base ?? c.lvl); }
   if (!G.retro40) { G.retro40 = true; if (G.club != null) retroCosts(my()); }
   if (!G.pay8) { G.pay8 = true; if (G.club != null) for (const st of Object.values(my().staff).filter(Boolean)) { const w = Math.ceil(effDemand(st) / 1000) * 1000; if (st.wage > w) st.wage = w; } }
+  // (1.2.360) One-off: an academy-only save already past this season's mid-season intake gets it now.
+  if (!G.midInt1) { G.midInt1 = true; if (G.club != null && G.acadOnly && G.phase === "season" && G.week >= MID_INTAKE_WK) midIntake(); }
   if (!G.intake2) { G.intake2 = true; if (G.club != null && my() && my().fac.acad.lvl) { youthIntake(my()); saveGame(); } }
 }
 function retroCosts(c) {

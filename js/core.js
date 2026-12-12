@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.359";
+const VERSION = "1.2.360";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -738,6 +738,7 @@ function foundClub(o) {
   if (o.acadOnly) G.cheapPro = !!o.cheapPro;
   if (o.acadOnly) { G.acadOnly = true; c.budget.transfer = 0; c.budget.scout = 0; c.fac.acad.lvl = Math.max(1, c.fac.acad.lvl); delete c.staff.recruit; c.staff.med = null; acadFounders(c); }
   if (o.noDrop) G.noDrop = true;
+  G.midInt1 = true;  // (1.2.360) the one-off catch-up of the mid-season intake is for saves from before it
   G.fixPatron = true;  // (1.2.357) the old Porthgwarra FC save fix (an academy patron) is for that one career, not a new club of the name
   // (1.2.278) An academy reputation chosen at the start: a record built before you took over. It fades like anyone's
   // unless your graduates keep it up (good is about 12 points, renowned about 35, as the world's own seeds).
