@@ -875,6 +875,7 @@ function upgradeSave() {
   // (1.2.363) ...and the rest of what it doubled: players' honours (titles, promotions, awards), retired players' records, news.
   if (!G.fixDbl28c) { G.fixDbl28c = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028c(c); } catch (e) { console.error("fix 2028c", e); } }
   if (!G.fixDbl28b) { G.fixDbl28b = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28) try { fixDouble2028b(c); } catch (e) { console.error("fix 2028b", e); } }
+  if (!G.fixDbl28d) { G.fixDbl28d = true; const c = G.club != null && my(); if (c && G.acadOnly && c.name === "Porthgwarra FC" && G.fixDbl28 && G.year === 2029) try { fixDouble2028d(c); } catch (e) { console.error("fix 2028d", e); } }
   if (!G.midInt1) { G.midInt1 = true; if (G.club != null && G.acadOnly && G.phase === "season" && G.week >= MID_INTAKE_WK) midIntake(); }
   if (!G.intake2) { G.intake2 = true; if (G.club != null && my() && my().fac.acad.lvl) { youthIntake(my()); saveGame(); } }
 }
@@ -1482,6 +1483,33 @@ function fixDouble2028c(c) {
       if (e.length === 1 && s.yrs <= 0) { s.yrs = 1; delete s.expiring; G.news = G.news.filter(m => m !== e[0]); out.push(`${s.name}'s contract hadn't really ended: a year is left on it`); }
       else if (e.length >= 2) G.news = G.news.filter(m => !e.slice(1).includes(m)); } }
   if (out.length) news(`Correction (2028 season's end): ${out.join("; ")}. Club cash: ${money(c.cash)}. The 2028 accounts were overwritten by the repeat and can't be recovered.`, true);
+}
+function fixDouble2028d(c) {
+  // More of the repeated 2028 season end: other clubs' contracts counted down twice, reputation drifted twice, and
+  // every player's 2028 match stats went into his career numbers twice (the season's own copy is gone, so they're
+  // taken off pro rata to his 2028 games; the average rating exactly).
+  const Y = 2028, done = [];
+  { let n = 0; for (const p of Object.values(G.players)) { if (!p || p.club < 0 || p.acad || !(p.yrs > 0)) continue; const x = CL(p.club); if (!x || isMine(x)) continue;
+      if ((p.tx || []).some(t => t[0] === Y + 1)) continue;  // moved since: a new contract
+      p.yrs++; n++; }
+    if (n) done.push(`${n} players at other clubs get back the contract year they lost`); }
+  { const L = (G.repLog || []).filter(r => r[0] === Y);
+    if (L.length === 2) { const d = L[1][1] - L[0][1]; c.rep = clamp(c.rep - d, 1, 99); G.repLog.splice(G.repLog.indexOf(L[1]), 1);
+      const f = sum((G.objRes || []).filter(o => o.met), o => o.dFans || 0); if (f) c.fans = Math.max(50, c.fans - f);
+      for (const s of Object.values(c.staff).filter(Boolean)) if (s.rep != null) s.rep = Math.max(1, s.rep - 3);
+      done.push(`your reputation is back to ${Math.round(c.rep)}${f ? `, the ${f} extra fans from the board's verdict go,` : ""} and your staff's standing rise counts once`); }
+    let n = 0; for (const k of LG_KEYS) for (const id of G.leagues[k].clubs) { const x = CL(id); if (!x || isMine(x)) continue;
+      const t = (x.tl || []).find(r => r[0] === Y), n0 = t && G.leagues[t[1]] ? (Object.keys(G.leagues[t[1]].tab || {}).length || LEAGUES[t[1]].size) : 0;
+      const prev = t && t[1] === k && n0 ? Math.round(4 - (t[2] - 1) * 8 / n0) : 0, T = TIER_REP[x.tier] + prev, r1 = Math.round((x.rep - .3 * T) / .7);
+      if (r1 !== x.rep) { x.rep = clamp(r1, 1, 99); n++; } }
+    if (n) done.push(`${n} other clubs' reputations drift once`); }
+  { let n = 0; for (const p of Object.values(G.players)) { if (!p) continue; const a = sum((p.prog || []).filter(r => r[0] === Y), r => r[4] || 0); if (!a) continue;
+      if (p.cx && p.cx[12]) { const v = p.cx, f = v[12] <= 2 * a ? .5 : a / v[12], rt = p.last && p.last.app === a && p.last.rt ? p.last.rt * a : null;
+        p.cx = v.map((z, i) => { const off = i === 12 ? Math.min(a, v[12] * f) : i === 11 && rt != null && v[12] > 2 * a ? rt : z * f; const r = z - off;
+          return [2, 4, 11].includes(i) ? Math.round(Math.max(0, r) * 100) / 100 : Math.max(0, Math.round(r)); }); n++; }
+      if (p.tsub && p.tot) p.tsub = Math.max(0, Math.round(p.tsub - p.tsub * a / (p.tot[0] + a))); }
+    if (n) done.push(`${n} players' match stats count 2028 once`); }
+  if (done.length) news(`Correction (2028 season's end): ${done.join("; ")}.`, true);
 }
 function fixDouble2028b(c) {
   const Y = 2028, key = x => JSON.stringify(x), once = (L, isY) => { if (!Array.isArray(L)) return L; const seen = new Set(); return L.filter(x => { if (!isY(x)) return true; const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
