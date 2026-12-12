@@ -813,8 +813,9 @@ function acadCards(L) {
     addMsg({ type: "info", acadNew: true, pid: p.id, title: `New academy player: ${p.name}`, body: `${POS_NAME[p.pos]}, ${p.age}, joins the academy ${how}.${note ? " " + note : ""}` }));
 }
 /* (1.2.360) Academy only: a second, smaller intake of 6 at mid-season (week 23), on top of the summer's. */
+// (1.2.361) Only in your first season, to fill out the squad you start with.
 const MID_INTAKE = 6, MID_INTAKE_WK = 23;
-function midIntake() { const c = my(); if (!G.acadOnly || !c || !c.fac.acad.lvl || G.midIntY === G.year) return; G.midIntY = G.year; youthIntake(c, MID_INTAKE); }
+function midIntake() { const c = my(); if (!G.acadOnly || !c || !c.fac.acad.lvl || G.midIntY === G.year || G.year !== ownFrom(c)) return; G.midIntY = G.year; youthIntake(c, MID_INTAKE); }
 function youthIntake(c, nMid) {
   const s0 = intakeSpec(c); if (!s0) return; const s = nMid ? { ...s0, n: nMid } : s0, when = nMid ? "mid-season" : "summer";
   const got = [];
