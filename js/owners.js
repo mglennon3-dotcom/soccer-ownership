@@ -540,6 +540,10 @@ function coverSettle(role, fee) {  // fee: the buyout you've just paid (0 for a 
   const amt = fee ? Math.min(fee, B.max) : B.comp; if (amt <= 0) return; earn("sales", amt);
   news(fee ? `${x ? x.name : "The club that took " + B.was} cover${x ? "" : "s"} ${money(amt)} of the buyout, as agreed when ${B.was} left.` : `${x ? x.name : "The club that took " + B.was} pay ${money(amt)} in compensation for ${B.was}${fee === null ? ": you didn't bring anyone in from another club" : ""}.`, true);
 }
+// (1.2.376) A member of staff leaving after an offer: an inbox item, so the empty post isn't missed.
+function staffGoneMsg(s, role, x, comp) {
+  addMsg({ type: "info", title: `${s.name} has left for ${x.name}`, body: `Your ${ROLES_STAFF[role].l.toLowerCase()} has joined ${x.name}. ${comp} The job is vacant: hire a replacement from the Staff page.`, go: "staff", goL: "Go to Staff" });
+}
 const poachDeal = (s, offer) => Math.round(Math.max(offer || 0, s.wage * 1.3) / 1000) * 1000;
 DECIDE.poach = (m, i) => {
   const s = staffOf(m.data.role), x = CL(m.data.club); if (!s) return;
@@ -557,6 +561,7 @@ DECIDE.poach = (m, i) => {
     if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50);
     G.buyCover = { role: m.data.role, club: x.id, max: coverCap(m.data.comp), comp: m.data.comp, w: absWeek(), was: s.name };
     news(`${s.name} leaves for ${x.name}. They'll pay the compensation (up to ${money(G.buyCover.max)}) if you bring in a ${ROLES_STAFF[m.data.role].l.toLowerCase()} from another club; hire someone free and they pay ${money(m.data.comp)} instead.`, true);
+    staffGoneMsg(s, m.data.role, x, `They'll pay the compensation (up to ${money(G.buyCover.max)}) if you bring in a replacement from another club, or ${money(m.data.comp)} if you hire someone free.`);
     return;
   }
   if (m.data.again && i === 1) i = 2;
@@ -565,7 +570,7 @@ DECIDE.poach = (m, i) => {
     if (ask <= m.data.max) { m.data.comp = ask; i = 0; } else { news(`${x.name} won't pay ${money(ask)} for ${s.name} and pull out. ${s.name} stays, a little disappointed.`); trust(m.data.role, -2, null, "A move elsewhere falling through"); return; }
   }
   if (i === 2) i = 1;
-  if (i === 0) { if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; earn("sales", m.data.comp); x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50); news(`${s.name} leaves for ${x.name}. The club receives ${money(m.data.comp)}.`, true); }
+  if (i === 0) { if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; earn("sales", m.data.comp); x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50); news(`${s.name} leaves for ${x.name}. The club receives ${money(m.data.comp)}.`, true); staffGoneMsg(s, m.data.role, x, `The club receives ${money(m.data.comp)} in compensation.`); }
   else trust(m.data.role, x.tier < my().tier ? -6 : -2, x.tier < my().tier ? `is unhappy you blocked ${pr(s, "his")} move to ${x.name}.` : null, "You blocking a move elsewhere");
 };
 
