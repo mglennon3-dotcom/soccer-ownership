@@ -883,6 +883,27 @@ function upgradeSave() {
       for (let i = 0; i < 400 && to20(p.ovr) < 9; i++) { for (const k of Object.keys(POS_W[p.pos])) p.at[k] = clamp(p.at[k] + .25, 1, 100); setOvr(p); }
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
+  // (1.2.391) Porthgwarra FC: Nigel Budd's sale to Jönken IF (€1M, a wrong button) undone: he comes back on the terms he had.
+  if (!G.buddBack && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) {
+    const p = Object.values(G.players).find(x => x && x.name === "Nigel Budd" && x.club >= 0 && CL(x.club) && /^J.nken/.test(CL(x.club).name));
+    const L = p && (G.tlog || []).find(m => m.kind === "out" && m.id === p.id); if (p && L) { G.buddBack = true; const b = CL(p.club), fee = L.fee || 0;
+      c.cash -= fee; book("sales", -fee); if (b.abroad) { b.tb = tbOf(b) + fee; b.fsold = b.fsold; } else { b.tb = tbOf(b) + fee; b.tnet = (b.tnet || 0) + fee; }
+      b.squad = b.squad.filter(id => id !== p.id); p.club = c.id; c.squad.push(p.id); delete p.buyW; delete p.sellOn; delete p.list; delete p.inW;
+      if (L.wage != null) p.wage = L.wage; const e = (p.payLog || [])[0]; p.yrs = e && e.yrs ? Math.max(1, e.yrs - (G.year - e.y)) : Math.max(1, p.yrs || 1);
+      if (p.tx && p.tx.length && p.tx[p.tx.length - 1][3] === b.id) p.tx.pop(); if (p.hist && p.hist.length && p.hist[p.hist.length - 1][1] === b.short) p.hist.pop();
+      G.tlog = G.tlog.filter(m => m !== L);
+      // the manager's displeasure and the supporters' reaction to the sale, if there was any, go too
+      const s = staffOf("manager"), t = s && (s.tlog || []).find(x => x.y === G.year && x.k === "Selling first-choice players");
+      if (t && G.news.some(n => n.t && n.t.includes(p.name) && /rather have kept|want to lose/.test(n.t))) { s.trust = clamp(s.trust - t.d / t.n, 0, 100); t.d -= t.d / t.n; if (--t.n <= 0) s.tlog = s.tlog.filter(x => x !== t); }
+      const ji = G.news.findIndex(n => n.t && n.t.startsWith(`${p.name} joins ${b.name}`)), near = ji < 0 ? [] : G.news.slice(ji, ji + 8).filter(n => n.w === G.news[ji].w && n.y === G.news[ji].y), drop = new Set(ji < 0 ? [] : [G.news[ji]]);
+      const back = d => { c.mood = clamp(c.mood + d * (1 - fanShare(c, "loyal") * .8) * (1 + fanShare(c, "fair") * .8), 0, 100); };  // the exact hit, reversed
+      for (const n of near) { const m = n.t.match(/^The supporters don't take selling (a club legend|a fan favourite) well: ([\d,]+) fewer supporters/);
+        if (m) { c.fans += +m[2].replace(/,/g, ""); back(m[1] === "a club legend" ? 10 : 4); drop.add(n); }
+        else if (n.t === `Supporters are furious that club legend ${p.name} is leaving.` || n.t === `Supporters are sorry to see fan favourite ${p.name} go.`) { back(/furious/.test(n.t) ? 10 : 4); drop.add(n); }
+        else if (n.t.includes(p.name) && /rather have kept|want to lose/.test(n.t)) drop.add(n);
+        else if (n !== G.news[ji]) break; }  // only the run of news the sale itself made
+      G.news = G.news.filter(n => !drop.has(n));
+      news(`${p.name}'s move to ${b.name} is called off: he stays at Porthgwarra FC, and the ${money(fee)} fee goes back.`, true); } } }
   // (1.2.383) Porthgwarra FC: Myles Harrop to Oakdale County for €95M with a 20% sell-on (the bid was turned down by mistake).
   if (!G.harropSold && G.club != null) { const c = my(), b = G.clubs.find(x => x && x.name === "Oakdale County"); if (c.name === "Porthgwarra FC" && G.acadOnly && b) {
     const p = c.squad.map(P).find(x => x && x.name === "Myles Harrop"); if (p) { G.harropSold = true;

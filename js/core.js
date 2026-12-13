@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.390";
+const VERSION = "1.2.391";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -590,7 +590,7 @@ function toFreeAgent(p) { if (p.club >= 0) p.faAt = absWeek(); leaveClub(p); p.c
 /* A transfer embargo (after administration): no fees, no loans in. Free agents (and pre-contracts, which cost no
    fee) and the club's own academy only, until the debts are cleared. */
 const embargoed = c => !!(c && c.emb);
-function leaveClub(p) { p.cupStart = p.euroStart = false; if (p.club >= 0 && p.club === G.club && p.am && typeof amortLeave === "function") amortLeave(p); if (p.club >= 0 && typeof favLeaves === "function") favLeaves(p); if (p.club >= 0) { const c = CL(p.club); c.squad = c.squad.filter(id => id !== p.id); } }
+function leaveClub(p) { p.cupStart = p.euroStart = false; if (p.club >= 0 && p.club === G.club && p.am && typeof amortLeave === "function") amortLeave(p); if (p.club >= 0 && typeof favLeaves === "function" && CL(p.club).squad.includes(p.id)) favLeaves(p);  /* (1.2.391) once: a sale calls this twice */ if (p.club >= 0) { const c = CL(p.club); c.squad = c.squad.filter(id => id !== p.id); } }
 /* Transfer windows: a player who joins a club in a window can't be sold on in the same window. */
 const windowId = () => (G.phase === "summer" ? "S" : "J") + G.year;
 const canSell = p => !(p.inW && p.inW === windowId() && windowOpen());
