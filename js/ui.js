@@ -1233,7 +1233,7 @@ function pgLeagueInner() {
   const po = (G.po && G.po[k]) || (G.phase === "summer" && G.poLast && G.poLast[k]) || null;
   return `<div class="grid2"><div class="stack"><section class="card"><div class="card-h"><h2>${LEAGUES[k].name}</h2><select data-act="lgsel">${opts}</select></div>
     ${tableHTML(k, table(k))}<p class="small muted" style="margin-top:8px">${LEAGUES[k].auto ? `Top ${LEAGUES[k].auto} promoted` : "Champions"}${LEAGUES[k].po ? `, ${ord(LEAGUES[k].po[0])}–${ord(LEAGUES[k].po[1])} play-offs` : ""}, bottom ${LEAGUES[k].down} ${LEAGUES[k].tier === 7 ? "drop out of the pyramid" : "relegated"}.</p></section>
-    ${poHTML(po, !G.po && G.poLast && G.poLast[k] === po)}
+    ${poHTML(po, !G.po && G.poLast && G.poLast[k] === po)}${divisionMapHTML(k)}
     ${k === my().lg ? `<section class="card"><div class="card-h"><h3>Your results</h3></div>${(G.myRes || []).length ? resultsList((G.myRes || []).slice().reverse()) : "<p class='muted'>None yet.</p>"}</section>` : ""}</div>
     <div class="stack">${storiesHTML()}${leadersHTML(k)}${awardsHTML(k)}<section class="card"><div class="card-h"><h3>Top scorers</h3></div>${scorers.length ? scorers.map(p => `<div class="row between small"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button><span class="muted">${esc(CL(p.club).short)}</span><b class="num">${lg(p)}</b></div>`).join("") : "<p class='muted'>None yet.</p>"}</section></div></div>`;
 }
@@ -1804,4 +1804,43 @@ function loanSuggestTable(c, ps, LS) {
     { k: "depth", l: "Place in the side", left: true, v: p => LS.get(p.id).order ?? 99, f: p => `<span class="small">${esc(LS.get(p.id).why)}</span>` },
     { k: "app", l: "Apps", r: true, v: p => p.s.app || 0, f: p => p.s.app || 0 },
   ], ps, { sort: { k: "pot", d: -1 }, freeze: ["ll", "fd", "name", "pos"], cls: "tight" })}`;
+}
+
+/* ---------- (1.2.388) Map of a division ----------
+   England and Wales in outline, every club in the division as a dot numbered by its place in the table (yours ringed).
+   Your club sits where it is; the others, whose towns are made up, are spread around the middle of their region. */
+const EW_COAST = [[55.77,-2],[55.6,-1.7],[55.02,-1.42],[54.9,-1.36],[54.69,-1.2],[54.62,-1.05],[54.49,-.61],[54.28,-.4],[54.12,-.08],[53.91,-.17],[53.62,.12],[53.57,-.07],[53.14,.34],[52.97,.02],[52.75,.4],[52.94,.49],[52.93,1.3],[52.6,1.73],[52.48,1.76],[51.96,1.35],[51.79,1.15],[51.54,.71],[51.44,.76],[51.39,1.38],[51.13,1.31],[50.91,.98],[50.85,.57],[50.73,.24],[50.82,-.14],[50.73,-.79],[50.79,-1.1],[50.72,-1.88],[50.61,-1.96],[50.6,-2.45],[50.72,-2.94],[50.62,-3.41],[50.46,-3.53],[50.22,-3.64],[50.36,-4.14],[49.96,-5.2],[50.12,-5.54],[50.07,-5.71],[50.21,-5.48],[50.42,-5.08],[50.54,-4.94],[51.02,-4.53],[51.21,-4.12],[51.2,-3.47],[51.35,-2.98],[51.5,-2.7],[51.64,-2.67],[51.55,-2.98],[51.46,-3.17],[51.39,-3.27],[51.48,-3.7],[51.6,-3.95],[51.56,-4.33],[51.67,-4.16],[51.67,-4.7],[51.69,-5.17],[51.88,-5.3],[52,-4.98],[52.1,-4.7],[52.41,-4.08],[52.54,-4.05],[52.72,-4.05],[52.89,-4.4],[52.78,-4.75],[52.94,-4.53],[53.14,-4.27],[53.31,-4.63],[53.41,-4.34],[53.23,-4.13],[53.33,-3.83],[53.32,-3.49],[53.35,-3.32],[53.2,-2.95],[53.37,-3.18],[53.45,-3.03],[53.65,-3],[53.82,-3.05],[53.92,-3.01],[54.07,-2.86],[54.11,-3.23],[54.2,-3.27],[54.49,-3.6],[54.64,-3.56],[54.72,-3.5],[54.87,-3.39],[54.95,-3.1],[55,-3.06],[55.25,-2.6],[55.47,-2.15]];
+const inEW = (la, lo) => { let ins = false; for (let i = 0, j = EW_COAST.length - 1; i < EW_COAST.length; j = i++) { const [ya, xa] = EW_COAST[i], [yb, xb] = EW_COAST[j]; if ((ya > la) !== (yb > la) && lo < (xb - xa) * (la - ya) / (yb - ya) + xa) ins = !ins; } return ins; };
+function mapLL(c, all) {
+  const A = areaOf(c); if (A) return [A[1], A[2]];
+  const base = regionLL(c); if (!base) return null; const same = all.filter(o => o.region === c.region && !areaOf(o)).sort((a, b) => a.id - b.id), i = same.indexOf(c);
+  const k = Math.cos(53.5 * Math.PI / 180), lon = c.region === "London" ? .05 : .13;
+  for (let s = 1; s > .1; s -= .15) { const r = (c.region === "London" ? .04 : .1) + lon * Math.sqrt(i) * s, a = i * 2.39996 + (c.region.length % 7);
+    const la = base[0] + r * Math.sin(a), lo = base[1] + r * Math.cos(a) / k; if (inEW(la, lo)) return [la, lo]; }
+  return base;
+}
+function divisionMapHTML(k) {
+  const rows = table(k), cs = rows.map(r => CL(r.id)).filter(c => c && !c.abroad), all = cs, pts = cs.map(c => [c, mapLL(c, all)]).filter(x => x[1]);
+  if (pts.length < 2) return "";
+  const kx = Math.cos(53.5 * Math.PI / 180), X = lo => lo * kx, Y = la => -la;
+  const xs = pts.map(x => X(x[1][1])), ys = pts.map(x => Y(x[1][0])), pad = .35;
+  let x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const minW = 3, minH = 2.6; if (x1 - x0 < minW) { const m = (x0 + x1) / 2; x0 = m - minW / 2; x1 = m + minW / 2; } if (y1 - y0 < minH) { const m = (y0 + y1) / 2; y0 = m - minH / 2; y1 = m + minH / 2; }
+  const w = x1 - x0, h = y1 - y0, u = w / 60;  // u: one unit of dot size, relative to the area shown
+  // Dots too close together are eased apart so each can be read and tapped (yours stays put).
+  { const P2 = pts.map(([c, [la, lo]]) => ({ c, x: X(lo), y: Y(la) })), gap = 3.3 * u;
+    for (let it = 0; it < 60; it++) { let moved = false; for (let i = 0; i < P2.length; i++) for (let j = i + 1; j < P2.length; j++) { const a = P2[i], b = P2[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d >= gap) continue; if (d < 1e-6) { dx = Math.cos(i + j); dy = Math.sin(i + j); d = 1; } const push = (gap - d) / 2, ux = dx / d * push, uy = dy / d * push, am = a.c.id === G.club, bm = b.c.id === G.club;
+      if (!am) { a.x -= bm ? ux * 2 : ux; a.y -= bm ? uy * 2 : uy; } if (!bm) { b.x += am ? ux * 2 : ux; b.y += am ? uy * 2 : uy; } moved = true; } if (!moved) break; }
+    P2.forEach((q, i) => { pts[i][1] = [-q.y, q.x / kx]; }); }
+  const coast = EW_COAST.map(([la, lo]) => `${(X(lo)).toFixed(3)},${(Y(la)).toFixed(3)}`).join(" ");
+  const me = G.club, pos = id => rows.findIndex(r => r.id === id) + 1;
+  const dots = pts.sort((a, b) => (a[0].id === me) - (b[0].id === me)).map(([c, [la, lo]]) => { const mine = c.id === me, r = (mine ? 1.9 : 1.5) * u;
+    return `<g data-act="club" data-id="${c.id}" style="cursor:pointer"><circle cx="${X(lo).toFixed(3)}" cy="${Y(la).toFixed(3)}" r="${r.toFixed(3)}" fill="${c.color}" stroke="${mine ? "var(--accent)" : "var(--surface)"}" stroke-width="${(mine ? .55 : .25) * u}"/><text x="${X(lo).toFixed(3)}" y="${Y(la).toFixed(3)}" dy=".35em" text-anchor="middle" font-size="${(1.5 * u).toFixed(3)}" font-weight="700" fill="#fff" style="paint-order:stroke" stroke="rgba(0,0,0,.45)" stroke-width="${(.25 * u).toFixed(3)}">${pos(c.id)}</text></g>`; }).join("");
+  const mineC = CL(me), list = pts.slice().sort((a, b) => pos(a[0].id) - pos(b[0].id)).map(([c]) => `<div class="row between small" style="padding:2px 0"><span><b class="num">${pos(c.id)}</b> <button class="lnk" data-act="club" data-id="${c.id}">${c.id === me ? "<b>" : ""}${esc(c.name)}${c.id === me ? "</b>" : ""}</button> <span class="muted">${esc(c.area && c.id === me ? c.area : c.region)}</span></span>${mineC && mineC.lg === k && c.id !== me ? `<span class="muted num">${Math.round(roadKm(mineC, c))} km</span>` : ""}</div>`).join("");
+  return `<section class="card"><div class="card-h"><h3>Map of the division</h3><span class="small muted">numbered by place in the table</span></div>
+    <svg viewBox="${x0.toFixed(3)} ${y0.toFixed(3)} ${w.toFixed(3)} ${h.toFixed(3)}" width="100%" style="display:block;max-height:70vh;background:color-mix(in srgb,#5b8def 14%,var(--surface));border-radius:8px" role="img" aria-label="Map of the clubs in ${esc(LEAGUES[k].name)}">
+      <polygon points="${coast}" fill="color-mix(in srgb,var(--win) 12%,var(--surface))" stroke="var(--muted)" stroke-width="${(.2 * u).toFixed(3)}" stroke-linejoin="round"/>${dots}</svg>
+    <details class="small" style="margin-top:8px"><summary>The clubs${mineC && mineC.lg === k ? " and how far each is by road" : ""}</summary>${list}</details>
+    <p class="small muted" style="margin-top:6px">Your club is ringed. Tap a club to see it. Other clubs' towns aren't real places: they're shown around the middle of their region.</p></section>`;
 }
