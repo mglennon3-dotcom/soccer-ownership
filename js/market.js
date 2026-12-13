@@ -805,14 +805,15 @@ const natSuit = (p, to, code) => { const t = (ARCHETYPES[to] || []).find(a => a[
 const naturalTo = (p, to) => { const a = archetypeOf(p); if (!a || !natFits(p, to)) return null; const ns = (NATURAL[a[3]] || []).filter(x => x[0] === to); return ns.length ? ns.reduce((b, x) => natSuit(p, to, x[1]) > natSuit(p, to, b[1]) ? x : b) : null; };
 // Where he can retrain: the neighbouring positions, and his type's natural moves.
 const retrainTargets = p => { const a = archetypeOf(p), nat = a ? (NATURAL[a[3]] || []).map(x => x[0]).filter(t => natFits(p, t)) : []; return [...new Set([...nat, ...(RETRAIN[p.pos] || []), ...(p.rtOpen || [])])].filter(t => t !== p.pos && t !== "GK"); };
-/* (1.2.386) Played out of position in the same spot long enough (OOP_N starts, league and cups), he's learned something
-   of the role: retraining there opens up (wherever it is), comes a step easier, and you get an inbox note. */
-const OOP_N = 10;
-function oopStart(p, slot) {
-  const n = (p.oop ||= {})[slot] = (p.oop[slot] || 0) + 1; if (n !== OOP_N || (p.rtOpen || []).includes(slot)) return;
+/* (1.2.386) Played out of position in the same spot long enough (OOP_MIN minutes, about 30 full games, league and cups,
+   starting or off the bench), he's learned something of the role: retraining there opens up (wherever it is), comes a
+   step easier, and you get an inbox note. */
+const OOP_MIN = 2700;
+function oopMins(p, slot, m) {
+  const o = (p.oop ||= {}), was0 = o[slot] || 0; o[slot] = was0 + m; if (was0 >= OOP_MIN || o[slot] < OOP_MIN || (p.rtOpen || []).includes(slot)) return;
   const was = retrainTargets(p).includes(slot); (p.rtOpen ||= []).push(slot);
   if (!retrainOK(p)) return; const role = POS_NAME[slot].toLowerCase(), an = /^[aeiou]/.test(role) ? "an" : "a";
-  addMsg({ type: "info", pid: p.id, title: `${p.name} could retrain as ${an} ${role}`, body: `He's started ${OOP_N} games as ${an} ${role}, out of position. ${was ? "Retraining him there will come a step easier now he knows the role." : "He's learned enough of the role that retraining him there is now open."} You'll find it on his card (Ratings tab, "Retrain to a new position").` });
+  addMsg({ type: "info", pid: p.id, title: `${p.name} could retrain as ${an} ${role}`, body: `He's played ${o[slot].toLocaleString("en-GB")} minutes as ${an} ${role} (about ${Math.round(o[slot] / 90)} games), out of position. ${was ? "Retraining him there will come a step easier now he knows the role." : "He's learned enough of the role that retraining him there is now open."} You'll find it on his card (Ratings tab, "Retrain to a new position").` });
 }
 const retrainOK = p => p.club === G.club && p.pos !== "GK" && !p.retrained && !p.restyled && !p.rt && !(p.loan && p.loan.to === G.club);  // one or the other: a new position or a new type (1.2.65)
 const aptOf = (p, to) => ((p.apt ||= {})[to] ??= Math.round(clamp(normal(), -2.5, 2.5) * 4 * 10) / 10);
