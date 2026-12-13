@@ -125,13 +125,26 @@ function pgNet() {
 }
 
 /* ---------- Competitions: league and cups ---------- */
+/* (1.2.389) The Table page: your league first, then every English league, the leagues abroad by country, and the cups
+   (domestic and European), each with tabs of its own. Links that name a cup or competition open it under Cups. */
 function pgComps() {
-  const tab = SUB.comp || (G.phase === "summer" ? "pre" : "league"), mineCups = Object.keys(CUP_DEF).filter(k => CUP_DEF[k].tiers.includes(my().tier));
-  const tabs = `<div class="seg" style="margin-bottom:12px">${G.phase === "summer" ? `<button data-act="sub" data-k="comp" data-v="pre" aria-pressed="${tab === "pre"}">Pre-season</button>` : ""}<button data-act="sub" data-k="comp" data-v="league" aria-pressed="${tab === "league"}">League</button>${Object.keys(CUP_DEF).map(k => `<button data-act="sub" data-k="comp" data-v="${k}" aria-pressed="${tab === k}">${CUP_DEF[k].name}${mineCups.includes(k) ? "" : " ·"}</button>`).join("")}${Object.keys(CONT).map(k => `<button data-act="sub" data-k="comp" data-v="${k}" aria-pressed="${tab === k}">${CONT[k].name}</button>`).join("")}${G.ftab ? `<button data-act="sub" data-k="comp" data-v="abroad" aria-pressed="${tab === "abroad"}">Leagues abroad</button>` : ""}</div>`;
-  if (tab === "league") return tabs + pgLeagueInner();
-  if (tab === "pre") return tabs + preseasonHTML();
-  if (tab === "abroad") return tabs + abroadHTML();
-  if (CONT[tab]) return tabs + contHTML(tab);
+  let top = SUB.comp || (G.phase === "summer" ? "pre" : "mine");
+  if (top === "league") top = "mine"; else if (top === "abroad") top = "eur"; else if (CUP_DEF[top] || CONT[top]) { SUB.cup = top; top = "cups"; }
+  if (top === "pre" && G.phase !== "summer") top = "mine"; SUB.comp = top;
+  const seg = (k, v, l, on) => `<button data-act="sub" data-k="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
+  const tabs = `<div class="seg" style="margin-bottom:12px">${G.phase === "summer" ? seg("comp", "pre", "Pre-season", top === "pre") : ""}${seg("comp", "mine", esc(LEAGUES[my().lg].name), top === "mine")}${seg("comp", "eng", "English leagues", top === "eng")}${seg("comp", "eur", "European leagues", top === "eur")}${seg("comp", "cups", "Cups", top === "cups")}</div>`;
+  const chips = (k, list, on) => `<div class="chips" style="margin-bottom:12px">${list.map(([v, l]) => seg(k, v, l, v === on)).join("")}</div>`;
+  if (top === "pre") return tabs + preseasonHTML();
+  if (top === "mine") return tabs + pgLeagueInner(my().lg);
+  if (top === "eng") { const k = LEAGUES[SUB.league] ? SUB.league : my().lg; return tabs + chips("league", LG_KEYS.map(x => [x, esc(LEAGUES[x].name)]), k) + pgLeagueInner(k); }
+  if (top === "eur") return tabs + abroadHTML(chips);
+  const mineCups = Object.keys(CUP_DEF).filter(k => CUP_DEF[k].tiers.includes(my().tier)), all = [...Object.keys(CUP_DEF), ...Object.keys(CONT)];
+  const tab = all.includes(SUB.cup) ? SUB.cup : mineCups[0] || all[0];
+  const ctabs = tabs + chips("cup", all.map(k => [k, esc((CUP_DEF[k] || CONT[k]).name) + (CUP_DEF[k] && !mineCups.includes(k) ? " ·" : "")]), tab);
+  if (CONT[tab]) return ctabs + contHTML(tab);
+  return cupHTML(tab, ctabs);
+}
+function cupHTML(tab, tabs) {
   const K = (G.cups || {})[tab], D = CUP_DEF[tab]; if (!K) return tabs + `<p class="muted">Not started.</p>`;
   const rounds = [...new Set(K.log.map(x => x.r))];
   // The winner of a played tie is in bold (the loser greyed); a shootout names who won it.
@@ -411,13 +424,12 @@ function visionCard(v = vision(), start = false) {
 
 /* ---------- pre-season friendlies ---------- */
 /* The leagues abroad: last season's final table for each country (who went into Europe marked), and its recent champions. */
-function abroadHTML() {
+function abroadHTML(chips) {
   const F = G.ftab; if (!F) return `<p class="muted">The leagues abroad finish their first season next summer.</p>`;
   const cc = new Set((((G.cont || {}).CC || {}).teams) || []), cs = new Set((((G.cont || {}).CS || {}).teams) || []), sel = SUB.fctry && F.t[SUB.fctry] ? SUB.fctry : Object.keys(F.t)[0];
   const T = F.t[sel], champs = ((G.fchamps || {})[sel] || []).slice().reverse();
   const counts = {}; for (const [, id] of (G.fchamps || {})[sel] || []) counts[id] = (counts[id] || 0) + 1;
-  return `<section class="card"><div class="card-h"><h3>${esc(COUNTRY[sel].name)}: ${seasonLabel(F.y)}</h3><span class="small muted">final table</span></div>
-    <label class="small" style="display:block;margin-bottom:8px">Country <select data-act="fctry">${Object.keys(F.t).map(k => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(COUNTRY[k].name)}</option>`).join("")}</select></label>
+  return `${chips ? chips("fctry", Object.keys(F.t).map(k => [k, esc(COUNTRY[k].name)]), sel) : ""}<section class="card"><div class="card-h"><h3>${esc(COUNTRY[sel].name)}: ${seasonLabel(F.y)}</h3><span class="small muted">final table</span></div>
     <div class="tbl-wrap"><table class="lg"><thead><tr><th></th><th style="text-align:left">Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>
     ${T.map((r, i) => { const x = CL(r.id); return `<tr class="${cc.has(r.id) ? "z-cc" : cs.has(r.id) ? "z-cs" : ""}"><td class="num">${i + 1}</td><td style="text-align:left">${crest(x, 14)} ${clubLink(x)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num"><b>${r.pts}</b>${r.ded ? `<span class="small bad" title="Points deducted"> −${r.ded}</span>` : ""}</td></tr>`; }).join("")}
     </tbody></table></div>

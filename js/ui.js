@@ -213,7 +213,7 @@ function renderStart(saves) {
 }
 
 /* ---------- masthead ---------- */
-const PAGES = [["home", "Office"], ["owner", "Owner"], ["squad", "Squad"], ["tactics", "Tactics"], ["staff", "Staff"], ["fin", "Finances"], ["comm", "Commercial"], ["fac", "Facilities"], ["board", "Board"], ["net", "Network"], ["league", "Competitions"], ["market", "Market"], ["moves", "Activity"], ["rivals", "Rivals"], ["hist", "History"]];
+const PAGES = [["home", "Office"], ["owner", "Owner"], ["squad", "Squad"], ["tactics", "Tactics"], ["staff", "Staff"], ["fin", "Finances"], ["comm", "Commercial"], ["fac", "Facilities"], ["board", "Board"], ["net", "Network"], ["league", "Table"], ["market", "Market"], ["moves", "Activity"], ["rivals", "Rivals"], ["hist", "History"]];
 function phaseText() {
   if (G.phase === "summer") return `${seasonLabel(G.year)} pre-season · week ${G.week + 1} of ${SUMMER_WEEKS} · transfer window open${SUMMER_WEEKS - G.week <= 2 ? ` (closes ${SUMMER_WEEKS - G.week === 1 ? "this week" : "next week"})` : ""}`;
   if (G.phase === "playoffs") return `${seasonLabel(G.year)} · play-offs`;
@@ -277,7 +277,7 @@ function checklist() {
   if (c.cash < 0) out.push([`The club is overdrawn (${money(c.cash)}).`, "fin"]);
   // Pre-season: weeks still without a friendly (fewer than two in all and the side starts the season rusty).
   if (G.phase === "summer") { const free = freeWeeks().length, have = (G.friendlies || []).length;
-    if (free) out.push([`${free} pre-season week${free > 1 ? "s have" : " has"} no friendly yet${have < 2 ? `: with fewer than two, the side starts the season rusty` : ""}. Arrange them on Competitions → Pre-season.`, "league"]); }
+    if (free) out.push([`${free} pre-season week${free > 1 ? "s have" : " has"} no friendly yet${have < 2 ? `: with fewer than two, the side starts the season rusty` : ""}. Arrange them on Table → Pre-season.`, "league"]); }
   return out;
 }
 /* (1.2.353) A player's average match rating this season (all his games), shaded: good from 7, poor below 6.2. */
@@ -1225,13 +1225,11 @@ function awardsHTML(k) {
     ${A.young ? `<p class="small" style="margin:2px 0">🌟 <b>Young Player of the Season:</b> ${who(A.young[0], A.young[2], A.young[3])} <span class="muted">${A.young[1].toFixed(2)}</span></p>` : ""}
     <p class="small" style="margin:8px 0 2px"><b>Team of the Season</b></p>${A.tots.map(([id, slot, v, cid, n]) => `<div class="row between small${cid === G.club ? " rec-me" : ""}" style="padding:1px 0"><span><span class="pos">${slot}</span> ${who(id, cid, n)}</span><span class="num">${v.toFixed(2)}</span></div>`).join("")}</section>`;
 }
-function pgLeagueInner() {
-  const k = SUB.league || my().lg;
-  const opts = LG_KEYS.map(x => `<option value="${x}" ${x === k ? "selected" : ""}>${LEAGUES[x].name}</option>`).join("");
+function pgLeagueInner(k = my().lg) {
   const lg = p => p.ls && p.ls.y === G.year ? p.ls.g : 0;  // league goals: the Golden Boot race
   const scorers = Object.values(G.players).filter(p => p.club >= 0 && CL(p.club).lg === k && lg(p) > 0).sort((a, b) => lg(b) - lg(a)).slice(0, 8);
   const po = (G.po && G.po[k]) || (G.phase === "summer" && G.poLast && G.poLast[k]) || null;
-  return `<div class="grid2"><div class="stack"><section class="card"><div class="card-h"><h2>${LEAGUES[k].name}</h2><select data-act="lgsel">${opts}</select></div>
+  return `<div class="grid2"><div class="stack"><section class="card"><div class="card-h"><h2>${LEAGUES[k].name}</h2></div>
     ${tableHTML(k, table(k))}<p class="small muted" style="margin-top:8px">${LEAGUES[k].auto ? `Top ${LEAGUES[k].auto} promoted` : "Champions"}${LEAGUES[k].po ? `, ${ord(LEAGUES[k].po[0])}–${ord(LEAGUES[k].po[1])} play-offs` : ""}, bottom ${LEAGUES[k].down} ${LEAGUES[k].tier === 7 ? "drop out of the pyramid" : "relegated"}.</p></section>
     ${poHTML(po, !G.po && G.poLast && G.poLast[k] === po)}${divisionMapHTML(k)}
     ${k === my().lg ? `<section class="card"><div class="card-h"><h3>Your results</h3></div>${(G.myRes || []).length ? resultsList((G.myRes || []).slice().reverse()) : "<p class='muted'>None yet.</p>"}</section>` : ""}</div>
