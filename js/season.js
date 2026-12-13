@@ -61,7 +61,7 @@ function nextFixture() {
 /* ---------- a week ---------- */
 /* (1.2.237) Academy only: down to one goalkeeper (first team and academy together), the club holds an emergency trial
    day for keepers: two local lads join the academy. */
-const gkCount = c => c.squad.map(P).filter(p => p && p.pos === "GK" && !(p.loan && p.loan.from === c.id)).length;
+const gkCount = c => c.squad.map(P).filter(p => p && p.pos === "GK" && !(p.loan && p.loan.from === c.id) && !p.inj).length;  // (1.2.380) an injured keeper doesn't count
 function gkTrial(c, why) {
   const sp = intakeSpec(c), got = [];
   for (let i = 0; i < 2; i++) { const age = ri(15, 16), pot = Math.round(oldToNew(drawPotential(sp.mean, sp.exc, gemMult(c)))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
@@ -71,7 +71,7 @@ function gkTrial(c, why) {
 }
 function gkTrialWeek(c) {
   if (!G.acadOnly || !c || !c.fac.acad.lvl || gkCount(c) > 1) return;
-  gkTrial(c, `You were down to ${gkCount(c) ? "one goalkeeper" : "no goalkeepers"}, so the club held an emergency trial day.`);
+  gkTrial(c, `You were down to ${gkCount(c) ? "one fit goalkeeper" : "no fit goalkeepers"}, so the club held an emergency trial day.`);
 }
 function advance() {
   const c = my();
