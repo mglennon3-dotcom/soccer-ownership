@@ -763,6 +763,12 @@ function benchFor(c, xi) {
     for (const ln of ["DEF", "MID", "ATT"]) outf.filter(p => POS_LINE[p.pos] === ln).slice(0, 2).forEach(add);
   }
   outf.forEach(add);
+  // (1.2.384) Places still empty: your best academy lads old enough to play (15 and up) make up the numbers.
+  if (isMine(c) && out.length < BENCH) { const used = new Set([...xi.map(o => o.p.id), ...out.map(p => p.id)]);
+    const kids = c.squad.map(P).filter(p => p && p.acad && avail(p) && !used.has(p.id) && p.age >= minPlayAge(c) && isReg(p, c) && !(p.loan && p.loan.from === c.id)).sort((a, b) => b.ovr - a.ovr);
+    if (!out.some(p => p.pos === "GK")) { const g = kids.find(p => p.pos === "GK"); if (g) out.push(g); }
+    for (const p of kids) if (out.length < BENCH && !out.includes(p) && p.pos !== "GK") out.push(p);
+    for (const p of kids) if (out.length < BENCH && !out.includes(p)) out.push(p); }  // more keepers only if nobody else is left
   return out;
 }
 function subTrack(p) { const t = MATCH_CT, x = ssOf(p)[t]; x[3] = (x[3] || 0) + 1; const y = (p.ct ||= { L: [0, 0, 0], C: [0, 0, 0], E: [0, 0, 0] })[t]; y[3] = (y[3] || 0) + 1;
