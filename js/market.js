@@ -804,7 +804,16 @@ const natFits = (p, to) => r20(rawRole({ ...p, pos: to }, to)) >= r20(p.ovr) - 2
 const natSuit = (p, to, code) => { const t = (ARCHETYPES[to] || []).find(a => a[3] === code), W = POS_W[p.pos] || {}; return t ? t[1].reduce((s, k) => s + (p.at[k] || 0) - (W[k] ? 3 : -11), 0) / t[1].length : 0; };
 const naturalTo = (p, to) => { const a = archetypeOf(p); if (!a || !natFits(p, to)) return null; const ns = (NATURAL[a[3]] || []).filter(x => x[0] === to); return ns.length ? ns.reduce((b, x) => natSuit(p, to, x[1]) > natSuit(p, to, b[1]) ? x : b) : null; };
 // Where he can retrain: the neighbouring positions, and his type's natural moves.
-const retrainTargets = p => { const a = archetypeOf(p), nat = a ? (NATURAL[a[3]] || []).map(x => x[0]).filter(t => natFits(p, t)) : []; return [...new Set([...nat, ...(RETRAIN[p.pos] || [])])].filter(t => t !== p.pos && t !== "GK"); };
+const retrainTargets = p => { const a = archetypeOf(p), nat = a ? (NATURAL[a[3]] || []).map(x => x[0]).filter(t => natFits(p, t)) : []; return [...new Set([...nat, ...(RETRAIN[p.pos] || []), ...(p.rtOpen || [])])].filter(t => t !== p.pos && t !== "GK"); };
+/* (1.2.386) Played out of position in the same spot long enough (OOP_N starts, league and cups), he's learned something
+   of the role: retraining there opens up (wherever it is), comes a step easier, and you get an inbox note. */
+const OOP_N = 10;
+function oopStart(p, slot) {
+  const n = (p.oop ||= {})[slot] = (p.oop[slot] || 0) + 1; if (n !== OOP_N || (p.rtOpen || []).includes(slot)) return;
+  const was = retrainTargets(p).includes(slot); (p.rtOpen ||= []).push(slot);
+  if (!retrainOK(p)) return; const role = POS_NAME[slot].toLowerCase(), an = /^[aeiou]/.test(role) ? "an" : "a";
+  addMsg({ type: "info", pid: p.id, title: `${p.name} could retrain as ${an} ${role}`, body: `He's started ${OOP_N} games as ${an} ${role}, out of position. ${was ? "Retraining him there will come a step easier now he knows the role." : "He's learned enough of the role that retraining him there is now open."} You'll find it on his card (Ratings tab, "Retrain to a new position").` });
+}
 const retrainOK = p => p.club === G.club && p.pos !== "GK" && !p.retrained && !p.restyled && !p.rt && !(p.loan && p.loan.to === G.club);  // one or the other: a new position or a new type (1.2.65)
 const aptOf = (p, to) => ((p.apt ||= {})[to] ??= Math.round(clamp(normal(), -2.5, 2.5) * 4 * 10) / 10);
 // What retraining would do: his new rating and potential (raw), from his attributes and his aptitude.
@@ -872,7 +881,8 @@ const RT_WEEKS = { fit: 6, stretch: 10, big: 16 }, RT_BASE = { fit: .85, stretch
 function rtFit(p, kind, to) {
   if (kind === "type") return (typeFit(p, to) || { k: "stretch" }).k;
   if (naturalTo(p, to)) return "fit"; const there = r20(rawRole({ ...p, pos: to, style: null }, to)), now = r20(p.ovr);
-  return there >= now - 1 ? "fit" : there >= now - 3 ? "stretch" : "big";
+  const k = there >= now - 1 ? "fit" : there >= now - 3 ? "stretch" : "big";
+  return (p.rtOpen || []).includes(to) ? (k === "big" ? "stretch" : "fit") : k;  // (1.2.386) he's played there: a step easier
 }
 // Who runs your player's retrain: the manager, or for an academy player the head of youth.
 const rtCoach = p => (p && p.acad && staffOf("youth")) || mgr();
