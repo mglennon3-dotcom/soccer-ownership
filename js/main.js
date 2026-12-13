@@ -878,6 +878,11 @@ function upgradeSave() {
   // (1.2.369) Porthgwarra FC: Roy Matthews and Alf Pascoe settle again (their deadline-day bids arrived after the window).
   // (1.2.371) A player whose sale is agreed doesn't ask for a pay rise: any such request still waiting goes.
   if (G.club != null) G.inbox = G.inbox.filter(m => !(m.key === "raise" && !m.done && m.data && G.players[m.data.pid] && G.players[m.data.pid].agreed));
+  if (!G.hicks9 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { const p = c.squad.map(P).find(x => x && x.name === "Jimmy Hicks" && x.pos === "W");
+    if (p) { G.hicks9 = true; const was = p.ovr; delete p.rtPen; setOvr(p);
+      for (let i = 0; i < 400 && to20(p.ovr) < 9; i++) { for (const k of Object.keys(POS_W[p.pos])) p.at[k] = clamp(p.at[k] + .25, 1, 100); setOvr(p); }
+      p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
+      news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   if (!G.unsetRA && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year === 2031) { G.unsetRA = true; const ok = [];
     for (const p of c.squad.map(P)) if (p && ["Roy Matthews", "Alf Pascoe"].includes(p.name)) { p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); if (p.req === G.year) { delete p.req; p.list = false; } ok.push(p.name); }
     if (ok.length) news(`${ok.join(" and ")} ${ok.length > 1 ? "have" : "has"} put the blocked move behind ${ok.length > 1 ? "them" : "him"}: settled again.`, true); } }
