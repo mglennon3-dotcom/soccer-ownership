@@ -883,6 +883,16 @@ function upgradeSave() {
       for (let i = 0; i < 400 && to20(p.ovr) < 9; i++) { for (const k of Object.keys(POS_W[p.pos])) p.at[k] = clamp(p.at[k] + .25, 1, 100); setOvr(p); }
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
+  // (1.2.383) Porthgwarra FC: Myles Harrop to Oakdale County for €95M with a 20% sell-on (the bid was turned down by mistake).
+  if (!G.harropSold && G.club != null) { const c = my(), b = G.clubs.find(x => x && x.name === "Oakdale County"); if (c.name === "Porthgwarra FC" && G.acadOnly && b) {
+    const p = c.squad.map(P).find(x => x && x.name === "Myles Harrop"); if (p) { G.harropSold = true;
+      const m = G.inbox.filter(x => x.type === "bid" && x.pid === p.id && x.club === b.id).pop();
+      if (m && /^rejected/.test(m.answer || "")) { p.blocked = Math.max(0, (p.blocked || 0) - 1); p.unsettled = 0; m.answer = "accepted"; }
+      if (p.req === G.year) { delete p.req; p.list = false; }
+      G.inbox = G.inbox.filter(x => !(x.type === "choice" && x.key === "treq" && !x.done && x.data && x.data.pid === p.id) && !(x.key === "raise" && !x.done && x.data && x.data.pid === p.id));
+      if (windowOpen()) completeSale(p, b, 95e6, false, SELL_ON.pct);
+      else { p.agreed = { club: b.id, amt: 95e6, auto: false, sellOn: SELL_ON.pct };
+        news(`${p.name} will join ${clubLabel(b)} for ${money(95e6)} (with a 20% sell-on clause) when the transfer window opens. Until then he stays and plays for you.`, true); } } } }
   // (1.2.382) Porthgwarra FC: Myles Harrop's finishing to 20.
   if (!G.harrop20 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { const p = Object.values(G.players).find(x => x && x.name === "Myles Harrop" && CL(x.club) === c);
     if (p) { G.harrop20 = true; const was = p.ovr, wf = r20(p.at.fin); p.at.fin = Math.max(p.at.fin, 97.5); setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
