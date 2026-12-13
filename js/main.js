@@ -883,6 +883,10 @@ function upgradeSave() {
       for (let i = 0; i < 400 && to20(p.ovr) < 9; i++) { for (const k of Object.keys(POS_W[p.pos])) p.at[k] = clamp(p.at[k] + .25, 1, 100); setOvr(p); }
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
+  // (1.2.382) Porthgwarra FC: Myles Harrop's finishing to 20.
+  if (!G.harrop20 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { const p = Object.values(G.players).find(x => x && x.name === "Myles Harrop" && CL(x.club) === c);
+    if (p) { G.harrop20 = true; const was = p.ovr, wf = r20(p.at.fin); p.at.fin = Math.max(p.at.fin, 97.5); setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
+      news(`Myles Harrop's finishing is now 20 (was ${wf}).`, true); } } }
   if (!G.unsetRA && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year === 2031) { G.unsetRA = true; const ok = [];
     for (const p of c.squad.map(P)) if (p && ["Roy Matthews", "Alf Pascoe"].includes(p.name)) { p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); if (p.req === G.year) { delete p.req; p.list = false; } ok.push(p.name); }
     if (ok.length) news(`${ok.join(" and ")} ${ok.length > 1 ? "have" : "has"} put the blocked move behind ${ok.length > 1 ? "them" : "him"}: settled again.`, true); } }
