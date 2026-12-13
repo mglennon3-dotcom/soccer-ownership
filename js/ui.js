@@ -1613,15 +1613,18 @@ function hofCard() {
 }
 
 /* ---------- modal ---------- */
+const repaint = s => { const t = s.scrollTop; s.scrollTop = t + 1; s.scrollTop = t; s.style.transform = "translateZ(0) scale(1.0001)"; void s.offsetHeight; s.style.transform = ""; };
 let MODAL_KEEP = false;  // (1.2.379) the next modal() redraws the same card: keep its scroll
 function modal(html) { const m = $("#modal"), fresh = m.innerHTML === "", keep = MODAL_KEEP, top = keep && m.firstElementChild ? m.firstElementChild.scrollTop : 0; MODAL_KEEP = false; m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`;
   document.documentElement.classList.add("modal-open");
   // (1.2.328) iPhone: a pop-up opened from far down a long page could be painted only in part, over the wrong spot,
   // until the page moved. Start it at its top and nudge the page so it's drawn where it should be.
-  if (fresh) { const s = m.firstElementChild; if (s) s.scrollTop = 0; requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); }); }
+  // (1.2.385) The page can't move while a pop-up is open, so the nudge alone didn't always take: the pop-up's own layer is
+  // nudged too (scrolled a pixel and back, and its layer rebuilt) over the next two frames, which makes the iPhone repaint all of it.
+  if (fresh) { const s = m.firstElementChild; if (s) s.scrollTop = 0; requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); if (s) repaint(s); requestAnimationFrame(() => s && s.isConnected && repaint(s)); }); }
   // (1.2.379) Redrawn in place (a tab on a player's card, an action in it): it stays where you'd scrolled to, rather
   // than jumping back to its top, and is nudged so the iPhone paints all of it.
-  else { const s = m.firstElementChild; if (s) { s.scrollTop = keep ? top : 0; requestAnimationFrame(() => { s.scrollTop = top + 1; s.scrollTop = top; }); } } }
+  else { const s = m.firstElementChild; if (s) { s.scrollTop = keep ? top : 0; requestAnimationFrame(() => { s.scrollTop = top; repaint(s); }); } } }
 function closeModal() { const had = $("#modal").innerHTML !== ""; $("#modal").innerHTML = ""; document.documentElement.classList.remove("modal-open");
   if (had) requestAnimationFrame(() => { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); });  // (1.2.113) taps line up again once the pop-up's gone (iPhone)
 }
