@@ -34,6 +34,18 @@ function companyName(c) {
     return r < .35 ? `${town} ${pick(["Holdings", "Group", "Developments", "Properties", "Enterprises"])}` : r < .7 ? `${sur} ${pick(["Group", "Holdings", "& Sons", "Family Holdings"])}` : `${sur} ${pick(LOCAL_TRADE)}`; }
   return pick(BRANDS) + " " + pick(OWNER_CORP);
 }
+/* (1.2.405) Crypto and betting money: a much wider choice of names (it used to be 36, so the same few came round
+   again), in a few shapes, and never one another club's owner already has. */
+const CR_A = ["Coin", "Chain", "Bet", "Block", "Punt", "Token", "Hash", "Satoshi", "Lumen", "Nova", "Apex", "Quant", "Orbit", "Flux", "Pixel", "Byte", "Nebula", "Zenith", "Vortex", "Griffin", "Odds", "Spin", "Jackpot", "Lucky", "Ace", "Turbo", "Mint", "Tally", "Crypt", "Vega", "Hyper", "Solar", "Polar", "Bit", "Stack", "Wager", "Arc", "Volt", "Prism", "Echo"];
+const CR_B = ["Vault", "Stake", "Hub", "X", "Max", "Rush", "Swap", "Pay", "Fi", "Dex", "Bet", "Bit", "Pool", "Nest", "Port", "Wave", "Spark", "Forge", "Gate", "Line", "Spin", "Win", "Play", "Flow", "Grid", "Mint", "Link", "Deck", "Zone", "One"];
+const CR_C = ["Capital", "Labs", "Exchange", "Gaming", "Sports", "Ventures", "Digital", "Global", "Markets", "Group", "Holdings", "Network", "Protocol", "Foundation", "Entertainment", "Interactive"];
+const CR_SOLO = ["BetNova", "Coinvault", "Stakewell", "Puntastic", "Oddsflow", "Hashtag Capital", "Blockbet", "Spinmint", "Tallyline", "Jackpot Galaxy", "Lucky Lumen", "Turbobet", "Zenbet", "Moonstake", "Goldchain", "Redline Gaming", "Bluechip Bet", "Northstar Digital", "Sevens Sports", "Highroller Holdings"];
+function cryptoName() {
+  const taken = new Set((G.clubs || []).filter(k => k && k.own && k.own.name).map(k => k.own.name));
+  for (let i = 0; i < 20; i++) { const r = R(), n = r < .45 ? pick(CR_A) + pick(CR_B) : r < .8 ? `${pick(CR_A)}${R() < .5 ? pick(CR_B) : ""} ${pick(CR_C)}` : r < .9 ? pick(CR_SOLO) : `${pick(CR_A)}${pick(CR_B)}.io`;
+    if (!taken.has(n) && !/^(\w+)\1/i.test(n)) return n; }
+  return `${pick(CR_A)}${pick(CR_B)} ${pick(CR_C)}`;
+}
 function newOwner(c, style) {
   style = style || wpick(Object.keys(OWNER_STYLES), k => OWNER_STYLES[k].w * (k === "sugar" || k === "celebrity" ? (c.tier <= 3 ? 2 : .7) : 1));
   const corp = ["multiclub", "stripper", "moneyball", "developer"].includes(style) && R() < .6;
@@ -41,7 +53,7 @@ function newOwner(c, style) {
   // (1.2.208) Real billionaires (€2-15bn) buy clubs near the top: most benefactors there, and some celebrities and groups.
   if (c.tier <= 2 && R() < ({ sugar: .6, celebrity: .25, multiclub: .3 }[style] || 0)) wealth = Math.max(wealth, Math.round(Math.pow(10, rf(9.3, 10.2))));
   const name = corp ? companyName(c) : style === "fanowned" ? `${c.town} Supporters' Society` : style === "dynasty" ? `The ${pick(NAMES.ENG[1])} family`
-    : style === "crypto" ? pick(["Coin", "Chain", "Bet", "Block", "Punt", "Token"]) + pick(["Vault", "Stake", "Hub", "X", "Max", "Rush"]) : nameFor("ENG");
+    : style === "crypto" ? cryptoName() : nameFor("ENG");
   return { name, style, wealth, since: G.year, flash: R() };
 }
 // AI grounds have sites too: room to grow, then no further (never past 90,000).
