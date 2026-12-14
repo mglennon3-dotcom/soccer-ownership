@@ -299,6 +299,14 @@ function specialSeasonsCard(c) {
     ${S.length ? S.map(x => `<div style="padding:4px 0"><div class="row between"><b>🏆 ${x.name}</b><span class="small muted">${seasonLabel(x.y)}${x.y < from ? " · before you" : ""}</span></div><p class="small muted">${x.T.map(esc).join(" · ")}</p></div>`).join("")
       : `<p class="small muted">No doubles or trebles yet: win two trophies in the same season (the league and a cup, two cups, or one with a European trophy).</p>`}</section>`;
 }
+/* (1.2.402) This season's club form: the hidden good or bad year every club has (a crisis at worst), plus a new
+   manager's first weeks. Points on the match model, on both attack and defence. */
+function clubFormLine(c) {
+  const sf = c.sf || 0, b = c.bounce > 0 ? 1.5 * (c.bounceS || 1) : 0, v = Math.round((sf + b) * 10) / 10;
+  const [l, k] = v <= -5 ? ["in crisis", "bad"] : v <= -2 ? ["poor", "warn"] : v < 2 ? ["normal", ""] : ["flying", "good"];
+  const why = c.sfWhy || (c.crisis && c.crisis.why);
+  return `<p class="small" style="margin-top:6px">Club form this season: <b class="${k}">${l}</b> <span class="muted">(${v > 0 ? "+" : ""}${v} on attack and defence${why && sf <= -4 ? `: ${esc(why)}` : ""}${b ? `; the new manager's first weeks: ${b > 0 ? "+" : ""}${b}` : ""}. Most seasons it's within ±2.)</span></p>`;
+}
 function pgHome() {
   const c = my(), nf = nextFixture(), last = (G.myRes || []).slice(-6).reverse(), todo = checklist();
   const fx = nf ? `<p class="lead">${nf.h === c.id ? "Home" : "Away"} to ${clubLink(CL(nf.h === c.id ? nf.a : nf.h))} <span class="muted">· week ${nf.w + 1}</span></p>` : G.phase === "summer" ? `<p class="lead">Pre-season. The first league game is in ${SUMMER_WEEKS - G.week} week${SUMMER_WEEKS - G.week > 1 ? "s" : ""}.</p>` : G.phase === "playoffs" ? (() => { const m = myPlayoff(); if (!m) return `<p class="lead">The regular season is over: the play-offs are being played.</p>`;
@@ -322,7 +330,7 @@ function pgHome() {
         if (K.md < 6 && md >= 0) { const g = K.groups.findIndex(x => x.includes(G.club)), pair = GROUP_MD[md].map(([i, j]) => [K.groups[g][i], K.groups[g][j]]).find(p => p.includes(G.club)); return `<p>${D.name}, Group ${"ABCDEFGH"[g]}: ${pair[0] === G.club ? "home to" : "away to"} ${clubLink(CL(pair[0] === G.club ? pair[1] : pair[0]))} <span class="muted small">· week ${CONT_GROUP_WEEKS[md] + 1}</span></p>`; }
         const R = K.ko[K.round], t = R && R.ties.find(t => (t.h === G.club || t.a === G.club) && t.w == null); return t ? `<p>${D.name} ${R.n.toLowerCase()}: v ${clubLink(CL(t.h === G.club ? t.a : t.h))} <span class="muted small">· week${R.n === "Final" ? "" : "s"} ${CONT_KO[K.round].w.map(w => w + 1).join(" & ")}</span></p>` : ""; }).join("")}
       ${weatherLine()}
-      <p class="small muted" style="margin-top:6px">This XI suits the manager's style: ${fitText(fit)} · Team rating ${rb(r20(avg(xi.map(o => roleRating(o.p, o.slot)))))} (division typical ${rb(r20(TIER_LVL[c.tier]))}) · Morale ${Math.round(c.morale)}</p></section>
+      <p class="small muted" style="margin-top:6px">This XI suits the manager's style: ${fitText(fit)} · Team rating ${rb(r20(avg(xi.map(o => roleRating(o.p, o.slot)))))} (division typical ${rb(r20(TIER_LVL[c.tier]))}) · Morale ${Math.round(c.morale)}</p>${clubFormLine(c)}</section>
     ${positionCard(c)}
     ${compCards(c, true)}
   </div><div class="stack">

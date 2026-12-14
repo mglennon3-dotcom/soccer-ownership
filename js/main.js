@@ -884,6 +884,11 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.402) one-off, asked for: Porthgwarra's bad season (a crisis whose record had gone, so the new manager couldn't
+  // ease it) is cleared.
+  if (!G.sfFix402 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { G.sfFix402 = true;
+    if ((c.sf || 0) < 0) { const was = c.sf; c.sf = 0; delete c.crisis; delete c.sfWhy;
+      addMsg({ type: "info", title: "The cloud lifts", body: `Whatever had been holding the club back is gone: club form is back to normal (it was ${was} on attack and defence).` }); } } }
   // (1.2.401) one-off, asked for: nobody at Porthgwarra was close to Ian Alexander-Arnold, so his leaving shouldn't have
   // upset anyone: every grievance over it is cleared and the transfer requests over it withdrawn.
   if (!G.ianGone && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { G.ianGone = true; const fixed = [];

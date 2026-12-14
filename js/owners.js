@@ -824,8 +824,10 @@ const newBounce = (c, afterGames) => { c.bounce = 4; if (afterGames) c.bounceW =
 const CRISES = ["a dressing-room revolt", "a rebuild that isn't working", "chaos in the boardroom", "a manager who has lost the players", "an injury-ravaged squad", "a cursed season: nothing goes right"];
 function clubSeasonForm(c) {
   let sf = (c.sf || 0) * .35 + normal() * 1.5;
-  if (c.crisis && c.crisis.left > 0) { sf += c.crisis.v; c.crisis.left--; if (!c.crisis.left) delete c.crisis; }
-  else if (R() < .06) { c.crisis = { v: -rf(5, 8), left: ri(0, 2), why: pick(CRISES), y: G.year }; sf += c.crisis.v; if (!c.crisis.left) c.crisis.last = true; }
+  // (1.2.402) The reason is kept on the club (sfWhy) for as long as it's in this season's form, even once the crisis has run its course.
+  delete c.sfWhy;
+  if (c.crisis && c.crisis.left > 0) { sf += c.crisis.v; c.sfWhy = c.crisis.why; c.crisis.left--; if (!c.crisis.left) delete c.crisis; }
+  else if (R() < .06) { c.crisis = { v: -rf(5, 8), left: ri(0, 2), why: pick(CRISES), y: G.year }; sf += c.crisis.v; c.sfWhy = c.crisis.why; if (!c.crisis.left) c.crisis.last = true; }
   else if (R() < .04) { sf += rf(2, 3); c.surge = G.year; }
   c.sf = Math.round(clamp(sf, -9, 4) * 10) / 10; return c.crisis || null;
 }
