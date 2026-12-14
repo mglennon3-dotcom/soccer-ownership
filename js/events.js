@@ -459,3 +459,43 @@ function favWatchWeek() {
         body: now === "fa" ? `${what} He can sign for anyone, with no fee.` : `${what} ${c.name} will listen to offers.` }); }
     S[id] = now; }
 }
+
+/* (1.2.409) The run-in: with a dozen league games or fewer left and something to play for (the title, promotion, the
+   play-offs, survival), a card offers ways to rally the side for the rest of the season. Each adds to club form
+   (c.rally, on attack and defence, this season only, up to +3 in all). A second card comes with four games left, for
+   anything not yet tried. */
+const RALLY_MAX = 3;
+function raceOf(c) {
+  const L = LEAGUES[c.lg], t = table(c.lg), i = t.findIndex(r => r.id === c.id), me = t[i], n = t.length; if (!me || !me.p) return null;
+  const left = 2 * (n - 1) - me.p; if (left < 2 || left > 12) return null;
+  const pts = pos => (t[pos - 1] || me).pts, reach = Math.max(4, left * 1.5), pos = i + 1;
+  if (L.tier === 1 && (pos === 1 ? me.pts - t[1].pts <= reach : pts(1) - me.pts <= reach)) return { k: "title", l: "the title", left };
+  if (L.auto && L.tier > 1 && (pos <= L.auto ? me.pts - (t[L.auto] || me).pts <= reach : pts(L.auto) - me.pts <= reach)) return { k: "up", l: "automatic promotion", left };
+  if (L.po && (pos >= L.po[0] && pos <= L.po[1] ? me.pts - (t[L.po[1]] || me).pts <= reach : pos > L.po[1] && pts(L.po[1]) - me.pts <= reach)) return { k: "po", l: "a play-off place", left };
+  if (L.down) { const safe = n - L.down; if (pos > safe ? pts(safe) - me.pts <= reach + 3 : me.pts - (t[safe] || me).pts <= Math.min(reach, 5)) return { k: "down", l: "survival", left }; }
+  return null;
+}
+const rallyBonus = (c, left) => Math.max(1e4, Math.round(wageBill(c) / 52 * left * .5 / 1e4) * 1e4);
+const RALLY = {
+  bonus: (c, r) => [`A win bonus for the run-in (${money(rallyBonus(c, r.left))})`, "Half a week's wages per game on top, for every player. A sure lift: +1.5."],
+  talk: () => ["Speak to the players yourself", "Free. Two times in three it fires them up (+1.5); otherwise a little (+0.3)."],
+  tickets: (c) => [`Cheap tickets to pack the ground (${money(crisisCost(c, 1.5))} in lost gate money)`, "A full, loud ground for the run-in: +1, and the fans love it."],
+  break: (c) => [`A warm-weather break (${money(crisisCost(c, 2))})`, "A few days away: +1, and everyone comes back fresh (fully fit)."],
+};
+function rallyWeek() {
+  const c = my(); if (!c || G.phase !== "season") return; const R0 = c.rallyC && c.rallyC.y === G.year ? c.rallyC : (c.rallyC = { y: G.year, used: [], n: 0 });
+  if (R0.n >= 2 || G.inbox.some(m => m.key === "rally" && !m.done)) return;
+  const r = raceOf(c); if (!r || (R0.n === 1 && r.left > 4)) return;
+  const ks = Object.keys(RALLY).filter(k => !R0.used.includes(k) && (k !== "bonus" || c.cash >= rallyBonus(c, r.left)) && (k === "bonus" || k === "talk" || c.cash >= crisisCost(c, 2))); if (!ks.length) return;
+  R0.n++; const opts = ks.map(k => RALLY[k](c, r)), now = (c.rally && c.rally.y === G.year ? c.rally.v : 0);
+  addChoice("rally", `${R0.n === 2 ? "The final push" : "The run-in"}: fighting for ${r.l}`, `${r.left} league games to go. How do you want to rally the team? Club form gets the lift for the rest of the season${now ? ` (it's +${now} from the run-in so far)` : ""}.`,
+    [...opts.map(o => o[0]), "Leave it to the manager"], { ks, race: r.k, left: r.left, tips: opts.map(o => [o[0], o[1]]) }, ks.length);
+}
+DECIDE.rally = (m, i) => { const c = my(), k = (m.data.ks || [])[i]; if (!k) return; const R0 = c.rallyC || (c.rallyC = { y: G.year, used: [], n: 1 }); R0.used.push(k);
+  const add = v => { const was = c.rally && c.rally.y === G.year ? c.rally.v : 0; c.rally = { y: G.year, v: Math.round(Math.min(RALLY_MAX, was + v) * 10) / 10 }; return c.rally.v; };
+  let v, txt;
+  if (k === "bonus") { const f = rallyBonus(c, m.data.left || 6); c.cash -= f; book("wages", -f); v = add(1.5); txt = `A win bonus for the run-in (${money(f)})`; }
+  else if (k === "talk") { const ok = R() < .67; v = add(ok ? 1.5 : .3); txt = ok ? "Your talk fires the players up" : "Your talk goes down politely, no more"; }
+  else if (k === "tickets") { const f = crisisCost(c, 1.5); c.cash -= f; book("gate", -f); moodHit(c, 3); v = add(1); txt = `Cheap tickets for the run-in (${money(f)} in lost gate money)`; }
+  else if (k === "break") { const f = crisisCost(c, 2); crisisPay(c, f); for (const p of c.squad.map(P)) if (p) { p.fit = 100; if (p.unfit) p.unfit = 0; } v = add(1); txt = `A warm-weather break (${money(f)})`; }
+  news(`${txt}: club form +${v} for the rest of the season.`, true); };
