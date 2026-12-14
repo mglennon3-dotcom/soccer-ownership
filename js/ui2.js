@@ -1141,7 +1141,9 @@ function storylines() {
       // Climbs from nowhere: up three or more divisions from their low point.
       const worst = Math.max(...L.map(r => tierOf(r[1]))), wY = Math.max(...L.filter(r => tierOf(r[1]) === worst).map(r => r[0]));
       const since = L.filter(r => r[0] > wY), hi = Math.min(nowT, ...since.map(r => tierOf(r[1]))), hiR = since.find(r => tierOf(r[1]) === hi);
-      if (worst - hi >= 3) {
+      // (1.2.408) Not a club that was already up there before its fall: that's a giant climbing back (Fallen giants), not
+      // a climb from nowhere.
+      if (worst - hi >= 3 && !L.some(r => r[0] < wY && tierOf(r[1]) <= hi)) {
         const won = (c.trophies || []).filter(t => t[0] > wY).map(t => t[1]), ups = since.reduce((n, r, i) => n + (tierOf(r[1]) < tierOf((i ? since[i - 1] : L.find(x => x[0] === wY))[1]) ? 1 : 0), 0) + (since.length && nowT < tierOf(since[since.length - 1][1]) ? 1 : 0);
         out.climbs.push({ c, d: worst - hi, y: wY, t: `In the ${TIER_NAME[worst]} in ${seasonLabel(wY)}, up to the ${TIER_NAME[hi]}${hiR ? ` by ${seasonLabel(hiR[0])}` : ""}${ups >= 2 ? `: ${ups} promotions` : ""}${won.length ? `, with ${won.length} title${won.length > 1 ? "s" : ""} on the way (latest: ${won[won.length - 1]})` : ""}.${hi < nowT ? ` Now in the ${LEAGUES[c.lg].name}.` : ""}` });
       }
