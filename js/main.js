@@ -1243,6 +1243,8 @@ const ACT = {
   unagree: el => { const p = P(+el.dataset.id); if (p && p.toMe) { delete p.toMe; news(`You pull out of the agreed deal for ${p.name}.`); } closeModal(); render(); saveGame(); },
   cands: el => { HIRE_F.role = el.dataset.r; HIRE_F.phil = HIRE_F.focus = HIRE_F.form = ""; PAGE = "hire"; closeModal(); render(); scrollTo(0, 0); },
   camp: () => { trainingCamp(); render(); saveGame(); },  // (1.2.403) a training camp, from the Office page
+  depthgo: el => { const role = el.dataset.role; PAGE = "tactics"; SUB.tactics = "depth"; (G.depthCards ||= {})[role] = true; MAST_COMPACT = false; closeModal(); render(); saveGame();
+    const d = document.querySelector(`details[data-dcard="${role}"]`); if (d) d.scrollIntoView({ block: "start" }); else scrollTo(0, 0); },
   ctab: el => { const v = el.dataset.v; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#ctab-offer").hidden = v !== "offer"; $("#ctab-xi").hidden = v !== "xi"; },  // (1.2.252) the tabs on a manager candidate's card
   acadback: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; acadBackAnswer(m, +el.dataset.k, +el.dataset.v); render(); saveGame(); },  // (1.2.254)
   hire: el => {
