@@ -330,8 +330,11 @@ function merchFor(c, price = c.prices.shirt) {  // per week
   const units = commMult() * c.fans * .007 * Math.min(3, Math.pow(REF_SHIRT[c.tier] / Math.max(5, price), 1.7)) * (.8 + c.mood / 250) * merchMult(c) * (familyOn(c) ? 1.12 : 1) * clubPop(c);
   // Each shirt costs about 45% of the going rate to make and license: the profit is what's left. Too cheap and you sell
   // lots at a loss; too dear and few sell. The best price sits a little above the going rate.
-  return units * (price - REF_SHIRT[c.tier] * .45) * shirtBoost(c);
+  return units * (price - REF_SHIRT[c.tier] * .45) * shirtBoost(c) * winMerchK(c);
 }
+// (1.2.415) Winners' merchandise: for a year after a trophy (or a play-off final), "champions" and "winners" lines on
+// everything sell more: +25% for one, +40% for two, +50% for three or more.
+const winMerchK = c => c.winMerch && absWeek() < c.winMerch.until ? 1 + [0, .25, .4, .5][Math.min(3, c.winMerch.n)] : 1;
 /* Forecast for the finance page: a typical home game against an average side. */
 /* ---------- season tickets ----------
    Sold in pre-season and paid up front. The going rate is about a quarter off buying every league home game; how many

@@ -514,6 +514,8 @@ function paradeWeek() {
   const X = G.paradeX || [];
   if ((T.length === G.paradeN && !X.length) || G.inbox.some(m => m.key === "parade" && !m.done)) return;
   const won = [...T.slice(G.paradeN).map(t => t[1]), ...X]; G.paradeN = T.length; delete G.paradeX;
+  { const W = c.winMerch && absWeek() < c.winMerch.until ? c.winMerch.n : 0; c.winMerch = { until: absWeek() + 100, n: W + won.length };  // absWeek is year*100 + week: a year on
+    news(`🛍️ Winners' merchandise goes on sale: ${won.join(" and ")} on shirts, scarves and everything else. Merchandise sales up ${Math.round((winMerchK(c) - 1) * 100)}% for the next year.`, true); }
   const town = c.town || c.name.split(" ")[0], what = won.length > 1 ? won.slice(0, -1).join(", ") + " and " + won[won.length - 1] : won[0];
   const opts = [[`An open-top bus parade through ${town} (${money(paradeCost(c, 1))})`, "Thousands line the streets: more supporters (+3%), happier ones, and the players love it."],
     [`A parade and a party at the ground (${money(paradeCost(c, 2))})`, "The full works: the bus, then a stage, music and the trophy on the pitch (+5% supporters, the happiest fans)."]];
@@ -543,10 +545,26 @@ function watchPartyWeek() {
     [...opts.map(o => o[0]), "No watch party"], { price, crowd, sc, ks, pc: pubCost(c), opp: opp.id, tips: opts }, ks.length);
 }
 const screensCost = (crowd, price) => Math.max(2e3, Math.round(crowd * price * .6 / 1e3) * 1e3);
-DECIDE.watch = (m, i) => { const c = my(), d = m.data, k = (d.ks || ["ground", "free"])[i]; if (!k) return; const sc = d.sc ?? screensCost(d.crowd, d.price);
-  if (k === "pub") { const f = d.pc ?? pubCost(c); crisisPay(c, f); moodHit(c, 5); crisisMorale(c, 2); news(`🍻 The last day at ${pubOf(c)}, the drinks on the club (${money(f)}): the place is packed.`, true); return; }
+DECIDE.watch = (m, i) => { const c = my(), d = m.data, k = (d.ks || ["ground", "free"])[i]; if (!k) return; const when = d.final ? `the ${d.final} final` : "the last day"; const sc = d.sc ?? screensCost(d.crowd, d.price);
+  if (k === "pub") { const f = d.pc ?? pubCost(c); crisisPay(c, f); moodHit(c, 5); crisisMorale(c, 2); news(`🍻 ${when[0].toUpperCase() + when.slice(1)} at ${pubOf(c)}, the drinks on the club (${money(f)}): the place is packed.`, true); return; }
   crisisPay(c, sc);
   // (1.2.413) The kiosks and bars are open: concessions sell as on a matchday.
   const conc = n => { const x = concessionsFor(c, n); earn("conc", x.net); return x.net; };
-  if (k === "ground") { const take = d.crowd * d.price, cn = conc(d.crowd); earn("gate", take); moodHit(c, 3); crisisMorale(c, 2); news(`📺 A watch party at the ground for the last day: ${d.crowd.toLocaleString("en-GB")} there, ${money(take)} on the gate and ${money(cn)} from the bars and kiosks.`, true); }
-  else { const crowd = Math.round(Math.min(c.cap || c.fans, d.crowd * 1.6)), cn = conc(crowd); c.fans = Math.round(c.fans * 1.01); moodHit(c, 6); crisisMorale(c, 3); news(`📺 Free entry for the last day: ${crowd.toLocaleString("en-GB")} pack the ground to watch on the big screens, and the bars and kiosks take ${money(cn)}.`, true); } };
+  if (k === "ground") { const take = d.crowd * d.price, cn = conc(d.crowd); earn("gate", take); moodHit(c, 3); crisisMorale(c, 2); news(`📺 A watch party at the ground for ${when}: ${d.crowd.toLocaleString("en-GB")} there, ${money(take)} on the gate and ${money(cn)} from the bars and kiosks.`, true); }
+  else { const crowd = Math.round(Math.min(c.cap || c.fans, d.crowd * 1.6)), cn = conc(crowd); c.fans = Math.round(c.fans * 1.01); moodHit(c, 6); crisisMorale(c, 3); news(`📺 Free entry for ${when}: ${crowd.toLocaleString("en-GB")} pack the ground to watch on the big screens, and the bars and kiosks take ${money(cn)}.`, true); } };
+
+/* (1.2.415) A cup final (or a continental final), at a neutral ground: a watch party back home, like the last day. */
+function cupWatchWeek() {
+  const c = my(); if (!c || G.phase !== "season") return; const seen = (c.watchF ||= []);
+  const finals = [];
+  for (const { k, K, t } of myCupTie()) if (K.name === "Final") finals.push({ key: `${G.year}:${k}`, name: CUP_DEF[k].name, opp: t.h === G.club ? t.a : t.h });
+  for (const K of Object.values(G.cont || {})) { if (!K.teams || !K.teams.includes(G.club) || K.win != null) continue; const R = K.ko && K.ko[K.round]; if (!R || R.n !== "Final") continue;
+    const t = R.ties.find(t => (t.h === G.club || t.a === G.club) && t.w == null); if (t) finals.push({ key: `${G.year}:${K.key}`, name: CONT[K.key].name, opp: t.h === G.club ? t.a : t.h }); }
+  const f = finals.find(x => !seen.includes(x.key)); if (!f || G.inbox.some(m => m.key === "watch" && !m.done)) return;
+  seen.push(f.key); const opp = CL(f.opp), price = Math.max(5, Math.round((c.prices && c.prices.ticket || 20) / 4)), crowd = Math.round(Math.min(c.cap || c.fans, c.fans * .35)), sc = screensCost(crowd, price);
+  const opts = [[`A watch party at the ground (€${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected, with the bars and kiosks open, for those who couldn't get to the final. It pays for itself.`],
+    [`Open the doors for free (screens ${money(sc)})`, `A packed ground (the bars and kiosks still take money): more supporters, and the players hear about it.`]];
+  const ks = ["ground", "free"]; if (smallClub(c)) { opts.unshift([`Watch it at ${pubOf(c)}, the club paying (${money(pubCost(c))})`, "The final on the pub's screens, the drinks on the club."]); ks.unshift("pub"); }
+  addChoice("watch", `The ${f.name} final against ${opp.name}: a watch party back home?`, `Not everyone can get to the final. Do you want to put it on the big screens${smallClub(c) ? ", at the ground or down the pub" : " at the ground"}?`,
+    [...opts.map(o => o[0]), "No watch party"], { price, crowd, sc, ks, pc: pubCost(c), opp: opp.id, tips: opts, final: f.name }, ks.length);
+}
