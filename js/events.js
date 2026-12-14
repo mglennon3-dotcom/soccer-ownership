@@ -503,6 +503,10 @@ DECIDE.rally = (m, i) => { const c = my(), k = (m.data.ks || [])[i]; if (!k) ret
 /* (1.2.411) Celebrations. A trophy won (league, cup or continental): a card offers an open-top bus parade through the
    town, or a parade and a party at the ground. More supporters, happier ones, and a lift for the players next season
    start. One card for everything won since the last one (a double gets one parade). */
+// Smaller clubs and towns: the party's down the local pub, the club paying (the same pub each time).
+const smallClub = c => c.tier >= 5 || c.fans < 5000;
+const pubOf = c => `${c.pub ||= pick(PUBS)}, ${c.town || c.name.split(" ")[0]}`;
+const pubCost = c => Math.max(2e3, Math.round(Math.min(400, Math.max(60, c.fans * .08)) * 25 / 500) * 500);  // a few hundred in, at about €25 a head
 const paradeCost = (c, k) => Math.max(1e4, Math.round(c.fans * 15 * k / 1e3) * 1e3);  // the bus, the stewards and the police, by the size of the crowd
 function paradeWeek() {
   const c = my(); if (!c) return; const T = c.trophies || [];
@@ -512,12 +516,16 @@ function paradeWeek() {
   const town = c.town || c.name.split(" ")[0], what = won.length > 1 ? won.slice(0, -1).join(", ") + " and " + won[won.length - 1] : won[0];
   const opts = [[`An open-top bus parade through ${town} (${money(paradeCost(c, 1))})`, "Thousands line the streets: more supporters (+3%), happier ones, and the players love it."],
     [`A parade and a party at the ground (${money(paradeCost(c, 2))})`, "The full works: the bus, then a stage, music and the trophy on the pitch (+5% supporters, the happiest fans)."]];
+  const cost = [paradeCost(c, 1), paradeCost(c, 2)], ks = ["bus", "party"];
+  if (smallClub(c)) { opts.unshift([`A party at ${pubOf(c)}, on the club (${money(pubCost(c))})`, "The trophy on the bar and the drinks on the club: the town's night out (+2% supporters, happy fans)."]); cost.unshift(pubCost(c)); ks.unshift("pub"); }
   addChoice("parade", `🏆 ${what}: time to celebrate?`, `The town wants to see the ${won.length > 1 ? "trophies" : "trophy"}. How do you want to celebrate?`,
-    [...opts.map(o => o[0]), "No parade"], { won, tips: opts, cost: [paradeCost(c, 1), paradeCost(c, 2)] }, 0);
+    [...opts.map(o => o[0]), "No parade"], { won, tips: opts, cost, ks }, 0);
 }
-DECIDE.parade = (m, i) => { const c = my(), town = c.town || c.name.split(" ")[0], was = c.fans;
-  if (i === 2) { moodHit(c, -1); news(`No parade this time. Some supporters are disappointed.`); return; }
-  const big = i === 1, f = (m.data.cost || [])[i] ?? paradeCost(c, big ? 2 : 1); crisisPay(c, f);
+DECIDE.parade = (m, i) => { const c = my(), town = c.town || c.name.split(" ")[0], was = c.fans, ks = m.data.ks || ["bus", "party"], k = ks[i];
+  if (!k) { moodHit(c, -1); news(`No parade this time. Some supporters are disappointed.`); return; }
+  if (k === "pub") { const f = (m.data.cost || [])[i] ?? pubCost(c); crisisPay(c, f); c.fans = Math.round(c.fans * 1.02); moodHit(c, 5); crisisMorale(c, 3);
+    news(`🍻 A party at ${pubOf(c)}, on the club (${money(f)}): ${town} celebrates the ${m.data.won.join(" and ")}. ${(c.fans - was).toLocaleString("en-GB")} more supporters.`, true); return; }
+  const big = k === "party", f = (m.data.cost || [])[i] ?? paradeCost(c, big ? 2 : 1); crisisPay(c, f);
   c.fans = Math.round(c.fans * (big ? 1.05 : 1.03)); moodHit(c, big ? 9 : 6); crisisMorale(c, big ? 4 : 3); G.hype = (G.hype || 0) + 1;
   news(`🚌 ${big ? "A parade and a party at the ground" : "An open-top bus parade"}: ${town} turns out to celebrate the ${m.data.won.join(" and ")}. ${(c.fans - was).toLocaleString("en-GB")} more supporters.`, true); };
 
@@ -529,11 +537,13 @@ function watchPartyWeek() {
   c.watchY = G.year; const opp = CL(f.h), price = Math.max(5, Math.round((c.prices && c.prices.ticket || 20) / 4)), crowd = Math.round(Math.min(c.cap || c.fans, c.fans * .35)), sc = screensCost(crowd, price);
   const opts = [[`A watch party at the ground (€${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected. It pays for itself, and the fans love it.`],
     [`Open the doors for free (screens ${money(sc)})`, `A packed ground: more supporters, and the players hear about it.`]];
-  addChoice("watch", `The last day: away at ${opp.name}, fighting for ${r.l}`, `The final game is away. Do you want to put it on the big screens at the ground?`,
-    [...opts.map(o => o[0]), "No watch party"], { price, crowd, sc, opp: opp.id, tips: opts }, 2);
+  const ks = ["ground", "free"]; if (smallClub(c)) { opts.unshift([`Watch it at ${pubOf(c)}, the club paying (${money(pubCost(c))})`, "The game on the pub's screens, the drinks on the club. The fans love it, and the players hear about it."]); ks.unshift("pub"); }
+  addChoice("watch", `The last day: away at ${opp.name}, fighting for ${r.l}`, `The final game is away. Do you want to put it on the big screens${smallClub(c) ? ", at the ground or down the pub" : " at the ground"}?`,
+    [...opts.map(o => o[0]), "No watch party"], { price, crowd, sc, ks, pc: pubCost(c), opp: opp.id, tips: opts }, ks.length);
 }
 const screensCost = (crowd, price) => Math.max(2e3, Math.round(crowd * price * .6 / 1e3) * 1e3);
-DECIDE.watch = (m, i) => { const c = my(); if (i === 2) return; const d = m.data, sc = d.sc ?? screensCost(d.crowd, d.price);
+DECIDE.watch = (m, i) => { const c = my(), d = m.data, k = (d.ks || ["ground", "free"])[i]; if (!k) return; const sc = d.sc ?? screensCost(d.crowd, d.price);
+  if (k === "pub") { const f = d.pc ?? pubCost(c); crisisPay(c, f); moodHit(c, 5); crisisMorale(c, 2); news(`🍻 The last day at ${pubOf(c)}, the drinks on the club (${money(f)}): the place is packed.`, true); return; }
   crisisPay(c, sc);
-  if (i === 0) { const take = d.crowd * d.price; earn("gate", take); moodHit(c, 3); crisisMorale(c, 2); news(`📺 A watch party at the ground for the last day: ${d.crowd.toLocaleString("en-GB")} there, ${money(take)} on the gate.`, true); }
+  if (k === "ground") { const take = d.crowd * d.price; earn("gate", take); moodHit(c, 3); crisisMorale(c, 2); news(`📺 A watch party at the ground for the last day: ${d.crowd.toLocaleString("en-GB")} there, ${money(take)} on the gate.`, true); }
   else { const crowd = Math.round(Math.min(c.cap || c.fans, d.crowd * 1.6)); c.fans = Math.round(c.fans * 1.01); moodHit(c, 6); crisisMorale(c, 3); news(`📺 Free entry for the last day: ${crowd.toLocaleString("en-GB")} pack the ground to watch on the big screens.`, true); } };
