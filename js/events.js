@@ -510,12 +510,13 @@ const pubCost = c => Math.max(2e3, Math.round(Math.min(400, Math.max(60, c.fans 
 const paradeCost = (c, k) => Math.max(1e4 * k, Math.round(c.fans * 15 * k / 1e3) * 1e3);  // the bus, the stewards and the police, by the size of the crowd
 function paradeWeek() {
   const c = my(); if (!c) return; const T = c.trophies || [];
+  if (c.winMerch) { if (c.winMerch.until) delete c.winMerch; else if (--c.winMerch.left <= 0) delete c.winMerch; }  // the winners' lines sell for a few months
   if (G.paradeN == null || G.paradeN > T.length) { G.paradeN = T.length; return; }
   const X = G.paradeX || [];
   if ((T.length === G.paradeN && !X.length) || G.inbox.some(m => m.key === "parade" && !m.done)) return;
   const won = [...T.slice(G.paradeN).map(t => t[1]), ...X]; G.paradeN = T.length; delete G.paradeX;
-  { const W = c.winMerch && absWeek() < c.winMerch.until ? c.winMerch.n : 0; c.winMerch = { until: absWeek() + 100, n: W + won.length };  // absWeek is year*100 + week: a year on
-    news(`🛍️ Winners' merchandise goes on sale: ${won.join(" and ")} on shirts, scarves and everything else. Merchandise sales up ${Math.round((winMerchK(c) - 1) * 100)}% for the next year.`, true); }
+  { const W = c.winMerch && c.winMerch.left > 0 ? c.winMerch.n : 0; c.winMerch = { left: WIN_MERCH_WEEKS, n: W + won.length };
+    news(`🛍️ Winners' merchandise goes on sale: ${won.join(" and ")} on shirts, scarves and everything else. Merchandise sales up ${Math.round((winMerchK(c) - 1) * 100)}% for the next few months.`, true); }
   const town = c.town || c.name.split(" ")[0], what = won.length > 1 ? won.slice(0, -1).join(", ") + " and " + won[won.length - 1] : won[0];
   const opts = [[`An open-top bus parade through ${town} (${money(paradeCost(c, 1))})`, "Thousands line the streets: more supporters (+3%), happier ones, and the players love it."],
     [`A parade and a party at the ground (${money(paradeCost(c, 2))})`, "The full works: the bus, then a stage, music and the trophy on the pitch (+5% supporters, the happiest fans)."]];
