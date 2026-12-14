@@ -446,3 +446,16 @@ function crisisRunWeek() { const c = my(); if (!c) return;
   for (const r of res.slice(S.n)) { S.w = r.res === "W" ? S.w + 1 : 0;
     if (S.w >= 3 && (c.sf || 0) < -.5) { const was = c.sf; easeCrisis(c, .15); news(`${S.w} wins in a row: the gloom is lifting (club form ${was} → ${c.sf}).`); } }
   S.n = res.length; }
+
+/* (1.2.406) Your favourites: when one is put on the transfer list by his club, or becomes a free agent, an inbox note
+   (once each time it happens; checked weekly, and for anyone already listed or free the first time he's checked). */
+function favWatchWeek() {
+  const F = G.favs || [], S = (G.favSt ||= {}), fa = new Set(G.fa || []);
+  for (const id of Object.keys(S)) if (!F.includes(+id)) delete S[id];
+  for (const id of F) { const p = G.players[id]; if (!p || p.retired) continue;
+    const c = p.club >= 0 ? CL(p.club) : null, now = fa.has(p.id) || p.club === -1 ? "fa" : c && !isMine(c) && p.list ? "list" : "";
+    if (now && S[id] !== now) { const what = `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. Valued at about ${money(valueOf(p))}.`;
+      addMsg({ type: "info", pid: p.id, title: now === "fa" ? `★ ${p.name} is a free agent` : `★ ${p.name} is on the transfer list at ${c.name}`,
+        body: now === "fa" ? `${what} He can sign for anyone, with no fee.` : `${what} ${c.name} will listen to offers.` }); }
+    S[id] = now; }
+}

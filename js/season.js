@@ -91,6 +91,7 @@ function advance() {
   else if (G.phase === "playoffs") playoffWeek();
   try { matchRecapWeek(); } catch (e) { console.error("recap", e); }
   try { if (G.club != null) crisisRunWeek(); } catch (e) { console.error("crisis run", e); }
+  try { if (G.club != null) favWatchWeek(); } catch (e) { console.error("fav watch", e); }
   buzzWeek(c); buildWeek(c); try { landWatch(c); } catch (e) { console.error("land", e); } aiBuildWeek(); pitchWeek(c, c._home); c._home = false; fansWeek(c); weeklyAccounts(c);
   for (const o of c.offers) o.exp--;
   c.offers = c.offers.filter(o => o.exp > 0);
