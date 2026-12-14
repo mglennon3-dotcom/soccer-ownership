@@ -305,7 +305,7 @@ function clubFormLine(c) {
   const sf = c.sf || 0, b = c.bounce > 0 ? 1.5 * (c.bounceS || 1) : 0, v = Math.round((sf + b) * 10) / 10;
   const [l, k] = v <= -5 ? ["in crisis", "bad"] : v <= -2 ? ["poor", "warn"] : v < 2 ? ["normal", ""] : ["flying", "good"];
   const why = c.sfWhy || (c.crisis && c.crisis.why);
-  return `<p class="small" style="margin-top:6px">Club form this season: <b class="${k}">${l}</b> <span class="muted">(${v > 0 ? "+" : ""}${v} on attack and defence${why && sf <= -4 ? `: ${esc(why)}` : ""}${b ? `; the new manager's first weeks: ${b > 0 ? "+" : ""}${b}` : ""}. Most seasons it's within ±2.)</span></p>`;
+  return `<p class="small" style="margin-top:6px">Club form this season: <b class="${k}">${l}</b> <span class="muted">(${v > 0 ? "+" : ""}${v} on attack and defence${why && sf <= -4 ? `: ${esc(why)}` : ""}${b ? `; the new manager's first weeks: ${b > 0 ? "+" : ""}${b}` : ""}. Most seasons it's within ±2.)</span>${campOK(c) ? ` <button class="btn sm" data-act="camp" style="margin-left:4px">Training camp (${money(campCost(c))})</button>` : c.camp === G.year ? ` <span class="muted">· Training camp done this season.</span>` : ""}</p>`;
 }
 function pgHome() {
   const c = my(), nf = nextFixture(), last = (G.myRes || []).slice(-6).reverse(), todo = checklist();

@@ -375,3 +375,74 @@ DECIDE.offField = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; c
   if (i === 0) { const f = Math.round((p.wage || 0) / 26); c.cash += f; book("wages", -f); moodHit(c, 1); p.unsettled = Math.max(p.unsettled || 0, 2); news(`${p.name} is fined two weeks' wages over ${m.data.what}.`); }
   else if (i === 1) { p.ban = (p.ban || 0) + 2; moodHit(c, 2); p.unsettled = Math.max(p.unsettled || 0, 4); news(`${p.name} is suspended for two games over ${m.data.what}.`); }
   else { moodHit(c, -2); p.bond = Math.min(6, (p.bond || 0) + 1); news(`The club deals with ${p.name}'s ${m.data.what} privately. Some supporters think he's got off lightly.`); } };
+
+/* (1.2.403) Clearing a bad season. When a crisis hits your club (or carries on from last season), a card offers fixes
+   that fit it, each with its cost and its odds; any time in a season, a training camp lifts the mood a little; and a
+   winning run eases it, game by game. Each fix eases the bad form (c.sf) this season and the crisis behind it (smaller,
+   and shorter, so it may not carry on into next season). */
+const crisisCost = (c, k = 1) => Math.round(({ 1: 3e6, 2: 1.2e6, 3: 5e5, 4: 2.5e5 }[c.tier] || 1.5e5) * k / 1e4) * 1e4;
+function easeCrisis(c, f) {
+  if ((c.sf || 0) < 0) c.sf = Math.round(c.sf * (1 - f) * 10) / 10;
+  if (c.crisis) { c.crisis.v *= 1 - f; if (f >= .5 && c.crisis.left > 0) c.crisis.left--; if (c.crisis.v > -1.5 || c.crisis.left <= 0) delete c.crisis; }
+  if ((c.sf || 0) > -1) delete c.sfWhy;
+}
+const crisisPay = (c, f) => { c.cash -= f; book("staff", -f); };
+const crisisMorale = (c, d) => { c.morale = clamp((c.morale || 55) + d, 20, 95); };
+// The ringleader of a revolt: the best-paid senior player who's unhappy, or else the best-paid senior player.
+const ringleader = c => { const ps = c.squad.map(P).filter(p => p && !p.loan && p.age >= 18); return ps.sort((a, b) => ((b.unsettled > 0) - (a.unsettled > 0)) || (b.wage || 0) - (a.wage || 0))[0] || null; };
+const paid = (c, k, row) => c.cash >= crisisCost(c, k) ? row : null;  // a fix that costs money: only if you have it
+const CRISIS_FIX = {
+  "a dressing-room revolt": c => { const p = ringleader(c); return [
+    ["Back the manager in public", "Half the time it works and the revolt fades; otherwise the players dig in (a hit to morale)."],
+    p ? [`Transfer-list the ringleader, ${p.name}`, `It ends most of it at once. He goes on the transfer list and he's unsettled.`, { pid: p.id }] : null,
+    ["Hold a clear-the-air meeting", "A small hit to morale now; two times in three it ends most of it."]]; },
+  "a rebuild that isn't working": c => [
+    ["Back to basics in training", "Two times in three it settles things a good deal."],
+    ["Give the senior players more say", "It helps a little for sure, and the dressing room likes it."],
+    paid(c, 2, [`Bring in a specialist coaching team (${money(crisisCost(c, 2))})`, "It settles most of it, for sure."])],
+  "chaos in the boardroom": c => [
+    paid(c, 3, [`Put money in to steady the club (${money(crisisCost(c, 3))})`, "It settles most of it, for sure, and the fans like it."]),
+    ["Restructure the board", "Two times in three it ends most of it; otherwise it drags on."]],
+  "a manager who has lost the players": c => [
+    ["Back him: tell him to win them back", "One time in three he does. Sacking him (on the Staff page) clears it in full."],
+    ["Hold a clear-the-air meeting", "A small hit to morale now; half the time it ends most of it."]],
+  "an injury-ravaged squad": c => [
+    paid(c, 2, [`Spend on extra medical staff (${money(crisisCost(c, 2))})`, "It settles most of it, and every injured player is back a week or two sooner."]),
+    ["Ease off in training", "It helps a little, for sure."]],
+  "a cursed season: nothing goes right": c => [
+    paid(c, 1, [`A team-bonding trip (${money(crisisCost(c, 1))})`, "Nothing really fixes a cursed season, but it helps a little."])],
+};
+function crisisCard(c, cr) {
+  const opts = (CRISIS_FIX[cr.why] || CRISIS_FIX["a cursed season: nothing goes right"])(c).filter(Boolean);
+  G.inbox = G.inbox.filter(m => !(m.key === "crisis" && !m.done));
+  addChoice("crisis", `The club is in a slump: ${cr.why}`, `Club form is ${Math.round((c.sf || 0) * 10) / 10} on attack and defence (most seasons it's within ±2). How do you want to deal with it? A run of wins eases it too, and so does a training camp (on the Office page).`,
+    [...opts.map(o => o[0]), "Leave it: ride it out"], { why: cr.why, opts: opts.map(o => [o[0], o[2] || null]), tips: opts.map(o => [o[0], o[1]]) }, opts.length);
+}
+DECIDE.crisis = (m, i) => { const c = my(), o = (m.data.opts || [])[i]; if (!o) return; const why = m.data.why, ok = p => R() < p, t = o[0];
+  const say = (s, good) => news(s, true), done = f => { easeCrisis(c, f); say(`${t}: it works. Club form is now ${c.sf} on attack and defence.`); }, fail = s => say(`${t}: ${s}`);
+  if (/^Back the manager in public/.test(t)) { trust("manager", 3, "appreciates your public backing.", "Your public backing"); if (ok(.5)) done(.6); else { crisisMorale(c, -3); fail("the players dig in."); } }
+  else if (/^Transfer-list the ringleader/.test(t)) { const p = o[1] && G.players[o[1].pid]; if (p && p.club === c.id) { p.list = true; p.unsettled = Math.max(p.unsettled || 0, 6); } done(.7); }
+  else if (/^Hold a clear-the-air meeting/.test(t)) { crisisMorale(c, -2); if (ok(why === "a dressing-room revolt" ? .67 : .5)) done(.6); else { easeCrisis(c, .15); fail("it clears the air a little, no more."); } }
+  else if (/^Back to basics/.test(t)) { if (ok(.67)) done(.5); else fail("no change yet."); }
+  else if (/^Give the senior players more say/.test(t)) { crisisMorale(c, 3); done(.3); }
+  else if (/^Bring in a specialist coaching team/.test(t)) { crisisPay(c, crisisCost(c, 2)); done(.65); }
+  else if (/^Put money in/.test(t)) { crisisPay(c, crisisCost(c, 3)); moodHit(c, 3); done(.7); }
+  else if (/^Restructure the board/.test(t)) { if (ok(.67)) done(.65); else fail("it drags on."); }
+  else if (/^Back him/.test(t)) { trust("manager", 4, "appreciates your backing.", "Your backing"); if (ok(.33)) done(.65); else fail("the players aren't convinced."); }
+  else if (/^Spend on extra medical staff/.test(t)) { crisisPay(c, crisisCost(c, 2)); for (const p of c.squad.map(P)) if (p && p.inj > 0) p.inj = Math.max(1, p.inj - ri(1, 2)); done(.6); }
+  else if (/^Ease off in training/.test(t)) done(.3);
+  else if (/^A team-bonding trip/.test(t)) { crisisPay(c, crisisCost(c, 1)); done(.3); } };
+// A training camp: once a season, any time but the play-offs. It lifts club form a little, whatever the cause.
+const campCost = c => crisisCost(c, 1.5);
+const campOK = c => G.phase !== "playoffs" && c.camp !== G.year;
+function trainingCamp() { const c = my(); if (!campOK(c)) return; const f = campCost(c);
+  if (c.cash < f) { toast("Not enough cash for a training camp."); return; }
+  crisisPay(c, f); c.camp = G.year; const was = c.sf || 0;
+  if (was < 0) easeCrisis(c, .25); c.sf = Math.round(Math.min(4, (c.sf || 0) + .8) * 10) / 10; crisisMorale(c, 3);
+  news(`A training camp (${money(f)}): club form ${was} → ${c.sf} on attack and defence.`, true); }
+// A winning run: from the third win in a row, each win eases a bad season a little.
+function crisisRunWeek() { const c = my(); if (!c) return;
+  const res = (G.myRes || []).filter(r => r.comp && r.comp !== "F"), S = G.cRun && G.cRun.y === G.year ? G.cRun : (G.cRun = { y: G.year, n: 0, w: 0 });
+  for (const r of res.slice(S.n)) { S.w = r.res === "W" ? S.w + 1 : 0;
+    if (S.w >= 3 && (c.sf || 0) < -.5) { const was = c.sf; easeCrisis(c, .15); news(`${S.w} wins in a row: the gloom is lifting (club form ${was} → ${c.sf}).`); } }
+  S.n = res.length; }

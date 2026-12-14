@@ -30,7 +30,9 @@ function startSeason() {
   if (G.club != null) { const c = my(), cr = clubSeasonForm(c);
     if (cr && cr.y === G.year) news(`Something isn't right at the club going into the season: ${cr.why}. Results may suffer${cr.left ? " for a while" : ""}.`, true);
     else if (cr) news(`The problems from last season haven't gone away: ${cr.why}.`, true);
-    else if (c.surge === G.year) news("Pre-season has gone brilliantly: there's a buzz about the squad.", true); }
+    else if (c.surge === G.year) news("Pre-season has gone brilliantly: there's a buzz about the squad.", true);
+    // (1.2.403) ...and what you can do about it. (A crisis in its final year is held as sfWhy, so it's offered too.)
+    { const why = (cr && cr.why) || c.sfWhy; if (why && (c.sf || 0) <= -3) crisisCard(c, { why }); } }
   if (typeof aiListings === "function" && G.club != null) aiListings();
   // Last season's minutes targets: how they went (the manager's report), then they're cleared.
   if (G.club != null) { const T = Object.values(G.players).filter(p => p.minT && p.club === G.club);
@@ -88,6 +90,7 @@ function advance() {
   else if (G.phase === "season") seasonWeek();
   else if (G.phase === "playoffs") playoffWeek();
   try { matchRecapWeek(); } catch (e) { console.error("recap", e); }
+  try { if (G.club != null) crisisRunWeek(); } catch (e) { console.error("crisis run", e); }
   buzzWeek(c); buildWeek(c); try { landWatch(c); } catch (e) { console.error("land", e); } aiBuildWeek(); pitchWeek(c, c._home); c._home = false; fansWeek(c); weeklyAccounts(c);
   for (const o of c.offers) o.exp--;
   c.offers = c.offers.filter(o => o.exp > 0);
