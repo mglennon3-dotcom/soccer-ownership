@@ -884,6 +884,11 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.399) one-off, asked for: Lucas Lamb back to a runner in behind (his composure stays).
+  if (!G.lambRIB && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { const p = c.squad.map(P).find(x => x && x.name === "Lucas Lamb" && x.pos === "ST");
+    if (p) { G.lambRIB = true; G.lambPOA = true; const was = p.ovr, from = (archetypeOf(p) || ["a poacher"])[0];
+      p.style = "RIB"; p.restyled = { from, y: G.year }; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
+      news(`${p.name} goes back to being a runner in behind (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}): now rated ${r20(p.ovr)} (was ${r20(was)}).`, true); } } }
   // (1.2.398) one-off, asked for: every player at the club is settled again.
   if (!G.settle398 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { G.settle398 = true;
     const ps = Object.values(G.players).filter(p => p && p.club === c.id && p.unsettled > 0); for (const p of ps) p.unsettled = 0;
