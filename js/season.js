@@ -93,6 +93,7 @@ function advance() {
   try { if (G.club != null) crisisRunWeek(); } catch (e) { console.error("crisis run", e); }
   try { if (G.club != null) favWatchWeek(); } catch (e) { console.error("fav watch", e); }
   try { if (G.club != null) rallyWeek(); } catch (e) { console.error("rally", e); }
+  try { if (G.club != null) { paradeWeek(); watchPartyWeek(); } } catch (e) { console.error("parade/watch", e); }
   buzzWeek(c); buildWeek(c); try { landWatch(c); } catch (e) { console.error("land", e); } aiBuildWeek(); pitchWeek(c, c._home); c._home = false; fansWeek(c); weeklyAccounts(c);
   for (const o of c.offers) o.exp--;
   c.offers = c.offers.filter(o => o.exp > 0);
