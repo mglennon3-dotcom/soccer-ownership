@@ -427,3 +427,20 @@ function recallLoan(p) {
   registerNew(p, c);
   news(`You recall ${p.name} from his loan at ${at ? at.name : "his loan club"}${fee ? ` (${money(fee)} to them for the trouble)` : ""}.`, true);
 }
+
+/* (1.2.418) English clubs come asking too: in each window (twice in the summer, twice in January), a club where he'd go
+   straight into the side may ask to borrow one of your young players who isn't getting games, paying a share of his
+   wages. The same players as the requests from abroad: not one who's only out injured or suspended, nor (early on) one
+   who was a regular last season. */
+function domesticLoanAsks() {
+  const c = my(); if (!c || G.inbox.some(m => m.key === "dLoanOut" && !m.done) || R() > .5) return;
+  const xi = new Set(pickXI(c).map(o => o.p.id)), games = (G.leagues[c.lg].tab[c.id] || {}).p || 0;
+  const mine = c.squad.map(P).filter(p => p && !p.acad && !p.loan && !p.loanList && p.age <= 22 && !xi.has(p.id) && !p.keep && !(p.inj > 0) && !(p.ban > 0) && !(games < 5 && p.last && (p.last.app || 0) >= 15) && (games < 5 || p.s.app < games * .3));
+  const p = mine.sort((a, b) => b.pot - a.pot)[0]; if (!p) return;
+  const x = shuffle(G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && !x.emb && !loanFull(x) && x.lvl >= p.ovr - 8 && x.lvl <= p.ovr + 2))
+    .find(x => pickXI(x).some(o => o.slot === p.pos && roleRating(o.p, o.slot) < roleRating(p, p.pos) - 1)); if (!x) return;
+  const share = clamp(Math.round((.5 + (p.ovr - x.lvl + 4) * .05 + (x.tier <= 2 ? .2 : 0) + rf(-.1, .15)) * 10) / 10, .3, 1);
+  addChoice("dLoanOut", `${x.name} want ${p.name} on loan`, `${LEAGUES[x.lg].name}, standard about ${r20(x.lvl)}. He isn't getting games here; they'd play him regularly until the end of the season and pay ${Math.round(share * 100)}% of his ${pw(p.wage)} wage.`,
+    ["Let him go on loan", "Keep him"], { pid: p.id, to: x.id, share }, 1);
+}
+DECIDE.dLoanOut = (m, i) => { const p = G.players[m.data.pid], x = CL(m.data.to); if (i === 0 && p && x && p.club === G.club && !p.loan) loanOut(p, x, m.data.share); };

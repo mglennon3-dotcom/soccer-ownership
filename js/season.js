@@ -143,7 +143,7 @@ function summerWeek() {
   if (G.week === 0 && !(my().st && my().st.y === G.year)) sellSeasonTickets(my());
   salesTargetWeek();
   if (G.week === 1) partnerWindow();
-  if (G.week === 2 || G.week === 5) foreignLoans();
+  if (G.week === 2 || G.week === 5) { foreignLoans(); domesticLoanAsks(); }
   friendlyWeek();
   marketWeek(); eliteCap();
   G.week++;
@@ -202,7 +202,7 @@ function seasonWeek() {
     // usual standard: a club that has sold its stars isn't still expected to finish 3rd.
     const sq = c => { const o = c.squad.map(P).filter(p => p && !p.loan).map(p => p.ovr).sort((a, b) => b - a).slice(0, 16); return o.length ? o.reduce((a, b) => a + b, 0) / o.length : c.lvl || 0; };
     G.expRank = {}; for (const k of LG_KEYS) G.leagues[k].clubs.map(CL).map(c => [c, sq(c)]).sort((a, b) => b[1] - a[1]).forEach(([c], i) => G.expRank[c.id] = i + 1); }
-  if (w === JAN[0] || w === JAN[2]) foreignLoans();
+  if (w === JAN[0] || w === JAN[2]) { foreignLoans(); domesticLoanAsks(); }
   chargesWeek();
   // (1.2.151) Mid-season: the forecast stops using your pre-season budget and follows your position. A reminder to look.
   if (G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) { const c = my(), F = seasonForecast(c);
