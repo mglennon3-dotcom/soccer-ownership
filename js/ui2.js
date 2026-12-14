@@ -1122,7 +1122,13 @@ function tlBackfill() {
 }
 const MAJOR = () => [TIER_NAME[1], "National Cup", "League Cup", "Champions Cup", "Continental Shield"];
 function storylines() {
-  const out = { giants: [], climbs: [], dyn: [], firsts: [], falls: [], yoyo: [], shocks: [], turmoil: [] };
+  const out = { giants: [], scandals: [], climbs: [], dyn: [], firsts: [], falls: [], yoyo: [], shocks: [], turmoil: [] };
+  /* (1.2.410) Clubs thrown down for cheating (an owner caught cooking the books): their own story, Scandals, not Fallen
+     giants or From nowhere. Read from the season stories. */
+  const scan = {};
+  for (const [y, list] of Object.entries(G.stories || {})) for (const s of list) if (s.k === "scandal") {
+    const m = s.t.match(/^Scandal: (.+?)'s owner is caught cooking the books\. The club is thrown out of the (.+?) into the (.+?)\.$/); if (!m) continue;
+    const c = G.clubs.find(k => k && k.name === m[1] && !k.abroad); if (c) (scan[c.id] ||= []).push({ y: +y, from: m[2], to: m[3] }); }
   const tierOf = k => LEAGUES[k].tier, lname = k => LEAGUES[k].name, Y = G.year;
   const clubs = G.clubs.filter(c => !c.abroad && !c.gone);
   const Y0 = Math.min(Y, ...clubs.flatMap(c => (c.trophies || []).map(t => t[0])));  // the game world's first season: "first ever" means little before five seasons
@@ -1134,7 +1140,10 @@ function storylines() {
       const best = Math.min(...L.map(r => tierOf(r[1]))), bestY = Math.max(...L.filter(r => tierOf(r[1]) === best).map(r => r[0]));
       const after = L.filter(r => r[0] > bestY), low = after.length ? Math.max(...after.map(r => tierOf(r[1]))) : nowT, lowR = after.find(r => tierOf(r[1]) === low);
       const big = best <= 2 || maj.length;
-      if (big && nowT - best >= 3 || big && low - best >= 4) {
+      if (scan[c.id] && scan[c.id].some(x => x.y >= bestY)) {
+        const x = scan[c.id][scan[c.id].length - 1], glory = maj.filter(t => t[0] <= x.y).slice(-2).map(t => `${t[1]} winners in ${seasonLabel(t[0])}`);
+        out.scandals.push({ c, d: 0, y: x.y, t: `${glory.length ? glory.join(", ") + ". " : ""}Caught cooking the books in ${seasonLabel(x.y)}: the owner was forced out and the club thrown out of the ${x.from} into the ${x.to}. ${nowT < 7 ? `Now climbing back: ${LEAGUES[c.lg].name}.` : `Still in the ${LEAGUES[c.lg].name}.`}` });
+      } else if (big && nowT - best >= 3 || big && low - best >= 4) {
         const glory = maj.slice(-2).map(t => `${t[1]} winners in ${seasonLabel(t[0])}`);
         out.giants.push({ c, d: low - best + (nowT - best), y: bestY, t: `${glory.length ? glory.join(", ") + ". " : ""}In the ${TIER_NAME[best]} as late as ${seasonLabel(bestY)}${lowR && tierOf(lowR[1]) > nowT ? `${lowR[0] === bestY + 1 && tierOf(lowR[1]) - best >= 2 ? `, then thrown down to the ${lname(lowR[1])} the next season when the owner was caught cooking the books` : lowR[0] === bestY + 1 ? `, then straight down to the ${lname(lowR[1])} the very next season` : `, down to the ${lname(lowR[1])} by ${seasonLabel(lowR[0])}`}. Now climbing back: ${LEAGUES[c.lg].name}.` : `. Now in the ${LEAGUES[c.lg].name}.`}` });
       }
@@ -1143,7 +1152,7 @@ function storylines() {
       const since = L.filter(r => r[0] > wY), hi = Math.min(nowT, ...since.map(r => tierOf(r[1]))), hiR = since.find(r => tierOf(r[1]) === hi);
       // (1.2.408) Not a club that was already up there before its fall: that's a giant climbing back (Fallen giants), not
       // a climb from nowhere.
-      if (worst - hi >= 3 && !L.some(r => r[0] < wY && tierOf(r[1]) <= hi)) {
+      if (worst - hi >= 3 && !scan[c.id] && !L.some(r => r[0] < wY && tierOf(r[1]) <= hi)) {
         const won = (c.trophies || []).filter(t => t[0] > wY).map(t => t[1]), ups = since.reduce((n, r, i) => n + (tierOf(r[1]) < tierOf((i ? since[i - 1] : L.find(x => x[0] === wY))[1]) ? 1 : 0), 0) + (since.length && nowT < tierOf(since[since.length - 1][1]) ? 1 : 0);
         out.climbs.push({ c, d: worst - hi, y: wY, t: `In the ${TIER_NAME[worst]} in ${seasonLabel(wY)}, up to the ${TIER_NAME[hi]}${hiR ? ` by ${seasonLabel(hiR[0])}` : ""}${ups >= 2 ? `: ${ups} promotions` : ""}${won.length ? `, with ${won.length} title${won.length > 1 ? "s" : ""} on the way (latest: ${won[won.length - 1]})` : ""}.${hi < nowT ? ` Now in the ${LEAGUES[c.lg].name}.` : ""}` });
       }
@@ -1177,12 +1186,12 @@ function storylines() {
   const S = G.stories || {}, sacks = {};
   for (const [y, list] of Object.entries(S)) for (const s of list) {
     if (s.k === "shock" && s.i >= 3) out.shocks.push({ y: +y, t: s.t });
-    if (s.k === "admin" || s.k === "scandal" || s.k === "uefa" && /ban/.test(s.t)) out.turmoil.push({ y: +y, t: s.t });
+    if (s.k === "admin" || s.k === "scandal" && !/^Scandal: .+ cooking the books/.test(s.t) || s.k === "uefa" && /ban/.test(s.t)) out.turmoil.push({ y: +y, t: s.t });
     if (s.k === "sack" && +y >= Y - 3) { const n = s.t.split(" sack ")[0]; sacks[n] = (sacks[n] || 0) + 1; }
   }
   for (const n of Object.keys(sacks)) if (sacks[n] >= 3) out.turmoil.push({ y: Y, t: `${n} have sacked ${sacks[n]} managers in the last few seasons.`, d: sacks[n] });
   const by = (a, b) => b.d - a.d || b.y - a.y;
-  out.giants.sort(by); out.climbs.sort(by); out.dyn.sort(by); out.falls.sort(by); out.yoyo.sort(by);
+  out.giants.sort(by); out.scandals.sort((a, b) => b.y - a.y); out.climbs.sort(by); out.dyn.sort(by); out.falls.sort(by); out.yoyo.sort(by);
   out.firsts.sort((a, b) => b.y - a.y); out.shocks.sort((a, b) => b.y - a.y); out.turmoil.sort((a, b) => b.y - a.y || (b.d || 0) - (a.d || 0));
   return out;
 }
@@ -1191,6 +1200,7 @@ function storylinesHTML() {
   const sec = (title, sub, list, n = 6) => list.length ? `<section class="card"><div class="card-h"><h3>${title}</h3><span class="small muted">${sub}</span></div>
     ${list.slice(0, n).map(o => `<p class="small" style="margin:6px 0">${o.c ? `${nm(o.c)}: ` : `<span class="muted">${seasonLabel(o.y)}</span> `}${esc(o.t)}</p>`).join("")}</section>` : "";
   const body = sec("Fallen giants", "once at the top, now far below", S.giants)
+    + sec("Scandals", "caught cheating", S.scandals)
     + sec("From nowhere", "the biggest climbs", S.climbs)
     + sec("Dynasties", "eras of dominance", S.dyn)
     + sec("First-time winners", "the last ten seasons", S.firsts, 8)
