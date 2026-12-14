@@ -883,11 +883,11 @@ function upgradeSave() {
       for (let i = 0; i < 400 && to20(p.ovr) < 9; i++) { for (const k of Object.keys(POS_W[p.pos])) p.at[k] = clamp(p.at[k] + .25, 1, 100); setOvr(p); }
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
-  // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a runner in behind (done at once; it's his one retrain), and his composure to 12.
-  if (!G.lambRIB && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { const p = c.squad.map(P).find(x => x && x.name === "Lucas Lamb" && x.pos === "ST");
-    if (p) { G.lambRIB = true; const was = p.ovr, from = (archetypeOf(p) || ["a deep-lying forward"])[0]; if (p.rt) { delete p.rt; G.rtList = (G.rtList || []).filter(id => id !== p.id); }
-      delete p.rtPen; p.style = "RIB"; p.restyled = { from, y: G.year }; const wc = r20(p.at.cmp); p.at.cmp = Math.max(p.at.cmp, 80); setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
-      news(`${p.name} retrains as a runner in behind (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}): now rated ${r20(p.ovr)} (was ${r20(was)}), and his composure is ${r20(p.at.cmp)} (was ${wc}).`, true); } } }
+  // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  if (!G.lambPOA && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { const p = c.squad.map(P).find(x => x && x.name === "Lucas Lamb" && x.pos === "ST");
+    if (p) { G.lambPOA = true; const was = p.ovr, from = (archetypeOf(p) || ["a deep-lying forward"])[0]; if (p.rt) { delete p.rt; G.rtList = (G.rtList || []).filter(id => id !== p.id); }
+      delete p.rtPen; p.style = "POA"; p.restyled = { from, y: G.year }; const wc = r20(p.at.cmp); p.at.cmp = Math.max(p.at.cmp, 80); setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
+      news(`${p.name} retrains as a poacher (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}): now rated ${r20(p.ovr)} (was ${r20(was)}), and his composure is ${r20(p.at.cmp)} (was ${wc}).`, true); } } }
   // (1.2.392) Porthgwarra FC: Myles Harrop, recalled by Harstead United in January without a word, back on loan, his wages all paid by them.
   if (!G.harropLoan && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) {
     const p = Object.values(G.players).find(x => x && x.name === "Myles Harrop" && x.club >= 0 && CL(x.club) && CL(x.club).name === "Harstead United" && !x.loan);
