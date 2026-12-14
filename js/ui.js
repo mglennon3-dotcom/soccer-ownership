@@ -322,7 +322,7 @@ function pgHome() {
         if (K.md < 6 && md >= 0) { const g = K.groups.findIndex(x => x.includes(G.club)), pair = GROUP_MD[md].map(([i, j]) => [K.groups[g][i], K.groups[g][j]]).find(p => p.includes(G.club)); return `<p>${D.name}, Group ${"ABCDEFGH"[g]}: ${pair[0] === G.club ? "home to" : "away to"} ${clubLink(CL(pair[0] === G.club ? pair[1] : pair[0]))} <span class="muted small">· week ${CONT_GROUP_WEEKS[md] + 1}</span></p>`; }
         const R = K.ko[K.round], t = R && R.ties.find(t => (t.h === G.club || t.a === G.club) && t.w == null); return t ? `<p>${D.name} ${R.n.toLowerCase()}: v ${clubLink(CL(t.h === G.club ? t.a : t.h))} <span class="muted small">· week${R.n === "Final" ? "" : "s"} ${CONT_KO[K.round].w.map(w => w + 1).join(" & ")}</span></p>` : ""; }).join("")}
       ${weatherLine()}
-      <p class="small muted" style="margin-top:6px">Squad suits the manager's style: ${fitText(fit)} · Team rating ${rb(r20(avg(xi.map(o => roleRating(o.p, o.slot)))))} (division typical ${rb(r20(TIER_LVL[c.tier]))}) · Morale ${Math.round(c.morale)}</p></section>
+      <p class="small muted" style="margin-top:6px">This XI suits the manager's style: ${fitText(fit)} · Team rating ${rb(r20(avg(xi.map(o => roleRating(o.p, o.slot)))))} (division typical ${rb(r20(TIER_LVL[c.tier]))}) · Morale ${Math.round(c.morale)}</p></section>
     ${positionCard(c)}
     ${compCards(c, true)}
   </div><div class="stack">

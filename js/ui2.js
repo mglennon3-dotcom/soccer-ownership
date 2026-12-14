@@ -671,8 +671,8 @@ function tacticsShape() {
     <section class="card"><div class="card-h"><h2>How we play</h2></div>
       <p class="lead"><b>${st.l}.</b> ${esc(st.d)}</p>
       <p class="small" style="margin:6px 0">${esc(focusTxt || "")}</p>
-      <dl class="ledger"><dt>Formation</dt><dd>${formHTML(form, M.phil)} ${formStyle(form, M.phil) > 0 ? '<span class="good small">suits the style</span>' : formStyle(form, M.phil) < 0 ? '<span class="bad small">doesn\'t suit the style</span>' : ""}</dd><dt>Squad suits the style</dt><dd>${fitText(fit)}</dd>${hired ? `<dt>Tactics</dt><dd>${rb(sr20(M.at.tac))}</dd><dt>Motivation</dt><dd>${rb(sr20(M.at.mot))}</dd>` : ""}<dt>Team morale</dt><dd>${Math.round(c.morale)}</dd></dl>
-      <h3 style="margin:14px 0 6px">What the style needs</h3><div class="stack" style="gap:6px">${keyRows}</div></section>
+      <dl class="ledger"><dt>Formation</dt><dd>${formHTML(form, M.phil)} ${formStyle(form, M.phil) > 0 ? '<span class="good small">suits the style</span>' : formStyle(form, M.phil) < 0 ? '<span class="bad small">doesn\'t suit the style</span>' : ""}</dd><dt>This XI suits the style</dt><dd>${fitText(fit)}</dd><dt>Whole squad</dt><dd>${fitText(styleFit(sq, M.phil))}</dd>${hired ? `<dt>Tactics</dt><dd>${rb(sr20(M.at.tac))}</dd><dt>Motivation</dt><dd>${rb(sr20(M.at.mot))}</dd>` : ""}<dt>Team morale</dt><dd>${Math.round(c.morale)}</dd></dl>
+      <h3 style="margin:14px 0 6px">What the style needs <span class="small muted" style="font-weight:400;text-transform:none">(this XI)</span></h3><div class="stack" style="gap:6px">${keyRows}</div></section>
     ${(() => { const ch = CH, sg = v => v > 0 ? `<span class="good">+${v.toFixed(1)}</span>` : v < 0 ? `<span class="bad">${v.toFixed(1)}</span>` : "level";
       return `<section class="card"><div class="card-h"><h3>How the side fits together</h3><span class="small muted">attack ${sg(ch.atk)} · defence ${sg(ch.def)}</span></div>
       ${ch.good.map(t => `<p class="small"><span class="good">✓</span> ${esc(t)}</p>`).join("")}${ch.bad.map(t => `<p class="small"><span class="bad">✕</span> ${esc(t)}</p>`).join("")}
