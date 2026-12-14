@@ -884,6 +884,10 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.422) one-off, asked for: the boardroom slump rolled straight after the Champions Cup win is lifted.
+  if (!G.slump422 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { G.slump422 = true;
+    if (c.crisis && c.crisis.y === G.year && c.crisis.why === "chaos in the boardroom") { c.sf = Math.round(((c.sf || 0) - c.crisis.v) * 10) / 10; delete c.crisis; delete c.sfWhy;
+      G.inbox = G.inbox.filter(m => !(m.key === "crisis" && !m.done)); news(`The boardroom trouble is sorted before a ball is kicked: no slump this season. Club form is ${c.sf} on attack and defence.`, true); } } }
   // (1.2.404) one-off, asked for: Bradley Turton (academy) retrains from attacking midfielder to defensive midfielder.
   if (!G.turtonDM && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) {
     const p = Object.values(G.players).find(x => x && x.club === c.id && x.name === "Bradley Turton" && x.pos === "AM");

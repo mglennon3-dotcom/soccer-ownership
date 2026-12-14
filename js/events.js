@@ -409,6 +409,9 @@ const CRISIS_FIX = {
   "an injury-ravaged squad": c => [
     paid(c, 2, [`Spend on extra medical staff (${money(crisisCost(c, 2))})`, "It settles most of it, and every injured player is back a week or two sooner."]),
     ["Ease off in training", "It helps a little, for sure."]],
+  "a trophy hangover": c => [
+    ["Back to basics in training", "Two times in three it settles things a good deal."],
+    ["Give the senior players more say", "It helps a little for sure, and the dressing room likes it."]],
   "a cursed season: nothing goes right": c => [
     paid(c, 1, [`A team-bonding trip (${money(crisisCost(c, 1))})`, "Nothing really fixes a cursed season, but it helps a little."])],
 };
