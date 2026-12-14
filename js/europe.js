@@ -430,7 +430,8 @@ function foreignLoans() {
   // Requests to borrow yours
   if (open("fLoanOut") < 1 && R() < .5) {
     const xi = new Set(myXI.map(o => o.p.id)), games = (G.leagues[c.lg].tab[c.id] || {}).p || 0;
-    const mine = c.squad.map(P).filter(p => !p.acad && !p.loan && p.age <= 22 && !xi.has(p.id) && !p.keep && (games < 5 || p.s.app < games * .3));
+    // (1.2.417) Not a regular who's only out injured or suspended, or (early in the season) one who was a regular last season.
+    const mine = c.squad.map(P).filter(p => !p.acad && !p.loan && p.age <= 22 && !xi.has(p.id) && !p.keep && !(p.inj > 0) && !(p.ban > 0) && !(games < 5 && p.last && (p.last.app || 0) >= 15) && (games < 5 || p.s.app < games * .3));
     const p = mine.sort((a, b) => b.pot - a.pot)[0]; if (!p) return;
     // Only a club where he'd go straight into the side: better than one of its regulars in his position.
     const x = shuffle(G.foreign.map(CL).filter(x => x.lvl >= p.ovr - 8 && x.lvl <= p.ovr + 2)).find(x => pickXI(x).some(o => o.slot === p.pos && roleRating(o.p, o.slot) < roleRating(p, p.pos) - 1)); if (!x) return;
