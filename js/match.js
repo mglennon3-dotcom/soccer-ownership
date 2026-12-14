@@ -295,7 +295,7 @@ function archChem(xi, style) {
 const FORM_STYLE = {
   "4-4-2": { possession: -1, press: 0, counter: 1, direct: 1, defensive: 1, wing: 1 },
   "4-3-3": { possession: 1, press: 1, counter: 0, direct: -1, defensive: -1, wing: 1 },
-  "4-2-3-1": { possession: 1, press: 0, counter: 1, direct: -1, defensive: 0, wing: 0 },
+  "4-2-3-1": { possession: 1, press: 1, counter: 1, direct: -1, defensive: 0, wing: 0 },
   "3-5-2": { possession: 1, press: 0, counter: 0, direct: 1, defensive: 0, wing: -1 },
   "3-4-3": { possession: 0, press: 1, counter: -1, direct: 0, defensive: -1, wing: 1 },
   "5-3-2": { possession: -1, press: -1, counter: 1, direct: 1, defensive: 1, wing: -1 },
