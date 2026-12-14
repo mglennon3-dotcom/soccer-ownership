@@ -101,7 +101,7 @@ function upgradeSave() {
       if (comp) { c.cash -= comp; c.fin.sales -= comp; } G.tlog = (G.tlog || []).filter(m => m !== t);
       leaveClub(p); NEXT_FEE = 0; moveTo(p, c); p.tx = (p.tx || []).filter(x => !(x[0] === G.year && (x[3] === from.id || x[2] === from.id)));
       p.acad = false; p.yrs = 3; p.wage = Math.max(p.wage, Math.round(Math.max(p.wage * 1.15, demandWage(p, c)) / 100) * 100); p.dealY = G.year; p.loy = Math.max(loyBase(p), .6);
-      if (typeof registerNew === "function") registerNew(p, c);
+      if (typeof registerNew === "function") registerNew(p, c, true);
       news(`${p.name} is back from ${from.name} on a professional contract: ${pw(p.wage)} for 3 years${comp ? `. The ${money(comp)} compensation goes back to them` : ""}.`, true); } }
   if (!G.acc1) { G.acc1 = true;  // 0.87.0: one-off: past titles, cups and your promotions, for those who played their part (from season records)
     const LN = new Set(Object.values(LEAGUES).map(L => L.name)), byShort = {}; for (const c of G.clubs) if (!c.abroad) (byShort[c.short] ||= []).push(c);
@@ -883,6 +883,13 @@ function upgradeSave() {
       for (let i = 0; i < 400 && to20(p.ovr) < 9; i++) { for (const k of Object.keys(POS_W[p.pos])) p.at[k] = clamp(p.at[k] + .25, 1, 100); setOvr(p); }
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
+  // (1.2.392) Porthgwarra FC: Myles Harrop, recalled by Harstead United in January without a word, back on loan, his wages all paid by them.
+  if (!G.harropLoan && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) {
+    const p = Object.values(G.players).find(x => x && x.name === "Myles Harrop" && x.club >= 0 && CL(x.club) && CL(x.club).name === "Harstead United" && !x.loan);
+    if (p) { G.harropLoan = true; const h = CL(p.club);
+      h.squad = h.squad.filter(id => id !== p.id); c.squad.push(p.id); p.club = c.id; p.loan = { from: h.id, to: c.id, share: 0, neg: true }; p.unsettled = 0;
+      (G.loanList ||= []).includes(p.id) || G.loanList.push(p.id); if (typeof registerNew === "function") registerNew(p, c, true);
+      news(`${p.name} is back with you on loan from ${h.name} until the end of the season; they pay all of his wages.`, true); } } }
   // (1.2.391) Porthgwarra FC: Nigel Budd's sale to Jönken IF (€1M, a wrong button) undone: he comes back on the terms he had.
   if (!G.buddBack && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) {
     const p = Object.values(G.players).find(x => x && x.name === "Nigel Budd" && x.club >= 0 && CL(x.club) && /^J.nken/.test(CL(x.club).name));

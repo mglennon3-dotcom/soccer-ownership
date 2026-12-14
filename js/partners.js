@@ -402,7 +402,9 @@ function returnLoan(p, why) {
   if (at) at.squad = at.squad.filter(id => id !== p.id); G.loanList = (G.loanList || []).filter(id => id !== p.id);
   if (home && (!home.gone || home.abroad)) { home.squad.push(p.id); p.club = home.id; capSquad(home, p); } else toFreeAgent(p);
   p.loan = null;
-  if (at && isMine(at)) { syncReg(at); news(why === "you" ? `You send ${p.name} back to ${home ? home.name : "his club"}: his loan is over, and the loan place is free.` : `${home ? home.name : "His club"} recall ${p.name} from his loan${why ? ` (${why})` : ""}. The loan place is free again.`, true); }
+  if (at && isMine(at)) { syncReg(at); news(why === "you" ? `You send ${p.name} back to ${home ? home.name : "his club"}: his loan is over, and the loan place is free.` : `${home ? home.name : "His club"} recall ${p.name} from his loan${why ? ` (${why})` : ""}. The loan place is free again.`, true);
+    // (1.2.392) A recall by his club goes to your inbox too, not just the news.
+    if (why !== "you") addMsg({ type: "info", pid: p.id, title: `${home ? home.name : "His club"} have recalled ${p.name}`, body: `${p.name} has gone back to ${home ? home.name : "his club"}${why ? `: ${why}` : ""}. His loan with you is over, and the loan place is free again.` }); }
 }
 // January: a club may recall a player it lent out who isn't getting games, or one it now needs (short in his position
 // through injuries). Not a forced loan (that club had to shed his wages), and not yours (you recall your own).
