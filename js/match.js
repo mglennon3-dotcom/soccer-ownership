@@ -299,6 +299,7 @@ const FORM_STYLE = {
   "3-5-2": { possession: 1, press: 0, counter: 0, direct: 1, defensive: 0, wing: -1 },
   "3-4-3": { possession: 0, press: 1, counter: -1, direct: 0, defensive: -1, wing: 1 },
   "5-3-2": { possession: -1, press: -1, counter: 1, direct: 1, defensive: 1, wing: -1 },
+  "4-1-2-1-2 wide": { possession: -1, press: -1, counter: 0, direct: 1, defensive: 0, wing: 1 },  // (1.2.395) wide, but light in the middle
 };
 const formStyle = (f, s) => (FORM_STYLE[f] || {})[s] || 0;
 // How hard each style runs its players: pressing wears them out over a season, sitting deep spares them.
@@ -414,6 +415,7 @@ const FORM_CH = {
   "4-3-3": { sh: { W: 1.1 }, kp: { W: 1.05 } },
   "4-2-3-1": { sh: { AM: 1.15 }, kp: { AM: 1.1 } },
   "4-1-2-1-2": { sh: { ST: .7, CM: 1.5, AM: 1.3, DM: 1.3 }, kp: { ST: 1.2, AM: 1.1, FB: 1.15 } },
+  "4-1-2-1-2 wide": { sh: { ST: .75, AM: 1.3, W: 1.1, DM: 1.2 }, kp: { W: 1.15, ST: 1.2, AM: 1.1 } },
   "3-5-2": { sh: { ST: .6, CM: 1.7, DM: 1.5, FB: 2.2 }, kp: { FB: 1.35, ST: 1.15 }, head: .02 },
   "3-4-3": { sh: { FB: 1.5 }, kp: { FB: 1.3 } },
   "5-3-2": { sh: { ST: .6, CM: 1.8, DM: 1.5, FB: 1.3 }, kp: { FB: .9, ST: 1.15, CM: 1.1 } },

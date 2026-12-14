@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.394";
+const VERSION = "1.2.395";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -106,6 +106,7 @@ const FORMS = {
   "4-3-3":   ["GK", "FB", "CB", "CB", "FB", "DM", "CM", "CM", "W", "ST", "W"],
   "4-2-3-1": ["GK", "FB", "CB", "CB", "FB", "DM", "DM", "W", "AM", "W", "ST"],
   "4-1-2-1-2": ["GK", "FB", "CB", "CB", "FB", "DM", "CM", "CM", "AM", "ST", "ST"],
+  "4-1-2-1-2 wide": ["GK", "FB", "CB", "CB", "FB", "DM", "W", "W", "AM", "ST", "ST"],  // (1.2.395) the diamond with wingers
   "3-5-2":   ["GK", "CB", "CB", "CB", "FB", "DM", "CM", "CM", "FB", "ST", "ST"],
   "3-4-3":   ["GK", "CB", "CB", "CB", "FB", "CM", "CM", "FB", "W", "ST", "W"],
   "5-3-2":   ["GK", "FB", "CB", "CB", "CB", "FB", "CM", "DM", "CM", "ST", "ST"],
