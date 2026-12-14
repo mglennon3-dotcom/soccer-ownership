@@ -260,6 +260,7 @@ function playoffWeek() {
   if (G.week === 0) { for (const [k, x] of Object.entries(G.po)) x.final = x.semis.map(([h, a]) => koMatch(h, a, false, k)); G.week = 1; return; }
   for (const [k, x] of Object.entries(G.po)) {
     x.win = koMatch(x.final[0], x.final[1], true, k);
+    if (x.win === G.club) (G.paradeX ||= []).push(`${LEAGUES[k].name} play-off final`);  // (1.2.414) a celebration card for it too
     if (x.final.includes(G.club)) news(x.win === G.club ? `Play-off winners! ${my().name} win the ${LEAGUES[k].name} play-off final.` : `Heartbreak: ${my().name} lose the ${LEAGUES[k].name} play-off final.`, true);
   }
   endSeason();

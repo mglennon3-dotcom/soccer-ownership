@@ -507,12 +507,13 @@ DECIDE.rally = (m, i) => { const c = my(), k = (m.data.ks || [])[i]; if (!k) ret
 const smallClub = c => c.tier >= 5 || c.fans < 5000;
 const pubOf = c => `${c.pub ||= pick(PUBS)}, ${c.town || c.name.split(" ")[0]}`;
 const pubCost = c => Math.max(2e3, Math.round(Math.min(400, Math.max(60, c.fans * .08)) * 25 / 500) * 500);  // a few hundred in, at about €25 a head
-const paradeCost = (c, k) => Math.max(1e4, Math.round(c.fans * 15 * k / 1e3) * 1e3);  // the bus, the stewards and the police, by the size of the crowd
+const paradeCost = (c, k) => Math.max(1e4 * k, Math.round(c.fans * 15 * k / 1e3) * 1e3);  // the bus, the stewards and the police, by the size of the crowd
 function paradeWeek() {
   const c = my(); if (!c) return; const T = c.trophies || [];
   if (G.paradeN == null || G.paradeN > T.length) { G.paradeN = T.length; return; }
-  if (T.length === G.paradeN || G.inbox.some(m => m.key === "parade" && !m.done)) return;
-  const won = T.slice(G.paradeN).map(t => t[1]); G.paradeN = T.length;
+  const X = G.paradeX || [];
+  if ((T.length === G.paradeN && !X.length) || G.inbox.some(m => m.key === "parade" && !m.done)) return;
+  const won = [...T.slice(G.paradeN).map(t => t[1]), ...X]; G.paradeN = T.length; delete G.paradeX;
   const town = c.town || c.name.split(" ")[0], what = won.length > 1 ? won.slice(0, -1).join(", ") + " and " + won[won.length - 1] : won[0];
   const opts = [[`An open-top bus parade through ${town} (${money(paradeCost(c, 1))})`, "Thousands line the streets: more supporters (+3%), happier ones, and the players love it."],
     [`A parade and a party at the ground (${money(paradeCost(c, 2))})`, "The full works: the bus, then a stage, music and the trophy on the pitch (+5% supporters, the happiest fans)."]];
