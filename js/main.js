@@ -884,6 +884,16 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.401) one-off, asked for: nobody at Porthgwarra was close to Ian Alexander-Arnold, so his leaving shouldn't have
+  // upset anyone: every grievance over it is cleared and the transfer requests over it withdrawn.
+  if (!G.ianGone && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { G.ianGone = true; const fixed = [];
+    for (const p of c.squad.map(P)) { if (!p) continue;
+      const m = G.inbox.find(q => q.key === "treq" && !q.done && q.data && q.data.pid === p.id && (q.data.why || []).some(w => /manager/.test(w)));
+      if (!p.mgrGrief && !m) continue;
+      if (p.mgrGrief) { p.unsettled = 0; delete p.mgrGrief; }
+      if (m) { m.done = true; m.answer = "withdrawn"; p.req = 0; delete p.reqWhy; }
+      fixed.push(p.name); }
+    if (fixed.length) addMsg({ type: "info", title: "The dressing room has settled", body: `Nobody was that close to the old manager after all. ${fixed.join(", ")} ${fixed.length > 1 ? "are" : "is"} settled again, and any transfer request over it is withdrawn.` }); } }
   // (1.2.399) one-off, asked for: Lucas Lamb back to a runner in behind (his composure stays).
   if (!G.lambRIB && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { const p = c.squad.map(P).find(x => x && x.name === "Lucas Lamb" && x.pos === "ST");
     if (p) { G.lambRIB = true; G.lambPOA = true; const was = p.ovr, from = (archetypeOf(p) || ["a poacher"])[0];
