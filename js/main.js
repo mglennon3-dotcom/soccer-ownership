@@ -884,6 +884,10 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.404) one-off, asked for: Bradley Turton (academy) retrains from attacking midfielder to defensive midfielder.
+  if (!G.turtonDM && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) {
+    const p = Object.values(G.players).find(x => x && x.club === c.id && x.name === "Bradley Turton" && x.pos === "AM");
+    if (p) { G.turtonDM = true; if (p.rt) { delete p.rt; G.rtList = (G.rtList || []).filter(id => id !== p.id); } delete p.rtPen; retrainNow(p, "DM"); } } }
   // (1.2.402) one-off, asked for: Porthgwarra's bad season (a crisis whose record had gone, so the new manager couldn't
   // ease it) is cleared.
   if (!G.sfFix402 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { G.sfFix402 = true;
