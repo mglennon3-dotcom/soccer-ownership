@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.423";
+const VERSION = "1.2.424";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -533,15 +533,17 @@ function genSquad(c) {
 /* ---------- the world ---------- */
 /* (1.2.138) Academy only: the founding squad is local lads aged 16-18, the club's first academy products (the trialists
    who'd otherwise make it up go back to the free agents). */
-/* (1.2.423) A squad built for a style: each player gets a type that suits it, and his attributes lean to what the style
-   needs (its key attributes up, the rest down), keeping his rating. */
+/* (1.2.423) A squad built for a style: not every player is a perfect fit, but the squad as a whole rates "great" for it.
+   Most players get a type that suits the style (the rest any type it doesn't clash with), and attributes lean just far
+   enough towards what it needs, keeping each player's rating. */
 function moldSquad(c, st) {
-  for (const p of c.squad.map(P)) { if (!p) continue;
-    const A = ARCHETYPES[p.pos] || [], fit = A.filter(a => (CHEM_STYLE[a[3]] || {})[st] === 1), ok = A.filter(a => (CHEM_STYLE[a[3]] || {})[st] !== -1), a = A.length ? pick(fit.length ? fit : ok.length ? ok : A) : null;
-    if (a) p.style = a[3];
-    if (p.pos === "GK") continue;
-    const lean = {}; for (const k of STYLES[st].keys) lean[k] = 9; if (a) for (const k of a[1]) if (OUT_KEYS.includes(k)) lean[k] = (lean[k] || 0) + 3;
-    const o = p.ovr; p.at = genAttrs(p.pos, o, lean); setOvr(p); p.pot = Math.max(p.pot, p.ovr); }
+  const ps = c.squad.map(P).filter(Boolean), base = new Map(ps.map(p => [p.id, p.ovr]));
+  for (const p of ps) { const A = ARCHETYPES[p.pos] || [], fit = A.filter(a => (CHEM_STYLE[a[3]] || {})[st] === 1), ok = A.filter(a => (CHEM_STYLE[a[3]] || {})[st] !== -1);
+    const a = A.length ? pick(fit.length && R() < .6 ? fit : ok.length ? ok : A) : null; if (a) p.style = a[3]; }
+  for (let L = 2; L <= 14; L++) {
+    for (const p of ps) { if (p.pos === "GK") continue; const lean = {}; for (const k of STYLES[st].keys) lean[k] = L * rf(.4, 1.4);
+      p.at = genAttrs(p.pos, base.get(p.id), lean); setOvr(p); p.pot = Math.max(p.pot, p.ovr); }
+    if (styleFit(ps.map(p => ({ p })), st) >= .4) break; }
 }
 function acadFounders(c) {
   for (const id of c.squad.slice()) { const p = P(id); if (p) { p.hist = (p.hist || []).filter(h => h[1] !== c.short); toFreeAgent(p); } }
