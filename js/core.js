@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.449";
+const VERSION = "1.2.450";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -319,7 +319,7 @@ function valueOf(p) {
 }
 
 /* ---------- players ---------- */
-function nameFor(nat) { const N = NAMES[nat] || NAMES.ENG; return pick(N[0]) + " " + pick(N[1]); }
+function nameFor(nat) { if (!nat || nat === "ENG" || !NAMES[nat]) return engName(); const N = NAMES[nat]; return pick(N[0]) + " " + pick(N[1]); }  // (1.2.450) English names by heritage
 // (1.2.157) A new player at a club doesn't share a surname with anyone already there (a few tries, then anything goes).
 function freshName(nat, club) { const c = club >= 0 && G.clubs ? G.clubs[club] : null; let n = nameFor(nat); if (!c) return n;
   const taken = new Set(c.squad.map(id => G.players[id] && G.players[id].name.split(" ").slice(1).join(" ")));
