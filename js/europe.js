@@ -258,6 +258,23 @@ function foreignDomestic(w) {
     for (let i = poisson(1.45); i > 0; i--) { const g = scorer(xi, "g"); if (!g) break; addStat(g, 1); if (R() < .7) { const a = scorer(xi.filter(o => o.p !== g), "a"); if (a) addStat(a, 2); } }
   }
 }
+/* (1.2.427) The group draw keeps clubs from the same country apart: four pots by strength, one from each pot per group,
+   never two from one country in a group. Retried until it works; only if it can't (a country with more than eight
+   clubs) does the draw with the fewest clashes stand. */
+function drawGroups(byStrength) {
+  const nat = id => countryOf(CL(id)); let best = null, bestN = 1e9;
+  for (let t = 0; t < 400 && bestN > 0; t++) {
+    const groups = Array.from({ length: 8 }, () => []); let clash = 0;
+    for (let pot = 0; pot < 4; pot++) {
+      const ids = shuffle(byStrength.slice(pot * 8, pot * 8 + 8)), free = shuffle([...Array(8).keys()]).filter(g => groups[g].length === pot);
+      // place the clubs with the fewest open groups first, each in an open group with nobody from his country
+      const opts = id => free.filter(g => !groups[g].some(x => nat(x) === nat(id)));
+      for (const id of ids.sort((a, b) => opts(a).length - opts(b).length)) { const o = opts(id), g = o.length ? o[0] : free[0]; if (!o.length) clash++; groups[g].push(id); free.splice(free.indexOf(g), 1); }
+    }
+    if (clash < bestN) { best = groups; bestN = clash; }
+  }
+  return best;
+}
 const countryOf = c => c.abroad ? COUNTRY[c.country].name : "England";
 const divisionOf = c => c.abroad ? `${COUNTRY[c.country].name}` : LEAGUES[c.lg].name;
 
@@ -322,7 +339,7 @@ function startContinental() {
   const fe = foreignEntrants();
   for (const k of ["CC", "CS"]) {
     const teams = [...G.qual[k], ...fe[k]].slice(0, 32), byStrength = teams.slice().sort((a, b) => CL(b).lvl - CL(a).lvl), groups = Array.from({ length: 8 }, () => []);
-    for (let pot = 0; pot < 4; pot++) shuffle(byStrength.slice(pot * 8, pot * 8 + 8)).forEach((id, g) => groups[g].push(id));
+    drawGroups(byStrength).forEach((grp, g) => groups[g].push(...grp));
     G.cont[k] = { key: k, teams, groups, gres: [], md: 0, ko: [], round: -1, win: null };
     if (teams.includes(G.club)) { earn("prize", CONT[k].join); const g = groups.findIndex(x => x.includes(G.club)); news(`${CONT[k].name} draw: ${my().name} are in Group ${"ABCDEFGH"[g]} with ${groups[g].filter(x => x !== G.club).map(id => CL(id).name).join(", ")}. ${money(CONT[k].join)} for taking part.`, true); }
     for (const id of teams) if (!CL(id).abroad) CL(id).rep = Math.min(99, CL(id).rep + 1);
