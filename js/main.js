@@ -1246,6 +1246,7 @@ const ACT = {
   unloan: el => { const p = P(+el.dataset.id); if (p && p.loanToMe) { delete p.loanToMe; news(`You pull out of the agreed loan for ${p.name}.`); } closeModal(); render(); saveGame(); },
   unagree: el => { const p = P(+el.dataset.id); if (p && p.toMe) { delete p.toMe; news(`You pull out of the agreed deal for ${p.name}.`); } closeModal(); render(); saveGame(); },
   cands: el => { HIRE_F.role = el.dataset.r; HIRE_F.phil = HIRE_F.focus = HIRE_F.form = ""; PAGE = "hire"; closeModal(); render(); scrollTo(0, 0); },
+  fstab: el => { const k = el.dataset.k; document.querySelectorAll(".start-tabs [data-k]").forEach(b => b.setAttribute("aria-pressed", b === el)); document.querySelectorAll(".start-pane").forEach(d => { d.hidden = d.dataset.pane !== k; }); el.scrollIntoView({ block: "nearest", inline: "center" }); },
   camp: () => { trainingCamp(); render(); saveGame(); },  // (1.2.403) a training camp, from the Office page
   depthgo: el => { const role = el.dataset.role; PAGE = "tactics"; SUB.tactics = "depth"; G.depthCards = { [role]: true }; MAST_COMPACT = false; closeModal(); render(); saveGame();  // (1.2.420) only his position open
     const d = document.querySelector(`details[data-dcard="${role}"]`); if (!d) return scrollTo(0, 0); d.scrollIntoView({ block: "start" });
@@ -1354,7 +1355,7 @@ const ACT = {
     if (P.vent) document.querySelectorAll(".f-fvent").forEach(x => { x.checked = P.vent.includes(x.value); });
     if (P.vision) { Object.assign(START_V, JSON.parse(JSON.stringify(P.vision))); const vc = $("#f-vision"); if (vc) vc.outerHTML = visionCard(START_V, true); }
     if (P.wealth) document.querySelectorAll("#f-wealth [aria-pressed]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === P.wealth));
-    el.parentNode.querySelectorAll(".pick-card").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#f-more").open = true; CHANGE.fhint(); CHANGE.froom(); toast(`${P.l}: filled in. Change anything you like.`); },
+    el.parentNode.querySelectorAll(".pick-card").forEach(b => b.setAttribute("aria-pressed", b === el)); CHANGE.fhint(); CHANGE.froom(); toast(`${P.l}: filled in. Change anything you like.`); },
   dcardall: el => { const on = el.dataset.v === "1"; G.depthCards = {}; for (const d of document.querySelectorAll("details[data-dcard]")) G.depthCards[d.dataset.dcard] = on; render(); },
   fmore: () => { SUB.fmore = (SUB.fmore || 40) + 40; render(); },
   found: async () => {

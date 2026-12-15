@@ -133,26 +133,47 @@ const START_PRESETS = {
   custom: { l: "Custom", d: "Start from the classic blank club and set everything yourself.",
     v: { "f-region": "London", "f-loc": "sub", "f-tier": "7", "f-rep": "unknown", "f-fans": "normal", "f-mix": "bal", "f-own": "rent", "f-gcap": "", "f-gage": "20", "f-glay": "mix", "f-groom": "some", "f-psize": "std", "f-ptype": "grass", "f-founded": "" }, wealth: "wealthy" },
 };
-function startMore() {
+function startPanes() {
   const opt = (o, sel) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${String(k) === String(sel) ? "selected" : ""}>${esc(Array.isArray(v) ? v[0] : v)}</option>`).join("");
-  return `<details style="margin-top:16px" id="f-more"><summary><b>More about your club</b> <span class="muted small">(optional: starting division, history, supporters, ground)</span></summary>
-    <h3 style="margin:14px 0 8px">Start from a story</h3>
-    <div class="pick-cards">${Object.entries(START_PRESETS).map(([k, P]) => `<button class="pick-card" data-act="preset" data-k="${k}"><b>${esc(P.l)}</b><small>${esc(P.d)}</small></button>`).join("")}</div>
-    <p class="small muted" style="margin-top:4px">A preset fills in the choices below (and region, setting and owner above); change anything you like afterwards.</p>
-    <h3 style="margin:14px 0 8px">Starting division</h3>
-    <label><select id="f-tier">${START_TIERS.map(([t, l, d]) => `<option value="${t}">${esc(l)}: ${esc(d)}</option>`).join("")}</select></label>
-    <p class="small muted" style="margin-top:4px">Higher up, the squad you inherit is better and wages, crowds and prices are bigger: you'll want a bigger fortune.</p>
-    <h3 style="margin:14px 0 8px">Club history</h3>
-    <div class="form-grid"><label>Founded (year)<input id="f-founded" inputmode="numeric" maxlength="4" placeholder="${G ? G.year : 2025} (new)"></label>
-      <label>Nickname<input id="f-nick" maxlength="24" placeholder="e.g. The Robins"></label></div>
+  const S = {
+    club: `<div class="form-grid">      <label>Club name<input id="f-name" maxlength="32" placeholder="e.g. Harwick Athletic"></label>
+      <label>Town<input id="f-town" maxlength="20" placeholder="e.g. Harwick"></label>
+      <label>Short name (up to 4 letters)<input id="f-short" maxlength="4" placeholder="HAR"></label>
+      <label>Your name<input id="f-owner" maxlength="30" placeholder="Chair"></label>
+    </div>
+    <h3 style="margin:16px 0 8px">Colours</h3>
+    <div class="swatches" id="f-color">${CLUB_COLORS.map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 1}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
     <p class="small" style="margin:8px 0 4px">Second colour</p>
     <div class="swatches" id="f-color2">${["#ffffff", "#111111", ...CLUB_COLORS].map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 0}" aria-label="Second colour ${i + 1}"></button>`).join("")}</div>
-    <label style="margin-top:10px">Starting reputation<select id="f-rep">${opt(START_REP, "unknown")}</select></label>
+    <h3 style="margin:16px 0 8px">Club history</h3>
+    <div class="form-grid"><label>Founded (year)<input id="f-founded" inputmode="numeric" maxlength="4" placeholder="${G ? G.year : 2025} (new)"></label>
+      <label>Nickname<input id="f-nick" maxlength="24" placeholder="e.g. The Robins"></label></div>`,
+    where: `    
+    <div class="form-grid"><label>Where the club is<select id="f-region" data-act="fhint">${COUNTRY.ENG.regions.map(r => `<option value="${esc(r[0])}" data-l="${esc(r[0])} (${r[3] === "N" ? "North" : "South"})" ${r[0] === "London" ? "selected" : ""}>${esc(r[0])} (${r[3] === "N" ? "North" : "South"}) · ${sizeW({ region: r[0], loc: "sub", area: "" })}</option>`).join("")}</select></label>
+      <label>Area<select id="f-area" data-act="fhint">${areaOpts("London", "")}</select></label>
+      <label>Setting<select id="f-loc" data-act="fhint">${Object.entries(LOCS).map(([k, L]) => `<option value="${k}" ${k === "sub" ? "selected" : ""}>${esc(L.l)} · ${sizeW({ region: "London", loc: k, area: "" })}</option>`).join("")}</select></label></div>
+    <p class="small" id="f-hint" style="margin-top:6px">${startHint("London", "sub")}</p>
+    <p class="small muted" style="margin-top:4px">The region sets your local derbies, away trips and which players count as local lads; the area, if you pick one, how far away the rest of the country is, and the land prices and catchment there. The two together set your catchment: how big a support the club can grow, and how fast, as well as land prices, crowds and atmosphere.</p>`,
+    owner: `    <h3 style="margin:0 0 8px">Who owns the club</h3>
+    <div class="pick-cards" id="f-wealth">${Object.entries(WEALTH).map(([k, w]) => `<button class="pick-card" data-v="${k}" aria-pressed="${k === "wealthy"}"><b>${w.l}</b><span class="num">${money(w.amt)}</span><small>${w.d}</small></button>`).join("")}</div>
+    ${visionCard(START_V, true)}`,
+    squad: `    <h3 style="margin:0 0 8px">Starting division</h3>
+    <label><select id="f-tier">${START_TIERS.map(([t, l, d]) => `<option value="${t}">${esc(l)}: ${esc(d)}</option>`).join("")}</select></label>
+    <p class="small muted" style="margin-top:4px">Higher up, the squad you inherit is better and wages, crowds and prices are bigger: you'll want a bigger fortune.</p>
+    <h3 style="margin:16px 0 8px">The squad</h3>
+    <label>Squad built for<select id="f-build"><option value="">Any style (a mix of players)</option>${Object.entries(STYLES).map(([k, S]) => `<option value="${k}">${esc(S.l)}</option>`).join("")}</select></label>
+    <p class="small muted" style="margin-top:4px">Pick a style and every player you start with suits it: his type fits the style and his attributes lean to what it needs. Hire a manager who plays that way to get the most from it. ${Object.values(STYLES).map(S => `<b>${esc(S.l)}:</b> ${esc(S.d.split(". ")[1] || S.d)}`).join(" ")}</p>
+    <h3 style="margin:16px 0 8px">Game rules</h3>
+    <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="f-acadonly"> <b>Academy only</b>: no signings, loans or free agents. You play with the squad you start with and the players your own academy brings through. There's no head of recruitment; you hire a head of medical instead, and the manager handles bids and contracts. Your club starts with an academy: 12 boys come through each summer, and 6 more halfway through your first season.</label>
+    <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-acadfree"> <b>Free academy</b> (academy only): no academy upkeep for the whole career. Without it, you pay the academy's upkeep like any club.</label>
+    <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-cheappro"> <b>Cheap first contracts</b> (academy only): your academy graduates sign their first pro deal for €20 a week for 3 years, and that pay holds even once the club goes full-time. Without it, they sign for the going rate.</label>
+    <label class="small" style="display:block"><input type="checkbox" id="f-nodrop"> <b>No relegation from the bottom division</b>: finish last in the lowest division and you stay up.</label>`,
+    fans: `    <label>Starting reputation<select id="f-rep">${opt(START_REP, "unknown")}</select></label>
     <p class="small muted" style="margin-top:4px">${Object.values(START_REP).map(([l, d]) => `<b>${esc(l)}:</b> ${esc(d)}`).join(" ")}</p>
     <h3 style="margin:14px 0 8px">Supporters</h3>
     <div class="form-grid"><label>Starting fan base<select id="f-fans">${opt(START_FANS, "normal")}</select></label>
-      <label>The kind of support<select id="f-mix">${opt(START_MIX, "bal")}</select></label></div>
-    <h3 style="margin:14px 0 8px">The ground</h3>
+      <label>The kind of support<select id="f-mix">${opt(START_MIX, "bal")}</select></label></div>`,
+    ground: `    <h3 style="margin:0 0 8px">The ground</h3>
     <label>Own a ground, or rent one<select id="f-own"><option value="rent">Rent (no ground of your own yet: the classic start)</option><option value="own">Own a ground</option></select></label>
     <div class="form-grid" style="margin-top:8px"><label>Ground name<input id="f-gname" maxlength="30" placeholder="e.g. Harwick Park"></label>
       <label>Capacity<input id="f-gcap" data-act="froom" inputmode="numeric" maxlength="6" placeholder="1,500"></label>
@@ -176,41 +197,25 @@ function startMore() {
       <label>Undersoil heating<select id="f-fheat"><option value="">No</option><option value="1">Yes</option></select></label></div>
     <p class="small" style="margin:8px 0 4px">Beyond match days</p>
     <div class="row" style="flex-wrap:wrap;gap:4px 14px">${Object.entries(VENTURES).map(([k, V]) => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="f-fvent" value="${k}">${esc(V.l)}</label>`).join("")}</div>
-    <p class="small muted" style="margin-top:4px">The training ground and academy apply either way. Ground facilities, suites (one per 250 places), heating and the extras need a ground of your own, and each extra its usual requirements (a megastore needs the club shop and 10,000 places, a hotel 15,000, tours 5,000, a conference centre ground facilities of level 2 or more). Better facilities cost more to run.</p></details>`;
+    <p class="small muted" style="margin-top:4px">The training ground and academy apply either way. Ground facilities, suites (one per 250 places), heating and the extras need a ground of your own, and each extra its usual requirements (a megastore needs the club shop and 10,000 places, a hotel 15,000, tours 5,000, a conference centre ground facilities of level 2 or more). Better facilities cost more to run.</p>`,
+    presets: `    <h3 style="margin:0 0 8px">Quick start</h3>
+    <div class="pick-cards start-presets">${Object.entries(START_PRESETS).map(([k, P]) => `<button class="pick-card" data-act="preset" data-k="${k}"><b>${esc(P.l)}</b><small>${esc(P.d)}</small></button>`).join("")}</div>
+    <p class="small muted" style="margin-top:4px">Swipe for more. A preset fills in every tab; change anything you like afterwards.</p>`,
+  };
+  return S;
 }
-/* ---------- start screen ---------- */
+// (1.2.425) The start form in tabs. Every pane is in the page (only one shown), so Found reads them all.
+const START_TABS = [["club", "Club"], ["where", "Where"], ["owner", "Owner"], ["squad", "Squad"], ["fans", "Fans"], ["ground", "Ground"]];
 function renderStart(saves) {
   $("#app").innerHTML = `<div class="wrap gut"><div class="hero"><p class="eyebrow">The Owner's Box <span style="opacity:.7">· version ${VERSION}</span></p><h1>Build a club <span>from nothing</span></h1>
     <p>You own a brand-new football club at the bottom of the pyramid. Hire the people who run it, set the prices and budgets, find sponsors,
     build a ground, and grow it — season by season — toward the Premier Division. You don't pick the team. You pick who picks the team.</p></div>
     ${saves.length ? `<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Continue</h2></div><div class="stack">${saves.map(s => `<div class="row between"><div><b>${esc(s.name)}</b> <span class="muted small">${esc(s.info)}</span>${s.wins ? s.wins.split("\n").map((l, i) => `<br><span class="small ${l.startsWith("🏆") ? "save-wins" : "muted"}">${esc(l)}</span>`).join("") : ""}</div><div class="row"><button class="btn primary" data-act="load" data-id="${s.id}">Continue</button><button class="btn sm danger" data-act="delsave" data-id="${s.id}">Delete</button></div></div>`).join("")}</div></section>` : ""}
     <section class="card"><div class="card-h"><h2>Found a new club</h2></div>
-    <div class="form-grid">
-      <label>Club name<input id="f-name" maxlength="32" placeholder="e.g. Harwick Athletic"></label>
-      <label>Town<input id="f-town" maxlength="20" placeholder="e.g. Harwick"></label>
-      <label>Short name (up to 4 letters)<input id="f-short" maxlength="4" placeholder="HAR"></label>
-      <label>Your name<input id="f-owner" maxlength="30" placeholder="Chair"></label>
-    </div>
-    <h3 style="margin:16px 0 8px">Region</h3>
-    <div class="form-grid"><label>Where the club is<select id="f-region" data-act="fhint">${COUNTRY.ENG.regions.map(r => `<option value="${esc(r[0])}" data-l="${esc(r[0])} (${r[3] === "N" ? "North" : "South"})" ${r[0] === "London" ? "selected" : ""}>${esc(r[0])} (${r[3] === "N" ? "North" : "South"}) · ${sizeW({ region: r[0], loc: "sub", area: "" })}</option>`).join("")}</select></label>
-      <label>Area<select id="f-area" data-act="fhint">${areaOpts("London", "")}</select></label>
-      <label>Setting<select id="f-loc" data-act="fhint">${Object.entries(LOCS).map(([k, L]) => `<option value="${k}" ${k === "sub" ? "selected" : ""}>${esc(L.l)} · ${sizeW({ region: "London", loc: k, area: "" })}</option>`).join("")}</select></label></div>
-    <p class="small" id="f-hint" style="margin-top:6px">${startHint("London", "sub")}</p>
-    <p class="small muted" style="margin-top:4px">The region sets your local derbies, away trips and which players count as local lads; the area, if you pick one, how far away the rest of the country is, and the land prices and catchment there. The two together set your catchment: how big a support the club can grow, and how fast, as well as land prices, crowds and atmosphere.</p>
-    <h3 style="margin:16px 0 8px">Colours</h3>
-    <div class="swatches" id="f-color">${CLUB_COLORS.map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 1}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
-    <h3 style="margin:16px 0 8px">Who owns the club</h3>
-    <div class="pick-cards" id="f-wealth">${Object.entries(WEALTH).map(([k, w]) => `<button class="pick-card" data-v="${k}" aria-pressed="${k === "wealthy"}"><b>${w.l}</b><span class="num">${money(w.amt)}</span><small>${w.d}</small></button>`).join("")}</div>
-    <h3 style="margin:16px 0 8px">The squad</h3>
-    <label>Squad built for<select id="f-build"><option value="">Any style (a mix of players)</option>${Object.entries(STYLES).map(([k, S]) => `<option value="${k}">${esc(S.l)}</option>`).join("")}</select></label>
-    <p class="small muted" style="margin-top:4px">Pick a style and every player you start with suits it: his type fits the style and his attributes lean to what it needs. Hire a manager who plays that way to get the most from it. ${Object.values(STYLES).map(S => `<b>${esc(S.l)}:</b> ${esc(S.d.split(". ")[1] || S.d)}`).join(" ")}</p>
-    <h3 style="margin:16px 0 8px">Game rules</h3>
-    <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="f-acadonly"> <b>Academy only</b>: no signings, loans or free agents. You play with the squad you start with and the players your own academy brings through. There's no head of recruitment; you hire a head of medical instead, and the manager handles bids and contracts. Your club starts with an academy: 12 boys come through each summer, and 6 more halfway through your first season.</label>
-    <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-acadfree"> <b>Free academy</b> (academy only): no academy upkeep for the whole career. Without it, you pay the academy's upkeep like any club.</label>
-    <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-cheappro"> <b>Cheap first contracts</b> (academy only): your academy graduates sign their first pro deal for €20 a week for 3 years, and that pay holds even once the club goes full-time. Without it, they sign for the going rate.</label>
-    <label class="small" style="display:block"><input type="checkbox" id="f-nodrop"> <b>No relegation from the bottom division</b>: finish last in the lowest division and you stay up.</label>
-    ${visionCard(START_V, true)}
-    ${startMore()}
+    ${(S => `${S.presets}
+    <div class="chips start-tabs" style="margin:16px 0 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${START_TABS.map(([k, l], i) => `<button data-act="fstab" data-k="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div>
+    ${START_TABS.map(([k], i) => `<div class="start-pane" data-pane="${k}"${i ? " hidden" : ""}>${S[k]}</div>`).join("")}`)(startPanes())}
+
     <div class="row" style="margin-top:18px"><button class="btn primary" data-act="found">Found the club</button><span class="muted small">Building the leagues takes a few seconds.</span></div>
     </section><p class="muted small" style="margin:18px 0">All clubs, players and staff are fictional.</p></div>`;
 }
