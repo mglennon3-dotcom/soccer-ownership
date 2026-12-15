@@ -324,7 +324,7 @@ function summerStories(mineOnly = false, off = 0, k = 1) {
     if (!p.acad && p.age >= 24 && p.age <= 33 && at(.015)) {  // 10: married
       p.loy = Math.min(1, loyBase(p) + .1); p.unsettled = 0; note("Got married over the summer: settled and happy where he is.");
       he(`${p.name} got married over the summer. He says he's settled and happy at ${c.name}.`, false, `${p.name} gets married`); continue; }
-    if (!c.abroad && p.nat !== "ENG" && p.nat !== "SCO" && !p.lang && at(.12)) {  // 11: language lessons
+    if (!c.abroad && langOf(p.nat) !== "en" && !p.lang && at(.12)) {  // 11: language lessons
       p.lang = true; p.unsettled = 0; p.loy = Math.min(1, loyBase(p) + .05); if (mine) p.bond = Math.min(6, (p.bond || 0) + 1);
       note("Spent the summer learning English: settling in well."); he(`${p.name} has spent the summer having English lessons and is settling in well; his team-mates have noticed.`); continue; }
     if (at(.01 * (p.age <= 27 ? 2 : 1))) {  // 12: a social media gaffe

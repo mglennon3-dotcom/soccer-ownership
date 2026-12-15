@@ -160,7 +160,7 @@ function bigInjWeek() {
 
 /* ---------- homesick signings ---------- */
 const LANG = { ENG: "en", SCO: "en", USA: "en", WAF: "en", NGA: "en", ESP: "es", ARG: "es", COL: "es", URU: "es", POR: "pt", BRA: "pt", FRA: "fr", BEL: "fr", SEN: "fr", CIV: "fr",
-  GER: "de", AUT: "de", SUI: "de", NED: "nl", ITA: "it", SCA: "nordic", DEN: "nordic", SWE: "nordic", CRO: "bcs", SRB: "bcs", JPN: "ja", KOR: "ko", TUR: "tr", GRE: "el", CYP: "el", CZE: "cz", POL: "pl", HUN: "hu", ROU: "ro", UKR: "uk", AFG: "fa", IRN: "fa", SYR: "ar", IRQ: "ar", YEM: "ar", SDN: "ar", ERI: "ti", SOM: "so", IND: "en", PAK: "ur", BAN: "bn", HKG: "zh", ZIM: "en", PHI: "en", JAM: "en", LTU: "lt", BUL: "bg", KEN: "en" };
+  GER: "de", AUT: "de", SUI: "de", NED: "nl", ITA: "it", SCA: "nordic", DEN: "nordic", SWE: "nordic", CRO: "bcs", SRB: "bcs", JPN: "ja", KOR: "ko", TUR: "tr", GRE: "el", CYP: "el", CZE: "cz", POL: "pl", HUN: "hu", ROU: "ro", UKR: "uk", AFG: "fa", IRN: "fa", SYR: "ar", IRQ: "ar", YEM: "ar", SDN: "ar", ERI: "ti", SOM: "so", IND: "en", PAK: "ur", BAN: "bn", HKG: "zh", ZIM: "en", PHI: "en", JAM: "en", LTU: "lt", BUL: "bg", KEN: "en", IRL: "en", WAL: "en" };
 const langOf = n => LANG[n] || n;
 const hsNow = p => !!(p.hs && p.hs.left > 0 && p.club === G.club && !p.loan);
 function homesickCheck(p, c) {
