@@ -92,6 +92,7 @@ function advance() {
   try { matchRecapWeek(); } catch (e) { console.error("recap", e); }
   try { if (G.club != null) crisisRunWeek(); } catch (e) { console.error("crisis run", e); }
   try { if (G.club != null) favWatchWeek(); } catch (e) { console.error("fav watch", e); }
+  try { storiesWeek(); } catch (e) { console.error("stories", e); }  // (1.2.439)
   try { if (G.club != null) rallyWeek(); } catch (e) { console.error("rally", e); }
   try { if (G.club != null) { paradeWeek(); watchPartyWeek(); cupWatchWeek(); } } catch (e) { console.error("parade/watch", e); }
   buzzWeek(c); buildWeek(c); try { landWatch(c); } catch (e) { console.error("land", e); } aiBuildWeek(); pitchWeek(c, c._home); c._home = false; fansWeek(c); weeklyAccounts(c);
@@ -227,6 +228,7 @@ function afterMatch(r, k) {
   c.morale = clamp(c.morale + (res === "W" ? 4 : res === "L" ? -5 + m / 25 : 0) + (55 + vpt("results") - c.morale) * .1, 20, 95);
   moodHit(c, (res === "W" ? 1.6 : res === "L" ? -1.6 : 0) * derby);
   h2hAdd(opp.id, res); G.myRes.push({ rep: r && r.rep, w: G.week, comp: k, derby: derby > 1, home, opp: opp.id, gf, ga, res, crowd, ev: r.ev, fit: r.fit[home ? 0 : 1], plan: r.plan && r.plan[home ? 0 : 1], edge: r.edge == null ? null : r.edge * (home ? 1 : -1) });
+  try { rivalMgrAfter(opp, res, gf, ga); } catch (e) { console.error("rival mgr", e); }  // (1.2.439)
   // The grudge match is played: the press come back for your reaction (unless it was a draw).
   const fd = (c.feud || {})[opp.id];
   if (fd && fd.g) { fd.g = false; const own = opp.own ? opp.own.name : "their owner", score = `${gf}–${ga}`;
@@ -358,6 +360,7 @@ function contAwards(K) {
 
 /* ---------- the end of the season ---------- */
 function endSeason() {
+  try { if (G.club != null) tradSeason(); } catch (e) { console.error("traditions", e); }  // (1.2.439) before the season's minutes are cleared
   // Each player's shown rating as the season ends: the squad page's arrows show movement since then.
   for (const p of Object.values(G.players)) p.r0 = r20(p.ovr);
   qualify();  // Champions Cup and Continental Shield places for next season, from this table and the National Cup
@@ -882,6 +885,7 @@ function youthIntake(c, nMid) {
     p.yrs = 3; c.squad.push(p.id); p.hist.push([G.year, c.short]); got.push(p); if (isolated(c)) localKid(p, c, s.wide ? .7 : .9); acadLocal(p, c);
     if (potG >= 95) G.wonders.push({ id: p.id, name: p.name, pot: potG, club: c.id, y: G.year });
   }
+  try { if (G.club != null && !nMid) sonsIntake(c, got); } catch (e) { console.error("sons", e); }  // (1.2.439)
   if (gold) { (G.golden ||= []).push({ club: c.id, y: G.year, n: gold });
     if (isMine(c)) news(`A golden generation: the coaches think this year's intake holds ${gold} exceptional prospects.`, true);
     else if (c.lg === my().lg) news(`${c.name}'s academy is said to have a golden generation coming through.`); }

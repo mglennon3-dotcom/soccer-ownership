@@ -384,7 +384,7 @@ const SHAPE_K = .6, SHAPE = (() => { const t = {}; for (const [f, sl] of Object.
 function teamPower(c, xi) {
   let a = 0, m = 0, d = 0, wa = 0, wm = 0, wd = 0;
   const sd = xiSides(xi), form = clubForm(c);
-  for (const o of xi) { const { p, slot } = o, r = roleRating(p, slot) - sidePen(p, sd.get(o)) - (unsettledNow(p) ? 3 : 0) - (p.low > 0 ? 2 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = slotW(slot, form); a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
+  for (const o of xi) { const { p, slot } = o, r = roleRating(p, slot) - sidePen(p, sd.get(o)) - (unsettledNow(p) ? 3 : 0) - (hsNow(p) ? 2.5 : 0) - (p.low > 0 ? 2 : 0) - Math.max(0, 85 - (p.fit ?? 100)) * .08, w = slotW(slot, form); a += r * w[0]; m += r * w[1]; d += r * w[2]; wa += w[0]; wm += w[1]; wd += w[2]; }
   const missing = 11 - xi.length;  // a side short of players is badly weakened
   const A = a / (wa || 1), M = m / (wm || 1), D = d / (wd || 1);
   const morale = ((isMine(c) ? c.morale : 55) - 55) / 15;  // about +-3
@@ -494,7 +494,7 @@ function playMatch(h, a, neutral, fr, kind) {
   const ph = teamPower(H, xh), pa = teamPower(A, xa);
   const sh = STYLES[clubStyle(H)], sa = STYLES[clubStyle(A)], fh = styleFit(xh, clubStyle(H)), fa = styleFit(xa, clubStyle(A));
   const adv = neutral ? 0 : 2 + fanShare(H, "hard") * 2 + LOC(H).adv + (isMine(H) ? terraceShare(H) * 1.2 + fzK(H) * .3 - hospShare(H) * 3 + archAtmos(H) : 0), wx = G.wx && !(isMine(H) && hasFeat(H, "retroof")) ? wxAt(H) : WX.clear;
-  const bh = clubBoost(CL(h)), ba = clubBoost(CL(a));
+  const bh = clubBoost(CL(h)) + mgrEdge(H, A), ba = clubBoost(CL(a)) + mgrEdge(A, H);  // (1.2.439) a manager with a point to prove against you
   let lh = 1.3 * Math.exp(.065 * (ph.atk - pa.def + adv + bh - ba)), la = 1.3 * Math.exp(.065 * (pa.atk - ph.def - adv + ba - bh));
   lh *= sh.for * (1 + .04 * fh) * sa.against * (1 - .03 * fa);
   { // the matchup: the side with the edge scores more and concedes less (more so with a squad built for its style),
@@ -783,7 +783,7 @@ const LONG_INJ = 6;  // weeks out that make an injury long-term (the insurance p
 function injuryCheck(p, pq) {
   const c = CL(p.club), tl = isMine(c) ? c.fac.train.lvl : c.train, surf = pq != null && pq < 60 ? 1 + (60 - pq) / 50 : 1;
   if (R() < .011 * (1.3 - tl * .05) * surf * (G.phase === "season" && inEurope(c) ? 1.25 : 1) * medK("inj", c)) {
-    const wks = Math.max(1, Math.round((R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30)) * medK("wks", c))), wasXI = isMine(c) && wks >= LONG_INJ && pickXI(c).some(o => o.p === p); p.inj = wks; p.injT = wks;
+    let wks = Math.max(1, Math.round((R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30)) * medK("wks", c))); const wasXI = isMine(c) && pickXI(c).some(o => o.p === p); wks = bigInjury(p, c, wks); p.inj = wks; p.injT = wks;
     if (isMine(c)) { const bill = wks >= 5 ? medBill(c, wks) : 0; if (bill) spend("medical", bill); news(`${p.name} is injured and out for ${wks} week${wks > 1 ? "s" : ""}${bill ? `: treatment costs ${money(bill)}` : ""}.`, wks >= 8);
       // (1.2.92) A long-term injury (six weeks or more): an inbox alert.
       if (wks >= LONG_INJ) { const starter = wasXI, left = G.phase === "season" ? SEASON_WEEKS - G.week : null;

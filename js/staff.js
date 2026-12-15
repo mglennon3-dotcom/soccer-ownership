@@ -121,7 +121,7 @@ function hire(s, wage, yrs) {
   hiredExPro(s);
   (G.filled ||= {})[s.role] = true; if (G.pools && G.pools[s.role]) G.pools[s.role].list = G.pools[s.role].list.filter(x => x !== s);
   news(`${s.name} is appointed ${ROLES_STAFF[s.role].l.toLowerCase()} on ${money(wage)} a year for ${yrs} year${yrs > 1 ? "s" : ""}.`, true);
-  if (s.role === "manager") { c.form = s.form; if (G.phase === "season") newBounce(c);
+  if (s.role === "manager") { c.form = s.form; if (G.phase === "season") newBounce(c); try { tradHire(s); } catch (e) { console.error("tradition", e); }
     // (1.2.402) ...and a bad season with no crisis on record (its last year, or plain bad form) is eased too.
     if (!c.crisis && (c.sf || 0) < 0) c.sf = Math.round(c.sf * .6 * 10) / 10;
     if (c.crisis) { if (/lost the players/.test(c.crisis.why)) { c.sf = Math.max(c.sf || 0, 0); delete c.crisis; news(`${s.name}'s arrival clears the air: the players are behind the new manager.`); } else { c.sf = (c.sf || 0) * .6; c.crisis.v *= .6; } } }
@@ -130,7 +130,7 @@ function hire(s, wage, yrs) {
 const payoff = s => Math.round(s.wage * Math.max(0, s.yrs - (G.phase === "season" ? G.week / 46 : 0)) * .5);
 function dismiss(role, quiet) {
   const c = my(), s = c.staff[role]; if (!s) return;
-  const pay = payoff(s); spend("staff", pay);
+  const pay = payoff(s); spend("staff", pay); if (role === "manager") exMgrAdd(s, "sacked");  // (1.2.439)
   c.staff[role] = null;
   if (!quiet) news(`${s.name} leaves as ${ROLES_STAFF[role].l.toLowerCase()}${pay ? `, with ${money(pay)} compensation` : ""}.`, true);
 }

@@ -385,7 +385,7 @@ const COMM_T = [0, 9.5e6, 1.75e6, 400e3, 175e3, 154e3, 80e3, 25e3];  // a typica
 // A derby: same area, same division. A grudge match counts as one too: the next game against a club whose owner you've
 // fired back at, and every game against one you've feuded with three times or more (a lasting rivalry).
 const feudOf = id => { const f = ((G.club != null && my().feud) || {})[id]; return f && (f.g || f.n >= 3) ? f : null; };
-const grudge = (c, o) => !!o && !!((isMine(c) && feudOf(o.id)) || (isMine(o) && feudOf(c.id)));
+const grudge = (c, o) => !!o && !!((isMine(c) && feudOf(o.id)) || (isMine(o) && feudOf(c.id)) || (isMine(c) && o.coach && o.coach.ex && o.coach.ex.k === "sacked") || (isMine(o) && c.coach && c.coach.ex && c.coach.ex.k === "sacked"));
 /* Derbies are between genuine neighbours. In the same division: within about 40 km, fierce within about 20 km. Up to
    two divisions apart: within about 25 km (fierce within 12). London, the biggest city, has the most: its clubs are all
    close together. A grudge match counts as a fierce one. Level: 0 none, 1 a local derby, 2 a fierce one. */

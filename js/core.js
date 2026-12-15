@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.438";
+const VERSION = "1.2.439";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -619,7 +619,7 @@ function capSquad(c, keep) {
   }
 }
 let NEXT_FEE = null;
-function moveTo(p, c) { if (p.rt) delete p.rt; if (isMine(c) && (p.club !== c.id || (p.loan && p.loan.to === c.id))) { delete p.restyled; delete p.retrained; }  // (1.2.111) you get your own retrain with a player you sign (AI clubs don't: 1.2.112) if ((G.favs || []).includes(p.id) && c.id !== G.club && p.club !== c.id) { const fr = p.club >= 0 ? CL(p.club) : null; news(`★ ${p.name} (one of your favourites) joins ${c.name}${c.abroad ? ` in ${COUNTRY[c.country].name}` : ""}${fr ? ` from ${fr.name}` : " as a free agent"}.`, true); }
+function moveTo(p, c) { try { homesickCheck(p, c); } catch (e) { console.error("homesick", e); } if (p.rt) delete p.rt; if (isMine(c) && (p.club !== c.id || (p.loan && p.loan.to === c.id))) { delete p.restyled; delete p.retrained; }  // (1.2.111) you get your own retrain with a player you sign (AI clubs don't: 1.2.112) if ((G.favs || []).includes(p.id) && c.id !== G.club && p.club !== c.id) { const fr = p.club >= 0 ? CL(p.club) : null; news(`★ ${p.name} (one of your favourites) joins ${c.name}${c.abroad ? ` in ${COUNTRY[c.country].name}` : ""}${fr ? ` from ${fr.name}` : " as a free agent"}.`, true); }
   if (p.toMe && c.id !== G.club) { news(`${p.name}'s agreed move to you falls through: he joins ${c.name} instead.`, true); delete p.toMe; }
   // (1.2.154) A sell-on clause: you sold him with one, and now he's sold on for a fee: your share comes in.
   if (p.sellOn && p.club !== c.id) { if (isMine(c)) delete p.sellOn; else if ((NEXT_FEE || 0) > 0 && p.sellOn.club === G.club && p.club !== G.club) {
@@ -648,6 +648,7 @@ function hofAccPts(k, t) {
   if (PD) return { tots: 4, ypots: 4, assist: 5, glove: 6, title: 8 }[k] || 0;
   if (CC) return { eutots: 4, euypots: 3, euassist: 4, euro: 12 }[k] || 0;
   if (CS) return { eupots: 6, euboot: 5, eutots: 2, euassist: 2, euypots: 1, euro: 5 }[k] || 0;
+  if (k === "ycup") return 0;  // (1.2.439) the Youth Cup is the academy's
   if (k === "cup") return t.startsWith("National Cup") ? 5 : t.startsWith("League Cup") ? 3 : .5;
   if (k === "title" && / champions /.test(t) && !Object.values(LEAGUES).some(L => t.startsWith(L.name))) return 6;  // a title abroad
   return { pots: 2, boot: 2, title: 1.5, promo: 1 }[k] || .5;
