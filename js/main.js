@@ -889,6 +889,14 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.448) one-off, asked for: every other Crowther in the 2035 Porthgwarra save gets a new surname, everywhere it appears
+  // (players, old boys, records, news). Each full name maps to one new name, so the same person stays the same person.
+  if (!G.crow448 && G.club != null) { G.crow448 = true; const c = my();
+    if (c.name === "Porthgwarra FC" && G.year >= 2035 && G.year <= 2037) {
+      const names = new Map([["Riley Crowther", "Riley Jeter"]]), used = new Set(), sur = NAMES.ENG[1].filter(n => n !== "Crowther");  // Riley is Riley Jeter (1.2.446)
+      for (const p of Object.values(G.players)) if (/ Crowther$/.test(p.name) && !names.has(p.name)) { let n; do n = pick(sur); while (used.has(n)); used.add(n); names.set(p.name, p.name.replace(/ Crowther$/, " " + n)); }
+      const walk = o => { for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === "string") { if (v.includes("Crowther")) o[k] = v.replace(/([A-Z][\w'-]+) Crowther/g, (m, f) => { if (!names.has(m)) { let n; do n = pick(sur); while (used.has(n)); used.add(n); names.set(m, f + " " + n); } return names.get(m); }); } else if (v && typeof v === "object") walk(v); } };
+      walk(G); } }
   // (1.2.446) one-off, asked for: Porthgwarra's academy winger Riley Crowther (2035) is renamed Riley Jeter, news and messages too.
   if (!G.jeter446 && G.club != null) { G.jeter446 = true; const p = G.players[24007], c = my();
     if (p && p.name === "Riley Crowther" && p.club === c.id && c.name === "Porthgwarra FC" && G.year >= 2035 && G.year <= 2037) { p.name = "Riley Jeter";
