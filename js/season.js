@@ -1013,6 +1013,15 @@ DECIDE.ySign = (m, i) => {
    and he's better than most of an intake. Eleven kinds of story; each is a free signing for the academy (or two, for twins),
    on top of the year's twelve. Most wait three weeks for your answer; the schools cup final boy only a week, as a rival
    club is on to him. */
+/* (1.2.451) A refugee's story, by where he's from: a war or persecution, and with his family or (more often from
+   Afghanistan, Eritrea and Sudan) on his own. Fixed per player. [what he fled, the find's text, his card's line] */
+function refFled(p) {
+  const n = NAT_NAME[p.nat] || "home", war = !["IRN", "ERI"].includes(p.nat), what = war ? `the war in ${n}` : `persecution in ${n}`;
+  p.refAlone ??= ["AFG", "ERI", "SDN"].includes(p.nat) ? R() < .6 : R() < .15;
+  return p.refAlone
+    ? [what, `came to Britain on his own after fleeing ${what}, a journey that took him most of a year. He lives with a foster family in the town now and is learning English fast`, `Came to Britain alone after fleeing ${what}; lives with a foster family`]
+    : [what, `arrived in the town a few months ago with his mother and sisters, after the family fled ${what} with what they could carry`, `Arrived with his mother and sisters after the family fled ${what}`];
+}
 const FIND_RATE = 1 / (8 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty", "refugee"];
 const surname = p => p.name.split(" ").slice(1).join(" ");
 // (1.2.324) The same in every division, whatever the academy: a ceiling of about 13 (a Premier Division starter), mostly
@@ -1029,7 +1038,7 @@ function inSeasonFind(force) {
   const bro = kind === "brother" ? pick(bros) : null;
   const age = kind === "bloomer" ? 18 : kind === "convert" || kind === "reject" ? ri(16, 17) : kind === "ballboy" ? ri(15, 16) : ri(15, 17);
   const pos = kind === "convert" ? (R() < .6 ? "GK" : pick(["CB", "ST"])) : kind === "penalty" ? pick(["ST", "ST", "W", "AM"]) : kind === "ballboy" ? pick(["W", "FB", "AM", "CM"]) : pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]);
-  const nat = kind === "family" ? pickNat("ENG") : kind === "refugee" ? pick(["UKR", "UKR", "WAF"]) : "ENG";
+  const nat = kind === "family" ? pickNat("ENG") : kind === "refugee" ? refugeeNat() : "ENG";
   const mk = (ps = pos) => {
     const pot = findPot(), r = kind === "bloomer" ? rf(6.5, 8) : kind === "convert" ? rf(5, 6.5) : rf(5, 8);  // a starting rating of 5-8
     const ovr = Math.min(Math.round(from20(r)), pot - 2);
@@ -1053,7 +1062,7 @@ function inSeasonFind(force) {
     bloomer: [`A late bloomer from Sunday league`, `${p.name} (${p.pos}, 18) has been scoring for fun in Sunday league and working on a building site. Nobody picked him up as a boy; he's grown into himself since. He's closer to first-team level than most of the academy. ${est(p)}.`],
     schools: [`Schools cup final: decide this week`, `${p.name} (${p.pos}, ${p.age}) ran the county schools cup final. A rival club's scout was there too: if you don't sign him this week, they will. ${est(p)}.`],
     family: [`A new family in town`, `${p.name} (${p.pos}, ${p.age}) has just moved to the area with his family from abroad and turned up at a local club. The coaches there called you straight away. ${est(p)}.`],
-    refugee: [`A boy who fled the war`, `${p.name} (${p.pos}, ${p.age}) arrived in the town a few months ago with his mother and sisters, after the family fled the war at home with what they could carry. He plays every evening in the park, in borrowed boots, and a local coach says he's the best he's seen in years. ${est(p)}. He works harder than anyone; football is the one thing he brought with him.`],
+    refugee: [`A boy who fled ${refFled(p)[0]}`, `${p.name} (${p.pos}, ${p.age}) ${refFled(p)[1]}. He plays every evening in the park, in borrowed boots, and a local coach says he's the best he's seen in years. ${est(p)}. He works harder than anyone; football is the one thing he brought with him.`],
     penalty: [`The half-time penalty challenge`, `${p.name} (${p.pos}, ${p.age}), a fan picked out of the crowd for the half-time penalty challenge, scored all five, top corner every time, then showed some tricks on the way off. The coaches got his details. ${est(p)}.`],
   };
   const [title, body] = T[kind];
@@ -1068,7 +1077,7 @@ function inSeasonFind(force) {
     bloomer: `A Sunday league goalscorer working on a building site, missed by every academy as a boy.`,
     schools: `The star of the county schools cup final.`,
     family: `Moved to the area from abroad with his family, and the local club called straight away.`,
-    refugee: `Arrived with his mother and sisters after the family fled the war at home; spotted playing in the park in borrowed boots.`,
+    refugee: `${refFled(p)[2]}; spotted playing in the park in borrowed boots.`,
     penalty: `A fan picked from the crowd for the half-time penalty challenge, who scored all five.`,
   }[kind];
   for (const q of [p, p2]) if (q) q.origin = { y: G.year, w: whenLabel(), t: O };
