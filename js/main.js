@@ -889,6 +889,11 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.446) one-off, asked for: Porthgwarra's academy winger Riley Crowther (2035) is renamed Riley Jeter, news and messages too.
+  if (!G.jeter446 && G.club != null) { G.jeter446 = true; const p = G.players[24007], c = my();
+    if (p && p.name === "Riley Crowther" && p.club === c.id && c.name === "Porthgwarra FC" && G.year >= 2035 && G.year <= 2037) { p.name = "Riley Jeter";
+      const fix = o => { for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === "string") { if (v.includes("Riley Crowther")) o[k] = v.split("Riley Crowther").join("Riley Jeter"); } else if (v && typeof v === "object") fix(v); } };
+      for (const k of ["news", "inbox", "msgs", "myRes", "stories"]) if (G[k]) fix(G[k]); } }
   // (1.2.443) The new-manager effect is always a lift now: any club in a dip from it gets the lift instead.
   if (!G.bounce443 && G.club != null) { G.bounce443 = true; for (const c of G.clubs) if (c.bounceS < 0) c.bounceS = 1; }
   // (1.2.436/437) one-off, asked for: the academy-only save (2028, manager vacant) gets a manager like Rob Massey (high press 4-2-3-1; 7/10/11,
