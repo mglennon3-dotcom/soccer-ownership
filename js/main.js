@@ -884,6 +884,10 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.433) one-off, asked for: Porthgwarra's 2026 save gets a high-press 4-2-3-1 manager on €20 a week, rated for the bottom division.
+  if (!G.mgr433 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year === 2026 && c.tier === 7) { G.mgr433 = true;
+    const s = genStaff("manager", 14); Object.assign(s, { phil: "press", form: "4-2-3-1", focus: "balanced", age: 38, at: { tac: 48, mot: 38, dev: 36 }, ceil: 56, demand: 1040 });
+    hire(s, 1040, 3); s.trust = 65; if (s.tbase) s.tbase = { t: 65, y: G.year, k: "When you hired him" }; } }
   // (1.2.428) The awards history: last season's card as it was, and earlier seasons rebuilt from the honours players hold.
   if (!G.awH428) { G.awH428 = true; try { const H = (G.awardsH ||= {});
     if (G.awards && G.awards.by) for (const [k, A] of Object.entries(G.awards.by)) Object.assign(((H[G.awards.y] ||= {})[k] ||= {}), A);
