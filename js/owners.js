@@ -824,9 +824,9 @@ function ssrTest(c) {
   if (isMine(c) || c.lg === my().lg) news(`${isMine(c) ? "You fail" : c.name + " fail"} the league's sustainability tests (${fails.join("; ")}): a spending limit until ${isMine(c) ? "you pass" : "they pass"} again, with no transfer fee that sales don't cover.`, isMine(c));
 }
 const ssrBound = c => c.ssrLim != null && c.ssrLim >= G.year;
-// A new manager's first four weeks: usually a lift, but about one time in four the players take against him and it's a dip.
+// A new manager's first four weeks: always a lift (1.2.443: it used to be a dip one time in four), bigger for some than others.
 const newBounce = (c, afterGames) => { c.bounce = 4; if (afterGames) c.bounceW = true;  // appointed after this week's games: the count starts next week
-  c.bounceS = R() < .25 ? -1 : 1; };
+  c.bounceS = Math.round(rf(.6, 1.3) * 100) / 100; };
 /* A season's form for clubs other than yours: most years a little up or down, carrying a bit over from the last; now
    and then a crisis (a dressing-room revolt, a failed rebuild, chaos in the boardroom, a manager who's lost the
    players) that drags even a giant down the table for one to three seasons, or a surprise season when everything
