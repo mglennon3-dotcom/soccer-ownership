@@ -821,7 +821,7 @@ const aptOf = (p, to) => ((p.apt ||= {})[to] ??= Math.round(clamp(normal(), -2.5
 function retrainOutcome(p, to, apt = aptOf(p, to)) {
   // He learns the role: about half the gap between his attributes there and his rating now closes, then his aptitude.
   // A natural move for his type: three-quarters of it closes, and his aptitude counts for half as much (and helps a little).
-  const nat = naturalTo(p, to), raw = rawRole({ ...p, pos: to }, to), now = p.ovr + (raw - p.ovr) * (nat ? .75 : .5) + (nat ? apt * .5 + 1 : apt), ovr = clamp(Math.round(now), 1, 100), d = ovr - p.ovr;
+  const nat = naturalTo(p, to), raw = rawRole({ ...p, pos: to }, to), now = p.ovr + (raw - p.ovr) * (nat ? .75 : .5) + (nat ? apt * .5 + 1 : apt), ovr = clamp(Math.max(Math.round(now), Math.ceil(raw), Math.ceil(rawRole(p, to))), 1, 100), d = ovr - p.ovr;  // (1.2.440) never below what he already plays there (his depth chart rating)
   const pot = Math.max(ovr, Math.round(p.pot + d + (p.age <= 21 ? apt * .5 : 0)));
   return { ovr, pot };
 }
@@ -832,7 +832,7 @@ function retrainView(p, to) {
   const E = retrainOutcome(p, to, guess), spread = (1 - acc) * 4;
   const d = to20(E.ovr) - to20(p.ovr), dp = to20(E.pot) - to20(p.pot), score = d + dp * (p.age <= 25 ? .7 : .2);
   const verdict = score >= .6 ? "good" : score <= -.6 ? "bad" : "neutral";
-  const r = v => [Math.max(1, Math.round(to20(v - spread))), Math.min(20, Math.round(to20(v + spread)))];
+  const now20 = r20(Math.max(rawRole({ ...p, pos: to }, to), rawRole(p, to))), r = v => { const a = Math.max(1, now20, Math.round(to20(v - spread))); return [a, Math.max(a, Math.min(20, Math.round(to20(v + spread))))]; };  // (1.2.440) never below what he plays there now
   // Potential is shown as your scouts' range for him, moved by the change he expects.
   const [pa, pb] = potEstimate(p), dP = E.pot - p.pot, pot = [Math.max(1, Math.round(to20(pa + dP - spread))), Math.min(20, Math.round(to20(pb + dP + spread)))];
   return { verdict, ovr: r(E.ovr), pot, sure: acc >= .7 ? "confident" : acc >= .45 ? "fairly sure" : "guessing" };
