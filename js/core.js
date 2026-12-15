@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.430";
+const VERSION = "1.2.431";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -643,7 +643,8 @@ function newcomerFor(p) { return;  // no invented players: academies replace ret
 // (1.2.429, 1.2.430: a peak of 16) ...or a peak of 16 or more and two or more of the top individual awards: Player of the Season or the Golden
 // Boot in the Premier Division, Player of the Tournament or top scorer in the Champions Cup.
 const hofAwards = acc => (acc || []).filter(a => ((a[1] === "pots" || a[1] === "boot") && String(a[2]).includes("Premier Division")) || ((a[1] === "eupots" || a[1] === "euboot") && String(a[2]).includes("Champions Cup"))).length;
-const hofWorthy = (peak, apps, acc) => r20(peak) >= 17 || (apps >= 500 && r20(peak) >= 15) || (r20(peak) >= 16 && hofAwards(acc) >= 2);
+// (1.2.431) The long-career route (500+ games, a peak of 15) needs two of those awards as well.
+const hofWorthy = (peak, apps, acc) => r20(peak) >= 17 || (r20(peak) >= 16 && hofAwards(acc) >= 2) || (apps >= 500 && r20(peak) >= 15 && hofAwards(acc) >= 2);
 /* A club's record book of retired players. Kept short: only those who could still appear in one of the club's records
    (the top dozen in each), so it never grows without limit. */
 function alumAdd(cid, o) {
