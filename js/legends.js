@@ -31,7 +31,7 @@ const favCount = c => c.squad.filter(id => favLevel(P(id), c.id) >= 1).length;
 
 /* (1.2.268) What else the fans remember from his season at the club he's at: trophies, a big haul of goals or assists,
    clean sheets for keepers and defenders, and individual honours. */
-const LOVE_ACC = { title: 30, cup: 20, euro: 40, promo: 15, boot: 15, glove: 15, assist: 10, pots: 20, ypots: 10, tots: 8 };
+const LOVE_ACC = { title: 30, cup: 20, euro: 40, promo: 15, boot: 15, glove: 15, assist: 10, pots: 20, ypots: 10, tots: 8, eupots: 25, euypots: 10, euboot: 15, euassist: 10, eutots: 10 };
 function loveExtra(p) {
   let x = 0; const g = p.s.g || 0, a = p.s.a || 0, cs = p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0;
   if (p.pos === "GK") x += cs * 1.5 + (cs >= 15 ? 10 : 0);
@@ -213,7 +213,7 @@ function wrecCareer(k) { const W = wrec(), live = Object.values(G.players).filte
    clubs, his transfers, his seasons and his honours. Cards no record list points to any more are let go. */
 function wrecArchive(p) {
   const W = wrec(), lists = [...Object.values(W.sea), ...Object.values(W.car)], onList = lists.some(L => L.some(e => e.id === p.id));
-  const hof = typeof hofWorthy === "function" && hofWorthy(p.peak, p.tot[0]); if (!onList && !hof) return;
+  const hof = typeof hofWorthy === "function" && hofWorthy(p.peak, p.tot[0], p.acc); if (!onList && !hof) return;
   const nm = id => id >= 0 && G.clubs[id] ? G.clubs[id].name : id === -2 ? "abroad" : "free agent";
   const A = (G.arch ||= {});
   A[p.id] = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, age: p.age, y: G.year, peak: p.peak, app: (p.tot[0] || 0) + ((p.s && p.s.app) || 0), g: (p.tot[1] || 0) + ((p.s && p.s.g) || 0), a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0), hof,

@@ -325,6 +325,30 @@ function ratingAwards(k) {
   if (mine.length) news(`In the ${L.name} Team of the Season: ${mine.map(p => p.name).join(", ")}.`, true);
 }
 
+/* (1.2.429) The European awards, given after each final: Player and Young Player of the Tournament and a Team of the
+   Tournament (by average rating in that competition, at least half as many games as the most anyone played, four at
+   least), its top scorer and most assists. */
+function contAwards(K) {
+  const D = CONT[K.key], lbl = seasonLabel(G.year), teams = new Set(K.teams);
+  const ps = Object.values(G.players).filter(p => p && teams.has(p.club) && p.ss && p.ss.y === G.year && p.ss.E[0] > 0); if (!ps.length) return;
+  const eg = p => p.ss.E[1], ea = p => p.ss.E[2], en = p => p.eur && p.eur.y === G.year ? p.eur.n : 0, ert = p => en(p) ? p.eur.rt / p.eur.n : 0, r2 = p => Math.round(ert(p) * 100) / 100;
+  const best = f => { const top = Math.max(0, ...ps.map(f)); return top > 0 ? ps.filter(p => f(p) === top) : []; }, row = (p, v) => [p.id, v, p.club, p.name];
+  const need = Math.max(4, Math.ceil(Math.max(0, ...ps.map(en)) * .5)), el = ps.filter(p => en(p) >= need).sort((a, b) => ert(b) - ert(a));
+  const AW = awardsOf(G.year, K.key), boot = best(eg), ast = best(ea);
+  AW.boot = boot.map(p => row(p, eg(p))); AW.assist = ast.map(p => row(p, ea(p)));
+  for (const p of boot) accAdd(p, "euboot", `Top scorer, ${D.name} ${lbl} (${eg(p)} goals)`);
+  for (const p of ast) accAdd(p, "euassist", `Most assists, ${D.name} ${lbl} (${ea(p)})`);
+  let pots = null, young = null;
+  if (el.length) { pots = el[0]; young = el.find(p => p.age <= 21) || null; const used = new Set(), tots = [];
+    for (const [slot, ok] of TOTS_SLOTS) { const p = el.find(p => !used.has(p.id) && ok.includes(p.pos)); if (p) { used.add(p.id); tots.push([p.id, p.pos, r2(p), p.club, p.name]); } }
+    AW.pots = row(pots, r2(pots)); AW.young = young ? row(young, r2(young)) : null; AW.tots = tots;
+    accAdd(pots, "eupots", `Player of the Tournament, ${D.name} ${lbl} (average rating ${r2(pots).toFixed(2)})`);
+    if (young) accAdd(young, "euypots", `Young Player of the Tournament, ${D.name} ${lbl} (average rating ${r2(young).toFixed(2)})`);
+    for (const [id] of tots) accAdd(P(id), "eutots", `Team of the Tournament, ${D.name} ${lbl}`); }
+  const club = p => CL(p.club) ? CL(p.club).name : "", mineIn = K.teams.includes(G.club), mineWon = [pots, young, ...boot, ...ast].some(p => p && p.club === G.club) || (AW.tots || []).some(t => t[3] === G.club);
+  if (K.key === "CC" || mineIn) news(`${D.name} awards ${lbl}: ${pots ? `Player of the Tournament ${pots.name} (${club(pots)}, average ${r2(pots).toFixed(2)}); ` : ""}top scorer ${boot.map(p => `${p.name} (${club(p)})`).join(", ")}, ${boot.length ? eg(boot[0]) : 0} goals.`, mineWon);
+}
+
 /* ---------- the end of the season ---------- */
 function endSeason() {
   // Each player's shown rating as the season ends: the squad page's arrows show movement since then.

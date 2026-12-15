@@ -554,7 +554,7 @@ function pgSquad(loans, byPos) {  // loans: the Loans view (suggested, loan-list
 /* Career by club: games, goals and assists for each club he's played for since records began (earlier career, before
    this was kept, shows as one line), career totals, and his best season from the progression rows. */
 // His honours, most recent first, grouped with a count when he's won the same thing more than once.
-const ACC_ICON = { boot: "👟", assist: "🎯", glove: "🧤", title: "🏆", promo: "⬆️", cup: "🏆", euro: "🌍", pots: "⭐", ypots: "🌟", tots: "📋" };
+const ACC_ICON = { boot: "👟", assist: "🎯", glove: "🧤", title: "🏆", promo: "⬆️", cup: "🏆", euro: "🌍", pots: "⭐", ypots: "🌟", tots: "📋", eupots: "⭐", euypots: "🌟", euboot: "👟", euassist: "🎯", eutots: "📋" };
 // His games by type: this season and his career (since they've been kept), with league clean sheets for a keeper.
 function compStatsHTML(p, only) {  // only: "season" (the Ratings tab) or "career" (the Stats tab)
   const S = only === "career" ? null : p.ss && p.ss.y === G.year ? p.ss : null, C = only === "season" ? null : p.ct; if (!S && !C) return only === "season" ? `<p class="small muted" style="margin-bottom:10px">No games yet this season.</p>` : "";
@@ -585,7 +585,7 @@ function matchStatsHTML(p, only) {
 }
 function honoursHTML(p) {
   const A = (p.acc || []).slice().reverse(); if (!A.length) return "";
-  const n = k => A.filter(x => x[1] === k).length, sum = [["title", "league title", "league titles"], ["promo", "promotion", "promotions"], ["cup", "cup", "cups"], ["euro", "European trophy", "European trophies"], ["boot", "Golden Boot", "Golden Boots"], ["assist", "assists award", "assists awards"], ["pots", "Player of the Season", "Player of the Season awards"], ["ypots", "Young Player of the Season", "Young Player of the Season awards"], ["tots", "Team of the Season", "Team of the Season places"], ["glove", "Golden Glove", "Golden Gloves"]]
+  const n = k => A.filter(x => x[1] === k).length, sum = [["title", "league title", "league titles"], ["promo", "promotion", "promotions"], ["cup", "cup", "cups"], ["euro", "European trophy", "European trophies"], ["boot", "Golden Boot", "Golden Boots"], ["assist", "assists award", "assists awards"], ["pots", "Player of the Season", "Player of the Season awards"], ["ypots", "Young Player of the Season", "Young Player of the Season awards"], ["tots", "Team of the Season", "Team of the Season places"], ["glove", "Golden Glove", "Golden Gloves"], ["eupots", "Player of the Tournament", "Player of the Tournament awards"], ["euboot", "European top scorer award", "European top scorer awards"], ["eutots", "Team of the Tournament", "Team of the Tournament places"]]
     .filter(([k]) => n(k)).map(([k, one, many]) => `${ACC_ICON[k]} ${n(k)} ${n(k) > 1 ? many : one}`);
   return `<details class="prog" open><summary class="small"><b>Honours</b> <span class="muted">${sum.join(" · ")}</span></summary>
     <div class="stack" style="gap:4px;margin-top:6px">${A.map(([, k, t]) => `<div class="small">${ACC_ICON[k] || "★"} ${esc(t)}</div>`).join("")}</div></details>`;
@@ -1232,18 +1232,18 @@ function leadersHTML(k) {
 // Last season's awards for this division (Player and Young Player of the Season, Team of the Season).
 function awardsHTML(k) {
   const H = G.awardsH || {}, years = Object.keys(H).map(Number).filter(y => H[y][k] && Object.keys(H[y][k]).length).sort((a, b) => b - a); if (!years.length) return "";
-  const y = years.includes(+SUB.awy) ? +SUB.awy : years[0], A = H[y][k];
+  const y = years.includes(+SUB.awy) ? +SUB.awy : years[0], A = H[y][k], cup = !!CONT[k], T = cup ? "Tournament" : "Season";
   const who = (id, cid, n, short) => { const p = G.players[id], sh = `<span class="muted">${esc((cid != null && CL(cid) || {}).short || short || "")}</span>`;
     return p ? `<button class="lnk" data-act="player" data-id="${id}">${esc(p.name)}</button> ${sh}` : G.arch && G.arch[id] ? `<button class="lnk" data-act="retired" data-id="${id}">${esc(G.arch[id].n)}</button> ${sh} <span class="small muted">retired</span>` : `${esc(n || "—")} ${sh}`; };
   const num = v => v == null ? "" : `<span class="muted">${typeof v === "number" && v % 1 ? v.toFixed(2) : v}</span>`;
   const line = (ic, l, r, unit) => r ? `<p class="small" style="margin:2px 0">${ic} <b>${l}:</b> ${r.map(([id, v, cid, n, sh]) => `${who(id, cid, n, sh)} ${v != null ? `<span class="muted">${v}${unit}</span>` : ""}`).join(", ")}</p>` : "";
   const pick = years.length > 1 ? `<select data-act="awy">${years.map(x => `<option value="${x}" ${x === y ? "selected" : ""}>${seasonLabel(x)}</option>`).join("")}</select>` : `<span class="small muted">${seasonLabel(y)}</span>`;
   return `<section class="card"><div class="card-h"><h3>Awards</h3>${pick}</div>
-    ${A.pots ? `<p class="small" style="margin:2px 0">⭐ <b>Player of the Season:</b> ${who(A.pots[0], A.pots[2], A.pots[3], A.pots[4])} ${num(A.pots[1])}</p>` : ""}
-    ${A.young ? `<p class="small" style="margin:2px 0">🌟 <b>Young Player of the Season:</b> ${who(A.young[0], A.young[2], A.young[3], A.young[4])} ${num(A.young[1])}</p>` : ""}
-    ${line("👟", "Golden Boot", A.boot, " goals")}${line("🎯", "Most assists", A.assist, " assists")}${line("🧤", "Golden Glove", A.glove, " clean sheets")}
-    ${A.tots && A.tots.length ? `<p class="small" style="margin:8px 0 2px"><b>Team of the Season</b>${A.tots.some(x => x[2] != null) ? ` <span class="muted">· average rating</span>` : ""}</p>${A.tots.map(([id, slot, v, cid, n, sh]) => `<div class="row between small${cid === G.club && y === G.year ? " rec-me" : ""}" style="padding:1px 0"><span><span class="pos">${slot}</span> ${who(id, cid, n, sh)}</span><span class="num">${v != null ? v.toFixed(2) : ""}</span></div>`).join("")}` : ""}
-    ${A.pots ? "" : `<p class="small muted" style="margin-top:4px">Player of the Season wasn't recorded that season.</p>`}</section>`;
+    ${A.pots ? `<p class="small" style="margin:2px 0">⭐ <b>Player of the ${T}:</b> ${who(A.pots[0], A.pots[2], A.pots[3], A.pots[4])} ${num(A.pots[1])}</p>` : ""}
+    ${A.young ? `<p class="small" style="margin:2px 0">🌟 <b>Young Player of the ${T}:</b> ${who(A.young[0], A.young[2], A.young[3], A.young[4])} ${num(A.young[1])}</p>` : ""}
+    ${line("👟", cup ? "Top scorer" : "Golden Boot", A.boot, " goals")}${line("🎯", "Most assists", A.assist, " assists")}${line("🧤", "Golden Glove", A.glove, " clean sheets")}
+    ${A.tots && A.tots.length ? `<p class="small" style="margin:8px 0 2px"><b>Team of the ${T}</b>${A.tots.some(x => x[2] != null) ? ` <span class="muted">· average rating</span>` : ""}</p>${A.tots.map(([id, slot, v, cid, n, sh]) => `<div class="row between small${cid === G.club && y === G.year ? " rec-me" : ""}" style="padding:1px 0"><span><span class="pos">${slot}</span> ${who(id, cid, n, sh)}</span><span class="num">${v != null ? v.toFixed(2) : ""}</span></div>`).join("")}` : ""}
+    ${A.pots ? "" : `<p class="small muted" style="margin-top:4px">Player of the ${T} wasn't recorded that season.</p>`}</section>`;
 }
 function pgLeagueInner(k = my().lg) {
   const lg = p => p.ls && p.ls.y === G.year ? p.ls.g : 0;  // league goals: the Golden Boot race
