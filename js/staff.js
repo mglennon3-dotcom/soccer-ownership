@@ -302,11 +302,13 @@ function candidates(role) {
   // About a third of the universe is in work somewhere: you can approach them, but their club wants compensation.
   // Managers in work are the real managers of other clubs (refreshed with the universe).
   for (const s of U.list) if (s.emp === undefined) s.emp = role !== "manager" && R() < .3 ? employerFor(s.rep) : null;
-  // (1.2.441) Managers: at least 20 who'd come for every style and formation (48 combinations), topped up each refresh.
-  if (role === "manager" && U.comboT !== now) { U.comboT = now; const a = attraction(), n = {};
-    for (const s of U.list) if (s.phil && s.form && s.emp == null && !wontCome(s)) n[s.phil + "|" + s.form] = (n[s.phil + "|" + s.form] || 0) + 1;
-    for (const st of Object.keys(STYLES)) for (const f of FORM_KEYS) { const k = st + "|" + f;
-      for (let t = 0; (n[k] || 0) < COMBO_MIN && t < COMBO_MIN * 4; t++) { const s = genStaff(role, clamp(Math.round(a - 2 - t / 4 - R() * 10), 3, 95)); s.phil = st; s.form = f; s.emp = null;
+  // (1.2.441) At least 20 who'd come for every combination: a manager's style and formation (48), a youth manager's or
+  // head of medical's approach and focus (1.2.442), topped up each refresh. Counted among those out of work.
+  if ((role === "manager" || role === "youth" || role === "med") && U.comboT !== now) { U.comboT = now; const a = attraction(), n = {}, R0 = ROLES_STAFF[role];
+    const second = role === "manager" ? FORM_KEYS : Object.keys(R0.focus), key2 = s => role === "manager" ? s.form : s.focus;
+    for (const s of U.list) if (s.phil && key2(s) && s.emp == null && !wontCome(s)) n[s.phil + "|" + key2(s)] = (n[s.phil + "|" + key2(s)] || 0) + 1;
+    for (const st of Object.keys(R0.phil)) for (const f of second) { const k = st + "|" + f;
+      for (let t = 0; (n[k] || 0) < COMBO_MIN && t < COMBO_MIN * 4; t++) { const s = genStaff(role, clamp(Math.round(a - 2 - t / 4 - R() * 10), 3, 95)); s.phil = st; if (role === "manager") s.form = f; else s.focus = f; s.emp = null;
         if (!wontCome(s)) { U.list.push(s); n[k] = (n[k] || 0) + 1; } } } }
   if (role === "manager" && (!U.empT || now - U.empT >= 6)) { U.emp = coachCands(); U.empT = now; }
   return [...exProCands(role), ...U.list, ...(role === "manager" ? U.emp || [] : [])];  // former players moving into coaching (your own favourites first), then everyone else
