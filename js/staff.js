@@ -260,7 +260,7 @@ const matchWord = m => m >= .75 ? ["Shares your vision", "good"] : m >= .5 ? ["P
 /* The staff universe: well over a hundred people for each role, from part-timers to the best in the game, kept from
    week to week. Every six weeks some take jobs elsewhere or retire and new names come in. Whether one would join you
    is up to him (see appeal.js); there are always at least ten who would. */
-const STAFF_UNIVERSE = 110;
+const STAFF_UNIVERSE = 110, COMBO_MIN = 20;
 function staffLevel() { const a = attraction(), r = R(); return clamp(Math.round(r < .45 ? a + normal() * 12 : r < .75 ? 3 + R() * Math.max(5, a) : a + R() * (95 - a)), 3, 95); }
 // A club whose standing suits a reputation: where someone of that standing would be working.
 function employerFor(rep) {
@@ -302,6 +302,12 @@ function candidates(role) {
   // About a third of the universe is in work somewhere: you can approach them, but their club wants compensation.
   // Managers in work are the real managers of other clubs (refreshed with the universe).
   for (const s of U.list) if (s.emp === undefined) s.emp = role !== "manager" && R() < .3 ? employerFor(s.rep) : null;
+  // (1.2.441) Managers: at least 20 who'd come for every style and formation (48 combinations), topped up each refresh.
+  if (role === "manager" && U.comboT !== now) { U.comboT = now; const a = attraction(), n = {};
+    for (const s of U.list) if (s.phil && s.form && s.emp == null && !wontCome(s)) n[s.phil + "|" + s.form] = (n[s.phil + "|" + s.form] || 0) + 1;
+    for (const st of Object.keys(STYLES)) for (const f of FORM_KEYS) { const k = st + "|" + f;
+      for (let t = 0; (n[k] || 0) < COMBO_MIN && t < COMBO_MIN * 4; t++) { const s = genStaff(role, clamp(Math.round(a - 2 - t / 4 - R() * 10), 3, 95)); s.phil = st; s.form = f; s.emp = null;
+        if (!wontCome(s)) { U.list.push(s); n[k] = (n[k] || 0) + 1; } } } }
   if (role === "manager" && (!U.empT || now - U.empT >= 6)) { U.emp = coachCands(); U.empT = now; }
   return [...exProCands(role), ...U.list, ...(role === "manager" ? U.emp || [] : [])];  // former players moving into coaching (your own favourites first), then everyone else
 }
