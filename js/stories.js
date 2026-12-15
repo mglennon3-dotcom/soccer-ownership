@@ -215,22 +215,44 @@ DECIDE.agentRum = (m, i) => { const p = G.players[m.data.pid]; if (!p || p.club 
    - sacked while results were poor (below where the squad should be, or a bad run): the usual lift;
    - sacked while the team was doing as expected: a small lift, or a dip if the players liked him (popular or adored);
    - walked out over the way the club is run (your interference): a dip;
-   - left on his own (poached, retired): a small lift. */
+   - left on his own (poached, retired): a small lift.
+   (1.2.445) AI clubs the same: their sackings, walk-outs under hands-on owners, and managers poached. */
 function mgrPoor(c) {
   const L = G.leagues[c.lg], t = L && L.tab && L.tab[c.id], rows = L && L.tab ? Object.values(L.tab) : [];
   const pos = t ? rows.filter(r => r.pts > t.pts || (r.pts === t.pts && r.gf - r.ga > t.gf - t.ga)).length + 1 : 0;
-  const exp = (G.obj && G.obj.y === G.year && G.obj.exp) || expectedPos(c);
-  const lr = (G.myRes || []).filter(r => r.comp === c.lg).slice(-6), ppg = lr.length >= 4 ? (lr.filter(r => r.res === "W").length * 3 + lr.filter(r => r.res === "D").length) / lr.length : 1.5;
+  if (!t) return false;
+  const exp = (isMine(c) && G.obj && G.obj.y === G.year && G.obj.exp) || expectedPos(c);
+  const lr = (t.form || []).slice(-6), ppg = lr.length >= 4 ? (lr.filter(r => r === "W").length * 3 + lr.filter(r => r === "D").length) / lr.length : 1.5;
   return (t && t.p >= 5 && pos >= exp + 3) || ppg < 1;
 }
 function mgrGone(how) { const c = my(); if (!c) return; G.mgrGone = { how, y: G.year, pop: G.mgrWas ? G.mgrWas.pop || 0 : 0, poor: G.phase === "season" ? mgrPoor(c) : false }; }
 // The new manager's start: [size (times 1.5 on attack and defence), why].
 function mgrStart(c) {
-  const g = G.mgrGone && G.mgrGone.y === G.year ? G.mgrGone : null, poor = g ? g.poor || mgrPoor(c) : mgrPoor(c), lift = () => Math.round(rf(.7, 1.3) * 100) / 100, small = () => Math.round(rf(.3, .55) * 100) / 100, dip = p => -Math.round(rf(.5, .8) * (1 + p * .4) * 100) / 100;
-  if (!g) return poor ? [lift(), "results had been poor: a fresh start"] : [small(), "a fresh face"];
-  if (g.how === "walked") return [dip(g.pop), "the last manager walked out over how the club is run, and the players know it"];
-  if (g.how === "sacked") return g.poor ? [lift(), "results had been poor: a fresh start"] : g.pop >= .4 ? [dip(g.pop), "the players liked the manager you sacked while results were fine"] : [small(), "a change nobody was crying out for"];
-  return [small(), g.how === "retired" ? "the last manager retired" : "the last manager left for another job"];
+  const g = G.mgrGone && G.mgrGone.y === G.year ? G.mgrGone : null;
+  return g ? startFx(g.how, g.poor, g.pop, true) : startFx(null, mgrPoor(c), 0, true);
+}
+function startFx(how, poor, pop, mine) {
+  const lift = () => Math.round(rf(.7, 1.3) * 100) / 100, small = () => Math.round(rf(.3, .55) * 100) / 100, dip = p => -Math.round(rf(.5, .8) * (1 + p * .4) * 100) / 100;
+  if (!how) return poor ? [lift(), "results had been poor: a fresh start"] : [small(), "a fresh face"];
+  if (how === "walked") return [dip(pop), "the last manager walked out over how the club is run, and the players know it"];
+  if (how === "sacked") return poor ? [lift(), "results had been poor: a fresh start"] : pop >= .4 ? [dip(pop), `the players liked the manager ${mine ? "you" : "the owner"} sacked while results were fine`] : [small(), "a change nobody was crying out for"];
+  return [small(), how === "retired" ? "the last manager retired" : "the last manager left for another job"];
+}
+/* An AI club's manager: how popular he is with the players. Builds over his first few years, more for some than others. */
+const coachPop = co => { if (!co) return 0; co.since ??= G.year - ri(0, 4); co.popR ??= Math.round(rf(-.25, .35) * 100) / 100; return clamp(.2 + co.popR + Math.min(4, G.year - co.since) * .1, 0, 1); };
+// An AI club changes manager: the new one's start is decided just as yours is. Returns the old manager.
+function aiMgrChange(c, how, co, afterGames) {
+  const old = c.coach, poor = G.phase === "season" && how !== "retired" ? mgrPoor(c) : false, pop = coachPop(old);
+  c.coach = co || coachFor(c); c.coach.since = G.year;
+  if (G.phase === "season") { newBounce(c, afterGames); [c.bounceS, c.bounceWhy] = startFx(how, poor, pop, false); }
+  return old;
+}
+// Hands-on owners drive some managers out mid-season (checked at weeks 10, 20 and 30).
+function aiWalkouts() {
+  for (const c of G.clubs) { if (c.gone || c.abroad || isMine(c) || !c.own || !c.coach) continue; const h = handsOn(c.own);
+    if (h < 60 || R() > (h - 55) / 1000) continue;
+    const old = aiMgrChange(c, "walked", null, true);
+    if (c.lg === my().lg) news(`${old.name} walks out on ${c.name}, fed up with ${c.own.name}'s interference. ${c.coach.name} takes over.`, true); }
 }
 
 /* ---------- rival managers with history ---------- */

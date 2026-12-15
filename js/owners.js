@@ -504,10 +504,11 @@ function ownersCheck(w) {
   { const c = my(), f = c.fin, inc = ledgerIncome(f), net = inc - (ledgerCosts(f) - f.build - (f.pitch || 0) - f.acad);
     const r = spendRolling(c, net, inc);
     if (w >= 20 && c.tier <= 4 && inc > 0 && r.ratio > SPEND_LIMIT) news(`Spending rule warning: counting this season so far, you've lost ${Math.round(r.ratio * 100)}% of your income over three seasons. Above 35% at the season's end, the club will be docked points (stadium, training ground and academy spending don't count).`, true); }
+  if (G.phase === "season") aiWalkouts();  // (1.2.445)
   for (const k of LG_KEYS) {
     const t = table(k), n = t.length;
     t.forEach((r, i) => { const c = CL(r.id); if (!isMine(c)) c.push = i < Math.max(2, Math.round(n * .25)); if (isMine(c) || i < n * .66 || !c.own) return;
-      if (R() > ownStyle(c).patience * (1.25 - handsOn(c.own) / 200)) { const old = c.coach.name; c.coach = coachFor(c); newBounce(c, true); if (k === my().lg) news(`${c.name} sack ${old}. ${c.coach.name} takes over.`); if (c.tier === 1 || k === my().lg) story(`${c.name} sack ${old}; ${c.coach.name} takes over.`, "sack", 1); } });
+      if (R() > ownStyle(c).patience * (1.25 - handsOn(c.own) / 200)) { const old = aiMgrChange(c, "sacked", null, true).name; if (k === my().lg) news(`${c.name} sack ${old}. ${c.coach.name} takes over.`); if (c.tier === 1 || k === my().lg) story(`${c.name} sack ${old}; ${c.coach.name} takes over.`, "sack", 1); } });
   }
 }
 /* Sponsors: a celebrity or billionaire owner nearby hoovers up local sponsorship. */
@@ -557,7 +558,7 @@ function staffGoneMsg(s, role, x, comp) {
   addMsg({ type: "info", title: `${s.name} has left for ${x.name}`, body: `Your ${ROLES_STAFF[role].l.toLowerCase()} has joined ${x.name}. ${comp} The job is vacant: hire a replacement from the Staff page.`, go: "staff", goL: "Go to Staff" });
 }
 // (1.2.444) Your manager leaves for another club: he becomes their manager, and your players will want to beat him.
-function mgrLeft(s, role, x) { if (role !== "manager" || !x) return; mgrGone("left"); x.coach = { ...x.coach, name: s.name, g: sexOf(s), age: s.age, style: s.phil || x.coach.style, form: s.form || x.coach.form, tac: Math.max(x.coach.tac, s.at.tac || 50), dev: s.at.dev || x.coach.dev, ex: { k: "left", y: G.year } }; }
+function mgrLeft(s, role, x) { if (role !== "manager" || !x) return; mgrGone("left"); aiMgrChange(x, "left", { ...x.coach, popR: undefined, name: s.name, g: sexOf(s), age: s.age, style: s.phil || x.coach.style, form: s.form || x.coach.form, tac: Math.max(x.coach.tac, s.at.tac || 50), dev: s.at.dev || x.coach.dev, ex: { k: "left", y: G.year } }, false); }
 const poachDeal = (s, offer) => Math.round(Math.max(offer || 0, s.wage * 1.3) / 1000) * 1000;
 DECIDE.poach = (m, i) => {
   const s = staffOf(m.data.role), x = CL(m.data.club); if (!s) return;

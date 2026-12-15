@@ -219,7 +219,7 @@ function staffSummer() {
   // Rival managers age and retire too.
   for (const x of G.clubs) { if (x.gone || isMine(x) || !x.coach) continue; const co = x.coach; co.age = (co.age || ri(36, 62)) + 1;
     co.tac = clamp(rh(co.tac + (co.age < 45 ? rf(0, 2) : co.age < 57 ? rf(-1, 1) : -rf(.5, 2.5))), 5, 99); co.dev = clamp(rh(co.dev + (co.age < 45 ? rf(0, 1.5) : co.age < 57 ? rf(-1, 1) : -rf(.5, 2))), 5, 99);
-    if (co.age >= 70 || (co.age >= 60 && R() < (co.age - 59) * .1)) { x.coach = coachFor(x); if (x.lg === c.lg) news(`${x.name}'s manager ${co.name} retires. ${x.coach.name} replaces him.`); } }
+    if (co.age >= 70 || (co.age >= 60 && R() < (co.age - 59) * .1)) { aiMgrChange(x, "retired"); if (x.lg === c.lg) news(`${x.name}'s manager ${co.name} retires. ${x.coach.name} replaces him.`); } }
 }
 
 /* ---------- your vision as owner ----------
@@ -282,7 +282,7 @@ const poachFee = s => { const x = CL(s.emp); return Math.round(s.demand * (1.2 +
 const poachMin = s => s.compMin ??= Math.round(poachFee(s) * rf(.65, 1) / 1000) * 1000;
 function poachPay(s, offer) {
   const x = CL(s.emp), fee = offer ?? poachFee(s); spend("staff", fee);
-  if (s.coachOf != null && x && x.coach) { x.coach = coachFor(x); }
+  if (s.coachOf != null && x && x.coach) aiMgrChange(x, "left");  // (1.2.445) they lose their manager to you
   news(`You pay ${x ? x.name : `${pr(s, "his")} club`} ${money(fee)} in compensation to bring ${s.name} in.`, true);
   const U = (G.pools || {})[s.role]; if (U && U.emp) U.emp = U.emp.filter(y => y !== s);
   s.emp = null; s.coachOf = null;
