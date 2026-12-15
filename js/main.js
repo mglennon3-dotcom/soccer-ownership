@@ -889,9 +889,9 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
-  // (1.2.436) one-off, asked for: the 2026 academy-only save gets a manager like Rob Massey (high press 4-2-3-1; 7/10/11,
+  // (1.2.436/437) one-off, asked for: the academy-only save (2028, manager vacant) gets a manager like Rob Massey (high press 4-2-3-1; 7/10/11,
   // hands-on 12, rotation 11, potential 11-13) on €20/wk for three years. The one he replaces goes with no payoff.
-  if (!G.mgr436 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year <= 2027 && c.tier === 7) { G.mgr436 = G.mgr433 = true;
+  if (!G.mgr437 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year <= 2028 && !c.staff.manager) { G.mgr437 = G.mgr436 = G.mgr433 = true;
     const s = genStaff("manager", 14); Object.assign(s, { phil: "press", form: "4-2-3-1", focus: "balanced", age: 39, at: { tac: 49.5, mot: 63.5, dev: 68.5 }, ceil: 84, pn: -1, tol: 60, rot: 55, demand: 1040 });
     c.staff.manager = null; hire(s, 1040, 3); s.trust = 65; s.tbase = { t: 65, y: G.year, k: `When you hired ${pr(s, "him")}` }; } }
   // (1.2.435) one-off, asked for: the 2026 academy-only save whose founding squad was made twice. The first squad's boys
