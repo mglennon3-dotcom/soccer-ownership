@@ -1624,7 +1624,7 @@ function hofCard() {
     <div class="hof-stats small"><span><b>${h.apps}</b> games</span><span><b>${h.goals}</b> goals</span>${h.ast != null ? `<span><b>${h.ast}</b> assists</span>` : ""}</div>
     <div class="small hof-clubs">${clubsOf(h).join('<span class="muted"> → </span>')}</div></div>`;
   return `<section class="card"><div class="card-h"><h3>Hall of fame</h3><span class="small muted">${H.length} player${H.length === 1 ? "" : "s"}</span></div>
-    <p class="small muted" style="margin-bottom:8px">Retired greats: a peak of 17 or more, or 500+ games with a peak of 15 or more. Your own legends are in the club hall of fame.</p>
+    <p class="small muted" style="margin-bottom:8px">Retired greats, judged on the whole career: their peak (15 or more), games, individual awards, trophies and records. Talent alone isn't enough. Premier Division and Champions Cup honours count most. Your own legends are in the club hall of fame.</p>
     ${H.length ? hofRecords(H, mineOf) : ""}
     ${H.length ? `<div class="chips" style="margin-bottom:10px">${tabs}</div>${L.length ? L.slice(0, 25).map(row).join("") + (L.length > 25 ? `<details><summary class="small">${Math.min(75, L.length - 25)} more${L.length > 100 ? ` (of ${L.length - 25})` : ""}</summary>${L.slice(25, 100).map(row).join("")}</details>` : "") : `<p class="muted small">None of them played for you.</p>`}`
       : "<p class='muted small'>Great players who retire are remembered here.</p>"}</section>`;

@@ -184,7 +184,7 @@ function foreignSeason() {
     const t = Object.values(rows).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
     G.ftab.t[code] = t;
     // Champions and standing: where each finished against where its standing put it.
-    const champ = CL(t[0].id); champ.trophies.push([G.year, `${COUNTRY[code].name} champions`]);
+    const champ = CL(t[0].id); champ.trophies.push([G.year, `${COUNTRY[code].name} champions`]); for (const p of accSquad(champ, 10)) accAdd(p, "title", `${COUNTRY[code].name} champions ${seasonLabel(G.year)}`);  // (1.2.432) for the hall of fame
     ((G.fchamps ||= {})[code] ||= []).push([G.year, champ.id]); if (G.fchamps[code].length > 40) G.fchamps[code].shift();
     const byStand = cs.slice().sort((a, b) => (b.stand ?? b.base ?? b.lvl) - (a.stand ?? a.base ?? a.lvl));
     t.forEach((r, i) => { const c = CL(r.id), was = byStand.indexOf(c); c.stand = (c.stand ?? (cs.length - was)) + (was - i) * .35; c.fpos = i + 1; });

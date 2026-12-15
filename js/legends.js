@@ -213,7 +213,7 @@ function wrecCareer(k) { const W = wrec(), live = Object.values(G.players).filte
    clubs, his transfers, his seasons and his honours. Cards no record list points to any more are let go. */
 function wrecArchive(p) {
   const W = wrec(), lists = [...Object.values(W.sea), ...Object.values(W.car)], onList = lists.some(L => L.some(e => e.id === p.id));
-  const hof = typeof hofWorthy === "function" && hofWorthy(p.peak, p.tot[0], p.acc); if (!onList && !hof) return;
+  const hof = typeof hofWorthy === "function" && hofWorthy(p.peak, p.tot[0], p.acc, p.tot[1], careerAst(p)); if (!onList && !hof) return;
   const nm = id => id >= 0 && G.clubs[id] ? G.clubs[id].name : id === -2 ? "abroad" : "free agent";
   const A = (G.arch ||= {});
   A[p.id] = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, age: p.age, y: G.year, peak: p.peak, app: (p.tot[0] || 0) + ((p.s && p.s.app) || 0), g: (p.tot[1] || 0) + ((p.s && p.s.g) || 0), a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0), hof,

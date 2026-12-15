@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.431";
+const VERSION = "1.2.432";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -638,13 +638,26 @@ function newcomerFor(p) { return;  // no invented players: academies replace ret
   const age = ri(17, 20), ovr = clamp(Math.round(base - rf(4, 12) - (20 - age) * 1.5 + normal() * 3), 22, 80);
   toFreeAgent(makePlayer({ pos: pick(POS), ovr, age, nat: c && c.abroad ? c.country : R() < .8 ? "ENG" : pickNat("ENG"), pot: seniorPot(ovr, age) }));
 }
-/* The hall of fame is an honour: a peak of 17 or more, or 500+ games with a peak of 15 or more (a long
-   career at a high level: 15 or more). Your club's own legends have their own club hall of fame (History page). */
-// (1.2.429, 1.2.430: a peak of 16) ...or a peak of 16 or more and two or more of the top individual awards: Player of the Season or the Golden
-// Boot in the Premier Division, Player of the Tournament or top scorer in the Champions Cup.
-const hofAwards = acc => (acc || []).filter(a => ((a[1] === "pots" || a[1] === "boot") && String(a[2]).includes("Premier Division")) || ((a[1] === "eupots" || a[1] === "euboot") && String(a[2]).includes("Champions Cup"))).length;
-// (1.2.431) The long-career route (500+ games, a peak of 15) needs two of those awards as well.
-const hofWorthy = (peak, apps, acc) => r20(peak) >= 17 || (r20(peak) >= 16 && hofAwards(acc) >= 2) || (apps >= 500 && r20(peak) >= 15 && hofAwards(acc) >= 2);
+/* (1.2.432) The hall of fame is a career honour, like a vote: talent alone isn't enough. Points for his peak rating
+   (from 15), his games, his individual awards and trophies (the Premier Division and the Champions Cup count most) and
+   his records (career goals and assists). He needs 100 points, a peak of 15 or more, and at least 10 points from awards,
+   trophies or records. Your club's own legends have their own club hall of fame (History page). */
+function hofAccPts(k, t) {
+  t = String(t); const PD = t.includes("Premier Division"), CC = t.includes("Champions Cup"), CS = t.includes("Continental Shield");
+  if (((k === "pots" || k === "boot") && PD) || ((k === "eupots" || k === "euboot") && CC)) return 15;
+  if (PD) return { tots: 4, ypots: 4, assist: 5, glove: 6, title: 8 }[k] || 0;
+  if (CC) return { eutots: 4, euypots: 3, euassist: 4, euro: 12 }[k] || 0;
+  if (CS) return { eupots: 6, euboot: 5, eutots: 2, euassist: 2, euypots: 1, euro: 5 }[k] || 0;
+  if (k === "cup") return t.startsWith("National Cup") ? 5 : t.startsWith("League Cup") ? 3 : .5;
+  if (k === "title" && / champions /.test(t) && !Object.values(LEAGUES).some(L => t.startsWith(L.name))) return 6;  // a title abroad
+  return { pots: 2, boot: 2, title: 1.5, promo: 1 }[k] || .5;
+}
+function hofScore(peak, apps, acc, goals = 0, ast = 0) {
+  let honours = 0; for (const [, k, t] of acc || []) honours += hofAccPts(k, t);
+  const rec = (goals >= 350 ? 20 : goals >= 250 ? 10 : 0) + (ast >= 150 ? 8 : 0);
+  return { total: Math.round(Math.max(0, r20(peak) - 14) * 12 + Math.min(40, (apps || 0) / 20) + honours + rec), extra: honours + rec };
+}
+const hofWorthy = (peak, apps, acc, goals, ast) => { if (r20(peak) < 15) return false; const s = hofScore(peak, apps, acc, goals, ast); return s.total >= 100 && s.extra >= 10; };
 /* A club's record book of retired players. Kept short: only those who could still appear in one of the club's records
    (the top dozen in each), so it never grows without limit. */
 function alumAdd(cid, o) {
@@ -657,7 +670,7 @@ function retire(p, cull) {
   if (p.toMe && p.age < 40) return;  // he's agreed to join you: he isn't hanging up his boots yet
   if (!cull) newcomerFor(p);
   p._retiring = true; onRetire(p); wrecRetire(p);
-  if (hofWorthy(p.peak, p.tot[0], p.acc)) { const cs = p.cs || {};
+  if (hofWorthy(p.peak, p.tot[0], p.acc, p.tot[1], sum(Object.values(p.cs || {}), v => v[2] || 0))) { const cs = p.cs || {};
     G.hof.push({ name: p.name, pos: p.pos, nat: p.nat, peak: p.peak, age: p.age, apps: p.tot[0], goals: p.tot[1], ast: sum(Object.values(cs), v => v[2] || 0), y: G.year,
       clubs: [...new Set(p.hist.map(h => h[1]))],
       cs: Object.keys(cs).map(Number).filter(id => G.clubs[id]).sort((a, b) => cs[b][0] - cs[a][0]).map(id => [G.clubs[id].name, cs[id][0], cs[id][1], id]),
