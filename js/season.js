@@ -286,11 +286,16 @@ function acadMilestone(name) {
   const A = acadChallenge(), n = G.year - from + 1;
   news(`Academy challenge: ${c.name} win the ${name} for the first time, ${n} season${n === 1 ? "" : "s"} in, with only home-grown players.${A.both === G.year ? ` That's the Premier Division and the Champions Cup both done in ${n} seasons.` : ""}`, true);
 }
+// (1.2.428) Every season's awards, by year and division: { pots, young, tots, boot, assist, glove }.
+const awardsOf = (y, k) => (((G.awardsH ||= {})[y] ||= {})[k] ||= {});
 function accAdd(p, kind, text) { if (p) (p.acc ||= []).push([G.year, kind, text]); }
 const accSquad = (c, min) => c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.from === c.id) && seasonAt(p, c.id)[0] >= min);
 function seasonAwards(k) {
   const L = LEAGUES[k], ps = G.leagues[k].clubs.flatMap(id => CL(id).squad.map(P)).filter(p => p && p.ls && p.ls.y === G.year), lbl = seasonLabel(G.year);
   const best = (f, ok = () => true) => { const q = ps.filter(ok), top = Math.max(0, ...q.map(f)); return top > 0 ? q.filter(p => f(p) === top) : []; };
+  // (1.2.428) kept for the awards card, every season
+  const AW = awardsOf(G.year, k), row = (p, v) => [p.id, v, p.club, p.name];
+  AW.boot = best(p => p.ls.g).map(p => row(p, p.ls.g)); AW.assist = best(p => p.ls.a).map(p => row(p, p.ls.a)); AW.glove = best(p => p.ls.cs, p => p.pos === "GK").map(p => row(p, p.ls.cs));
   for (const p of best(p => p.ls.g)) accAdd(p, "boot", `Golden Boot, ${L.name} ${lbl} (${p.ls.g} goals)`);
   for (const p of best(p => p.ls.a)) accAdd(p, "assist", `Most assists, ${L.name} ${lbl} (${p.ls.a})`);
   for (const p of best(p => p.ls.cs, p => p.pos === "GK")) accAdd(p, "glove", `Golden Glove, ${L.name} ${lbl} (${p.ls.cs} clean sheets)`);
@@ -313,6 +318,7 @@ function ratingAwards(k) {
   for (const [id] of tots) accAdd(P(id), "tots", `Team of the Season, ${L.name} ${lbl}`);
   const A = (G.awards && G.awards.y === G.year ? G.awards : (G.awards = { y: G.year, by: {} }));
   A.by[k] = { pots: [pots.id, r2(pots), pots.club, pots.name], young: young ? [young.id, r2(young), young.club, young.name] : null, tots: tots.map(([id, slot, v]) => [id, slot, v, P(id).club, P(id).name]) };
+  Object.assign(awardsOf(G.year, k), A.by[k]);
   const club = p => CL(p.club) ? CL(p.club).name : "";
   if (L.tier === 1 || k === my().lg) news(`${L.name} awards ${lbl}: Player of the Season ${pots.name} (${club(pots)}, average ${r2(pots).toFixed(2)})${young ? `; Young Player of the Season ${young.name} (${club(young)})` : ""}.`, pots.club === G.club || (young && young.club === G.club));
   const mine = tots.map(([id]) => P(id)).filter(p => p.club === G.club);

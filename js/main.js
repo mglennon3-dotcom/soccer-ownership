@@ -884,6 +884,22 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.428) The awards history: last season's card as it was, and earlier seasons rebuilt from the honours players hold.
+  if (!G.awH428) { G.awH428 = true; try { const H = (G.awardsH ||= {});
+    if (G.awards && G.awards.by) for (const [k, A] of Object.entries(G.awards.by)) Object.assign(((H[G.awards.y] ||= {})[k] ||= {}), A);
+    const KIND = [["Young Player of the Season", "ypots"], ["Player of the Season", "pots"], ["Team of the Season", "tots"], ["Golden Boot", "boot"], ["Most assists", "assist"], ["Golden Glove", "glove"]];
+    const lgOf = t => Object.keys(LEAGUES).find(k => t.includes(`, ${LEAGUES[k].name} `)), ORD = ["GK", "FB", "CB", "DM", "CM", "AM", "W", "ST"];
+    const add = (id, name, pos, y, t, short) => { const kd = (KIND.find(([s]) => t.startsWith(s + ",")) || [])[1], k = kd && lgOf(t); if (!k) return;
+      const A = ((H[y] ||= {})[k] ||= {}), m = t.match(/\(([^)]*)\)$/), v = m ? (m[1].match(/[\d.]+/) || [])[0] : null, nv = v == null ? null : +v, r = [id, nv, null, name, short || ""];
+      if (kd === "pots" || kd === "ypots") { const f = kd === "pots" ? "pots" : "young"; if (!A[f]) A[f] = r; }
+      else if (kd === "tots") { if (!A.totsFull) { (A.tots ||= []); if (!A.tots.some(x => x[0] === id)) A.tots.push([id, pos, null, null, name, short || ""]); } }
+      else { const L = (A[kd + "X"] ||= []); if (!L.some(x => x[0] === id)) L.push(r); } };
+    for (const y in H) for (const k in H[y]) if (H[y][k].tots) H[y][k].totsFull = true;
+    for (const p of Object.values(G.players)) if (p && p.acc) for (const [y, , t] of p.acc) add(p.id, p.name, p.pos, y, t, ((p.hist || []).filter(h => h[0] <= y).pop() || [])[1]);
+    for (const a of Object.values(G.arch || {})) for (const [y, t] of a.acc || []) add(a.id, a.n, a.pos, y, t, "");
+    for (const y in H) for (const k in H[y]) { const A = H[y][k]; for (const f of ["boot", "assist", "glove"]) { if (A[f + "X"] && !A[f]) A[f] = A[f + "X"]; delete A[f + "X"]; }
+      if (A.tots && !A.totsFull) A.tots.sort((a, b) => ORD.indexOf(a[1]) - ORD.indexOf(b[1])); delete A.totsFull; }
+  } catch (e) { console.error("awH428", e); } }
   // (1.2.422) one-off, asked for: the boardroom slump rolled straight after the Champions Cup win is lifted.
   if (!G.slump422 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) { G.slump422 = true;
     if (c.crisis && c.crisis.y === G.year && c.crisis.why === "chaos in the boardroom") { c.sf = Math.round(((c.sf || 0) - c.crisis.v) * 10) / 10; delete c.crisis; delete c.sfWhy;
@@ -1373,6 +1389,7 @@ const ACT = {
   letgo: el => { const p = P(+el.dataset.id); p.noRenew = !p.noRenew || undefined; if (p.noRenew) p.keep = false; toast(p.noRenew ? `${p.name} won't be offered a new contract: he leaves when it runs out this summer.` : `${p.name}'s contract: back to your staff's call.`); playerModal(p.id); render(); saveGame(); },
 };
 const CHANGE = {
+  awy: el => { SUB.awy = el.value; render(); },
   fctry: el => { SUB.fctry = el.value; render(); },
   fq: el => { SUB.fq = el.value; SUB.fmore = 40; render(); const x = document.querySelector('[data-act="fq"]'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } },
   froom: () => { const s = $("#f-groom"), cap = num($("#f-gcap") || { value: "" }) || 1500; if (!s) return; const want = roomExtra(cap, s.dataset.pre || s.value); delete s.dataset.pre; s.innerHTML = roomSel(cap, want); },

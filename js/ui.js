@@ -1231,13 +1231,19 @@ function leadersHTML(k) {
 }
 // Last season's awards for this division (Player and Young Player of the Season, Team of the Season).
 function awardsHTML(k) {
-  const A = G.awards && G.awards.by && G.awards.by[k]; if (!A) return "";
-  const who = (id, cid, n) => { const p = G.players[id], sh = `<span class="muted">${esc((CL(cid) || {}).short || "")}</span>`;
+  const H = G.awardsH || {}, years = Object.keys(H).map(Number).filter(y => H[y][k] && Object.keys(H[y][k]).length).sort((a, b) => b - a); if (!years.length) return "";
+  const y = years.includes(+SUB.awy) ? +SUB.awy : years[0], A = H[y][k];
+  const who = (id, cid, n, short) => { const p = G.players[id], sh = `<span class="muted">${esc((cid != null && CL(cid) || {}).short || short || "")}</span>`;
     return p ? `<button class="lnk" data-act="player" data-id="${id}">${esc(p.name)}</button> ${sh}` : G.arch && G.arch[id] ? `<button class="lnk" data-act="retired" data-id="${id}">${esc(G.arch[id].n)}</button> ${sh} <span class="small muted">retired</span>` : `${esc(n || "—")} ${sh}`; };
-  return `<section class="card"><div class="card-h"><h3>Awards ${seasonLabel(G.awards.y)}</h3><span class="small muted">by average rating</span></div>
-    <p class="small" style="margin:2px 0">⭐ <b>Player of the Season:</b> ${who(A.pots[0], A.pots[2], A.pots[3])} <span class="muted">${A.pots[1].toFixed(2)}</span></p>
-    ${A.young ? `<p class="small" style="margin:2px 0">🌟 <b>Young Player of the Season:</b> ${who(A.young[0], A.young[2], A.young[3])} <span class="muted">${A.young[1].toFixed(2)}</span></p>` : ""}
-    <p class="small" style="margin:8px 0 2px"><b>Team of the Season</b></p>${A.tots.map(([id, slot, v, cid, n]) => `<div class="row between small${cid === G.club ? " rec-me" : ""}" style="padding:1px 0"><span><span class="pos">${slot}</span> ${who(id, cid, n)}</span><span class="num">${v.toFixed(2)}</span></div>`).join("")}</section>`;
+  const num = v => v == null ? "" : `<span class="muted">${typeof v === "number" && v % 1 ? v.toFixed(2) : v}</span>`;
+  const line = (ic, l, r, unit) => r ? `<p class="small" style="margin:2px 0">${ic} <b>${l}:</b> ${r.map(([id, v, cid, n, sh]) => `${who(id, cid, n, sh)} ${v != null ? `<span class="muted">${v}${unit}</span>` : ""}`).join(", ")}</p>` : "";
+  const pick = years.length > 1 ? `<select data-act="awy">${years.map(x => `<option value="${x}" ${x === y ? "selected" : ""}>${seasonLabel(x)}</option>`).join("")}</select>` : `<span class="small muted">${seasonLabel(y)}</span>`;
+  return `<section class="card"><div class="card-h"><h3>Awards</h3>${pick}</div>
+    ${A.pots ? `<p class="small" style="margin:2px 0">⭐ <b>Player of the Season:</b> ${who(A.pots[0], A.pots[2], A.pots[3], A.pots[4])} ${num(A.pots[1])}</p>` : ""}
+    ${A.young ? `<p class="small" style="margin:2px 0">🌟 <b>Young Player of the Season:</b> ${who(A.young[0], A.young[2], A.young[3], A.young[4])} ${num(A.young[1])}</p>` : ""}
+    ${line("👟", "Golden Boot", A.boot, " goals")}${line("🎯", "Most assists", A.assist, " assists")}${line("🧤", "Golden Glove", A.glove, " clean sheets")}
+    ${A.tots && A.tots.length ? `<p class="small" style="margin:8px 0 2px"><b>Team of the Season</b>${A.tots.some(x => x[2] != null) ? ` <span class="muted">· average rating</span>` : ""}</p>${A.tots.map(([id, slot, v, cid, n, sh]) => `<div class="row between small${cid === G.club && y === G.year ? " rec-me" : ""}" style="padding:1px 0"><span><span class="pos">${slot}</span> ${who(id, cid, n, sh)}</span><span class="num">${v != null ? v.toFixed(2) : ""}</span></div>`).join("")}` : ""}
+    ${A.pots ? "" : `<p class="small muted" style="margin-top:4px">Player of the Season wasn't recorded that season.</p>`}</section>`;
 }
 function pgLeagueInner(k = my().lg) {
   const lg = p => p.ls && p.ls.y === G.year ? p.ls.g : 0;  // league goals: the Golden Boot race
