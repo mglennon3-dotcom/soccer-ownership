@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.429";
+const VERSION = "1.2.430";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -640,10 +640,10 @@ function newcomerFor(p) { return;  // no invented players: academies replace ret
 }
 /* The hall of fame is an honour: a peak of 17 or more, or 500+ games with a peak of 15 or more (a long
    career at a high level: 15 or more). Your club's own legends have their own club hall of fame (History page). */
-// (1.2.429) ...or a peak of 15 or more and two or more of the top individual awards: Player of the Season or the Golden
+// (1.2.429, 1.2.430: a peak of 16) ...or a peak of 16 or more and two or more of the top individual awards: Player of the Season or the Golden
 // Boot in the Premier Division, Player of the Tournament or top scorer in the Champions Cup.
 const hofAwards = acc => (acc || []).filter(a => ((a[1] === "pots" || a[1] === "boot") && String(a[2]).includes("Premier Division")) || ((a[1] === "eupots" || a[1] === "euboot") && String(a[2]).includes("Champions Cup"))).length;
-const hofWorthy = (peak, apps, acc) => r20(peak) >= 17 || (apps >= 500 && r20(peak) >= 15) || (r20(peak) >= 15 && hofAwards(acc) >= 2);
+const hofWorthy = (peak, apps, acc) => r20(peak) >= 17 || (apps >= 500 && r20(peak) >= 15) || (r20(peak) >= 16 && hofAwards(acc) >= 2);
 /* A club's record book of retired players. Kept short: only those who could still appear in one of the club's records
    (the top dozen in each), so it never grows without limit. */
 function alumAdd(cid, o) {
