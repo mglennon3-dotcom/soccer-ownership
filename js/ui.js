@@ -201,6 +201,9 @@ function renderStart(saves) {
     <div class="swatches" id="f-color">${CLUB_COLORS.map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 1}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
     <h3 style="margin:16px 0 8px">Who owns the club</h3>
     <div class="pick-cards" id="f-wealth">${Object.entries(WEALTH).map(([k, w]) => `<button class="pick-card" data-v="${k}" aria-pressed="${k === "wealthy"}"><b>${w.l}</b><span class="num">${money(w.amt)}</span><small>${w.d}</small></button>`).join("")}</div>
+    <h3 style="margin:16px 0 8px">The squad</h3>
+    <label>Squad built for<select id="f-build"><option value="">Any style (a mix of players)</option>${Object.entries(STYLES).map(([k, S]) => `<option value="${k}">${esc(S.l)}</option>`).join("")}</select></label>
+    <p class="small muted" style="margin-top:4px">Pick a style and every player you start with suits it: his type fits the style and his attributes lean to what it needs. Hire a manager who plays that way to get the most from it. ${Object.values(STYLES).map(S => `<b>${esc(S.l)}:</b> ${esc(S.d.split(". ")[1] || S.d)}`).join(" ")}</p>
     <h3 style="margin:16px 0 8px">Game rules</h3>
     <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="f-acadonly"> <b>Academy only</b>: no signings, loans or free agents. You play with the squad you start with and the players your own academy brings through. There's no head of recruitment; you hire a head of medical instead, and the manager handles bids and contracts. Your club starts with an academy: 12 boys come through each summer, and 6 more halfway through your first season.</label>
     <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-acadfree"> <b>Free academy</b> (academy only): no academy upkeep for the whole career. Without it, you pay the academy's upkeep like any club.</label>

@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.422";
+const VERSION = "1.2.423";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -533,6 +533,16 @@ function genSquad(c) {
 /* ---------- the world ---------- */
 /* (1.2.138) Academy only: the founding squad is local lads aged 16-18, the club's first academy products (the trialists
    who'd otherwise make it up go back to the free agents). */
+/* (1.2.423) A squad built for a style: each player gets a type that suits it, and his attributes lean to what the style
+   needs (its key attributes up, the rest down), keeping his rating. */
+function moldSquad(c, st) {
+  for (const p of c.squad.map(P)) { if (!p) continue;
+    const A = ARCHETYPES[p.pos] || [], fit = A.filter(a => (CHEM_STYLE[a[3]] || {})[st] === 1), ok = A.filter(a => (CHEM_STYLE[a[3]] || {})[st] !== -1), a = A.length ? pick(fit.length ? fit : ok.length ? ok : A) : null;
+    if (a) p.style = a[3];
+    if (p.pos === "GK") continue;
+    const lean = {}; for (const k of STYLES[st].keys) lean[k] = 9; if (a) for (const k of a[1]) if (OUT_KEYS.includes(k)) lean[k] = (lean[k] || 0) + 3;
+    const o = p.ovr; p.at = genAttrs(p.pos, o, lean); setOvr(p); p.pot = Math.max(p.pot, p.ovr); }
+}
 function acadFounders(c) {
   for (const id of c.squad.slice()) { const p = P(id); if (p) { p.hist = (p.hist || []).filter(h => h[1] !== c.short); toFreeAgent(p); } }
   c.squad = [];
@@ -750,6 +760,7 @@ function foundClub(o) {
       c.ysc = Math.round(Math.max(R0.min, (others[R0.rank - 1] || 0) + .5) * 10) / 10; }  // just above the club now at that place in England
     pedigreeRank(); }
   if (o.acadOnly && o.acadFreeAll) G.acadFreeAll = true;
+  if (o.build && STYLES[o.build]) { G.build = o.build; moldSquad(c, o.build); }  // (1.2.423) a squad built for one style
   if (o.own) { const S = c.fac.stadium;
     if (o.famen) S.amen = clamp(Math.round(o.famen), 1, 5);
     if (o.fsuites) S.suites = clamp(Math.round(o.fsuites), 0, suiteMax(c));
