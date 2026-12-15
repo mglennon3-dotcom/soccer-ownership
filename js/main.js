@@ -34,6 +34,11 @@ async function savesWins(all) {
   return all;
 }
 async function listSaves() { try { const all = await dbDo("readonly", st => st.getAll()); return (all || []).sort((a, b) => b.at - a.at); } catch { return []; } }
+// (1.2.435) A new game is already up to date: every one-off below is marked done for it, so none runs on it later
+// (one re-made an academy-only club's founding squad on its first reload, and Porthgwarra's one-offs would hit a new
+// Porthgwarra game). A one-off is any "!G.flag" check whose flag the function sets to true (or 1).
+function markOneOffs() { const src = upgradeSave.toString();
+  for (const [, f] of src.matchAll(/!G\.(\w+)/g)) if (new RegExp(`G\\.${f} = (true|1\\b|G\\.)|= G\\.${f} = `).test(src)) G[f] = G[f] || true; }
 function upgradeSave() {
   G.board ||= { own: 100, inv: [], offers: [] }; G.sTrust ||= { rel: 50, members: 0, seat: false };
   if (G.sTrust && G.sTrust.freeze && G.sTrust.freeze >= G.year && G.sTrust.fp == null && G.club != null && my()) G.sTrust.fp = my().prices.ticket; G.net ||= { partner: null, feeders: [] }; G.loans ||= [];
@@ -884,6 +889,14 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.435) one-off, asked for: the 2026 academy-only save whose founding squad was made twice. The first squad's boys
+  // aren't academy graduates (they never played for the club); the "come home" card goes; the squad is rebuilt for the
+  // style picked at the start, if it hasn't played yet.
+  if (!G.found435 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year === 2026 && !(G.history || []).length) { G.found435 = true;
+    let n = 0; for (const p of Object.values(G.players)) if (p && p.yAcad === c.id && p.club !== c.id && !(p.hist || []).length && !(p.tot || [])[0] && !(p.s && p.s.app)) { delete p.yAcad; n++; }
+    G.inbox = G.inbox.filter(m => !(m.key === "acadBacks" && !m.done));
+    const sq = c.squad.map(P).filter(Boolean); if (G.build && STYLES[G.build] && sq.every(p => !(p.tot || [])[0] && !(p.s && p.s.app))) moldSquad(c, G.build);
+    if (n) news(`Sorted: the ${n} boys from the first trial day never played for the club, so they aren't academy graduates. The squad is built for ${STYLES[G.build] ? STYLES[G.build].l.toLowerCase() : "your style"} again.`, true); } }
   // (1.2.433) one-off, asked for: Porthgwarra's 2026 save gets a high-press 4-2-3-1 manager on €20 a week, rated for the bottom division.
   if (!G.mgr433 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year === 2026 && c.tier === 7) { G.mgr433 = true;
     const s = genStaff("manager", 14); Object.assign(s, { phil: "press", form: "4-2-3-1", focus: "balanced", age: 38, at: { tac: 48, mot: 38, dev: 36 }, ceil: 56, demand: 1040 });
@@ -1387,6 +1400,7 @@ const ACT = {
       ftrain: +v("f-ftrain") || 0, facad: +v("f-facad") || 0, yrep: v("f-yrep") || "", famen: +v("f-famen") || 0, fsuites: num($("#f-fsuites") || { value: "" }) || 0, fheat: !!v("f-fheat"), fvent: [...document.querySelectorAll(".f-fvent:checked")].map(x => x.value) };
     more.build = v("f-build") || ""; more.acadOnly = !!($("#f-acadonly") || {}).checked; more.noDrop = !!($("#f-nodrop") || {}).checked; more.acadFreeAll = more.acadOnly && !!($("#f-acadfree") || {}).checked; more.cheapPro = !!($("#f-cheappro") || {}).checked;
     newWorld({ ...more, shortSet: !!$("#f-short").value.trim(), name, town: $("#f-town").value.trim() || name.split(" ")[0], short: ($("#f-short").value.trim() || name).toUpperCase(), owner: $("#f-owner").value.trim(), vision: JSON.parse(JSON.stringify(START_V)), half: (COUNTRY.ENG.regions.find(r => r[0] === $("#f-region").value) || [0, 0, 0, "S"])[3], region: $("#f-region").value, area: ($("#f-area") || {}).value || "", color: sel("f-color"), wealth: sel("f-wealth") || "wealthy" });
+    markOneOffs();
     startSeason(); refreshOffers(my());
     $("#busy").hidden = true; PAGE = "home"; render(); saveGame();
   },

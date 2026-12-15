@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.434";
+const VERSION = "1.2.435";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -543,7 +543,7 @@ function moldSquad(c, st) {
   for (let L = 2; L <= 14; L++) {
     for (const p of ps) { if (p.pos === "GK") continue; const lean = {}; for (const k of STYLES[st].keys) lean[k] = L * rf(.4, 1.4);
       p.at = genAttrs(p.pos, base.get(p.id), lean); setOvr(p); p.pot = Math.max(p.pot, p.ovr); }
-    if (styleFit(ps.map(p => ({ p })), st) >= .4) break; }
+    if (styleFit(ps.map(p => ({ p })), st) >= .4 && styleFit(pickXI(c), st) >= .4) break; }  // (1.2.435) the likely XI too
 }
 function acadFounders(c) {
   for (const id of c.squad.slice()) { const p = P(id); if (p) { p.hist = (p.hist || []).filter(h => h[1] !== c.short); toFreeAgent(p); } }
