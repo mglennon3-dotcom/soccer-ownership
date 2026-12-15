@@ -288,7 +288,14 @@ function acadMilestone(name) {
 }
 // (1.2.428) Every season's awards, by year and division: { pots, young, tots, boot, assist, glove }.
 const awardsOf = (y, k) => (((G.awardsH ||= {})[y] ||= {})[k] ||= {});
-function accAdd(p, kind, text) { if (p) (p.acc ||= []).push([G.year, kind, text]); }
+/* (1.2.438) Your academy's old boys out in the game: the big things they win elsewhere, their moves up and their
+   retirements make your news, and History > Our graduates follows every one of them. */
+const oldBoy = p => !!p && G.club != null && p.yAcad === G.club && p.club !== G.club && !p.acad;
+const OB_KINDS = { title: 1, cup: 1, euro: 1, boot: 1, pots: 1, ypots: 1, eupots: 1, euypots: 1, euboot: 1 };
+const obHon = p => (p.acc || []).filter(a => OB_KINDS[a[1]] && (a[1] !== "cup" || /National Cup|League Cup/.test(a[2]))).length;
+const obAt = p => p.club >= 0 && CL(p.club) ? CL(p.club).name : "";
+function accAdd(p, kind, text) { if (!p) return; (p.acc ||= []).push([G.year, kind, text]);
+  if (oldBoy(p) && OB_KINDS[kind] && (kind !== "cup" || /National Cup|League Cup/.test(text))) news(`🎓 Academy old boy ${p.name}${obAt(p) ? ` (${obAt(p)})` : ""}: ${text}.`, true); }
 const accSquad = (c, min) => c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.from === c.id) && seasonAt(p, c.id)[0] >= min);
 function seasonAwards(k) {
   const L = LEAGUES[k], ps = G.leagues[k].clubs.flatMap(id => CL(id).squad.map(P)).filter(p => p && p.ls && p.ls.y === G.year), lbl = seasonLabel(G.year);

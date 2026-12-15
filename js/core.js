@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.437";
+const VERSION = "1.2.438";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -679,6 +679,11 @@ function retire(p, cull) {
   // Every club keeps its record book: what each retiring player did there.
   if (p.cs) for (const [cid, v] of Object.entries(p.cs)) if (v && v[0] > 0) alumAdd(+cid, { name: p.name, pos: p.pos, apps: v[0], g: v[1], a: v[2] || 0, peak: p.peak, y: G.year });
   if (typeof wrecArchive === "function") wrecArchive(p);  // (1.2.160) record-holders keep a slim card
+  // (1.2.438) your academy's graduates are remembered when they retire, wherever they finished
+  if (G.club != null && p.yAcad === G.club && !p.acad && (p.tot || [])[0]) { const last = (p.hist || []).slice(-1)[0], here = ((p.cs || {})[G.club] || [0])[0];
+    const lastN = p.club >= 0 && CL(p.club) ? CL(p.club).name : last ? last[1] : "";
+    (G.oldBoys ||= []).push({ name: p.name, pos: p.pos, peak: p.peak, apps: p.tot[0], g: p.tot[1], y: G.year, age: p.age, here, last: lastN, hon: obHon(p) });
+    if (p.club !== G.club && (p.tot[0] >= 150 || r20(p.peak) >= 12)) news(`🎓 Academy old boy ${p.name} retires at ${p.age}${lastN ? `, last at ${lastN}` : ""}: ${p.tot[0]} games and ${p.tot[1]} goals in his career${here ? `, ${here} of them for us` : ""}.`, true); }
   leaveClub(p); G.fa = G.fa.filter(id => id !== p.id); delete G.players[p.id];
 }
 

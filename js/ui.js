@@ -1510,7 +1510,7 @@ function buyModal(id) {
 /* ---------- History ---------- */
 function pgHist() {
   const c = my(), tab = SUB.hist || "seasons";
-  const TABS = [["seasons", "Seasons"], ["honours", "Honours"], ["stories", "Storylines"], ["clubhof", "Club hall of fame"], ["hof", "Hall of fame"], ["records", "All-time records"], ["save", "Save"]];
+  const TABS = [["seasons", "Seasons"], ["honours", "Honours"], ["stories", "Storylines"], ["clubhof", "Club hall of fame"], ["hof", "Hall of fame"], ["records", "All-time records"], ["grads", "Our graduates"], ["save", "Save"]];
   const panes = {
     seasons: () => `<section class="card"><div class="card-h"><h2>Seasons</h2></div>${G.history.length ? `<div class="tbl-wrap"><table class="histtbl"><thead><tr><th>Season</th><th style="text-align:left">Division</th><th>Pos</th><th>Pts</th><th>Crowd</th><th>Season tickets</th><th>Income</th><th>Costs</th><th style="text-align:left">Manager</th></tr></thead><tbody>
     ${G.history.map(h => `<tr><td>${seasonLabel(h.y)}</td><td style="text-align:left">${G.career && G.career.length ? `<b>${esc(h.club || "")}</b> · ` : ""}${LEAGUES[h.lg].name}</td><td class="num">${ord(h.pos)}${h.up ? ' <span class="good">▲</span>' : h.down ? ' <span class="bad">▼</span>' : ""}</td><td class="num">${h.pts}</td><td class="num">${h.att.toLocaleString("en-GB")}</td><td class="num">${h.st != null ? `${h.st.toLocaleString("en-GB")}${h.stp ? `<br><span class="small muted">at ${money(h.stp)}</span>` : ""}` : "—"}</td><td class="num">${money(h.inc)}</td><td class="num">${money(h.cost)}</td><td style="text-align:left" class="small">${esc(h.mgr)}</td></tr>${(h.cups || []).length || (h.obj || []).length ? `<tr class="hist-sub"><td colspan="9"><div class="small">${(h.cups || []).length ? `<span class="muted">Cups:</span> ${h.cups.map(esc).join(" · ")}` : ""}${(h.cups || []).length && (h.obj || []).length ? "<br>" : ""}${(h.obj || []).length ? `<span class="muted">Targets:</span> ${h.obj.map(esc).join(" · ")}` : ""}</div></td></tr>` : ""}`).join("")}</tbody></table></div>` : "<p class='muted'>Your first season is under way.</p>"}</section>`,
@@ -1518,6 +1518,7 @@ function pgHist() {
     stories: () => storylinesHTML(),
     clubhof: () => clubRecordsHTML(c) + clubHofCard(c),
     records: () => worldRecordsHTML(),
+    grads: () => gradsHTML(c),
     hof: () => hofCard(),
     save: () => `<section class="card"><div class="card-h"><h3>Save</h3></div><div class="row"><button class="btn sm" data-act="export">Export save file</button><label class="btn sm">Import<input type="file" id="imp" accept=".json" hidden></label><button class="btn sm" data-act="quit">Back to start</button></div></section>`,
   };
@@ -1559,6 +1560,25 @@ function worldRecordsHTML() {
     <p class="small muted" style="margin-bottom:8px">All competitions. Careers count the players still playing (this season included) and every retirement recorded; seasons are finished seasons. Players who retired before these records began are only here if they're in the Hall of Fame.</p>
     <h4 style="margin:6px 0">Career</h4><div class="grid2" style="gap:12px">${board("Most goals", wrecCareer("g"), "g", car)}${board("Most appearances", wrecCareer("app"), "app", car)}${board("Most assists", wrecCareer("a"), "a", car)}${board("Best goals per game <span class=\"muted\">(100+ games)</span>", wrecCareer("gpg"), "gpg", car)}${board("Most clean sheets <span class=\"muted\">(league, counted from this update)</span>", wrecCareer("cs"), "cs", car)}</div>
     <h4 style="margin:12px 0 6px">Best seasons</h4><div class="grid2" style="gap:12px">${board("Most goals", W.sea.g, "g", sea)}${board("Most assists", W.sea.a, "a", sea)}${board("Most appearances", W.sea.app || [], "app", sea)}${board("Most clean sheets <span class=\"muted\">(league)</span>", W.sea.cs || [], "cs", sea)}</div></section>`;
+}
+// (1.2.438) Every player who came through your academy: those in your squad, those out in the game, and the retired.
+function gradsHTML(c) {
+  const all = Object.values(G.players).filter(p => p && p.yAcad === c.id && !p.acad), here = all.filter(p => p.club === c.id);
+  const out = all.filter(p => p.club !== c.id).sort((a, b) => b.ovr - a.ovr || b.pot - a.pot), gone = (G.oldBoys || []).slice().sort((a, b) => b.apps - a.apps);
+  const clubOf = p => p.club >= 0 ? CL(p.club) : null, abroad = out.filter(p => clubOf(p) && clubOf(p).abroad).length, higher = out.filter(p => clubOf(p) && !clubOf(p).abroad && clubOf(p).tier < c.tier).length;
+  const hon = sum(out, obHon) + sum(gone.filter(o => !o.here), o => o.hon || 0);
+  const where = p => { const k = clubOf(p); return !k ? (p.club === -1 ? "Free agent" : "Without a club") : `${esc(k.name)}, ${esc(k.abroad ? COUNTRY[k.country].name : lgName(k.lg))}`; };
+  const line = (name, sub, badge) => `<div class="row between" style="gap:10px;padding:7px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.2));align-items:center"><div style="min-width:0">${name}<div class="small muted">${sub}</div></div><div style="flex:0 0 auto">${badge}</div></div>`;
+  const gg = (a, g, h) => `${a} game${a === 1 ? "" : "s"}, ${g} goal${g === 1 ? "" : "s"}${h ? ` · 🏆 ${h}` : ""}`;
+  const N = 60, rows = out.slice(0, N).map(p => line(`<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button> <span class="pos">${p.pos}</span> <span class="small muted">${p.age}</span>`,
+    `${where(p)}<br>${gg((p.tot || [0])[0], (p.tot || [0, 0])[1], obHon(p))}`, rb(r20(p.ovr)))).join("");
+  const grows = gone.slice(0, N).map(o => line(`<b>${esc(o.name)}</b> <span class="pos">${o.pos}</span>`,
+    `Retired ${o.y} at ${o.age}${o.last ? `, last at ${esc(o.last)}` : ""}<br>${gg(o.apps, o.g, o.hon)}${o.here ? ` · ${o.here} for us` : ""}`, `<span class="small muted">peak</span> ${rb(r20(o.peak))}`)).join("");
+  return `<section class="card"><div class="card-h"><h3>Our graduates</h3><span class="small muted">${all.length + gone.length} in all</span></div>
+    <p class="small">${here.length} in your squad · ${out.length} playing elsewhere${out.length ? ` (${abroad} abroad, ${higher} in a higher division than yours)` : ""} · ${gone.length} retired${hon ? ` · <b>${hon}</b> big honours won away from us` : ""}.</p>
+    <p class="small muted" style="margin-top:4px">The big moments of the ones who've left (titles, major cups, top awards, moves up and retirements) come up in your news with 🎓. Games and goals are for the whole career.</p></section>
+    ${out.length ? `<section class="card"><div class="card-h"><h3>Out in the game</h3><span class="small muted">best first${out.length > N ? `, top ${N}` : ""}</span></div>${rows}</section>` : ""}
+    <section class="card"><div class="card-h"><h3>Retired</h3></div>${gone.length ? grows : `<p class="small muted">None yet. Graduates who retire from now on are kept here.</p>`}</section>`;
 }
 function clubRecordsHTML(c) {
   const R = clubRecords(c); if (!R.length) return "";

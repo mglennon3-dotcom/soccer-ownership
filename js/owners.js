@@ -963,7 +963,10 @@ function payFee(buyer, seller, fee) {
 function aiTransfer(p, to, fee = aiFee(p, to)) { const from = p.club >= 0 ? CL(p.club) : null;
   if (from && !isMine(from)) favSoldFans(p, from, to); signingFans(p, to);  // (1.2.42) the supporters notice
   if (!to.abroad && fee > (G.recFee || 0) && fee > 50e6) { G.recFee = fee; story(`A record fee: ${to.name} pay ${money(fee)} for ${p.name}${from ? ` (${from.name})` : ""}.`, "record", 3); }
-  if (from && !from.abroad && p.clause && fee <= p.clause.fee && storyWorthy(from)) story(`${to.name} trigger ${p.name}'s ${money(p.clause.fee)} release clause at ${from.name}.`, "clause", 2); payFee(to, from, fee); moveTo(p, to); if (!to.abroad && !isMine(to) && p.ovr >= (to.lvl || 0) + 8) addHoney(to, "star", clamp((p.ovr - to.lvl) / 25, .2, .6)); }
+  if (from && !from.abroad && p.clause && fee <= p.clause.fee && storyWorthy(from)) story(`${to.name} trigger ${p.name}'s ${money(p.clause.fee)} release clause at ${from.name}.`, "clause", 2);
+  // (1.2.438) one of your academy's old boys moves on: news when it's a step up (a fee of a million or more, abroad, the top two divisions when above yours, or a good player)
+  if (oldBoy(p) && from && !isMine(from) && !(from.abroad && to.abroad) && (fee >= 1e6 || to.abroad || to.tier < Math.min(my().tier, 3) || r20(p.ovr) >= 13)) news(`🎓 Academy old boy ${p.name} moves from ${from.name} to ${to.name}${to.abroad ? ` (${COUNTRY[to.country].name})` : ""}${fee ? ` for ${money(fee)}` : ""}.`, true);
+  payFee(to, from, fee); moveTo(p, to); if (!to.abroad && !isMine(to) && p.ovr >= (to.lvl || 0) + 8) addHoney(to, "star", clamp((p.ovr - to.lvl) / 25, .2, .6)); }
 
 /* Clubs going under is rare: about one administration and one forced sale (an owner out of money having to sell) every
    five years across the whole game, each drawn three to seven years after the last. A club in trouble before one is
