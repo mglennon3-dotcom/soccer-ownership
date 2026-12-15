@@ -142,9 +142,9 @@ function startPanes() {
       <label>Your name<input id="f-owner" maxlength="30" placeholder="Chair"></label>
     </div>
     <h3 style="margin:16px 0 8px">Colours</h3>
-    <div class="swatches" id="f-color">${CLUB_COLORS.map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 1}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
+    <div class="swatches start-row" id="f-color">${CLUB_COLORS.map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 1}" aria-label="Colour ${i + 1}"></button>`).join("")}</div>
     <p class="small" style="margin:8px 0 4px">Second colour</p>
-    <div class="swatches" id="f-color2">${["#ffffff", "#111111", ...CLUB_COLORS].map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 0}" aria-label="Second colour ${i + 1}"></button>`).join("")}</div>
+    <div class="swatches start-row" id="f-color2">${["#ffffff", "#111111", ...CLUB_COLORS].map((c, i) => `<button style="background:${c}" data-v="${c}" aria-pressed="${i === 0}" aria-label="Second colour ${i + 1}"></button>`).join("")}</div>
     <h3 style="margin:16px 0 8px">Club history</h3>
     <div class="form-grid"><label>Founded (year)<input id="f-founded" inputmode="numeric" maxlength="4" placeholder="${G ? G.year : 2025} (new)"></label>
       <label>Nickname<input id="f-nick" maxlength="24" placeholder="e.g. The Robins"></label></div>`,
@@ -153,23 +153,23 @@ function startPanes() {
       <label>Area<select id="f-area" data-act="fhint">${areaOpts("London", "")}</select></label>
       <label>Setting<select id="f-loc" data-act="fhint">${Object.entries(LOCS).map(([k, L]) => `<option value="${k}" ${k === "sub" ? "selected" : ""}>${esc(L.l)} · ${sizeW({ region: "London", loc: k, area: "" })}</option>`).join("")}</select></label></div>
     <p class="small" id="f-hint" style="margin-top:6px">${startHint("London", "sub")}</p>
-    <p class="small muted" style="margin-top:4px">The region sets your local derbies, away trips and which players count as local lads; the area, if you pick one, how far away the rest of the country is, and the land prices and catchment there. The two together set your catchment: how big a support the club can grow, and how fast, as well as land prices, crowds and atmosphere.</p>`,
+    <details class="small muted" style="margin-top:4px"><summary>What these mean</summary><p>The region sets your local derbies, away trips and which players count as local lads; the area, if you pick one, how far away the rest of the country is, and the land prices and catchment there. The two together set your catchment: how big a support the club can grow, and how fast, as well as land prices, crowds and atmosphere.</p></details>`,
     owner: `    <h3 style="margin:0 0 8px">Who owns the club</h3>
-    <div class="pick-cards" id="f-wealth">${Object.entries(WEALTH).map(([k, w]) => `<button class="pick-card" data-v="${k}" aria-pressed="${k === "wealthy"}"><b>${w.l}</b><span class="num">${money(w.amt)}</span><small>${w.d}</small></button>`).join("")}</div>
-    ${visionCard(START_V, true)}`,
+    <div class="pick-cards start-presets" id="f-wealth">${Object.entries(WEALTH).map(([k, w]) => `<button class="pick-card" data-v="${k}" aria-pressed="${k === "wealthy"}"><b>${w.l}</b><span class="num">${money(w.amt)}</span><small>${w.d}</small></button>`).join("")}</div>`,
+    vision: `${visionCard(START_V, true)}`,
     squad: `    <h3 style="margin:0 0 8px">Starting division</h3>
     <label><select id="f-tier">${START_TIERS.map(([t, l, d]) => `<option value="${t}">${esc(l)}: ${esc(d)}</option>`).join("")}</select></label>
     <p class="small muted" style="margin-top:4px">Higher up, the squad you inherit is better and wages, crowds and prices are bigger: you'll want a bigger fortune.</p>
     <h3 style="margin:16px 0 8px">The squad</h3>
-    <label>Squad built for<select id="f-build"><option value="">Any style (a mix of players)</option>${Object.entries(STYLES).map(([k, S]) => `<option value="${k}">${esc(S.l)}</option>`).join("")}</select></label>
-    <p class="small muted" style="margin-top:4px">Pick a style and every player you start with suits it: his type fits the style and his attributes lean to what it needs. Hire a manager who plays that way to get the most from it. ${Object.values(STYLES).map(S => `<b>${esc(S.l)}:</b> ${esc(S.d.split(". ")[1] || S.d)}`).join(" ")}</p>
-    <h3 style="margin:16px 0 8px">Game rules</h3>
+    <label>Squad built for<select id="f-build"><option value="">Any style (a mix of players)</option>${Object.entries(STYLES).map(([k, S]) => `<option value="${k}">${esc(S.l)}: ${esc((S.d.split(". ")[1] || "").replace(/\.$/, "").toLowerCase())}</option>`).join("")}</select></label>
+    <p class="small muted" style="margin-top:4px" >Every player you start with suits that style. Hire a manager who plays it.</p>`,
+    rules: `
     <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="f-acadonly"> <b>Academy only</b>: no signings, loans or free agents. You play with the squad you start with and the players your own academy brings through. There's no head of recruitment; you hire a head of medical instead, and the manager handles bids and contracts. Your club starts with an academy: 12 boys come through each summer, and 6 more halfway through your first season.</label>
     <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-acadfree"> <b>Free academy</b> (academy only): no academy upkeep for the whole career. Without it, you pay the academy's upkeep like any club.</label>
     <label class="small" style="display:block;margin:0 0 6px 22px"><input type="checkbox" id="f-cheappro"> <b>Cheap first contracts</b> (academy only): your academy graduates sign their first pro deal for €20 a week for 3 years, and that pay holds even once the club goes full-time. Without it, they sign for the going rate.</label>
     <label class="small" style="display:block"><input type="checkbox" id="f-nodrop"> <b>No relegation from the bottom division</b>: finish last in the lowest division and you stay up.</label>`,
     fans: `    <label>Starting reputation<select id="f-rep">${opt(START_REP, "unknown")}</select></label>
-    <p class="small muted" style="margin-top:4px">${Object.values(START_REP).map(([l, d]) => `<b>${esc(l)}:</b> ${esc(d)}`).join(" ")}</p>
+    <details class="small muted" style="margin-top:4px"><summary>What these mean</summary><p>${Object.values(START_REP).map(([l, d]) => `<b>${esc(l)}:</b> ${esc(d)}`).join(" ")}</p></details>
     <h3 style="margin:14px 0 8px">Supporters</h3>
     <div class="form-grid"><label>Starting fan base<select id="f-fans">${opt(START_FANS, "normal")}</select></label>
       <label>The kind of support<select id="f-mix">${opt(START_MIX, "bal")}</select></label></div>`,
@@ -186,9 +186,9 @@ function startPanes() {
       <label>Surface<select id="f-ptype">${opt({ grass: "Natural grass", hybrid: "Hybrid grass" }, "grass")}</select></label></div>
     <p class="small" style="margin:8px 0 4px">Signature features</p>
     <div class="row" style="flex-wrap:wrap;gap:4px 14px">${Object.entries(FEATURES).map(([k, F]) => `<label class="small" style="display:flex;gap:6px;align-items:center" title="${esc(F.d)}"><input type="checkbox" class="f-gfeat" value="${k}">${esc(F.l)}</label>`).join("")}</div>
-    <p class="small muted" style="margin-top:4px">${Object.values(STAND_STYLES).map(St => `<b>${esc(St.s)}:</b> ${esc(St.d)}`).join(" ")} ${Object.values(GROUND_SHAPES).map(Sh => `<b>${esc(Sh.l.split(":")[0])}:</b> ${esc(Sh.d)}`).join(" ")} ${Object.values(FEATURES).map(F => `<b>${esc(F.l)}:</b> ${esc(F.d)}`).join(" ")}</p>
-    <p class="small muted" style="margin-top:4px">Only used if you own a ground. Terraces are closed in the top two divisions. An old ground has character but costs more to keep up and wants rebuilding sooner.</p>
-    <h3 style="margin:14px 0 8px">Facilities</h3>
+    <details class="small muted" style="margin-top:4px"><summary>What these mean</summary><p>${Object.values(STAND_STYLES).map(St => `<b>${esc(St.s)}:</b> ${esc(St.d)}`).join(" ")} ${Object.values(GROUND_SHAPES).map(Sh => `<b>${esc(Sh.l.split(":")[0])}:</b> ${esc(Sh.d)}`).join(" ")} ${Object.values(FEATURES).map(F => `<b>${esc(F.l)}:</b> ${esc(F.d)}`).join(" ")}</p>
+    <p>Only used if you own a ground. Terraces are closed in the top two divisions. An old ground has character but costs more to keep up and wants rebuilding sooner.</p></details>`,
+    facil: `
     <div class="form-grid"><label>Training ground<select id="f-ftrain">${TRAIN_DESC.map((d, i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>Level ${i}: ${esc(d)}</option>`).join("")}</select></label>
       <label>Academy<select id="f-facad">${ACAD_DESC.map((d, i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>Level ${i}: ${esc(d)}</option>`).join("")}</select></label>
       <label>Academy reputation<select id="f-yrep">${YREP_OPTS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
@@ -197,23 +197,21 @@ function startPanes() {
       <label>Undersoil heating<select id="f-fheat"><option value="">No</option><option value="1">Yes</option></select></label></div>
     <p class="small" style="margin:8px 0 4px">Beyond match days</p>
     <div class="row" style="flex-wrap:wrap;gap:4px 14px">${Object.entries(VENTURES).map(([k, V]) => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="f-fvent" value="${k}">${esc(V.l)}</label>`).join("")}</div>
-    <p class="small muted" style="margin-top:4px">The training ground and academy apply either way. Ground facilities, suites (one per 250 places), heating and the extras need a ground of your own, and each extra its usual requirements (a megastore needs the club shop and 10,000 places, a hotel 15,000, tours 5,000, a conference centre ground facilities of level 2 or more). Better facilities cost more to run.</p>`,
-    presets: `    <h3 style="margin:0 0 8px">Quick start</h3>
-    <div class="pick-cards start-presets">${Object.entries(START_PRESETS).map(([k, P]) => `<button class="pick-card" data-act="preset" data-k="${k}"><b>${esc(P.l)}</b><small>${esc(P.d)}</small></button>`).join("")}</div>
-    <p class="small muted" style="margin-top:4px">Swipe for more. A preset fills in every tab; change anything you like afterwards.</p>`,
+    <details class="small muted" style="margin-top:4px"><summary>What these mean</summary><p>The training ground and academy apply either way. Ground facilities, suites (one per 250 places), heating and the extras need a ground of your own, and each extra its usual requirements (a megastore needs the club shop and 10,000 places, a hotel 15,000, tours 5,000, a conference centre ground facilities of level 2 or more). Better facilities cost more to run.</p></details>`,
+    presets: `    <div class="pick-cards start-presets">${Object.entries(START_PRESETS).map(([k, P]) => `<button class="pick-card" data-act="preset" data-k="${k}"><b>${esc(P.l)}</b><small>${esc(P.d)}</small></button>`).join("")}</div>
+    <p class="small muted" style="margin-top:4px">Swipe for more. A preset fills in every tab; change anything you like afterwards. Or skip this and set it up yourself.</p>`,
   };
   return S;
 }
 // (1.2.425) The start form in tabs. Every pane is in the page (only one shown), so Found reads them all.
-const START_TABS = [["club", "Club"], ["where", "Where"], ["owner", "Owner"], ["squad", "Squad"], ["fans", "Fans"], ["ground", "Ground"]];
+const START_TABS = [["presets", "Quick start"], ["club", "Club"], ["where", "Where"], ["owner", "Owner"], ["vision", "Vision"], ["squad", "Squad"], ["rules", "Rules"], ["fans", "Fans"], ["ground", "Ground"], ["facil", "Facilities"]];
 function renderStart(saves) {
   $("#app").innerHTML = `<div class="wrap gut"><div class="hero"><p class="eyebrow">The Owner's Box <span style="opacity:.7">· version ${VERSION}</span></p><h1>Build a club <span>from nothing</span></h1>
     <p>You own a brand-new football club at the bottom of the pyramid. Hire the people who run it, set the prices and budgets, find sponsors,
     build a ground, and grow it — season by season — toward the Premier Division. You don't pick the team. You pick who picks the team.</p></div>
     ${saves.length ? `<section class="card" style="margin-bottom:16px"><div class="card-h"><h2>Continue</h2></div><div class="stack">${saves.map(s => `<div class="row between"><div><b>${esc(s.name)}</b> <span class="muted small">${esc(s.info)}</span>${s.wins ? s.wins.split("\n").map((l, i) => `<br><span class="small ${l.startsWith("🏆") ? "save-wins" : "muted"}">${esc(l)}</span>`).join("") : ""}</div><div class="row"><button class="btn primary" data-act="load" data-id="${s.id}">Continue</button><button class="btn sm danger" data-act="delsave" data-id="${s.id}">Delete</button></div></div>`).join("")}</div></section>` : ""}
     <section class="card"><div class="card-h"><h2>Found a new club</h2></div>
-    ${(S => `${S.presets}
-    <div class="chips start-tabs" style="margin:16px 0 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${START_TABS.map(([k, l], i) => `<button data-act="fstab" data-k="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div>
+    ${(S => `    <div class="chips start-tabs" style="margin:0 0 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${START_TABS.map(([k, l], i) => `<button data-act="fstab" data-k="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div>
     ${START_TABS.map(([k], i) => `<div class="start-pane" data-pane="${k}"${i ? " hidden" : ""}>${S[k]}</div>`).join("")}`)(startPanes())}
 
     <div class="row" style="margin-top:18px"><button class="btn primary" data-act="found">Found the club</button><span class="muted small">Building the leagues takes a few seconds.</span></div>

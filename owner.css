@@ -169,3 +169,5 @@ table.sq.tight td:has(> .lnk[data-act="player"]) > .muted.small,table.sq.tight t
 .start-presets::-webkit-scrollbar,.start-tabs::-webkit-scrollbar{display:none}
 .start-presets .pick-card{flex:0 0 200px;align-content:start}
 .start-tabs button{flex:0 0 auto}
+.start-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px}
+.start-row::-webkit-scrollbar{display:none}.start-row button{flex:0 0 auto}
