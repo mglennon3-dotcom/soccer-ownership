@@ -121,7 +121,7 @@ function hire(s, wage, yrs) {
   hiredExPro(s);
   (G.filled ||= {})[s.role] = true; if (G.pools && G.pools[s.role]) G.pools[s.role].list = G.pools[s.role].list.filter(x => x !== s);
   news(`${s.name} is appointed ${ROLES_STAFF[s.role].l.toLowerCase()} on ${money(wage)} a year for ${yrs} year${yrs > 1 ? "s" : ""}.`, true);
-  if (s.role === "manager") { c.form = s.form; if (G.phase === "season") newBounce(c); try { tradHire(s); } catch (e) { console.error("tradition", e); }
+  if (s.role === "manager") { c.form = s.form; if (G.phase === "season") { newBounce(c); [c.bounceS, c.bounceWhy] = mgrStart(c); } delete G.mgrGone; try { tradHire(s); } catch (e) { console.error("tradition", e); }
     // (1.2.402) ...and a bad season with no crisis on record (its last year, or plain bad form) is eased too.
     if (!c.crisis && (c.sf || 0) < 0) c.sf = Math.round(c.sf * .6 * 10) / 10;
     if (c.crisis) { if (/lost the players/.test(c.crisis.why)) { c.sf = Math.max(c.sf || 0, 0); delete c.crisis; news(`${s.name}'s arrival clears the air: the players are behind the new manager.`); } else { c.sf = (c.sf || 0) * .6; c.crisis.v *= .6; } } }
@@ -130,7 +130,7 @@ function hire(s, wage, yrs) {
 const payoff = s => Math.round(s.wage * Math.max(0, s.yrs - (G.phase === "season" ? G.week / 46 : 0)) * .5);
 function dismiss(role, quiet) {
   const c = my(), s = c.staff[role]; if (!s) return;
-  const pay = payoff(s); spend("staff", pay); if (role === "manager") exMgrAdd(s, "sacked");  // (1.2.439)
+  const pay = payoff(s); spend("staff", pay); if (role === "manager") { exMgrAdd(s, "sacked"); mgrGone("sacked"); }  // (1.2.439, 1.2.444)
   c.staff[role] = null;
   if (!quiet) news(`${s.name} leaves as ${ROLES_STAFF[role].l.toLowerCase()}${pay ? `, with ${money(pay)} compensation` : ""}.`, true);
 }
@@ -174,7 +174,7 @@ function trust(role, d, why, k) {
   const s = staffOf(role); if (!s) return;
   const t0 = s.trust; s.trust = clamp(s.trust + d, 0, 100); trustNote(s, s.trust - t0, k);
   if (why && Math.abs(d) >= 5) news(`${s.name} (${ROLES_STAFF[role].l.toLowerCase()}): ${why}`, d <= -8);
-  if (s.trust < 20) { news(`${s.name} has resigned as ${ROLES_STAFF[role].l.toLowerCase()}, saying the club isn't run the way ${pr(s, "he")} was promised.`, true); my().staff[role] = null; }
+  if (s.trust < 20) { news(`${s.name} has resigned as ${ROLES_STAFF[role].l.toLowerCase()}, saying the club isn't run the way ${pr(s, "he")} was promised.`, true); my().staff[role] = null; if (role === "manager") { exMgrAdd(s, "walked"); mgrGone("walked"); } }
 }
 // Grudges fade: a staff member's trust drifts back toward 60 a little each week.
 function staffTrustWeek() { for (const s of Object.values(my().staff).filter(Boolean)) if (s.trust < 60) { const t0 = s.trust; s.trust = Math.min(60, s.trust + .3); trustNote(s, s.trust - t0, "Time: grudges fading"); } }
@@ -207,7 +207,7 @@ function staffSummer() {
     const up = (7 - c.tier) * .04;
     // (1.2.261) Retirement is announced a season ahead: he decides now, works one more season, and goes at the end of it.
     const ready = ageStaff(s, clamp(env + up, 0, 1.2));
-    if (s.retireY != null && s.retireY <= G.year) { c.staff[role] = null; if (role === "manager" && G.mgrWas) G.mgrWas.retired = true;  // (1.2.329) a send-off, not a walkout
+    if (s.retireY != null && s.retireY <= G.year) { c.staff[role] = null; if (role === "manager") { if (G.mgrWas) G.mgrWas.retired = true; mgrGone("retired"); }  // (1.2.329) a send-off, not a walkout
     news(`${s.name} retires as ${ROLES_STAFF[role].l.toLowerCase()} at ${s.age}, as ${pr(s, "he")} announced a year ago. The job is vacant.`, true); continue; }
     if (ready && s.retireY == null) { s.retireY = G.year + 1; addMsg({ type: "info", title: `${s.name} will retire at the end of next season`, body: `Your ${ROLES_STAFF[role].l.toLowerCase()}, ${s.age}, has told you ${pr(s, "he")}'ll work one more season and then retire. Time to plan for ${pr(s, "his")} successor: ${pr(s, "he")} goes when that season ends.` }); news(`${s.name} (${ROLES_STAFF[role].l.toLowerCase()}) announces ${pr(s, "he")}'ll retire at the end of next season.`, true); }
     { const t0 = s.trust; s.trust = clamp(s.trust + (visionMatch(s) - .5) * 12, 0, 100); trustNote(s, s.trust - t0, visionMatch(s) >= .5 ? "How the club is run: a good fit" : "How the club is run: a poor fit"); }

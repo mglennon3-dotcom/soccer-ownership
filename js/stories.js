@@ -210,26 +210,52 @@ DECIDE.agentRum = (m, i) => { const p = G.players[m.data.pid]; if (!p || p.club 
   else if (i === 1) { if (R() < .5) { p.unsettled = Math.max(p.unsettled || 0, 6); news(`You call the agent's bluff, and ${p.name} isn't happy about it: he's unsettled for a while.`); } else news(`You call the agent's bluff and it works: ${p.name} gets on with his football.`); }
   else { p.unsettled = Math.max(p.unsettled || 0, 2); news(`You ignore the ${p.name} story. It rumbles on for a couple of weeks.`); } };
 
+/* ---------- (1.2.444) a new manager's first weeks ----------
+   Why the last one went decides how the players take to the next:
+   - sacked while results were poor (below where the squad should be, or a bad run): the usual lift;
+   - sacked while the team was doing as expected: a small lift, or a dip if the players liked him (popular or adored);
+   - walked out over the way the club is run (your interference): a dip;
+   - left on his own (poached, retired): a small lift. */
+function mgrPoor(c) {
+  const L = G.leagues[c.lg], t = L && L.tab && L.tab[c.id], rows = L && L.tab ? Object.values(L.tab) : [];
+  const pos = t ? rows.filter(r => r.pts > t.pts || (r.pts === t.pts && r.gf - r.ga > t.gf - t.ga)).length + 1 : 0;
+  const exp = (G.obj && G.obj.y === G.year && G.obj.exp) || expectedPos(c);
+  const lr = (G.myRes || []).filter(r => r.comp === c.lg).slice(-6), ppg = lr.length >= 4 ? (lr.filter(r => r.res === "W").length * 3 + lr.filter(r => r.res === "D").length) / lr.length : 1.5;
+  return (t && t.p >= 5 && pos >= exp + 3) || ppg < 1;
+}
+function mgrGone(how) { const c = my(); if (!c) return; G.mgrGone = { how, y: G.year, pop: G.mgrWas ? G.mgrWas.pop || 0 : 0, poor: G.phase === "season" ? mgrPoor(c) : false }; }
+// The new manager's start: [size (times 1.5 on attack and defence), why].
+function mgrStart(c) {
+  const g = G.mgrGone && G.mgrGone.y === G.year ? G.mgrGone : null, poor = g ? g.poor || mgrPoor(c) : mgrPoor(c), lift = () => Math.round(rf(.7, 1.3) * 100) / 100, small = () => Math.round(rf(.3, .55) * 100) / 100, dip = p => -Math.round(rf(.5, .8) * (1 + p * .4) * 100) / 100;
+  if (!g) return poor ? [lift(), "results had been poor: a fresh start"] : [small(), "a fresh face"];
+  if (g.how === "walked") return [dip(g.pop), "the last manager walked out over how the club is run, and the players know it"];
+  if (g.how === "sacked") return g.poor ? [lift(), "results had been poor: a fresh start"] : g.pop >= .4 ? [dip(g.pop), "the players liked the manager you sacked while results were fine"] : [small(), "a change nobody was crying out for"];
+  return [small(), g.how === "retired" ? "the last manager retired" : "the last manager left for another job"];
+}
+
 /* ---------- rival managers with history ---------- */
 function exMgrAdd(s, how) { if (!s) return; (G.exMgr ||= []).push({ name: s.name, age: s.age, style: s.phil, form: s.form, tac: s.at.tac, dev: s.at.dev, y: G.year, how }); if (G.exMgr.length > 12) G.exMgr.shift(); }
 // A club hiring may take a manager you sacked (he wants to prove you wrong) or one of your old players (who knows you well).
 function rivalCoach(c, co) {
   if (G.club == null || isMine(c) || c.abroad) return co; const me = my(), near = Math.abs(c.tier - me.tier) <= 1;
   const busy = new Set(G.clubs.filter(x => x.coach && x.coach.ex).map(x => x.coach.name));
-  const sacked = (G.exMgr || []).filter(e => !busy.has(e.name) && G.year - e.y <= 6 && e.age + (G.year - e.y) < 66 && Math.abs(e.tac - co.tac) < 22);
+  const sacked = (G.exMgr || []).filter(e => e.how !== "left" && !busy.has(e.name) && G.year - e.y <= 6 && e.age + (G.year - e.y) < 66 && Math.abs(e.tac - co.tac) < 22);
   if (sacked.length && near && R() < .35) { const e = pick(sacked); G.exMgr = G.exMgr.filter(x => x !== e);
-    news(`${e.name}, the manager you sacked in ${e.y}, takes charge at ${c.name}. ${pr(e, "He")}'ll want to prove you wrong.`, true);
-    return { ...co, name: e.name, age: e.age + (G.year - e.y), style: e.style || co.style, form: e.form || co.form, tac: e.tac, dev: e.dev, ex: { k: "sacked", y: e.y } }; }
+    news(`${e.name}, the manager ${e.how === "walked" ? "who walked out on you" : "you sacked"} in ${e.y}, takes charge at ${c.name}. ${pr(e, "He")}'ll want to prove you wrong.`, true);
+    return { ...co, name: e.name, age: e.age + (G.year - e.y), style: e.style || co.style, form: e.form || co.form, tac: e.tac, dev: e.dev, ex: { k: e.how === "walked" ? "walked" : "sacked", y: e.y } }; }
   const ps = ((G.alum || {})[me.id] || []).filter(r => r.apps >= 120 && G.year - r.y >= 2 && G.year - r.y <= 20 && !busy.has(r.name));
   if (ps.length && near && R() < .12) { const r = pick(ps);
     news(`Your former player ${r.name} (${r.apps} games for the club) is the new manager of ${c.name}. He knows the place inside out.`, true);
     return { ...co, name: r.name, age: ri(36, 50), ex: { k: "player", apps: r.apps } }; }
   return co;
 }
-const mgrEdge = (c, o) => !c || !o || !c.coach || !c.coach.ex || !isMine(o) ? 0 : c.coach.ex.k === "sacked" ? 1.5 : .6;
+// (1.2.444) A manager who left you for another job: your players are fired up to beat him (the edge is yours).
+const mgrEdge = (c, o) => { if (!c || !o) return 0; if (isMine(c)) return o.coach && o.coach.ex && o.coach.ex.k === "left" ? 1 : 0;
+  const x = c.coach && c.coach.ex; return !x || !isMine(o) ? 0 : x.k === "sacked" || x.k === "walked" ? 1.5 : x.k === "left" ? 0 : .6; };
 function rivalMgrAfter(opp, res, gf, ga) {
   const x = opp.coach && opp.coach.ex; if (!x) return; const n = opp.coach.name, s = `${gf}–${ga}`, P_ = k => pr(opp.coach, k);
-  if (x.k === "sacked") news(res === "L" ? `Revenge for ${n}: the manager you sacked beats you ${ga}–${gf} with ${opp.name}, and ${P_("he")} enjoys every second of it.` : res === "W" ? `${n}'s return ends in defeat: you beat ${P_("his")} ${opp.name} side ${s}. ${P_("He")} refuses to shake hands.` : `${n} and ${P_("his")} ${opp.name} side hold you ${s}. ${P_("He")} tells the press ${P_("he")}'s proved a point.`, true);
+  if (x.k === "left") { news(res === "W" ? `Your players were fired up to face ${n}, who left you for ${opp.name}, and they beat ${P_("his")} side ${s}.` : res === "L" ? `${n} gets one over on ${P_("his")} old club: ${opp.name} win ${ga}–${gf}, despite your fired-up side.` : `Your fired-up side can't beat ${n}, who left you for ${opp.name}: ${s}.`, true); return; }
+  if (x.k === "sacked" || x.k === "walked") news(res === "L" ? `Revenge for ${n}: the manager you sacked beats you ${ga}–${gf} with ${opp.name}, and ${P_("he")} enjoys every second of it.` : res === "W" ? `${n}'s return ends in defeat: you beat ${P_("his")} ${opp.name} side ${s}. ${P_("He")} refuses to shake hands.` : `${n} and ${P_("his")} ${opp.name} side hold you ${s}. ${P_("He")} tells the press ${P_("he")}'s proved a point.`, true);
   else news(res === "L" ? `Your old player ${n} gets one over on his former club: ${opp.name} win ${ga}–${gf}. He doesn't celebrate.` : `${n} gets a warm welcome back, but ${pr(opp.coach, "his")} ${opp.name} side lose ${ga}–${gf}.`);
 }
 

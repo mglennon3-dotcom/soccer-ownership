@@ -112,7 +112,7 @@ const nearMe = c => c.lg === my().lg || (c.half === my().half && Math.abs(c.tier
 const BUILD_SQUEEZE = { sugar: 1, celebrity: .95, gambler: .95, crypto: .95, hostile: .95, multiclub: .9, meddler: .9, explayer: .88, dynasty: .88, moneyball: .85, local: .85, academy: .85, fanowned: .8, developer: .8, absentee: .75, stripper: .7 };
 const squeeze = c => c.build ? BUILD_SQUEEZE[(c.own || {}).style] ?? .85 : 1;
 // Every week, AI building work moves on, the same as yours.
-function boostWeek() { if (G.phase !== "season") return; for (const c of G.clubs) { if (c.bounceW) delete c.bounceW; else if (c.bounce > 0) c.bounce--; if (c.compl) delete c.compl; } }
+function boostWeek() { if (G.phase !== "season") return; for (const c of G.clubs) { if (c.bounceW) delete c.bounceW; else if (c.bounce > 0 && !--c.bounce) delete c.bounceWhy; if (c.compl) delete c.compl; } }
 function aiBuildWeek() { boostWeek(); for (const c of G.clubs) if (c.build && c.build.left != null && !c.gone && --c.build.left <= 0) aiMoveIn(c); }
 function aiMoveIn(c) {
   const b = c.build, old = c.cap; c.build = null; setHoney(c); if (b.kind) c.loc = locForMove(c, b.kind);
@@ -556,6 +556,8 @@ function coverSettle(role, fee) {  // fee: the buyout you've just paid (0 for a 
 function staffGoneMsg(s, role, x, comp) {
   addMsg({ type: "info", title: `${s.name} has left for ${x.name}`, body: `Your ${ROLES_STAFF[role].l.toLowerCase()} has joined ${x.name}. ${comp} The job is vacant: hire a replacement from the Staff page.`, go: "staff", goL: "Go to Staff" });
 }
+// (1.2.444) Your manager leaves for another club: he becomes their manager, and your players will want to beat him.
+function mgrLeft(s, role, x) { if (role !== "manager" || !x) return; mgrGone("left"); x.coach = { ...x.coach, name: s.name, g: sexOf(s), age: s.age, style: s.phil || x.coach.style, form: s.form || x.coach.form, tac: Math.max(x.coach.tac, s.at.tac || 50), dev: s.at.dev || x.coach.dev, ex: { k: "left", y: G.year } }; }
 const poachDeal = (s, offer) => Math.round(Math.max(offer || 0, s.wage * 1.3) / 1000) * 1000;
 DECIDE.poach = (m, i) => {
   const s = staffOf(m.data.role), x = CL(m.data.club); if (!s) return;
@@ -570,7 +572,7 @@ DECIDE.poach = (m, i) => {
     return;
   }
   if (i === 4) {  // (1.2.327) they pay the compensation for your replacement, if you hire one from another club
-    if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50);
+    if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50); mgrLeft(s, m.data.role, x);
     G.buyCover = { role: m.data.role, club: x.id, max: coverCap(m.data.comp), comp: m.data.comp, w: absWeek(), was: s.name };
     news(`${s.name} leaves for ${x.name}. They'll pay the compensation (up to ${money(G.buyCover.max)}) if you bring in a ${ROLES_STAFF[m.data.role].l.toLowerCase()} from another club; hire someone free and they pay ${money(m.data.comp)} instead.`, true);
     staffGoneMsg(s, m.data.role, x, `They'll pay the compensation (up to ${money(G.buyCover.max)}) if you bring in a replacement from another club, or ${money(m.data.comp)} if you hire someone free.`);
@@ -582,7 +584,7 @@ DECIDE.poach = (m, i) => {
     if (ask <= m.data.max) { m.data.comp = ask; i = 0; } else { news(`${x.name} won't pay ${money(ask)} for ${s.name} and pull out. ${s.name} stays, a little disappointed.`); trust(m.data.role, -2, null, "A move elsewhere falling through"); return; }
   }
   if (i === 2) i = 1;
-  if (i === 0) { if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; earn("sales", m.data.comp); x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50); news(`${s.name} leaves for ${x.name}. The club receives ${money(m.data.comp)}.`, true); staffGoneMsg(s, m.data.role, x, `The club receives ${money(m.data.comp)} in compensation.`); }
+  if (i === 0) { if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; earn("sales", m.data.comp); x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50); mgrLeft(s, m.data.role, x); news(`${s.name} leaves for ${x.name}. The club receives ${money(m.data.comp)}.`, true); staffGoneMsg(s, m.data.role, x, `The club receives ${money(m.data.comp)} in compensation.`); }
   else trust(m.data.role, x.tier < my().tier ? -6 : -2, x.tier < my().tier ? `is unhappy you blocked ${pr(s, "his")} move to ${x.name}.` : null, "You blocking a move elsewhere");
 };
 
@@ -824,7 +826,7 @@ function ssrTest(c) {
   if (isMine(c) || c.lg === my().lg) news(`${isMine(c) ? "You fail" : c.name + " fail"} the league's sustainability tests (${fails.join("; ")}): a spending limit until ${isMine(c) ? "you pass" : "they pass"} again, with no transfer fee that sales don't cover.`, isMine(c));
 }
 const ssrBound = c => c.ssrLim != null && c.ssrLim >= G.year;
-// A new manager's first four weeks: always a lift (1.2.443: it used to be a dip one time in four), bigger for some than others.
+// A new manager's first four weeks: a lift for AI clubs; for yours, mgrStart (stories.js) decides from why the last one went (1.2.444).
 const newBounce = (c, afterGames) => { c.bounce = 4; if (afterGames) c.bounceW = true;  // appointed after this week's games: the count starts next week
   c.bounceS = Math.round(rf(.6, 1.3) * 100) / 100; };
 /* A season's form for clubs other than yours: most years a little up or down, carrying a bit over from the last; now
