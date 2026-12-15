@@ -1341,6 +1341,7 @@ function seasonForecast(c = my()) {
   const ids = table(c.lg).map(r => r.id), aim = budgetAim(c), at = k => k === "top" ? 1 : k === "mid" ? Math.ceil(ids.length / 2) : ids.length;
   const pos = G.phase === "summer" || (G.phase === "season" && G.week < SEASON_WEEKS / 2) ? at(aim) : budgetAim2(c) === "now" ? ids.indexOf(c.id) + 1 : at(budgetAim2(c));
   const ventWeek = atHome(c) ? sum(Object.keys(c.fac.stadium.vent || {}), k => VENTURES[k].week ? VENTURES[k].week(c) : 0) : 0;
+  const fLeft = summer ? (G.friendlies || []).filter(f => f.w >= G.week && CL(f.opp)) : [];
   const rest = {
     "Gate, food & drink": home * perGame,
     "Partner club fees": (partnerFees(c) - netPaid("net")) / YEAR_TICKS() * W,
@@ -1349,6 +1350,8 @@ function seasonForecast(c = my()) {
     "Suites & ventures": suitesLet(c) * c.prices.suite / SEASON_WEEKS * se + ventWeek * W,
     "League merit money": G.phase === "playoffs" ? 0 : PRIZE_TOP[c.tier] * (1 - (pos - 1) / Math.max(1, ids.length)),
     "TV merit payment": G.phase === "playoffs" ? 0 : tvMerit(c.tier, pos, ids.length),
+    // (1.2.434) the friendlies you've arranged and not yet played: a home gate, or the fee an away one pays
+    "Friendlies arranged": summer ? sum(fLeft, f => f.home ? homeFriendly(CL(f.opp)).gate : f.fee || 0) : 0,
   };
   const out = {
     "Player wages": bill / YEAR_TICKS() * W, "Staff wages": staffBill(c) / YEAR_TICKS() * W,
@@ -1357,7 +1360,7 @@ function seasonForecast(c = my()) {
     "Transfer fees (spread over contracts)": sum(c.squad.map(P).concat((G.loanList || []).map(id => G.players[id]).filter(p => p && p.loan && p.loan.from === c.id)), p => Math.min(bookValue(p), amortPer(p) * W))
       + (windowAhead ? Math.max(0, c.budget.transfer - (c.spentT || 0) - pendFees()) / 3 * W / YEAR_TICKS() : 0),
     "Academy & scouting": (c.budget.acad + c.budget.scout) / YEAR_TICKS() * W, "Community foundation": (c.budget.comm || 0) / YEAR_TICKS() * W,
-    "Ground: rent, match-day staff, upkeep": home * (m.rent + m.ops) + (upkeep(c) - prePaid(c, "up")) / YEAR_TICKS() * W, "Utilities & insurance": (utilities(c) + bill * INSURE) / YEAR_TICKS() * W,
+    "Ground: rent, match-day staff, upkeep": home * (m.rent + m.ops) + (upkeep(c) - prePaid(c, "up")) / YEAR_TICKS() * W, "Ground hire for home friendlies": sum(fLeft.filter(f => f.home), f => homeFriendly(CL(f.opp)).fee || 0), "Utilities & insurance": (utilities(c) + bill * INSURE) / YEAR_TICKS() * W,
     // Deals agreed for January that you made yourself (club cash, outside the budgets): the fee, and his wages from then on.
     "Agreed signings for January": G.phase === "season" ? sum(incoming().filter(p => toMeWhen(p) === "jan" && !p.toMe.rec), p => p.toMe.fee / 3 * Math.max(0, SEASON_WEEKS - Math.max(G.week, JAN[0])) / YEAR_TICKS() + p.toMe.wage / YEAR_TICKS() * Math.max(0, SEASON_WEEKS - Math.max(G.week, JAN[0]))) : 0,
     "Away travel": away * TRAVEL[c.tier], "Feeder funding": (feederFunding() - netPaid("feed")) / YEAR_TICKS() * W, "Interest": Math.max(0, -c.cash) * .1 / YEAR_TICKS() * W + sum(G.loans || [], l => (l.rate || 0) * (l.left || 0)) / YEAR_TICKS() * W,
