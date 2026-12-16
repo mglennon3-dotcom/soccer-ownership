@@ -244,7 +244,7 @@ function headWeek(c) {
   // Too many seniors: he transfer-lists the least useful and waits for offers. Only a squad far too big at the end of
   // the window gets players released.
   const seniors = () => c.squad.map(P).filter(p => !p.acad && !p.loan);
-  const xi = new Set(pickXI(c).map(o => o.p.id)), spare = seniors().filter(q => !xi.has(q.id) && !q.keep && canSell(q)).sort((a, b) => a.ovr - b.ovr);
+  const xi = new Set(pickXI(c).map(o => o.p.id)), spare = seniors().filter(q => !xi.has(q.id) && !q.keep && !q.loan && canSell(q)).sort((a, b) => a.ovr - b.ovr);
   for (const p of spare.slice(0, Math.max(0, seniors().length - 26))) if (!p.list && coverOK(c, p)) { p.list = true; p.listBy = "rec"; news(`${s.name} transfer-lists ${p.name}.`); }
 
 }

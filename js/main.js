@@ -891,6 +891,8 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.461) one-off: a player on loan isn't on a transfer list (a stale flag showed as "listed by you") */
+  if (!G.loanTL461) { G.loanTL461 = true; for (const p of Object.values(G.players)) if (p && p.loan && p.list && !p.req) { p.list = false; delete p.listBy; delete p.askP; } }
   /* (1.2.459) one-off: Rhys Trevithick (Porthgwarra academy) retrained as a ball-winner, as asked */
   if (!G.rhys459 && G.club != null) { G.rhys459 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year >= 2035) Object.values(G.players).filter(p => p && p.club === G.club && p.name === "Rhys Trevithick" && p.pos === "DM" && p.style !== "BW").forEach(p => {
     const from = archetypeOf(p)[0], was = p.ovr; p.style = "BW"; p.restyled = { from, y: G.year }; delete p.rt; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));

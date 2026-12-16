@@ -84,7 +84,7 @@ function loanIn(p, from, share = .5, how) {
   if (G.acadOnly && !acadBack(p)) return false;  // (1.2.136) academy only: no loans in (1.2.256: except your own academy graduates)
   if (embargoed(my())) { news(`${p.name}'s loan is blocked: the club is under a transfer embargo.`, true); return false; }
   if (loanFull(my())) { news(`${p.name}'s loan falls through: you already have ${LOAN_MAX} players on loan, the most allowed.`, true); return false; }
-  const c = my(); logMove("loanin", p, { club: clubLabel(from), share, wage: p.wage, by: how || "you" }); p.loan = { from: from.id, to: c.id, share, neg: true }; p.unsettled = 0;
+  const c = my(); logMove("loanin", p, { club: clubLabel(from), share, wage: p.wage, by: how || "you" }); p.loan = { from: from.id, to: c.id, share, neg: true }; p.unsettled = 0; p.list = false; delete p.listBy; delete p.askP;  // (1.2.461) not on anyone's list while on loan
   from.squad = from.squad.filter(id => id !== p.id); c.squad.push(p.id); p.club = c.id; registerNew(p, c);
   (G.loanList ||= []).push(p.id);
   // (1.2.93) The new-signing card on the Office page, as for any signing.
@@ -115,7 +115,7 @@ function endLoans() {
    also borrow one instead of signing someone cheap (aiBorrow). */
 function aiLoanMove(p, from, to, share = Math.round(rf(.3, 1) * 20) / 20) {
   from.squad = from.squad.filter(id => id !== p.id); to.squad.push(p.id); p.club = to.id;
-  p.loan = { from: from.id, to: to.id, share, ai: true }; (G.loanList ||= []).push(p.id); capSquad(to, p);
+  p.loan = { from: from.id, to: to.id, share, ai: true }; p.list = false; delete p.listBy; delete p.askP; (G.loanList ||= []).push(p.id); capSquad(to, p);
   if (!from.abroad && !isMine(from)) from.loanOutW = (from.loanOutW || 0) + (p.wage || 0) * (1 - share);  // he still pays the rest
 }
 function aiLoans() {
