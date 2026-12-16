@@ -181,6 +181,8 @@ function xiWarnWeek() {
 }
 function seasonWeek() {
   const w = G.week;
+  // (1.2.454) Where the squad is tipped to finish, from the season's start (for an unexpected promotion).
+  if (G.club != null && (!G.tip || G.tip.y !== G.year)) try { G.tip = { y: G.year, exp: expectedPos(my()) }; } catch (e) { console.error("tip", e); }
   try { xiWarnWeek(); } catch (e) { console.error("xi warn", e); }
   for (const k of LG_KEYS) {
     const L = G.leagues[k];
@@ -407,7 +409,7 @@ function endSeason() {
   const f = mine.fin;
   if (G.history[0] && G.history[0].y === G.year && G.history[0].club === mine.name) G.history.shift();  // (a retried season's end: written once)
   G.history.unshift({ club: mine.name, obj: (G.objRes || []).map(o => (o.met ? "✓ " : "✗ ") + o.t), cups: [...Object.entries(G.cups || {}).map(([k, K]) => { if (K.win === G.club) return CUP_DEF[k].name + ": winners"; const last = K.log.filter(x => x.h === G.club || x.a === G.club).pop(); return last ? `${CUP_DEF[k].name}: ${last.r.toLowerCase()}` : null; }),
-    ...Object.values(G.cont || {}).map(K => { if (!K.teams.includes(G.club)) return null; if (K.win === G.club) return CONT[K.key].name + ": winners"; const r = K.ko.filter(R => R.ties.some(t => t.h === G.club || t.a === G.club)).pop(); return `${CONT[K.key].name}: ${r ? r.n.toLowerCase() : "group stage"}`; })].filter(Boolean), y: G.year, lg: report.lg, tier: report.tier, pos, size, pts: report.pts, up: wentUp, down: wentDown, po: G.po[report.lg] && G.po[report.lg].semis.flat().includes(G.club),
+    ...Object.values(G.cont || {}).map(K => { if (!K.teams.includes(G.club)) return null; if (K.win === G.club) return CONT[K.key].name + ": winners"; const r = K.ko.filter(R => R.ties.some(t => t.h === G.club || t.a === G.club)).pop(); return `${CONT[K.key].name}: ${r ? r.n.toLowerCase() : "group stage"}`; })].filter(Boolean), y: G.year, lg: report.lg, tier: report.tier, pos, size, exp: (G.obj && G.obj.y === G.year && G.obj.exp) || (G.tip && G.tip.y === G.year ? G.tip.exp : null), pts: report.pts, up: wentUp, down: wentDown, po: G.po[report.lg] && G.po[report.lg].semis.flat().includes(G.club),
     inc: ledgerIncome(f), cost: ledgerCosts(f), att: Math.round(avg(mine.att || [])), st: stHolders(mine), stp: mine.st && mine.st.y === G.year ? mine.st.price : null, fans: mine.fans, cash: mine.cash, mgr: mgr().name,
     top: seasonPlayers(mine).sort((a, b) => clubS(b, mine.id).g - clubS(a, mine.id).g)[0]?.name || "" });  // (1.2.239) for you only, those who left included achSeason(G.history[0], mine);
   if (ownType().subs) { const subs = Math.round(mine.fans * .4 * ownType().subs / 100) * 100; if (subs > 0) { earn("equity", subs); news(`The trust's members renew their subscriptions: ${money(subs)} for the club.`); } }

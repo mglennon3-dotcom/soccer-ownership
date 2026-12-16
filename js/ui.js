@@ -290,20 +290,36 @@ function checklist() {
 const avgRt = p => p && p.s && p.s.x && p.s.x[12] ? p.s.x[11] / p.s.x[12] : null;
 const rtCell = (p, d = 2) => { const v = avgRt(p); return v == null ? `<span class="muted">—</span>` : `<span class="${v >= 7 ? "good" : v < 6.2 ? "bad" : ""}" title="Average match rating this season, ${p.s.x[12]} game${p.s.x[12] > 1 ? "s" : ""}">${v.toFixed(d)}</span>`; };
 /* (1.2.353) Special seasons: two or more trophies in one season (a domestic double, a treble and so on), from the
-   club's whole history; those before you took over are marked. */
+   club's whole history; those before you took over are marked.
+   (1.2.454) Also: a promotion nobody tipped (the squad looked like a side well outside the promotion places, or, for
+   seasons before that was recorded, one that finished in the bottom half the year before), and a cup won as a massive
+   underdog (two divisions or more below the competition's top sides). Your seasons only for these two. */
+const promoSpots = lg => { const L = LEAGUES[lg]; return L ? Math.max(L.auto || 0, L.po ? L.po[1] : 0, 1) : 1; };
 function specialSeasons(c) {
   const LN = new Set(Object.values(LEAGUES).map(L => L.name)), CN = new Set(Object.values(CUP_DEF).map(D => D.name)), EN = new Set(Object.values(CONT).map(D => D.name)), by = {};
   for (const [y, n] of c.trophies || []) (by[y] ||= []).push(n);
-  return Object.entries(by).filter(([, T]) => T.length >= 2).map(([y, T]) => { const L = T.some(n => LN.has(n)), C = T.filter(n => CN.has(n)).length, E = T.filter(n => EN.has(n)).length;
+  const out = Object.entries(by).filter(([, T]) => T.length >= 2).map(([y, T]) => { const L = T.some(n => LN.has(n)), C = T.filter(n => CN.has(n)).length, E = T.filter(n => EN.has(n)).length;
     const name = L && C >= 2 && E ? (C >= 3 ? "The quintuple" : "The quadruple") : L && C && E ? "The treble" : L && C >= 3 ? "Domestic clean sweep" : L && C === 2 ? "Domestic treble" : L && C ? "Domestic double"
       : L && E ? "League and European double" : C >= 2 && E ? "Cup treble" : C && E ? "Cup and European double" : C >= 3 ? "Cup treble" : C === 2 ? "Domestic cup double" : `${T.length} trophies`;
-    return { y: +y, name, T }; }).sort((a, b) => b.y - a.y);
+    return { y: +y, name, T, ic: "🏆" }; });
+  if (isMine(c)) {
+    const H = (G.history || []).filter(h => h.club === c.name), at = y => H.find(h => h.y === y);
+    // A promotion nobody saw coming.
+    for (const h of H) { if (!h.up) continue; const spots = promoSpots(h.lg), prev = at(h.y - 1);
+      const why = h.exp ? (h.exp >= spots + 4 ? `tipped to finish ${ORD(h.exp)}` : null) : prev && prev.tier === h.tier && prev.size && prev.pos > prev.size / 2 ? `${ORD(prev.pos)} the season before` : null;
+      if (why) out.push({ y: h.y, name: h.pos === 1 ? "Champions from nowhere" : "Promotion against the odds", T: [`${LEAGUES[h.lg] ? LEAGUES[h.lg].name : "League"}: ${ORD(h.pos)}${h.pos > (LEAGUES[h.lg] || {}).auto ? " (via the play-offs)" : ""}`, why], ic: "📈" }); }
+    // A cup won as a massive underdog.
+    for (const [y, n] of c.trophies || []) { const D = Object.values(CUP_DEF).find(D => D.name === n), h = at(y); if (!D || !h) continue;
+      const gap = h.tier - Math.min(...D.tiers); if (gap < 2) continue; const b = (c.cupBeat || []).find(x => x.y === y && x.cup === n);
+      out.push({ y, name: gap >= 4 ? "The greatest cup shock" : gap >= 3 ? "A famous cup shock" : "Cup giant-killers", T: [`${n} winners from the ${TIER_NAME[h.tier] || `tier ${h.tier}`}`, ...(b && b.bt < h.tier ? [`beat ${b.name} (${TIER_NAME[b.bt] || `tier ${b.bt}`}) on the way`] : [])], ic: "⚔️" }); }
+  }
+  return out.sort((a, b) => b.y - a.y);
 }
 function specialSeasonsCard(c) {
   const S = specialSeasons(c), from = ownFrom(c);
   return `<section class="card"><div class="card-h"><h3>Special seasons</h3><span class="small muted">${S.length ? `${S.length} in the club's history` : ""}</span></div>
-    ${S.length ? S.map(x => `<div style="padding:4px 0"><div class="row between"><b>🏆 ${x.name}</b><span class="small muted">${seasonLabel(x.y)}${x.y < from ? " · before you" : ""}</span></div><p class="small muted">${x.T.map(esc).join(" · ")}</p></div>`).join("")
-      : `<p class="small muted">No doubles or trebles yet: win two trophies in the same season (the league and a cup, two cups, or one with a European trophy).</p>`}</section>`;
+    ${S.length ? S.map(x => `<div style="padding:4px 0"><div class="row between"><b>${x.ic} ${x.name}</b><span class="small muted">${seasonLabel(x.y)}${x.y < from ? " · before you" : ""}</span></div><p class="small muted">${x.T.map(esc).join(" · ")}</p></div>`).join("")
+      : `<p class="small muted">None yet: win two trophies in the same season, go up when nobody tipped you, or win a cup as a massive underdog.</p>`}</section>`;
 }
 /* (1.2.402) This season's club form: the hidden good or bad year every club has (a crisis at worst), plus a new
    manager's first weeks. Points on the match model, on both attack and defence. */
