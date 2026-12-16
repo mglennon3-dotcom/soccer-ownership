@@ -483,7 +483,8 @@ function answerBid(m, accept, auto) {
   if (!accept && m.keen && staysPut(p)) news(`${p.name} isn't bothered: he's staying to help get the club promoted.`);  // (1.2.303) a bid made before he gave his word
   else if (!accept && m.keen && p.dealY !== G.year) {
     if (deal) newDeal(p);
-    else if ((p.goPromise && G.year <= p.goPromise && bigClubFor(buyer) && !sellNextLive(p)) || (!auto && promisedSale(p) && (bigClubFor(buyer) || divLevel20(buyer) > divLevel20(my())))) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
+    else if (p.goPromise && !sellNextLive(p) && (G.year < p.goPromise || (G.phase === "summer" && G.year === p.goPromise && !bigClubFor(buyer)))) { /* (1.2.456) he's been promised a big club next summer: a bid turned down before then, or from a smaller club, doesn't trouble him */ }
+    else if ((p.goPromise && G.year === p.goPromise && G.phase === "summer" && bigClubFor(buyer) && !sellNextLive(p)) || (!auto && promisedSale(p) && (bigClubFor(buyer) || divLevel20(buyer) > divLevel20(my())))) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
     else if (sellNextLive(p) && !promisedSale(p)) { /* (1.2.296) an early bid turned down: he knows he goes in the summer */ }
     else { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4;
       // (1.2.234) He may hand in a transfer request, protected or not: far likelier the bigger the club he wanted (a

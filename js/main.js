@@ -889,6 +889,13 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.456) one-off, asked for: Porthgwarra's Jarell Kitson was promised a move if a big club came in next summer, but
+  // bids turned down before then upset him (a bug, now fixed). His grievances go, and the promise stands for next summer.
+  if (!G.kitson456 && G.club != null) { G.kitson456 = true; const c = my(); const p = c.name === "Porthgwarra FC" ? c.squad.map(P).find(q => q && q.name === "Jarell Kitson") : null;
+    if (p) { const byReq = p.req && listWho(p) === "req"; p.req = 0; if (byReq || p.list) p.list = false; delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; p.blocked = 0; p.unsettled = 0; p.payGrudge = 0; delete p.mgrGrief;
+      p.goPromise = G.phase === "summer" ? G.year : G.year + 1;
+      for (const m of G.inbox || []) if (!m.done && ["treq", "homeGo"].includes(m.key) && m.data && m.data.pid === p.id) { m.done = true; m.answer = "settled"; }
+      news(`${p.name} has settled: he knows he can go if a big club comes in next summer, as you promised.`); } }
   // (1.2.448) one-off, asked for: every other Crowther in the 2035 Porthgwarra save gets a new surname, everywhere it appears
   // (players, old boys, records, news). Each full name maps to one new name, so the same person stays the same person.
   if (!G.crow448 && G.club != null) { G.crow448 = true; const c = my();
