@@ -293,7 +293,8 @@ const rtCell = (p, d = 2) => { const v = avgRt(p); return v == null ? `<span cla
    club's whole history; those before you took over are marked.
    (1.2.454) Also: a promotion nobody tipped (the squad looked like a side well outside the promotion places, or, for
    seasons before that was recorded, one that finished in the bottom half the year before), and a cup won as a massive
-   underdog (two divisions or more below the competition's top sides). Your seasons only for these two. */
+   underdog (two divisions or more below the competition's top sides). Your seasons only for these two.
+   (1.2.455) And the season a new ground opened. */
 const promoSpots = lg => { const L = LEAGUES[lg]; return L ? Math.max(L.auto || 0, L.po ? L.po[1] : 0, 1) : 1; };
 function specialSeasons(c) {
   const LN = new Set(Object.values(LEAGUES).map(L => L.name)), CN = new Set(Object.values(CUP_DEF).map(D => D.name)), EN = new Set(Object.values(CONT).map(D => D.name)), by = {};
@@ -308,6 +309,10 @@ function specialSeasons(c) {
     for (const h of H) { if (!h.up) continue; const spots = promoSpots(h.lg), prev = at(h.y - 1);
       const why = h.exp ? (h.exp >= spots + 4 ? `tipped to finish ${ORD(h.exp)}` : null) : prev && prev.tier === h.tier && prev.size && prev.pos > prev.size / 2 ? `${ORD(prev.pos)} the season before` : null;
       if (why) out.push({ y: h.y, name: h.pos === 1 ? "Champions from nowhere" : "Promotion against the odds", T: [`${LEAGUES[h.lg] ? LEAGUES[h.lg].name : "League"}: ${ORD(h.pos)}${h.pos > (LEAGUES[h.lg] || {}).auto ? " (via the play-offs)" : ""}`, why], ic: "📈" }); }
+    // (1.2.455) A new home: each ground the club opened (a new build, a move, or a rebuild in place).
+    { const S = c.fac.stadium, G0 = [...(S.hist || []).map(h => ({ y: h.from, name: h.name, cap: h.cap })), ...(S.own && S.opened != null ? [{ y: S.opened, name: S.name, cap: S.cap }] : [])];
+      for (const g of G0) if (g.y != null && g.y >= (c.founded || 0) && !(g.y === c.founded && !(S.hist || []).length && g.y < ownFrom(c)))
+        out.push({ y: g.y, name: "A new home", T: [`${g.name} opens`, `${(g.cap || 0).toLocaleString("en-GB")} capacity`], ic: "🏟️" }); }
     // A cup won as a massive underdog.
     for (const [y, n] of c.trophies || []) { const D = Object.values(CUP_DEF).find(D => D.name === n), h = at(y); if (!D || !h) continue;
       const gap = h.tier - Math.min(...D.tiers); if (gap < 2) continue; const b = (c.cupBeat || []).find(x => x.y === y && x.cup === n);
@@ -319,7 +324,7 @@ function specialSeasonsCard(c) {
   const S = specialSeasons(c), from = ownFrom(c);
   return `<section class="card"><div class="card-h"><h3>Special seasons</h3><span class="small muted">${S.length ? `${S.length} in the club's history` : ""}</span></div>
     ${S.length ? S.map(x => `<div style="padding:4px 0"><div class="row between"><b>${x.ic} ${x.name}</b><span class="small muted">${seasonLabel(x.y)}${x.y < from ? " · before you" : ""}</span></div><p class="small muted">${x.T.map(esc).join(" · ")}</p></div>`).join("")
-      : `<p class="small muted">None yet: win two trophies in the same season, go up when nobody tipped you, or win a cup as a massive underdog.</p>`}</section>`;
+      : `<p class="small muted">None yet: win two trophies in the same season, go up when nobody tipped you, win a cup as a massive underdog, or open a new ground.</p>`}</section>`;
 }
 /* (1.2.402) This season's club form: the hidden good or bad year every club has (a crisis at worst), plus a new
    manager's first weeks. Points on the match model, on both attack and defence. */
