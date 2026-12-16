@@ -208,6 +208,7 @@ function seasonWeek() {
   if (w === JAN[0] || w === JAN[2]) { foreignLoans(); domesticLoanAsks(); }
   chargesWeek();
   // (1.2.151) Mid-season: the forecast stops using your pre-season budget and follows your position. A reminder to look.
+  if (G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) devReport(my(), true);  // (1.2.462) a mid-season development report
   if (G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) { const c = my(), F = seasonForecast(c);
     addMsg({ type: "info", title: "Mid-season: check the season forecast", body: `The forecast now follows where you are (${ord(F.pos)}) instead of your pre-season budget; you can change what it budgets for there. Projected result for the season: ${F.net < 0 ? "−" : "+"}${money(Math.abs(F.net))}.`, go: "fin", goSk: "fin", goSv: "budgets", goL: "Season forecast" }); }
   // In the Regional League's relegation places: a warning (dropping out of the pyramid ends the game).
@@ -1362,7 +1363,8 @@ function aiSign(c, pos, upgrade) {
    backwards. Compared with his rating at the end of last season, or when the game began in its first season.
    (1.2.302) And his potential: up or down (an arrow, as on his card: the true figure stays hidden; the line shows your
    staff's estimate now). A player whose rating held but whose potential moved gets a line of his own. */
-function devReport(c = my()) {
+/* (1.2.462) mid: the same report at the halfway point of the season, against the start of the season. */
+function devReport(c = my(), mid = false) {
   const ps = Object.values(G.players).filter(p => p && !p.retired && (p.club === c.id ? !(p.loan && p.loan.to === c.id) : p.loan && p.loan.from === c.id));
   const up = [], down = [], pot = []; let same = 0;
   for (const p of ps) { const last = (p.prog || []).filter(r => r[0] < G.year).pop(); if (!last && p.r0 == null) continue;
@@ -1374,8 +1376,8 @@ function devReport(c = my()) {
   if (!up.length && !down.length && !pot.length && !same) return;
   up.sort((x, y) => (y[2] - y[1]) - (x[2] - x[1]) || y[2] - x[2]); down.sort((x, y) => (x[2] - x[1]) - (y[2] - y[1]) || y[2] - x[2]); pot.sort((x, y) => y[6] - x[6] || y[2] - x[2]);
   const all = [...up, ...down, ...pot], pu = all.filter(r => r[6] > 0).length, pd = all.filter(r => r[6] < 0).length, any = all.length;
-  addMsg({ type: "devReport", title: any ? `Player development: ${up.length} improved, ${down.length} got worse${pu || pd ? ` · potential: ${[pu ? `${pu} up` : "", pd ? `${pd} down` : ""].filter(Boolean).join(", ")}` : ""}` : "Player development: no changes",
-    body: any ? `How your players' ratings changed over ${seasonLabel(G.year)}.${pu || pd ? ` Potential: ${pu} up, ${pd} down (your staff's estimate now in brackets).` : ""}` : `None of your players' ratings or potential changed over ${seasonLabel(G.year)}.`, up, down, pot, same, go: "squad" });
+  addMsg({ type: "devReport", title: any ? `${mid ? "Mid-season development" : "Player development"}: ${up.length} improved, ${down.length} got worse${pu || pd ? ` · potential: ${[pu ? `${pu} up` : "", pd ? `${pd} down` : ""].filter(Boolean).join(", ")}` : ""}` : `${mid ? "Mid-season development" : "Player development"}: no changes`,
+    body: any ? `How your players' ratings ${mid ? `have changed since the start of ${seasonLabel(G.year)}, halfway through` : `changed over ${seasonLabel(G.year)}`}.${pu || pd ? ` Potential: ${pu} up, ${pd} down (your staff's estimate now in brackets).` : ""}` : `None of your players' ratings or potential ${mid ? "have changed so far this season" : `changed over ${seasonLabel(G.year)}`}.`, up, down, pot, same, mid, go: "squad" });
 }
 function addMsg(m) { m.id = G.nextMsg++; m.y = G.year; m.w = whenLabel(); m.age = 0; G.inbox.unshift(m); if (G.inbox.length > 60) G.inbox.length = 60; return m; }
 const openDecisions = () => (sweepBids(), G.inbox).filter(m => (m.type === "bid" || m.type === "choice") && !m.done);
