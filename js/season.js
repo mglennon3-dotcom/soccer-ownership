@@ -1030,7 +1030,7 @@ const surname = p => p.name.split(" ").slice(1).join(" ");
 // 11-15, and a starting rating of 5-8 (a convert from another sport at the low end, the late bloomer at the top). Yours only.
 const findPot = () => Math.round(from20(clamp(13 + normal() * 1.3, 10.5, 16.5)));
 function inSeasonFind(force) {
-  const c = my(), lvl = c.fac.acad.lvl; if (!lvl || G.phase !== "season") return;
+  const c = my(), lvl = c.fac.acad.lvl; if (!lvl || (G.phase !== "season" && !force)) return;  // (1.2.458) a forced one can come in the summer
   // (1.2.457) The chance starts at about one every eight seasons and rises each week without one; after eight seasons'
   // worth of weeks (weeks 3-42, 40 a season) one is certain.
   if (!force) { if (G.findY === G.year || G.week < 3 || G.week > SEASON_WEEKS - 4) return;
