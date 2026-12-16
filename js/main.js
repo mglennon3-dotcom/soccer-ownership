@@ -889,6 +889,10 @@ function upgradeSave() {
       p.pot = Math.max(p.ovr, p.pot + (p.ovr - was)); if (p.ovr > (p.peak || 0)) p.peak = p.ovr;
       news(`Jimmy Hicks has settled into his new position: now rated ${r20(p.ovr)} as a winger (was ${r20(was)}).`, true); } } }
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
+  // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
+  // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  if (!G.find457 && G.club != null) { G.find457 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year >= 2035) G.findPend = true; }
+  if (G.findPend && G.phase === "season") { try { G.findY = 0; inSeasonFind(true); } catch (e) { console.error("find", e); } if (G.findY === G.year) { delete G.findPend; G.findWk = 2 * (SEASON_WEEKS - 6); } }
   // (1.2.456) one-off, asked for: Porthgwarra's Jarell Kitson was promised a move if a big club came in next summer, but
   // bids turned down before then upset him (a bug, now fixed). His grievances go, and the promise stands for next summer.
   if (!G.kitson456 && G.club != null) { G.kitson456 = true; const c = my(); const p = c.name === "Porthgwarra FC" ? c.squad.map(P).find(q => q && q.name === "Jarell Kitson") : null;

@@ -216,7 +216,7 @@ function seasonWeek() {
   if (w === JAN[0] - 2) expiringReminder(my());  // (1.2.291)
   if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
-  inSeasonFind(); eliteCap();
+  if (G.findPend) { G.findY = 0; inSeasonFind(true); if (G.findY === G.year) { delete G.findPend; G.findWk = 2 * (SEASON_WEEKS - 6); } } else inSeasonFind(); eliteCap();  // (1.2.457) a promised find
   if (w % 3 === 2) devTick(1 / 16);
   G.week++;
   if (G.week === JAN[0]) completeAgreed();  // the January window opens: sales agreed since the summer go through
@@ -1024,18 +1024,21 @@ function refFled(p) {
     ? [what, `came to Britain on his own after fleeing ${what}, a journey that took him most of a year. He lives with a foster family in the town now and is learning English fast`, `Came to Britain alone after fleeing ${what}; lives with a foster family`]
     : [what, `arrived in the town a few months ago with his mother and sisters, after the family fled ${what} with what they could carry`, `Arrived with his mother and sisters after the family fled ${what}`];
 }
-const FIND_RATE = 1 / (8 * (SEASON_WEEKS - 6)), FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty", "refugee"];
+const FIND_CERTAIN = 8 * (SEASON_WEEKS - 6), FIND_RATE = 1 / FIND_CERTAIN, FIND_KINDS = ["ballboy", "viral", "convert", "reject", "brother", "twins", "bloomer", "schools", "family", "penalty", "refugee"];
 const surname = p => p.name.split(" ").slice(1).join(" ");
 // (1.2.324) The same in every division, whatever the academy: a ceiling of about 13 (a Premier Division starter), mostly
 // 11-15, and a starting rating of 5-8 (a convert from another sport at the low end, the late bloomer at the top). Yours only.
 const findPot = () => Math.round(from20(clamp(13 + normal() * 1.3, 10.5, 16.5)));
 function inSeasonFind(force) {
   const c = my(), lvl = c.fac.acad.lvl; if (!lvl || G.phase !== "season") return;
-  if (!force && (G.findY === G.year || G.week < 3 || G.week > SEASON_WEEKS - 4 || R() >= FIND_RATE)) return;
+  // (1.2.457) The chance starts at about one every eight seasons and rises each week without one; after eight seasons'
+  // worth of weeks (weeks 3-42, 40 a season) one is certain.
+  if (!force) { if (G.findY === G.year || G.week < 3 || G.week > SEASON_WEEKS - 4) return;
+    const k = G.findWk = (G.findWk || 0) + 1; if (k < FIND_CERTAIN && R() >= FIND_RATE * (1 + k / FIND_CERTAIN)) return; }
   const room = 14 + lvl * 2 + (G.acadOnly ? 8 : 0) - c.squad.filter(id => P(id).acad).length; if (room <= 0) return;
   const bros = c.squad.map(P).filter(q => q && !q.acad && q.nat === "ENG" && q.age <= 30);
   const kinds = FIND_KINDS.filter(k => (k !== "brother" || bros.length) && (k !== "twins" || room >= 2) && (k !== "reject" || G.clubs.some(x => !x.abroad && x.tier === 1 && !isMine(x))));
-  const kind = force && kinds.includes(force) ? force : pick(kinds); G.findY = G.year;
+  const kind = force && kinds.includes(force) ? force : pick(kinds); G.findY = G.year; G.findWk = 0;
   const big = kind === "reject" ? pick(G.clubs.filter(x => !x.abroad && x.tier === 1 && !isMine(x)).sort((a, b) => b.rep - a.rep).slice(0, 6)) : null;
   const bro = kind === "brother" ? pick(bros) : null;
   const age = kind === "bloomer" ? 18 : kind === "convert" || kind === "reject" ? ri(16, 17) : kind === "ballboy" ? ri(15, 16) : ri(15, 17);
