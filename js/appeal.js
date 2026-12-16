@@ -11,7 +11,7 @@ const FACTOR_HELP = {
   fac: "The training ground (managers and players), the academy (youth managers) or the scouting budget (recruitment).",
   home: "Whether the club is in his part of the country. Players from abroad mind less if they're open to moving.",
   proj: "Your fortune, and whether the club is on the way up.", budget: "The budget he'd work with against what's normal in the division.",
-  squad: "For a manager: the quality of the squad and how it suits his style. For others: the club's current direction.",
+  squad: "For a manager: the quality of the squad and how it suits their style. For others: the club's current direction.",
   auto: "Whether you let your staff do their jobs. Every time you overrule them, word gets around.",
   vision: "Whether your vision for the club (Board page) matches his own ideas about how football should be played and run.",
 };

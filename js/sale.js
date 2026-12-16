@@ -28,7 +28,7 @@ function sellMyClub(o) {
 /* The club you leave becomes an ordinary AI club under its new owner. Loans and investors go with it. */
 function toAIClub(c, o) {
   const m = c.staff.manager;
-  c.coach = m ? { name: m.name, age: m.age, style: m.phil, form: m.form, tac: m.at.tac, dev: m.at.dev } : aiCoach(c.rep);
+  c.coach = m ? { name: m.name, g: sexOf(m), age: m.age, style: m.phil, form: m.form, tac: m.at.tac, dev: m.at.dev } : aiCoach(c.rep);
   c.cap = capacity(c); c.train = c.fac.train.lvl; c.acadLvl = c.fac.acad.lvl;
   c.own = newOwner(c, o.style); c.own.name = o.name; c.own.wealth = Math.max(c.own.wealth, o.amt * 3);
   c.lvl = clubStandard(c);

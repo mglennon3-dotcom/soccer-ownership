@@ -65,7 +65,7 @@ function pickQuestion(c) {
   const inj = c.squad.map(P).filter(p => p.inj && !p.acad).length;
   if (inj >= 5) qs.push({ key: "pressInj", q: `You've got ${inj} players injured. Is the squad deep enough?`, opts: ["We'll add cover", "We have the players to cope", "No comment"] });
   const last = (G.myRes || []).slice(-1)[0];
-  if (last && last.w >= G.week - 1 && last.res === "L" && last.ga - last.gf <= 1) qs.push({ key: "pressRef", q: "Your manager was furious with the referee. Do you back him?", opts: ["The decisions cost us the game", "We'll be writing to the league", "We move on: no excuses", "No comment"] });
+  if (last && last.w >= G.week - 1 && last.res === "L" && last.ga - last.gf <= 1) qs.push({ key: "pressRef", q: `Your manager was furious with the referee. Do you back ${pr(mgr(), "him")}?`, opts: ["The decisions cost us the game", "We'll be writing to the league", "We move on: no excuses", "No comment"] });
   if (c.mood < 30) qs.push({ key: "pressProtest", q: "Supporters protested outside the ground. What's your response?", opts: ["I hear them, and I'll put it right", "I'll meet the trust this week", "The plan won't change", "No comment"] });
   const expiring = c.squad.map(P).filter(p => !p.acad && p.yrs <= 1 && !p.loan).sort((a, b) => b.ovr - a.ovr)[0];
   if (expiring && r20(expiring.ovr) >= teamAvg20(c)) qs.push({ key: "pressContract", q: `${expiring.name} is into the last year of his contract. Will he sign a new one?`, opts: ["Talks are going well", "We want him to stay, and he knows it", "No player is bigger than the club", "No comment"], data: { pid: expiring.id } });
@@ -235,18 +235,18 @@ function ventWeek(c) {
 DECIDE.vent = (m, i) => {
   const c = my(), k = m.data.k[i], M = staffOf("manager"), mot = M && M.at ? M.at.mot : 40, xi = pickXI(c).map(o => o.p).filter(p => !p.acad).sort((a, b) => b.age - a.age);
   let title = "", body = "";
-  if (k === "pp") { moodHit(c, 1); bumpMedia(1); trust("manager", -2, null, "Criticising his players in public");
+  if (k === "pp") { moodHit(c, 1); bumpMedia(1); trust("manager", -2, null, `Criticising ${pr(M, "his")} players in public`);
     if (R() < .45 + mot / 400) { c.morale = clamp(c.morale + 6, 20, 95); title = "The players respond"; body = "Your words stung, and the squad have trained with a point to prove. The supporters liked the honesty."; }
     else { c.morale = clamp(c.morale - 4, 20, 95); const hurt = xi.slice(0, 2); for (const p of hurt) { p.unsettled = Math.max(p.unsettled || 0, 3); p.bond = (p.bond || 0) - 1; }
       title = "The dressing room isn't happy"; body = `Senior players resent being criticised in public${hurt.length ? `: ${hurt.map(p => p.name).join(" and ")} took it personally` : ""}. The supporters liked the honesty, though.`; } }
   else if (k === "pv") { if (R() < .6 + mot / 400) { c.morale = clamp(c.morale + 4, 20, 95); title = "A word in the dressing room"; body = "The players took it on board. There's a sharper edge in training."; }
     else { title = "A word in the dressing room"; body = "The players listened politely. Hard to say it changed much."; } }
   else if (k === "mp") { moodHit(c, 2); bumpMedia(2); trust("manager", -10, "is angry at being criticised in public.", "Being criticised in public");
-    if (R() < .3) { c.morale = clamp(c.morale + 3, 20, 95); title = `${M ? M.name : "The manager"} answers back on the pitch`; body = "Stung by your words, he's driven the players hard all week. The supporters approve of you holding him to account."; }
-    else { c.morale = clamp(c.morale - 2, 20, 95); title = "Tension at the top"; body = `${M ? M.name : "The manager"} is furious at being called out in public, and the players can feel the tension. The supporters approve of you holding him to account.`; } }
+    if (R() < .3) { c.morale = clamp(c.morale + 3, 20, 95); title = `${M ? M.name : "The manager"} answers back on the pitch`; body = `Stung by your words, ${pr(M, "he")}'s driven the players hard all week. The supporters approve of you holding ${pr(M, "him")} to account.`; }
+    else { c.morale = clamp(c.morale - 2, 20, 95); title = "Tension at the top"; body = `${M ? M.name : "The manager"} is furious at being called out in public, and the players can feel the tension. The supporters approve of you holding ${pr(M, "him")} to account.`; } }
   else if (k === "mv") { trust("manager", -3, null, "A private warning");
     if (R() < .5 + mot / 300) { c.morale = clamp(c.morale + 3, 20, 95); title = "Message received"; body = `${M ? M.name : "The manager"} took your private warning seriously, and has made changes in training.`; }
-    else { title = "Message received"; body = `${M ? M.name : "The manager"} heard you out. He thinks it's a blip.`; } }
+    else { title = "Message received"; body = `${M ? M.name : "The manager"} heard you out. ${pr(M, "He")} thinks it's a blip.`; } }
   if (title) addMsg({ type: "info", title, body });
 };
 
@@ -404,7 +404,7 @@ const CRISIS_FIX = {
     paid(c, 3, [`Put money in to steady the club (${money(crisisCost(c, 3))})`, "It settles most of it, for sure, and the fans like it."]),
     ["Restructure the board", "Two times in three it ends most of it; otherwise it drags on."]],
   "a manager who has lost the players": c => [
-    ["Back him: tell him to win them back", "One time in three he does. Sacking him (on the Staff page) clears it in full."],
+    [`Back ${pr(mgr(), "him")}: tell ${pr(mgr(), "him")} to win them back`, `One time in three ${pr(mgr(), "he")} does. Sacking ${pr(mgr(), "him")} (on the Staff page) clears it in full.`],
     ["Hold a clear-the-air meeting", "A small hit to morale now; half the time it ends most of it."]],
   "an injury-ravaged squad": c => [
     paid(c, 2, [`Spend on extra medical staff (${money(crisisCost(c, 2))})`, "It settles most of it, and every injured player is back a week or two sooner."]),
@@ -431,7 +431,7 @@ DECIDE.crisis = (m, i) => { const c = my(), o = (m.data.opts || [])[i]; if (!o) 
   else if (/^Bring in a specialist coaching team/.test(t)) { crisisPay(c, crisisCost(c, 2)); done(.65); }
   else if (/^Put money in/.test(t)) { crisisPay(c, crisisCost(c, 3)); moodHit(c, 3); done(.7); }
   else if (/^Restructure the board/.test(t)) { if (ok(.67)) done(.65); else fail("it drags on."); }
-  else if (/^Back him/.test(t)) { trust("manager", 4, "appreciates your backing.", "Your backing"); if (ok(.33)) done(.65); else fail("the players aren't convinced."); }
+  else if (/^Back (him|her)/.test(t)) { trust("manager", 4, "appreciates your backing.", "Your backing"); if (ok(.33)) done(.65); else fail("the players aren't convinced."); }
   else if (/^Spend on extra medical staff/.test(t)) { crisisPay(c, crisisCost(c, 2)); for (const p of c.squad.map(P)) if (p && p.inj > 0) p.inj = Math.max(1, p.inj - ri(1, 2)); done(.6); }
   else if (/^Ease off in training/.test(t)) done(.3);
   else if (/^A team-bonding trip/.test(t)) { crisisPay(c, crisisCost(c, 1)); done(.3); } };

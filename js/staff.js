@@ -219,7 +219,7 @@ function staffSummer() {
   // Rival managers age and retire too.
   for (const x of G.clubs) { if (x.gone || isMine(x) || !x.coach) continue; const co = x.coach; co.age = (co.age || ri(36, 62)) + 1;
     co.tac = clamp(rh(co.tac + (co.age < 45 ? rf(0, 2) : co.age < 57 ? rf(-1, 1) : -rf(.5, 2.5))), 5, 99); co.dev = clamp(rh(co.dev + (co.age < 45 ? rf(0, 1.5) : co.age < 57 ? rf(-1, 1) : -rf(.5, 2))), 5, 99);
-    if (co.age >= 70 || (co.age >= 60 && R() < (co.age - 59) * .1)) { aiMgrChange(x, "retired"); if (x.lg === c.lg) news(`${x.name}'s manager ${co.name} retires. ${x.coach.name} replaces him.`); } }
+    if (co.age >= 70 || (co.age >= 60 && R() < (co.age - 59) * .1)) { aiMgrChange(x, "retired"); if (x.lg === c.lg) news(`${x.name}'s manager ${co.name} retires. ${x.coach.name} replaces ${pr(co, "him")}.`); } }
 }
 
 /* ---------- your vision as owner ----------
@@ -271,7 +271,7 @@ function employerFor(rep) {
 function coachCands() {
   return G.clubs.filter(x => (!x.gone || x.abroad) && !isMine(x) && x.coach).map(x => {
     const co = x.coach, rep = clamp(Math.round(x.abroad ? x.rep : TIER_REP[x.tier] + (co.tac - 50) / 4 + 6), 3, 95), m = genStaff("manager", rep);
-    Object.assign(m, { name: co.name, age: co.age || m.age, phil: co.style, form: co.form, emp: x.id, coachOf: x.id });
+    Object.assign(m, { name: co.name, g: sexOf(co), age: co.age || m.age, phil: co.style, form: co.form, emp: x.id, coachOf: x.id });
     m.at.tac = co.tac; if (co.dev != null) m.at.dev = co.dev;
     return m;
   });

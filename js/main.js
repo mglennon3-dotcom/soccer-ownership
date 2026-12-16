@@ -558,7 +558,7 @@ function upgradeSave() {
   // (1.2.246) A one-off: your manager gets back the trust he lost this season and last over player sales.
   if (!G.mgrSaleBack && G.club != null) { G.mgrSaleBack = true; const s = staffOf("manager");
     if (s && s.tlog) { let back = 0; for (const e of s.tlog) if ((e.y === G.year || e.y === G.year - 1) && /first-choice players/.test(e.k) && e.d < 0) { back -= e.d; e.d = 0; }
-      if (back >= 1) { s.trust = clamp(s.trust + back, 0, 100); news(`${s.name} accepts that the players who left were too good to keep at this level: his trust in you recovers (+${Math.round(back)}).`); } } }
+      if (back >= 1) { s.trust = clamp(s.trust + back, 0, 100); news(`${s.name} accepts that the players who left were too good to keep at this level: ${pr(s, "his")} trust in you recovers (+${Math.round(back)}).`); } } }
   // (1.2.249) Lundy FC: Gareth Mulder switches to possession football in a 3-5-2 (the owner's request).
   if (!G.fixMulder && G.club != null && my().name === "Lundy FC") { const s = staffOf("manager"); if (s && s.name === "Gareth Mulder") { G.fixMulder = true; s.phil = "possession"; s.form = "3-5-2"; news(`${s.name} switches to possession football in a 3-5-2.`); } }
   // (1.2.257) One-off: Malcolm Gilmore (Lundy FC academy) becomes a central midfielder, a playmaker, at the same rating.
@@ -1452,7 +1452,7 @@ const CHANGE = {
   letgotick: el => { const p = P(+el.dataset.id); p.noRenew = el.checked || undefined; if (p.noRenew) p.keep = false; news(p.noRenew ? `${p.name} won't be offered a new contract: he leaves when his runs out this summer.` : `${p.name}'s contract: back to your staff's call.`); render(); saveGame(); },
   renewtick: el => { const p = P(+el.dataset.id); if (el.checked && promisedSale(p)) { el.checked = false; toast(`You promised ${p.name} you'd sell him this summer: you can't protect him.`); return; } p.keep = el.checked; if (p.keep) delete p.noRenew; if (p.keep && !p.req) { p.list = false; } news(p.keep ? `${p.name} will be offered a new contract when his runs out.` : `${p.name} is no longer marked to be kept.`); render(); saveGame(); },
 
-  youthcups: el => { G.youthCups = el.checked; news(el.checked ? "You tell the manager to give your high-potential youngsters the lesser cup games." : "The manager picks his strongest side in the cups again."); render(); saveGame(); },
+  youthcups: el => { G.youthCups = el.checked; news(el.checked ? "You tell the manager to give your high-potential youngsters the lesser cup games." : `The manager picks ${pr(mgr(), "his")} strongest side in the cups again.`); render(); saveGame(); },
   autoreg: el => { G.autoReg = el.checked; if (el.checked) { syncReg(); toast(windowOpen() ? "Your best 25 are registered." : "Your best 25 will be registered when the next window opens."); } render(); saveGame(); },
   starhunt: el => { G.starHunt = el.checked; toast(el.checked ? "Your head of recruitment may now chase stars on huge wages." : "Your head of recruitment will leave the stars alone."); render(); },
   price: el => { const c = my(), k = el.dataset.k, v = num(el);

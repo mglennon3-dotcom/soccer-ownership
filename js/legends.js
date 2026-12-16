@@ -118,7 +118,7 @@ function becomeStaff(p) {
   const role = brain > p.peak + 4 || ["CM", "DM", "CB"].includes(p.pos) && R() < .5 ? "manager" : R() < .5 ? "youth" : "recruit";
   const rep = clamp(Math.round(p.peak * .7 - 22 + legendOf.length * 4), 3, 90);
   const s = genStaff(role, rep);
-  s.name = p.name; s.age = clamp(p.age + ri(0, 2), 32, 45);
+  s.name = p.name; s.g = "m"; s.age = clamp(p.age + ri(0, 2), 32, 45);
   const base = k => clamp(rh(s.at[k] * .6 + (brain - 20) * .4 + normal() * 4), 5, 95);
   for (const k of Object.keys(s.at)) s.at[k] = base(k);
   if (role === "manager") s.at.mot = clamp(rh(s.at.mot + legendOf.length * 6), 5, 95);

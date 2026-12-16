@@ -325,7 +325,7 @@ function aiStyleCheck(c) {
   const sc = s => styleFit(xi, s) + .12 * xi.reduce((a, o) => { const k = archetypeOf(o.p); return a + (k ? (CHEM_STYLE[k[3]] || {})[s] || 0 : 0); }, 0);
   const cur = c.coach.style, best = Object.keys(STYLES).sort((a, b) => sc(b) - sc(a))[0];
   if (best !== cur && sc(best) - sc(cur) > .35 && R() < t / 20) { c.coach.style = best; G._styleSw = (G._styleSw || 0) + 1;
-    if (c.lg === my().lg) news(`${c.coach.name} changes ${c.name}'s style to ${STYLES[best].l.toLowerCase()}: it suits his squad better.`); }
+    if (c.lg === my().lg) news(`${c.coach.name} changes ${c.name}'s style to ${STYLES[best].l.toLowerCase()}: it suits ${pr(c.coach, "his")} squad better.`); }
   if (formStyle(c.coach.form, c.coach.style) < 0 || (formStyle(c.coach.form, c.coach.style) === 0 && R() < t / 40)) {
     const fs = Object.keys(FORM_STYLE).filter(f => formStyle(f, c.coach.style) > 0); if (fs.length && R() < .3 + t / 30) c.coach.form = pick(fs); }
 }

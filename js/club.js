@@ -642,8 +642,8 @@ function setPsize(k) {
   const c = my(), S = c.fac.stadium, cost = psizeCost(c); spend("pitch", cost); S.psize = k;
   news(`The pitch is marked out again: ${PSIZE[k].l.toLowerCase()} (${PSIZE[k].dim}), for ${money(cost)}.`, true);
   // The manager's view: does it suit the way he plays?
-  const m = staffOf("manager"); if (m) { const f = (PSIZE[k].m[m.phil] || 0); if (f > 0) trust("manager", 4, `likes the ${PSIZE[k].l.toLowerCase()} pitch: it suits his ${STYLES[m.phil].l.toLowerCase()} football.`);
-    else if (f < 0) trust("manager", -5, `isn't happy with the ${PSIZE[k].l.toLowerCase()} pitch: it works against his ${STYLES[m.phil].l.toLowerCase()} football.`); }
+  const m = staffOf("manager"); if (m) { const f = (PSIZE[k].m[m.phil] || 0); if (f > 0) trust("manager", 4, `likes the ${PSIZE[k].l.toLowerCase()} pitch: it suits ${pr(m, "his")} ${STYLES[m.phil].l.toLowerCase()} football.`);
+    else if (f < 0) trust("manager", -5, `isn't happy with the ${PSIZE[k].l.toLowerCase()} pitch: it works against ${pr(m, "his")} ${STYLES[m.phil].l.toLowerCase()} football.`); }
 }
 
 /* ---------- the pitch ----------

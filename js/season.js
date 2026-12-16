@@ -115,7 +115,7 @@ function youthTieAsk(c) {
     const lesser = k !== "NC" || !/quarter|semi|final/i.test(K.name || ""); if (G.youthCups && lesser) continue;
     (G.ytAsked ||= []).push(key); if (G.ytAsked.length > 20) G.ytAsked.shift();
     const m = mgr(), them = teamAvg20(opp), us = teamAvg20(c);
-    addChoice("ytie", `${D.name} ${(K.name || "").toLowerCase()}: ${opp.name}, ${gap} division${gap > 1 ? "s" : ""} below us`, `${t.h === c.id ? "At home" : "Away"} this week. ${opp.name} are in the ${TIER_NAME[opp.tier]}: their side is rated about ${them}, ours ${us}. ${m.name ? m.name : "The manager"} asks: should we rotate in the youngsters? He'd start our five highest-potential players 21 or under who aren't regulars, academy lads included.`,
+    addChoice("ytie", `${D.name} ${(K.name || "").toLowerCase()}: ${opp.name}, ${gap} division${gap > 1 ? "s" : ""} below us`, `${t.h === c.id ? "At home" : "Away"} this week. ${opp.name} are in the ${TIER_NAME[opp.tier]}: their side is rated about ${them}, ours ${us}. ${m.name ? m.name : "The manager"} asks: should we rotate in the youngsters? ${pr(m, "He")}'d start our five highest-potential players 21 or under who aren't regulars, academy lads included.`,
       ["Yes, give the youngsters a game", "No, play our strongest side"], { opp: opp.id, w: wk, comp: k }, 1);
   }
 }
@@ -1476,7 +1476,7 @@ function euroYouthAsk(c) {
     if (them > us - 3 || (G.ytAsked || []).includes(key)) continue;
     (G.ytAsked ||= []).push(key); if (G.ytAsked.length > 20) G.ytAsked.shift();
     const m = mgr();
-    addChoice("ytie", `${D.name} ${stage}: ${opp.name}, a side rated ${us - them} below ours`, `This week${opp.abroad ? `, ${opp.name} of ${countryOf(opp)}` : ""}: their side is rated about ${them}, ours ${us}. ${m.name ? m.name : "The manager"} asks: should we rotate in the youngsters? He'd start our five highest-potential players 21 or under who aren't regulars, academy lads included.`,
+    addChoice("ytie", `${D.name} ${stage}: ${opp.name}, a side rated ${us - them} below ours`, `This week${opp.abroad ? `, ${opp.name} of ${countryOf(opp)}` : ""}: their side is rated about ${them}, ours ${us}. ${m.name ? m.name : "The manager"} asks: should we rotate in the youngsters? ${pr(m, "He")}'d start our five highest-potential players 21 or under who aren't regulars, academy lads included.`,
       ["Yes, give the youngsters a game", "No, play our strongest side"], { opp: opp.id, w: G.week, comp: K.key }, 1);
   }
 }

@@ -256,7 +256,7 @@ function aiWalkouts() {
 }
 
 /* ---------- rival managers with history ---------- */
-function exMgrAdd(s, how) { if (!s) return; (G.exMgr ||= []).push({ name: s.name, age: s.age, style: s.phil, form: s.form, tac: s.at.tac, dev: s.at.dev, y: G.year, how }); if (G.exMgr.length > 12) G.exMgr.shift(); }
+function exMgrAdd(s, how) { if (!s) return; (G.exMgr ||= []).push({ name: s.name, g: sexOf(s), age: s.age, style: s.phil, form: s.form, tac: s.at.tac, dev: s.at.dev, y: G.year, how }); if (G.exMgr.length > 12) G.exMgr.shift(); }
 // A club hiring may take a manager you sacked (he wants to prove you wrong) or one of your old players (who knows you well).
 function rivalCoach(c, co) {
   if (G.club == null || isMine(c) || c.abroad) return co; const me = my(), near = Math.abs(c.tier - me.tier) <= 1;
@@ -264,11 +264,11 @@ function rivalCoach(c, co) {
   const sacked = (G.exMgr || []).filter(e => e.how !== "left" && !busy.has(e.name) && G.year - e.y <= 6 && e.age + (G.year - e.y) < 66 && Math.abs(e.tac - co.tac) < 22);
   if (sacked.length && near && R() < .35) { const e = pick(sacked); G.exMgr = G.exMgr.filter(x => x !== e);
     news(`${e.name}, the manager ${e.how === "walked" ? "who walked out on you" : "you sacked"} in ${e.y}, takes charge at ${c.name}. ${pr(e, "He")}'ll want to prove you wrong.`, true);
-    return { ...co, name: e.name, age: e.age + (G.year - e.y), style: e.style || co.style, form: e.form || co.form, tac: e.tac, dev: e.dev, ex: { k: e.how === "walked" ? "walked" : "sacked", y: e.y } }; }
+    return { ...co, name: e.name, g: sexOf(e), age: e.age + (G.year - e.y), style: e.style || co.style, form: e.form || co.form, tac: e.tac, dev: e.dev, ex: { k: e.how === "walked" ? "walked" : "sacked", y: e.y } }; }
   const ps = ((G.alum || {})[me.id] || []).filter(r => r.apps >= 120 && G.year - r.y >= 2 && G.year - r.y <= 20 && !busy.has(r.name));
   if (ps.length && near && R() < .12) { const r = pick(ps);
     news(`Your former player ${r.name} (${r.apps} games for the club) is the new manager of ${c.name}. He knows the place inside out.`, true);
-    return { ...co, name: r.name, age: ri(36, 50), ex: { k: "player", apps: r.apps } }; }
+    return { ...co, name: r.name, g: "m", age: ri(36, 50), ex: { k: "player", apps: r.apps } }; }
   return co;
 }
 // (1.2.444) A manager who left you for another job: your players are fired up to beat him (the edge is yours).

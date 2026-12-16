@@ -44,7 +44,7 @@ function objectivesCard() {
   }
   const L = clubTargetLevels();
   return `<section class="card summary"><div class="card-h"><h2>Set this season's targets</h2></div>
-    <p class="small muted" style="margin-bottom:10px">They're announced to the fans. Pick a level for each, or no target. The squad currently looks like a ${ord(expectedPos())}-place side; the manager will say if he thinks a league target is unrealistic.</p>
+    <p class="small muted" style="margin-bottom:10px">They're announced to the fans. Pick a level for each, or no target. The squad currently looks like a ${ord(expectedPos())}-place side; the manager will say if ${pr(mgr(), "he")} thinks a league target is unrealistic.</p>
     <div class="price-grid">${Object.entries(L).map(([k, v]) => `<label class="small"><b>${objLabel(k)}</b><select id="obj-${k}">${LVL_NAME.map((n, i) => `<option value="${i}">${i ? `${n}: ${OBJ[k].txt(v[i - 1])}` : n}</option>`).join("")}</select></label>`).join("")}</div>
     <p class="small muted" style="margin-top:8px">Meeting a harder target raises the club's standing and (for football and youth targets) wins more new supporters, the hardest most of all. Financial targets matter to the board, not the supporters (only real ruin, administration, turns the supporters against you); falling short costs more the further short you finish. Finishing where the squad suggested (or better) is never a failure in the league, and beating it counts in your favour.</p>
     <div class="row" style="margin-top:10px"><button class="btn primary" data-act="setobj">Announce targets</button></div></section>`;
@@ -663,7 +663,7 @@ function tacticsShape() {
   const inXI = new Set(xi.map(o => o.p.id)), avail = c.squad.map(P).filter(p => !inXI.has(p.id) && !p.inj && (!p.acad || p.age >= 17));
   const bench = benchFor(c, xi), out2 = c.squad.map(P).filter(p => p.inj || unsettledNow(p));
   const nf = nextFixture(), opp = nf ? CL(nf.h === c.id ? nf.a : nf.h) : null, oxi = opp ? pickXI(opp) : null;
-  const focusTxt = { youth: "Gives young players a chance: he picks promising youngsters over slightly better senior players.", results: "Picks the strongest side every week.", balanced: "Balances results and bringing players through." }[M.focus];
+  const focusTxt = { youth: `Gives young players a chance: ${pr(M, "he")} picks promising youngsters over slightly better senior players.`, results: "Picks the strongest side every week.", balanced: "Balances results and bringing players through." }[M.focus];
   return `<div class="grid2"><div class="stack">
     <section class="card"><div class="card-h"><h2>${formHTML(form, M.phil)}</h2><span class="small muted">${hired ? esc(M.name) + "'s side" : "Picked by the club captain: there's no manager"}</span></div>
       <div class="pitch" style="--club:${c.color};max-width:420px;margin:0 auto;aspect-ratio:68/112">${PITCH_LINES}${slots}</div>
@@ -687,11 +687,11 @@ function tacticsShape() {
       return `<section class="card"><div class="card-h"><h3>Next: ${esc(opp.name)}</h3><span class="small muted">they play ${esc(STYLES[os].l.toLowerCase())}</span></div>
       <p class="small">${e > 0 ? `<span class="good">The matchup favours us</span>: ${esc(MATCHUP_WHY[k] || "")}.` : e < 0 ? `<span class="bad">The matchup favours them</span>: ${esc(MATCHUP_WHY[k] || "")}. ${hired ? `${esc(M.name)} may change the plan for the game; the better his tactics, the likelier he is to see it and get it right.` : ""}` : "An even matchup of styles."}</p></section>`; })() : ""}
     <section class="card"><div class="card-h"><h3>Strength against the division</h3></div>${line("Attack", "a")}${line("Midfield", "m")}${line("Defence", "d")}
-      <p class="small muted" style="margin-top:6px">This eleven's ratings in their positions, as the match engine weighs them, against the average side in the ${LEAGUES[c.lg].name}. Morale, the manager's tactics and how well the squad suits his style come on top.</p></section>
+      <p class="small muted" style="margin-top:6px">This eleven's ratings in their positions, as the match engine weighs them, against the average side in the ${LEAGUES[c.lg].name}. Morale, the manager's tactics and how well the squad suits ${pr(mgr(), "his")} style come on top.</p></section>
     <section class="card"><div class="card-h"><h3>Your instructions</h3></div>
       <label class="small" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-act="youthcups" ${G.youthCups ? "checked" : ""}><span><b>Young players in the lesser cup games</b><br><span class="muted">In the League Cup, the National Trophy and the National Cup up to the quarter-finals, ${esc(M.name || "the manager")} plays your high-potential youngsters (21 or under, academy lads included) ahead of more experienced players.</span></span></label></section>
     <section class="card"><div class="card-h"><h3>Styles this squad would suit</h3></div>${styles.map(([k, S, f]) => `<div class="row between small" style="padding:3px 0"><span>${S.l}${k === M.phil ? ' <span class="chip xi">CURRENT</span>' : ""}</span><span>${fitText(f)}</span></div>`).join("")}
-      <p class="small muted" style="margin-top:6px">Judged on your whole first-team squad (not the academy). Worth knowing when you choose a manager: his style works best with a squad built for it.</p></section>
+      <p class="small muted" style="margin-top:6px">Judged on your whole first-team squad (not the academy). Worth knowing when you choose a manager: their style works best with a squad built for it.</p></section>
     ${opp ? `<section class="card"><div class="card-h"><h3>Next opponent</h3></div><p>${clubLink(opp)} <span class="muted small">${nf.h === c.id ? "home" : "away"} · week ${nf.w + 1}</span></p>
       <dl class="ledger" style="margin-top:6px"><dt>They play</dt><dd>${STYLES[opp.coach.style].l}, ${opp.coach.form}</dd><dt>Their side</dt><dd>${rating(avg(oxi.map(o => roleRating(o.p, o.slot))))}</dd><dt>Ours</dt><dd>${rating(avg(xi.map(o => roleRating(o.p, o.slot))))}</dd></dl></section>` : ""}
   </div></div>`;
