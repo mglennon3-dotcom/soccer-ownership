@@ -123,7 +123,7 @@ function aiLoans() {
   const dests = G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && x.tier <= 7);
   for (const c of G.clubs) { if (c.gone || c.abroad || isMine(c) || c.emb || seniors(c) < 22) continue;
     const xi = xiSet(c), ranked = c.squad.map(P).filter(q => q && !q.acad && !q.loan).sort((a, b) => b.ovr - a.ovr);
-    const cands = c.squad.map(P).filter(q => q && !q.loan && !xi.has(q.id) && q.inW !== windowId() && !freshBuy(q) && (q.acad ? q.age >= 18 && q.pot >= c.lvl - 4 : q.age <= 23 || (q.age <= 28 && ranked.indexOf(q) >= 20)));
+    const cands = c.squad.map(P).filter(q => q && !q.loan && !xi.has(q.id) && q.inW !== windowId() && !freshBuy(q) && (q.acad ? q.age >= 18 && q.pot >= c.lvl - 4 : q.age <= 23 || ranked.indexOf(q) >= 20));
     let n = 0;
     for (const p of cands.sort((a, b) => (b.pot - b.ovr) - (a.pot - a.ovr))) { if (n >= 3 || R() > (p.age <= 23 && p.pot >= p.ovr + 3 ? .6 : .3)) continue;
       const to = dests.filter(x => x !== c && Math.abs((x.lvl || 0) - p.ovr) <= 4 && seniors(x) < AI_MAX && !derbyLevel(c, x) && !loanFull(x));
@@ -135,7 +135,7 @@ function aiLoans() {
 function aiBorrow(c, pos, target) {
   if (c.abroad || c.emb || loanFull(c)) return false;
   const pool = []; for (const x of G.clubs) { if (x.gone || x.abroad || isMine(x) || x === c || derbyLevel(c, x)) continue;  /* (1.2.466) any English club, top flight included */ const xi = xiSet(x);
-    for (const id of x.squad) { const q = P(id); if (q && !q.loan && !q.acad && q.pos === pos && !xi.has(q.id) && q.age <= 27 && q.ovr >= target - 4 && q.ovr <= target + 4 && q.inW !== windowId() && !freshBuy(q)) pool.push([q, x]); } }
+    for (const id of x.squad) { const q = P(id); if (q && !q.loan && !q.acad && q.pos === pos && !xi.has(q.id) && q.ovr >= target - 4 && q.ovr <= target + 4 && q.inW !== windowId() && !freshBuy(q)) pool.push([q, x]); } }
   if (!pool.length) return false; const [q, x] = pool.sort((a, b) => b[0].ovr - a[0].ovr)[0]; aiLoanMove(q, x, c); return true;
 }
 // Your share of wages: a loanee in costs you his share; a player out on loan still costs you the rest.
@@ -201,7 +201,7 @@ function partnerWindow() {
     const x = CL(pt.id);
     if (!x || (x.gone && !x.abroad) || !aboveMe(x, c)) { net().partners = partners().filter(y => y !== pt); news(`The partnership with ${x ? x.name : "a partner"} lapses: they're no longer above you.`); continue; }
     const xi = new Set(pickXI(x).map(o => o.p.id));
-    const cands = x.squad.map(P).filter(p => !p.acad && !p.loan && p.age <= 23 && p.ovr >= myXI - 2 && lendsTo(p, c) && !xi.has(p.id)).sort((a, b) => b.pot - a.pot).slice(0, 2);
+    const cands = x.squad.map(P).filter(p => !p.acad && !p.loan && p.ovr >= myXI - 2 && lendsTo(p, c) && !xi.has(p.id)).sort((a, b) => b.pot - a.pot).slice(0, 2);
     for (const p of cands) if (!G.inbox.some(m => m.key === "pLoan" && !m.done && m.data.pid === p.id)) {
       const T = playerLoanTerms(p, x), share = T.min; T.no = false;  // the offer and his card agree
       addChoice("pLoan", `${clubLabel(x)} offer ${p.name} on loan`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}. You'd pay ${Math.round(share * 100)}% of his ${pw(p.wage)} wage (${pw(p.wage * share)}).`, ["Take him", "No thanks"], { pid: p.id, from: x.id, share }, 1);
@@ -382,7 +382,7 @@ function loanOffersWeek(c) {
     if (R() > .45) continue;
     // A player below every club's standard still finds a taker among the weakest clubs, as a squad player.
     const floor = Math.min(...G.clubs.filter(x => !x.gone && !isMine(x)).map(x => x.lvl)), hi = Math.max(p.ovr + 6, floor + 3);
-    const want = G.clubs.filter(x => (!x.gone || x.abroad) && !isMine(x) && x.lvl >= p.ovr - 8 && x.lvl <= hi && (x.abroad ? p.age <= 25 || R() < .3 : true));
+    const want = G.clubs.filter(x => (!x.gone || x.abroad) && !isMine(x) && x.lvl >= p.ovr - 8 && x.lvl <= hi);
     if (!want.length) continue;
     const x = pick(want), share = clamp(Math.round((.4 + (p.ovr - x.lvl + 4) * .05 + (x.abroad || x.tier <= 2 ? .2 : 0) + rf(-.1, .15)) * 10) / 10, .2, 1);
     addChoice("loanOffer", `${clubLabel(x)} want ${p.name} on loan`, `${x.abroad ? "A club abroad" : LEAGUES[x.lg].name}, standard about ${r20(x.lvl)}: he'd be playing at his level (rated ${r20(p.ovr)}). They'd take him to the end of the season and pay ${Math.round(share * 100)}% of his ${pw(p.wage)} wage; you'd pay ${pw(p.wage * (1 - share))}.`, ["Loan him", "No thanks"], { pid: p.id, club: x.id, share }, 1);
