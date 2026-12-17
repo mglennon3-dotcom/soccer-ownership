@@ -917,7 +917,7 @@ function aiPayReviews(c) {
 function breakSlump(p) {
   if (p.club === -2) return;
   // (1.2.273) Breakouts are rarer (about a third as often) and mostly small: a big jump is now a real rarity.
-  const r = R(), up = (p.age <= 27 ? .005 : p.age <= 31 ? .002 : .0005) * (p.ovr >= 80 ? .5 : 1), down = p.age >= 29 ? .03 + (p.age - 29) * .01 : .012;
+  const r = R(), up = (p.age <= 27 ? .005 : p.age <= 31 ? .002 : .0005) * (p.ovr >= 80 ? .5 : 1), down = p.age >= 29 ? .03 + (p.age - 29) * .01 : p.age <= 23 ? 0 : .012;  /* (1.2.477) no slumps at 23 and under */
   if (r < up || r < up + down) {
     // The swing is measured on the shown scale: up to three points either way (a 10 can become a 13 or a 7), and the
     // player's potential moves by the same amount.

@@ -132,12 +132,13 @@ function sonsWeek() {
 }
 
 /* ---------- career-defining injuries ---------- */
-const BIG_INJ = [["a ruptured cruciate ligament", 30, 45], ["a snapped Achilles tendon", 34, 50], ["a double leg break", 24, 38], ["a dislocated knee and torn cartilage", 22, 34]];
+/* (1.2.477) as long as in real life: 9-12 months (a dislocated knee 7-10) */
+const BIG_INJ = [["a ruptured cruciate ligament", 39, 52], ["a snapped Achilles tendon", 39, 52], ["a double leg break", 39, 52], ["a dislocated knee and torn cartilage", 30, 43]];
 const bigNews = p => p.club === G.club || oldBoy(p) || (G.favs || []).includes(p.id) || r20(p.ovr) >= 16;
 function bigInjury(p, c, wks) {
   if (p.acad || G.phase === "summer") return wks;
   const ch = (wks >= 13 ? .22 : .006) * (p.age >= 30 ? 1.5 : 1); if (R() > ch) return wks;
-  const [k, a, b] = pick(BIG_INJ), w = Math.max(wks, Math.round(ri(a, b) * (typeof medK === "function" ? medK("wks", c) : 1)));
+  const [k, a, b] = pick(BIG_INJ), w = Math.max(wks, Math.round(ri(a, b) * Math.max(.85, typeof medK === "function" ? medK("wks", c) : 1)));  /* (1.2.477) the best medical staff take 15% off at most */
   p.big = { y: G.year, k, wks: w, club: c.id, back: false }; (G.bigInj ||= []).push(p.id);
   if (bigNews(p) && !isMine(c)) news(`${oldBoy(p) ? "🎓 Academy old boy " : ""}${p.name} (${c.name}) suffers ${k}: he's out for about ${Math.round(w / 4.3)} months.`, oldBoy(p));
   else if (isMine(c)) news(`A huge blow: ${p.name} has suffered ${k}. He'll be out for about ${Math.round(w / 4.3)} months, and nobody can say yet whether he'll be the same player.`, true);
