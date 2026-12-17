@@ -556,7 +556,7 @@ const posTabHas = (k, p) => { k = posTabKey(k); const side = { LB: ["FB", "L"], 
 function pgSquad(loans, byPos) {  // loans: the Loans view (suggested, loan-listed, lent out, borrowed); byPos: the Positions view (1.2.103); otherwise the players' lists
   const c = my(), tab = byPos ? "pos" : loans ? (LOAN_TABS.includes(SUB.loans) ? SUB.loans : "sugloan") : (SUB.squad && SUB.squad !== "stats" && SUB.squad !== "pos" && !LOAN_TABS.includes(SUB.squad) ? SUB.squad : "first"), xi = new Set(pickXI(c).map(o => o.p.id));
   // Tabs: the first team, the academy, and three lists: protected (kept or not for sale), transfer-listed, loan-listed.
-  const SQT = { first: ["First team", p => !p.acad], acad: ["Academy", p => p.acad], prot: ["Protected", p => p.keep], nfs: ["Not for sale", p => p.nfs], tl: ["Transfer listed", p => p.list], ll: ["Loan listed", p => p.loanList], exp: ["Final year", p => !p.acad && !(p.loan && p.loan.to === c.id) && p.yrs <= 1], pos: ["By position", p => posTabHas(SUB.sqpos, p)] };
+  const SQT = { first: ["First team", p => !p.acad], acad: ["Academy", p => p.acad], prot: ["Protected", p => p.keep], nfs: ["Not for sale", p => p.nfs], tl: ["Transfer listed", p => p.list], ll: ["Loan listed", p => p.loanList], exp: ["Final year", p => !p.acad && !(p.loan && p.loan.to === c.id) && p.yrs <= 1], inj: ["Injured", p => p.inj > 0], pos: ["By position", p => posTabHas(SUB.sqpos, p)] };
   // Players you've lent out live at their loan clubs: listed separately.
   const outList = (G.loanList || []).map(id => G.players[id]).filter(p => p && p.loan && p.loan.from === c.id);
   SQT.out = ["Loaned out", () => false];
@@ -589,6 +589,8 @@ function pgSquad(loans, byPos) {  // loans: the Loans view (suggested, loan-list
       { k: "pos", l: "Pos", v: p => POS.indexOf(p.pos) * 1000 - p.ovr, f: p => `<span class="pos">${p.pos}</span>` },
       { k: "age", l: "Age", r: true, v: p => p.age, f: p => p.age },
       { k: "ovr", l: "Rating", v: p => p.ovr, f: p => rating(p.ovr) + ratingMove(p) },
+      ...(tab === "inj" ? [{ k: "injk", l: "Injury", left: true, v: p => injLabel(p), f: p => `<span class="small bad">${esc(injLabel(p).replace(/^(a|an) /, "").replace(/^./, x => x.toUpperCase()))}</span>${p.big && !p.big.back && p.big.wks >= p.inj ? '<br><span class="small muted">career-threatening</span>' : ""}` },
+        { k: "out", l: "Out", r: true, v: p => p.inj, f: p => `${p.inj} wk${p.inj === 1 ? "" : "s"}` }] : []),  /* (1.2.496) the Injured tab */
       ...(tab === "out" ? [{ k: "at", l: "On loan at", left: true, v: p => CL(p.club).name, f: p => `<span class="small">${esc(CL(p.club).name)}</span><br><span class="small muted">you pay ${Math.round((1 - p.loan.share) * 100)}%</span>` },
         { k: "recall", l: "", f: p => `<button class="btn sm" data-act="recall" data-id="${p.id}">Recall</button>` }] : []),
       ...(tab !== "acad" && tab !== "out" ? [{ k: "reg", l: "Reg.", v: p => regExempt(p) ? 1 : isReg(p, c) ? 2 : 0, f: p => regExempt(p) ? `<span class="small muted">U21</span>` : `<input type="checkbox" data-act="reg" data-id="${p.id}" ${isReg(p, c) ? "checked" : ""} ${windowOpen() ? "" : "disabled"} aria-label="Registered">` }] : []),
