@@ -443,6 +443,7 @@ function inboxCard(urgent) {
       const rows = T.map(o => done[o.t] ? `<p class="small muted">${esc(o.l)}: congratulated ${PRAISE_HOW[done[o.t]]}.</p>` : `<div class="row" style="gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap"><span class="small" style="min-width:90px">Congratulate ${esc(o.l)}</span><button class="btn sm" data-act="praise" data-id="${x.id}" data-t="${o.t}" data-how="private">Privately</button><button class="btn sm" data-act="praise" data-id="${x.id}" data-t="${o.t}" data-how="press">In the press</button></div>`).join("");
       return `<div class="decision"><div><b>${posHead(x.who && x.who.pid != null && G.players[x.who.pid])}${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${rows}${(x.praiseSay || []).map(t => `<p class="small good">${esc(t)}</p>`).join("")}<div class="row" style="margin-top:6px">${x.who && x.who.pid != null && G.players[x.who.pid] ? `<button class="btn sm" data-act="player" data-id="${x.who.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`; }
     if (x.type === "devReport") return devReportHTML(x);
+    if (x.type === "preview") return previewHTML(x);
     if (x.type === "objectives" && !x.rows) oldObjRows(x);  // a report written before reports were laid out
     return `<div class="decision"><div><b>${posHead(x.pid && G.players[x.pid])}${escR(x.title)}</b></div>${x.rows ? msgRows(x) : `<p class="small">${escR(x.body || "")}</p>`}${x.acadNew && G.players[x.pid] && G.players[x.pid].club === G.club ? myPlayerLine(G.players[x.pid]) : ""}<div class="row" style="margin-top:6px">${x.recap && x.my === G.year && (G.myRes || [])[x.mrep] ? `<button class="btn sm" data-act="matchrep" data-i="${x.mrep}">Match report</button>` : ""}${x.go ? `<button class="btn sm" data-act="page" data-p="${x.go}"${x.goSk ? ` data-sk="${x.goSk}" data-sv="${x.goSv}"` : ""}>${esc(x.goL || "Go")}</button>` : ""}${/^Long-term injury/.test(x.title || "") ? `<button class="btn sm" data-act="page" data-p="tactics" data-sk="tactics" data-sv="depth">Depth chart</button>` : ""}${x.pid && G.players[x.pid] ? `<button class="btn sm" data-act="player" data-id="${x.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
   }).join("")}</div></section>`;
@@ -1796,6 +1797,24 @@ function squadStats(c, ps, xi) {
 // A report laid out as a table (targets): each row [what, level, result, met?], then a summary line.
 // (1.2.301) The end-of-season development report: one line a player, tap the name for his card. (1.2.302) With his
 // potential: an arrow if it moved, and your staff's estimate now.
+/* (1.2.473) The season preview: each list the clubs (or players) most likely, with the chance in the 2,000 runs. */
+function previewHTML(x) {
+  const L = x.lg, pct = v => v >= .995 ? ">99%" : v < .005 ? (v > 0 ? "<1%" : "0%") : `${Math.round(v * 100)}%`;
+  const nm = id => { const c = CL(id); return c ? `${id === G.club ? "<b>" : ""}${esc(c.name)}${c.abroad ? ` <span class="muted">(${esc(countryOf(c))})</span>` : ""}${id === G.club ? "</b>" : ""}` : "?"; };
+  const line = (l, r, me) => `<div class="row between small" style="padding:3px 0;border-top:1px solid var(--line, rgba(127,127,127,.2));gap:8px;flex-wrap:nowrap${me ? ";background:rgba(212,175,55,.12)" : ""}"><span style="flex:1;min-width:0">${l}</span><span class="num" style="white-space:nowrap">${r}</span></div>`;
+  const sec = (h, rows) => rows.length ? `<div class="small" style="font-weight:600;margin-top:10px">${h}</div>${rows.join("")}` : "";
+  const list = (k, n, extra) => { const S = L.clubs.filter(c => c[k] > 0).sort((a, b) => b[k] - a[k]), top = S.slice(0, n), me = L.clubs.find(c => c.id === G.club);
+    return [...top.map(c => line(nm(c.id), pct(c[k]), c.id === G.club)), ...(extra && me && !top.includes(me) ? [line(`${nm(me.id)} <span class="muted">(expected ${ord(Math.max(1, Math.round(me.pos)))})</span>`, pct(me[k]), true)] : [])]; };
+  const up = L.auto || L.po ? sec(`Promotion${L.po ? ` (top ${L.auto}${L.auto ? " automatically, " : ""}${ord(L.po[0])}–${ord(L.po[1])} in the play-offs)` : ` (top ${L.auto})`}`, list("up", 6, true)) : "";
+  const dn = L.dn ? sec(`Relegation (bottom ${L.dn}${L.tier === 7 ? (G.noDrop ? "; this career has no relegation for you from here" : ", out of the pyramid") : ""})`, list("down", 5, true)) : "";
+  const boot = sec("Golden boot", L.boot.map(b => { const p = G.players[b.pid]; return line(`${p ? `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>` : "?"} <span class="muted">${p ? p.pos : ""} · ${esc((CL(b.club) || {}).short || "")} · about ${Math.round(b.g)} goals</span>`, pct(b.win), b.club === G.club); }));
+  const eu = (x.eu || []).map(E => { const top = E.clubs.slice(0, 6), me = E.clubs.find(c => c.id === G.club);
+    return sec(`${esc(E.name)}: favourites`, [...top.map(c => line(nm(c.id), pct(c.win), c.id === G.club)), ...(me && !top.includes(me) ? [line(`${nm(me.id)} <span class="muted">(${ord(E.clubs.indexOf(me) + 1)} favourites)</span>`, pct(me.win), true)] : [])]); }).join("");
+  return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>
+    ${sec(`${esc(L.name)}: title`, list("champ", 5, true))}${up}${dn}${boot}${eu}
+    <p class="small muted" style="margin-top:8px">Each season played out 2,000 times on the clubs' current strength: chances, not certainties.</p>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
+}
 function devReportHTML(x) {
   const chg = (a, b) => a === b ? `${b} <span class="muted">=</span>` : `${a} → <b>${b}</b> <span class="${b > a ? "good" : "bad"}">${b > a ? "+" : "−"}${Math.abs(b - a)}</span>`;
   const line = ([id, a, b, nm, pos, age, dp]) => { const p = G.players[id], gone = !p || p.retired;

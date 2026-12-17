@@ -184,6 +184,7 @@ function seasonWeek() {
   // (1.2.454) Where the squad is tipped to finish, from the season's start (for an unexpected promotion).
   if (G.club != null && (!G.tip || G.tip.y !== G.year)) try { G.tip = { y: G.year, exp: expectedPos(my()) }; } catch (e) { console.error("tip", e); }
   try { xiWarnWeek(); } catch (e) { console.error("xi warn", e); }
+  if (w === 0 && G.club != null && !(G.inbox || []).some(m => m.type === "preview" && m.y === G.year)) try { seasonPreview(); } catch (e) { console.error("preview", e); }  // (1.2.473) before the first games
   for (const k of LG_KEYS) {
     const L = G.leagues[k];
     // Games postponed last week (frost, snow) are played first; some go off again.
@@ -1607,4 +1608,68 @@ function achSeason(h, c) {
   if (h.pts >= 100) ach(`pts100.${h.y}`, `A 100-point season`, `${h.pts} points.`); else if (prev.length && prev.every(x => h.pts > x.pts)) ach(`pts.${h.y}`, `Club-record points: ${h.pts}`, `More than in any season before.`);
   const homes = c.att || []; if (homes.length >= 10 && homes.every(a => a >= capacity(c) * .995)) ach(`sellout.${h.y}`, `Sold out all season`, `Every home game full.`);
   if (h.inc > h.cost && !prev.some(x => x.inc > x.cost)) ach("firstProfit", `The club's first profitable season`, `${money(h.inc - h.cost)} in profit.`);
+}
+
+/* ---------- (1.2.473) The season preview ----------
+   Week 1: the bookmakers' view of your division (title, promotion, relegation, the golden boot) and of any European
+   competition you're in. Each is the season played out 2,000 times on the clubs' current strength (each side's best
+   eleven, as the match engine rates it), with the luck of the match engine's goals: favourites, not certainties. The
+   simulation uses its own dice, so it doesn't change what actually happens. */
+const PREV_N = 2000;
+const prevPois = l => { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; };
+function prevSide(c) { const xi = pickXI(c), t = teamPower(c, xi), b = clubBoost(c); return { atk: t.atk + b, def: t.def + b, xi }; }
+const prevLam = (A, B, adv) => Math.min(3.5, 1.3 * Math.exp(.065 * (A.atk - B.def + adv)));
+// A single game (or a tie) settled on a neutral ground: penalties a coin toss.
+function prevGame(A, B, adv) { const x = prevPois(prevLam(A, B, adv)), y = prevPois(prevLam(B, A, -adv)); return x === y ? (Math.random() < .5 ? 0 : 1) : x > y ? 0 : 1; }
+function prevTie(A, B) { const x = prevPois(prevLam(A, B, 2)) + prevPois(prevLam(A, B, -2)), y = prevPois(prevLam(B, A, -2)) + prevPois(prevLam(B, A, 2)); return x === y ? (Math.random() < .5 ? 0 : 1) : x > y ? 0 : 1; }
+// His share of his side's goals, as the match engine hands them out (position, style, formation, finishing).
+function prevShares(c, xi) {
+  const md = chModOf(c), w0 = { ST: 5, W: 3, AM: 3, CM: 1.3, DM: .5, FB: .5, CB: .7, GK: 0 };
+  const ws = xi.map(o => w0[o.slot] * ((md.sh || {})[o.slot] ?? 1) * Math.pow((o.p.at.fin || 30) / 50, 1.5)), tot = ws.reduce((a, b) => a + b, 0) || 1;
+  return xi.map((o, i) => [o.p, Math.min(ws[i], .35 / .65 * (tot - ws[i])) / tot]);
+}
+function previewLeague(lg) {
+  const L = LEAGUES[lg], ids = G.leagues[lg].clubs.slice(), n = ids.length, S = ids.map(id => prevSide(CL(id)));
+  const lam = ids.map((_, i) => ids.map((_, j) => i === j ? null : [prevLam(S[i], S[j], 2), prevLam(S[j], S[i], -2)]));
+  const top = [], up = Array(n).fill(0), down = Array(n).fill(0), champ = Array(n).fill(0), posSum = Array(n).fill(0);
+  // The golden boot: the likeliest scorers (by share of an average side's goals), followed through every run.
+  const sh = ids.flatMap((id, i) => prevShares(CL(id), S[i].xi).map(([p, s]) => ({ p, s, i }))).sort((a, b) => b.s - a.s).slice(0, 30);
+  const boot = new Map(sh.map(o => [o.p.id, { ...o, w: 0, g: 0 }]));
+  const auto = L.auto || 0, po = L.po, dn = L.down || 0;
+  for (let s = 0; s < PREV_N; s++) {
+    const pts = ids.map(id => -(CL(id).ded || 0)), gd = Array(n).fill(0), gf = Array(n).fill(0);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) { const [a, b] = lam[i][j], x = prevPois(a), y = prevPois(b);
+      gf[i] += x; gf[j] += y; gd[i] += x - y; gd[j] += y - x; if (x > y) pts[i] += 3; else if (x < y) pts[j] += 3; else { pts[i]++; pts[j]++; } }
+    const ord = ids.map((_, i) => i).sort((a, b) => pts[b] - pts[a] || gd[b] - gd[a] || Math.random() - .5);
+    ord.forEach((i, k) => { posSum[i] += k + 1; if (k >= n - dn) down[i]++; if (k < auto) up[i]++; }); champ[ord[0]]++;
+    if (po) { const q = ord.slice(po[0] - 1, po[1]); if (q.length === 4) { const a = prevTie(S[q[0]], S[q[3]]) ? q[3] : q[0], b = prevTie(S[q[1]], S[q[2]]) ? q[2] : q[1]; up[prevGame(S[a], S[b], 0) ? b : a]++; } }
+    let best = null, bg = -1; for (const o of boot.values()) { const g = prevPois(o.s * gf[o.i] * .88); o.g += g; if (g > bg || (g === bg && Math.random() < .5)) { bg = g; best = o; } } if (best) best.w++;
+  }
+  const pc = v => v / PREV_N;
+  return {
+    lg, name: L.name, n, auto, po, dn, tier: L.tier,
+    clubs: ids.map((id, i) => ({ id, champ: pc(champ[i]), up: pc(up[i]), down: pc(down[i]), pos: posSum[i] / PREV_N })),
+    boot: [...boot.values()].map(o => ({ pid: o.p.id, club: ids[o.i], win: pc(o.w), g: o.g / PREV_N })).sort((a, b) => b.win - a.win || b.g - a.g).slice(0, 5),
+  };
+}
+function previewCont(K) {
+  const ids = [...new Set([...K.teams, ...K.groups.flat()])], S = new Map(ids.map(id => [id, prevSide(CL(id))])), win = new Map(ids.map(id => [id, 0]));
+  for (let s = 0; s < PREV_N; s++) {
+    const first = [], second = [];
+    for (const grp of K.groups) { const pts = new Map(grp.map(id => [id, 0])), gd = new Map(grp.map(id => [id, 0]));
+      for (const h of grp) for (const a of grp) if (h !== a) { const x = prevPois(prevLam(S.get(h), S.get(a), 2)), y = prevPois(prevLam(S.get(a), S.get(h), -2));
+        gd.set(h, gd.get(h) + x - y); gd.set(a, gd.get(a) + y - x); if (x > y) pts.set(h, pts.get(h) + 3); else if (x < y) pts.set(a, pts.get(a) + 3); else { pts.set(h, pts.get(h) + 1); pts.set(a, pts.get(a) + 1); } }
+      const o = grp.slice().sort((a, b) => pts.get(b) - pts.get(a) || gd.get(b) - gd.get(a) || Math.random() - .5); first.push(o[0]); if (o[1] != null) second.push(o[1]); }
+    let left = shuffle([...first, ...second]);
+    while (left.length > 2) { const nx = []; for (let i = 0; i + 1 < left.length; i += 2) nx.push(prevTie(S.get(left[i]), S.get(left[i + 1])) ? left[i + 1] : left[i]); left = shuffle(nx); }
+    const w = left.length === 2 ? left[prevGame(S.get(left[0]), S.get(left[1]), 0)] : left[0]; if (w != null) win.set(w, win.get(w) + 1);
+  }
+  return { key: K.key, name: CONT[K.key].name, clubs: ids.map(id => ({ id, win: win.get(id) / PREV_N })).sort((a, b) => b.win - a.win) };
+}
+function seasonPreview() {
+  const c = my(); if (!c || !G.leagues[c.lg]) return;
+  const lg = previewLeague(c.lg), eu = Object.values(G.cont || {}).filter(K => K.teams.includes(c.id)).map(previewCont);
+  const me = lg.clubs.find(x => x.id === c.id), fav = lg.clubs.slice().sort((a, b) => b.champ - a.champ)[0];
+  addMsg({ type: "preview", title: `Season preview: ${lg.name}${eu.length ? ` and the ${eu.map(e => e.name).join(" and ")}` : ""}`,
+    body: `${CL(fav.id).name} are favourites for the title. The bookmakers expect ${c.name} to finish about ${ord(Math.max(1, Math.round(me.pos)))}.`, lg, eu });
 }
