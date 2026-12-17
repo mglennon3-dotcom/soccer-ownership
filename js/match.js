@@ -791,10 +791,10 @@ const LONG_INJ = 6;  // weeks out that make an injury long-term (the insurance p
 function injuryCheck(p, pq) {
   const c = CL(p.club), tl = isMine(c) ? c.fac.train.lvl : c.train, surf = pq != null && pq < 60 ? 1 + (60 - pq) / 50 : 1;
   if (R() < .011 * (1.3 - tl * .05) * surf * (G.phase === "season" && inEurope(c) ? 1.25 : 1) * medK("inj", c)) {
-    let wks = Math.max(1, Math.round((R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30)) * medK("wks", c))); const wasXI = isMine(c) && pickXI(c).some(o => o.p === p); wks = bigInjury(p, c, wks); p.inj = wks; p.injT = wks;
-    if (isMine(c)) { const bill = wks >= 5 ? medBill(c, wks) : 0; if (bill) spend("medical", bill); news(`${p.name} is injured and out for ${wks} week${wks > 1 ? "s" : ""}${bill ? `: treatment costs ${money(bill)}` : ""}.`, wks >= 8);
+    let wks = Math.max(1, Math.round((R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30)) * medK("wks", c))); const wasXI = isMine(c) && pickXI(c).some(o => o.p === p); wks = bigInjury(p, c, wks); p.inj = wks; p.injT = wks; injSet(p, p.big && p.big.y === G.year && p.big.wks === wks && !p.big.back ? p.big.k : null); const ik = p.injK[0];
+    if (isMine(c)) { const bill = wks >= 5 ? medBill(c, wks) : 0; if (bill) spend("medical", bill); news(`${p.name} is injured (${ik}) and out for ${wks} week${wks > 1 ? "s" : ""}${bill ? `: treatment costs ${money(bill)}` : ""}.`, wks >= 8);
       // (1.2.92) A long-term injury (six weeks or more): an inbox alert.
       if (wks >= LONG_INJ) { const starter = wasXI, left = G.phase === "season" ? SEASON_WEEKS - G.week : null;
-        addMsg({ type: "info", pid: p.id, title: `Long-term injury: ${p.name} out for ${wks} weeks`, body: `${p.name} (${POS_NAME[p.pos].toLowerCase()}, ${p.age}, rated ${r20(p.ovr)}${starter ? ", a first-choice starter" : ""}) is out for about ${wks} weeks${left != null && wks >= left ? ", which is the rest of the season" : ""}.${bill ? ` Treatment costs ${money(bill)}.` : ""} The insurance pays 70% of his wages from the fifth week out.` }); } }
+        addMsg({ type: "info", pid: p.id, title: `Long-term injury: ${p.name} out for ${wks} weeks`, body: `${p.name} (${POS_NAME[p.pos].toLowerCase()}, ${p.age}, rated ${r20(p.ovr)}${starter ? ", a first-choice starter" : ""}) has ${ik} and is out for about ${wks} weeks${left != null && wks >= left ? ", which is the rest of the season" : ""}.${bill ? ` Treatment costs ${money(bill)}.` : ""} The insurance pays 70% of his wages from the fifth week out.` }); } }
   }
 }

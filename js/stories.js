@@ -133,6 +133,18 @@ function sonsWeek() {
 
 /* ---------- career-defining injuries ---------- */
 /* (1.2.477) as long as in real life: 9-12 months (a dislocated knee 7-10) */
+/* (1.2.495) What the injury is, by how long he's out. p.injK = [name, weeks] is kept with the injury it names (p.injT);
+   an injury from before this was kept is named from its length (the same name every time for that player). */
+const INJ_NAMES = [[2, ["a dead leg", "a tight hamstring", "a calf strain", "a twisted ankle", "a bruised knee", "a tight groin"]],
+  [4, ["a hamstring strain", "a sprained ankle", "a groin strain", "a calf tear", "a thigh strain", "a hip flexor strain"]],
+  [8, ["a torn hamstring", "ankle ligament damage", "a knee ligament sprain", "a torn thigh muscle", "a cracked rib", "a back injury"]],
+  [16, ["a broken foot", "a torn knee ligament", "a stress fracture in his foot", "a broken ankle", "a torn calf muscle", "a broken metatarsal"]],
+  [99, ["a broken leg", "knee cartilage surgery", "a broken ankle that needed surgery", "a torn hamstring tendon that needed surgery", "a fractured kneecap"]]];
+const injName = (wks, seed) => { const L = (INJ_NAMES.find(b => wks <= b[0]) || INJ_NAMES[INJ_NAMES.length - 1])[1]; return L[seed == null ? Math.floor(R() * L.length) : Math.abs(Math.round(seed)) % L.length]; };
+const injSet = (p, name) => { p.injK = [name || injName(p.injT || p.inj), p.injT || p.inj]; };
+function injLabel(p) { if (!(p.inj > 0)) return "";
+  if (p.big && !p.big.back && p.big.wks >= p.inj) return p.big.k;
+  if (p.injK && p.injK[1] === p.injT) return p.injK[0]; return injName(p.injT || p.inj, p.id); }
 const BIG_INJ = [["a ruptured cruciate ligament", 39, 52], ["a snapped Achilles tendon", 39, 52], ["a double leg break", 39, 52], ["a dislocated knee and torn cartilage", 30, 43]];
 const bigNews = p => p.club === G.club || oldBoy(p) || (G.favs || []).includes(p.id) || r20(p.ovr) >= 16;
 function bigInjury(p, c, wks) {

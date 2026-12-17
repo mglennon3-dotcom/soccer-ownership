@@ -283,7 +283,7 @@ function summerStories(mineOnly = false, off = 0, k = 1) {
     // The summer tournament first: the best players are away with their countries.
     if (cup && !p.acad && r20(p.ovr) >= 14 && R() < (r20(p.ovr) >= 16 ? .45 : .15)) {
       unfit(p, SUM_WEEKS_UNFIT.tour); const grew = p.age <= 24 && R() < .5 ? shift20(p, rf(.4, .8)) : 0, hurt = R() < .12 ? ri(4, 10) : 0;
-      if (hurt) { p.inj = Math.max(p.inj || 0, 3 - off + hurt); p.injT = p.inj; }
+      if (hurt) { p.inj = Math.max(p.inj || 0, 3 - off + hurt); p.injT = p.inj; injSet(p); }
       const t = `played for ${NAT_NAME[p.nat] || "his country"} at ${cup} and is back late and tired${hurt ? `, and carrying an injury (${outFor(p.inj)})` : ""}${grew ? `; the experience has made him a better player (now ${r20(p.ovr)})` : ""}.`;
       note(t[0].toUpperCase() + t.slice(1)); he(`${p.name} ${t}`, !!hurt, `${p.name} back from ${cup}`); continue; }
     const r = R(); let a = 0; const at = x => (a += x * SUM_K * k) > r;
@@ -295,7 +295,7 @@ function summerStories(mineOnly = false, off = 0, k = 1) {
       note(`Did nothing all summer: came back worse${d < 0 ? ` (${d})` : ""} and short of fitness.`); he(`${p.name} has done nothing all summer. He's reported back short of fitness and looks a yard off it${d < 0 ? `: now rated ${r20(p.ovr)}` : ""}.`, false, `${p.name} did nothing all summer`); continue; }
     if (at(.006)) {  // 3: hurt on holiday
       const how = pick(["in a jet-ski accident on holiday", "playing in a charity match", "playing five-a-side with friends", "falling down the stairs at home", "in a go-karting crash on holiday", "playing tennis on holiday"]), wks = SUMMER_WEEKS - off - ri(0, 3) + ri(1, 10);
-      p.inj = Math.max(p.inj || 0, wks); p.injT = p.inj; note(`Hurt ${how}: ${outFor(wks)}.`);
+      p.inj = Math.max(p.inj || 0, wks); p.injT = p.inj; injSet(p); note(`Hurt ${how} (${p.injK[0]}): ${outFor(wks)}.`);
       he(`${p.name} was hurt ${how}. He ${outFor(wks)}.`, true, `${p.name} injured on his summer break`); continue; }
     if (at(.012 * (greedy ? 1.5 : 1) * (p.age >= 28 ? 1.3 : 1) * (keen ? .4 : 1))) {  // 4: overweight
       unfit(p, SUM_WEEKS_UNFIT.heavy); note("Came back overweight: a month or more to get fit.");
