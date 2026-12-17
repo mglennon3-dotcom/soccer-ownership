@@ -891,6 +891,8 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.469) one-off: an academy find this season, as asked (the clock starts again from it, as with any find) */
+  if (!G.find469 && G.club != null) { G.find469 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year >= 2044) { try { G.findY = 0; inSeasonFind(true); } catch (e) { console.error("find", e); } if (G.findY !== G.year) G.findPend = true; } }
   /* (1.2.463) one-off: take players who've just left you off an open "come home" card */
   if (!G.back463) { G.back463 = true; for (const m of G.inbox || []) if (m.key === "acadBacks" && !m.done && m.data && m.data.list) { m.data.list = m.data.list.filter(e => { const q = G.players[e.pid]; return !q || !leftUsLately(q); }); if (m.data.list.length) { const n = m.data.list.length; m.title = `${n === 1 ? "One of our own wants" : `${n} of our own want`} to come home`; } else { m.done = true; m.answer = "lapsed"; } } }
   /* (1.2.461) one-off: a player on loan isn't on a transfer list (a stale flag showed as "listed by you") */
