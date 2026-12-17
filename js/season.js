@@ -1029,7 +1029,8 @@ const FIND_CERTAIN = 8 * (SEASON_WEEKS - 6), FIND_RATE = 1 / FIND_CERTAIN, FIND_
 const surname = p => p.name.split(" ").slice(1).join(" ");
 // (1.2.324) The same in every division, whatever the academy: a ceiling of about 13 (a Premier Division starter), mostly
 // 11-15, and a starting rating of 5-8 (a convert from another sport at the low end, the late bloomer at the top). Yours only.
-const findPot = () => Math.round(from20(clamp(13 + normal() * 1.3, 10.5, 16.5)));
+// (1.2.469) No ceiling: most still land at 11-15, but about one in twenty is a rare gem who could go all the way (16-20).
+const findPot = () => Math.round(from20(R() < .05 ? clamp(16.5 + Math.abs(normal()) * 1.6, 16.5, 20) : clamp(13 + normal() * 1.3, 10.5, 20)));
 function inSeasonFind(force) {
   const c = my(), lvl = c.fac.acad.lvl; if (!lvl || (G.phase !== "season" && !force)) return;  // (1.2.458) a forced one can come in the summer
   // (1.2.457) The chance starts at about one every eight seasons and rises each week without one; after eight seasons'
