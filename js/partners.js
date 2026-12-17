@@ -131,10 +131,10 @@ function aiLoans() {
       const d = to.sort((a, b) => cnt(a) - cnt(b)).slice(0, 4); p.acad = false; aiLoanMove(p, c, pick(d)); n++; }
   }
 }
-// Short of a player and of money: borrow one from a club a division or two up who isn't playing there.
+// Short of a player: borrow one at the club's level from any English club where he isn't playing (1.2.466).
 function aiBorrow(c, pos, target) {
   if (c.abroad || c.emb || loanFull(c)) return false;
-  const pool = []; for (const x of G.clubs) { if (x.gone || x.abroad || isMine(x) || x === c || x.tier >= c.tier || x.tier < c.tier - 2 || derbyLevel(c, x)) continue; const xi = xiSet(x);
+  const pool = []; for (const x of G.clubs) { if (x.gone || x.abroad || isMine(x) || x === c || derbyLevel(c, x)) continue;  /* (1.2.466) any English club, top flight included */ const xi = xiSet(x);
     for (const id of x.squad) { const q = P(id); if (q && !q.loan && !q.acad && q.pos === pos && !xi.has(q.id) && q.age <= 27 && q.ovr >= target - 4 && q.ovr <= target + 4 && q.inW !== windowId() && !freshBuy(q)) pool.push([q, x]); } }
   if (!pool.length) return false; const [q, x] = pool.sort((a, b) => b[0].ovr - a[0].ovr)[0]; aiLoanMove(q, x, c); return true;
 }
