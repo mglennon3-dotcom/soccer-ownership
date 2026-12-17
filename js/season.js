@@ -397,6 +397,7 @@ function endSeason() {
       const drop = ids.filter(id => id !== G.club).slice(-L.down); for (const id of drop) moves.push([id, "OUT"]); }
     if (ids.includes(G.club)) { report.lg = k; report.pos = ids.indexOf(G.club) + 1; report.pts = t[report.pos - 1].pts; report.size = ids.length; report.tier = L.tier; }
   }
+  try { if (report.lg) leagueReview(report.lg, moves); } catch (e) { console.error("league review", e); }  // (1.2.491)
   // Merit money and sponsor bonuses
   const pos = report.pos, size = report.size, merit = Math.round(PRIZE_TOP[mine.tier] * (1 - (pos - 1) / size) / 1000) * 1000;
   earn("prize", merit);
@@ -1677,6 +1678,44 @@ function seasonPreview() {
   const c = my(); if (!c || !G.leagues[c.lg]) return;
   const lg = previewLeague(c.lg), eu = Object.values(G.cont || {}).filter(K => K.teams.includes(c.id)).map(previewCont);
   const me = lg.clubs.find(x => x.id === c.id), fav = lg.clubs.slice().sort((a, b) => b.champ - a.champ)[0];
+  G.prevExp = { y: G.year, lg: c.lg, pos: Object.fromEntries(lg.clubs.map(x => [x.id, Math.round(x.pos * 10) / 10])) };  // (1.2.491) for the league review's surprises
   addMsg({ type: "preview", title: `Season preview: ${lg.name}${eu.length ? ` and the ${eu.map(e => e.name).join(" and ")}` : ""}`,
     body: `${CL(fav.id).name} are favourites for the title. The bookmakers expect ${c.name} to finish about ${ord(Math.max(1, Math.round(me.pos)))}.`, lg, eu });
+}
+
+/* ---------- (1.2.491) The league review ----------
+   At the season's end, for your division: champions and runners-up, who went up and down, the awards (Golden Boot,
+   most assists, Golden Glove, Player and Young Player of the Season, Team of the Season), the surprises against the
+   pre-season expectation (the season preview's, or failing that the clubs' strength), and the cup winners. */
+// The strength of a club's best eleven (its 11 best-rated players), for the surprises when there's no preview to go by.
+const squadStr = c => { const r = c.squad.map(P).filter(p => p && !p.acad).map(p => p.ovr).sort((a, b) => b - a).slice(0, 11); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0; };
+function leagueReview(k, moves) {
+  const L = LEAGUES[k], t = table(k), ids = t.map(r => r.id), A = awardsOf(G.year, k);
+  const exp = G.prevExp && G.prevExp.y === G.year && G.prevExp.lg === k ? G.prevExp.pos : null;
+  const byLvl = ids.slice().sort((a, b) => squadStr(CL(b)) - squadStr(CL(a))), expOf = id => exp && exp[id] != null ? exp[id] : byLvl.indexOf(id) + 1;
+  const sur = ids.map((id, i) => ({ id, exp: expOf(id), act: i + 1 })).map(x => ({ ...x, d: x.exp - x.act }));
+  const over = sur.filter(x => x.d >= 3).sort((a, b) => b.d - a.d).slice(0, 3), under = sur.filter(x => x.d <= -3).sort((a, b) => a.d - b.d).slice(0, 3);
+  const up = moves.filter(([id, to]) => to && to !== "OUT" && ids.includes(id)).map(([id]) => id), down = moves.filter(([id, to]) => (to === null || to === "OUT") && ids.includes(id)).map(([id]) => id);
+  const cups = [...Object.entries(G.cups || {}).filter(([, K]) => K.win != null).map(([ck, K]) => [CUP_DEF[ck].name, K.win]), ...Object.values(G.cont || {}).filter(K => K.win != null).map(K => [CONT[K.key].name, K.win])];
+  const top = L.tier === 1 ? null : (() => { const pk = LG_KEYS.find(x => LEAGUES[x].tier === 1), pt = table(pk); return pk ? { name: LEAGUES[pk].name, champ: pt[0].id, pots: (awardsOf(G.year, pk).pots || null) } : null; })();
+  const me = ids.indexOf(G.club) + 1, champ = CL(ids[0]);
+  addMsg({ type: "lgReview", title: `${L.name} ${seasonLabel(G.year)}: the season in review`,
+    body: `${champ.name} are champions with ${t[0].pts} points${t[1] ? `, ${t[0].pts - t[1].pts} ahead of ${CL(ids[1]).name}` : ""}.${me ? ` ${my().name} finished ${ord(me)}${exp ? ` (tipped for about ${ord(Math.max(1, Math.round(expOf(G.club))))})` : ""}.` : ""}`,
+    d: { k, y: G.year, tab: t.map(r => [r.id, r.pts]), up, down, A: { boot: A.boot || [], assist: A.assist || [], glove: A.glove || [], pots: A.pots || null, young: A.young || null, tots: A.tots || [] }, over, under, cups, top, fromPrev: !!exp } });
+}
+/* (1.2.491) The same review for a season already over (no points kept: positions only), from the clubs' finishing
+   positions, the stored awards and last season's cups. */
+function leagueReviewPast(k, y) {
+  const L = LEAGUES[k], fin = G.clubs.map(c => [c, (c.tl || []).find(r => r[0] === y && r[1] === k)]).filter(([, r]) => r && r[2] != null).sort((a, b) => a[1][2] - b[1][2]);
+  if (!fin.length) return null; const ids = fin.map(([c]) => c.id), A = awardsOf(y, k);
+  const nowTier = id => { const c = CL(id), r = (c.tl || []).find(r => r[0] === y + 1); return r && LEAGUES[r[1]] ? LEAGUES[r[1]].tier : c.gone ? 99 : LEAGUES[c.lg] ? LEAGUES[c.lg].tier : L.tier; };
+  const up = ids.filter(id => nowTier(id) < L.tier), down = ids.filter(id => nowTier(id) > L.tier);
+  const byLvl = ids.slice().sort((a, b) => squadStr(CL(b)) - squadStr(CL(a))), sur = ids.map((id, i) => ({ id, exp: byLvl.indexOf(id) + 1, act: i + 1 })).map(x => ({ ...x, d: x.exp - x.act }));
+  const over = sur.filter(x => x.d >= 3).sort((a, b) => b.d - a.d).slice(0, 3), under = sur.filter(x => x.d <= -3).sort((a, b) => a.d - b.d).slice(0, 3);
+  const cups = [...Object.entries(G.cupsLast || {}).filter(([, K]) => K.win != null).map(([ck, K]) => [CUP_DEF[ck].name, K.win]), ...Object.values(G.contLast || {}).filter(K => K.win != null).map(K => [CONT[K.key].name, K.win])];
+  const pk = LG_KEYS.find(x => LEAGUES[x].tier === 1), pc = L.tier === 1 ? null : G.clubs.find(c => (c.tl || []).some(r => r[0] === y && r[1] === pk && r[2] === 1));
+  const top = pc ? { name: LEAGUES[pk].name, champ: pc.id, pots: awardsOf(y, pk).pots || null } : null, me = ids.indexOf(G.club) + 1;
+  return addMsg({ type: "lgReview", title: `${L.name} ${seasonLabel(y)}: the season in review`,
+    body: `${CL(ids[0]).name} were champions${ids[1] ? `, ahead of ${CL(ids[1]).name}` : ""}.${me ? ` ${my().name} finished ${ord(me)}.` : ""}`,
+    d: { k, y, tab: ids.map(id => [id, null]), up, down, A: { boot: A.boot || [], assist: A.assist || [], glove: A.glove || [], pots: A.pots || null, young: A.young || null, tots: A.tots || [] }, over, under, cups, top, fromPrev: false } });
 }

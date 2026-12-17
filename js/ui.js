@@ -450,7 +450,7 @@ const fitText = f => f >= .35 ? `<span class="good">great</span>` : f >= .1 ? `<
 const posHead = p => p ? `<span class="pos">${p.pos}</span> ` : "";
 /* (1.2.490) The big reports (season review, development report, season preview) stay near the top of the inbox, after
    anything to decide, until dismissed or about ten weeks old: the summer's flood of news used to push them out of sight. */
-const REPORT_T = new Set(["review", "devReport", "preview"]);
+const REPORT_T = new Set(["review", "devReport", "preview", "lgReview"]);
 function inboxCard(urgent) {
   sweepBids();
   // Decisions first, then recent news items.
@@ -475,6 +475,7 @@ function inboxCard(urgent) {
       return `<div class="decision"><div><b>${posHead(x.who && x.who.pid != null && G.players[x.who.pid])}${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${rows}${(x.praiseSay || []).map(t => `<p class="small good">${esc(t)}</p>`).join("")}<div class="row" style="margin-top:6px">${x.who && x.who.pid != null && G.players[x.who.pid] ? `<button class="btn sm" data-act="player" data-id="${x.who.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`; }
     if (x.type === "devReport") return devReportHTML(x);
     if (x.type === "preview") return previewHTML(x);
+    if (x.type === "lgReview") return lgReviewHTML(x);
     if (x.type === "objectives" && !x.rows) oldObjRows(x);  // a report written before reports were laid out
     return `<div class="decision"><div><b>${posHead(x.pid && G.players[x.pid])}${escR(x.title)}</b></div>${x.rows ? msgRows(x) : `<p class="small">${escR(x.body || "")}</p>`}${x.acadNew && G.players[x.pid] && G.players[x.pid].club === G.club ? myPlayerLine(G.players[x.pid]) : ""}<div class="row" style="margin-top:6px">${x.recap && x.my === G.year && (G.myRes || [])[x.mrep] ? `<button class="btn sm" data-act="matchrep" data-i="${x.mrep}">Match report</button>` : ""}${x.go ? `<button class="btn sm" data-act="page" data-p="${x.go}"${x.goSk ? ` data-sk="${x.goSk}" data-sv="${x.goSv}"` : ""}>${esc(x.goL || "Go")}</button>` : ""}${/^Long-term injury/.test(x.title || "") ? `<button class="btn sm" data-act="page" data-p="tactics" data-sk="tactics" data-sv="depth">Depth chart</button>` : ""}${x.pid && G.players[x.pid] ? `<button class="btn sm" data-act="player" data-id="${x.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
   }).join("")}</div></section>`;
@@ -1956,4 +1957,26 @@ function divisionMapHTML(k) {
       <polygon points="${coast}" fill="color-mix(in srgb,var(--win) 12%,var(--surface))" stroke="var(--muted)" stroke-width="${(.2 * u).toFixed(3)}" stroke-linejoin="round"/>${GB_ISLES.map(L => `<polygon points="${poly(L)}" fill="color-mix(in srgb,var(--win) 12%,var(--surface))" stroke="var(--muted)" stroke-width="${(.2 * u).toFixed(3)}" stroke-linejoin="round"/>`).join("")}${dots}</svg>
     <details class="small" style="margin-top:8px"><summary>The clubs${mineC && mineC.lg === k ? " and how far each is by road" : ""}</summary>${list}</details>
     <p class="small muted" style="margin-top:6px">Your club is ringed. Tap a club to see it. Other clubs' towns aren't real places: they're shown around the middle of their region.</p></section>`;
+}
+
+/* (1.2.491) The league review card: every club and player a link. */
+function lgReviewHTML(x) {
+  const d = x.d || {}, cl = id => { const c = CL(id); return c ? `${id === G.club ? "<b>" : ""}<button class="lnk" data-act="club" data-id="${c.id}">${esc(c.name)}</button>${id === G.club ? "</b>" : ""}` : "?"; };
+  const pl = r => { if (!r) return ""; const [pid, v, club, name] = r, p = G.players[pid]; return `${p ? `<button class="lnk" data-act="player" data-id="${pid}">${esc(name)}</button>` : esc(name)}${CL(club) ? ` <span class="muted">${esc(CL(club).short)}</span>` : ""}`; };
+  const line = (l, r, me) => `<div class="row between small" style="padding:3px 0;border-top:1px solid var(--line, rgba(127,127,127,.2));gap:8px;flex-wrap:nowrap${me ? ";background:rgba(212,175,55,.12)" : ""}"><span style="flex:1;min-width:0">${l}</span><span class="${/^[\d>]/.test(r) ? "num" : ""}" style="white-space:nowrap">${r}</span></div>`;
+  const sec = (h, rows) => rows.length ? `<div class="small" style="font-weight:600;margin-top:10px">${h}</div>${rows.join("")}` : "";
+  const tab = d.tab || [], meI = tab.findIndex(r => r[0] === G.club);
+  const top = sec("Final table", [...tab.slice(0, 4).map((r, i) => line(`${i + 1}. ${cl(r[0])}`, r[1] == null ? "" : `${r[1]} pts`, r[0] === G.club)), ...(meI >= 4 ? [line(`${meI + 1}. ${cl(G.club)}`, tab[meI][1] == null ? "" : `${tab[meI][1]} pts`, true)] : [])]);
+  const ud = sec("Up and down", [...(d.up || []).map(id => line(`⬆️ ${cl(id)}`, "promoted", id === G.club)), ...(d.down || []).map(id => line(`⬇️ ${cl(id)}`, "relegated", id === G.club))]);
+  const A = d.A || {}, many = (rows, unit) => rows.map(r => line(pl(r), `${r[1]} ${unit}`, r[2] === G.club));
+  const aw = sec("Awards", [...(A.pots ? [line(`Player of the Season: ${pl(A.pots)}`, `avg ${(+A.pots[1]).toFixed(2)}`, A.pots[2] === G.club)] : []), ...(A.young ? [line(`Young Player of the Season: ${pl(A.young)}`, `avg ${(+A.young[1]).toFixed(2)}`, A.young[2] === G.club)] : []),
+    ...many(A.boot || [], "goals").map(h => h.replace('<span style="flex:1;min-width:0">', '<span style="flex:1;min-width:0">Golden Boot: ')), ...many(A.assist || [], "assists").map(h => h.replace('<span style="flex:1;min-width:0">', '<span style="flex:1;min-width:0">Most assists: ')),
+    ...many(A.glove || [], "clean sheets").map(h => h.replace('<span style="flex:1;min-width:0">', '<span style="flex:1;min-width:0">Golden Glove: '))]);
+  const tots = (A.tots || []).length ? `<div class="small" style="font-weight:600;margin-top:10px">Team of the Season</div><p class="small" style="margin:2px 0">${A.tots.map(r => `<span class="pos">${r[1]}</span> ${pl([r[0], r[2], r[3], r[4]])}`).join(" · ")}</p>` : "";
+  const sv = (r, good) => line(`${cl(r.id)} <span class="muted">tipped ${ord(Math.max(1, Math.round(r.exp)))}</span>`, `<span class="${good ? "good" : "bad"}">${ord(r.act)}</span>`, r.id === G.club);
+  const su = sec(`Surprises${d.fromPrev ? " (against the season preview)" : " (against the clubs' strength)"}`, [...(d.over || []).map(r => sv(r, true)), ...(d.under || []).map(r => sv(r, false))]);
+  const cups = sec("Cup winners", (d.cups || []).map(([n, id]) => line(esc(n), cl(id), id === G.club)));
+  const pr = d.top ? sec(d.top.name, [line(`Champions: ${cl(d.top.champ)}`, "", d.top.champ === G.club), ...(d.top.pots ? [line(`Player of the Season: ${pl(d.top.pots)}`, "", d.top.pots[2] === G.club)] : [])]) : "";
+  return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${top}${ud}${aw}${tots}${su}${cups}${pr}
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
 }

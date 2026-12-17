@@ -891,6 +891,9 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.491) one-off: last season's league review, as asked */
+  if (!G.lgr491 && G.club != null) { G.lgr491 = true; const c = my(), y = G.phase === "summer" ? G.year - 1 : null, r = y != null && (c.tl || []).find(r => r[0] === y);
+    if (r && !(G.inbox || []).some(m => m.type === "lgReview" && m.d && m.d.y === y)) try { leagueReviewPast(r[1], y); } catch (e) { console.error("league review", e); } }
   /* (1.2.488) one-off: the winning feeling again, replacing a trophy hangover drawn this season (1.2.486 left it alone), as asked */
   if (!G.win488 && G.club != null) { G.win488 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.year >= 2050 && majorWin(c) && c.sfWhy !== "the winning feeling") {
     if (c.crisis && c.crisis.y === G.year) delete c.crisis;
