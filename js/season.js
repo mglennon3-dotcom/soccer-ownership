@@ -1356,8 +1356,10 @@ function aiSign(c, pos, upgrade) {
     if (pickd && (!fa || pickd[1] > fa.ovr + tf(fa) + pref(fa, 0) + (pt ? 4 : 1))) p = pickd[0];
   }
   if (!p && fa) p = fa;
+  // (1.2.465) The order: sign one at the club's level (above), then borrow one at its level, then promote from the
+  // academy, and only then sign someone below its level.
+  if (!p && windowOpen() && aiBorrow(c, pos, target)) return;  // a loan from a bigger club, at the club's level
   if (!p && promoteAcad(c, pos, target)) return;  // an academy player gets his chance
-  if (!p && windowOpen() && R() < .6 && aiBorrow(c, pos, target)) return;  // or a loan from a bigger club
   // A cheaper free agent, a level or two below what he wanted.
   const last = c.squad.map(P).filter(q => q && !q.acad && !q.loan && q.pos === pos).length < 2;  // (1.2.464) down to his last one: anyone will do
   if (!p) { const cheap = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && (last || !deadWood(q, c)) && q.ovr >= target - 14 && q.ovr < target - 5 && q.age <= 33 && !wont(q) && fits(q, 0)); if (cheap.length) p = cheap.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
