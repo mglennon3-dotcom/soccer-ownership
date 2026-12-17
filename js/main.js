@@ -893,7 +893,7 @@ function upgradeSave() {
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
   /* (1.2.482) one-off: Fabian Watkins, a club legend re-signed this summer, gets his welcome home, as asked */
   if (!G.fab482 && G.club != null) { G.fab482 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.year >= 2049)
-    for (const p of Object.values(G.players)) if (p && p.club === G.club && p.name === "Fabian Watkins" && p.joinR && p.joinR.y === G.year) try { welcomeHome(p, c, 3); } catch (e) { console.error("fabian", e); } }
+    for (const p of Object.values(G.players)) if (p && p.club === G.club && p.name === "Fabian Watkins") try { welcomeHome(p, c, 3); } catch (e) { console.error("fabian", e); } }
   /* (1.2.479) one-off: Rio Tyler set back to where he was before this summer's slump, as asked */
   if (!G.rio479 && G.club != null) { G.rio479 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.year >= 2047)
     for (const p of Object.values(G.players)) if (p && p.club === G.club && p.name === "Rio Tyler") { const row = (p.prog || []).filter(r => r[0] === G.year - 1).pop();
