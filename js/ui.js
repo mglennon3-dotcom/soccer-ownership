@@ -642,12 +642,19 @@ function matchStatsHTML(p, only) {
     ${rows.map(([l, f]) => `<tr><td style="text-align:left" class="small">${l}</td>${cols.map(([, v]) => `<td class="num">${f(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="small muted" style="margin-top:4px">Ratings are out of 10 (6 an ordinary game, 7 a good one). Kept from version 1.2.338.</p></details>`;
 }
+/* (1.2.498) Honours split into team and personal, each award type a row you open to see the seasons he won it. */
+const HON_T = [["title", "League titles", "League title"], ["promo", "Promotions", "Promotion"], ["cup", "Cups", "Cup"], ["euro", "European trophies", "European trophy"], ["ycup", "Youth Cups", "Youth Cup"]];
+const HON_P = [["pots", "Player of the Season", "Player of the Season"], ["ypots", "Young Player of the Season", "Young Player of the Season"], ["boot", "Golden Boots", "Golden Boot"], ["assist", "Most assists awards", "Most assists award"], ["glove", "Golden Gloves", "Golden Glove"], ["tots", "Team of the Season places", "Team of the Season place"],
+  ["eupots", "Player of the Tournament", "Player of the Tournament"], ["euypots", "Young Player of the Tournament", "Young Player of the Tournament"], ["euboot", "European top scorer awards", "European top scorer award"], ["euassist", "European assists awards", "European assists award"], ["eutots", "Team of the Tournament places", "Team of the Tournament place"]];
 function honoursHTML(p) {
   const A = (p.acc || []).slice().reverse(); if (!A.length) return "";
-  const n = k => A.filter(x => x[1] === k).length, sum = [["title", "league title", "league titles"], ["promo", "promotion", "promotions"], ["cup", "cup", "cups"], ["euro", "European trophy", "European trophies"], ["boot", "Golden Boot", "Golden Boots"], ["assist", "assists award", "assists awards"], ["pots", "Player of the Season", "Player of the Season awards"], ["ypots", "Young Player of the Season", "Young Player of the Season awards"], ["tots", "Team of the Season", "Team of the Season places"], ["glove", "Golden Glove", "Golden Gloves"], ["eupots", "Player of the Tournament", "Player of the Tournament awards"], ["euboot", "European top scorer award", "European top scorer awards"], ["eutots", "Team of the Tournament", "Team of the Tournament places"]]
-    .filter(([k]) => n(k)).map(([k, one, many]) => `${ACC_ICON[k]} ${n(k)} ${n(k) > 1 ? many : one}`);
-  return `<details class="prog" open><summary class="small"><b>Honours</b> <span class="muted">${sum.join(" · ")}</span></summary>
-    <div class="stack" style="gap:4px;margin-top:6px">${A.map(([, k, t]) => `<div class="small">${ACC_ICON[k] || "★"} ${esc(t)}</div>`).join("")}</div></details>`;
+  const known = new Set([...HON_T, ...HON_P].map(x => x[0])), other = A.filter(x => !known.has(x[1]));
+  const group = L => L.map(([k, many, one]) => { const X = A.filter(x => x[1] === k); if (!X.length) return "";
+    return `<details class="hon"><summary class="small">${ACC_ICON[k] || "★"} <b>${X.length}</b> ${X.length > 1 ? many : one}</summary><div class="stack" style="gap:3px;margin:4px 0 6px 24px">${X.map(([, , t]) => `<div class="small muted">${esc(t)}</div>`).join("")}</div></details>`; }).join("");
+  const team = group(HON_T), mine = group(HON_P) + (other.length ? `<details class="hon"><summary class="small">★ <b>${other.length}</b> other</summary><div class="stack" style="gap:3px;margin:4px 0 6px 24px">${other.map(([, , t]) => `<div class="small muted">${esc(t)}</div>`).join("")}</div></details>` : "");
+  return `<details class="prog" open><summary class="small"><b>Honours</b> <span class="muted">${A.length} in all</span></summary>
+    ${team ? `<h4 class="small" style="margin:8px 0 4px">Team honours</h4>${team}` : ""}${mine ? `<h4 class="small" style="margin:10px 0 4px">Personal awards</h4>${mine}` : ""}
+    <p class="small muted" style="margin-top:6px">Tap an award to see the seasons.</p></details>`;
 }
 function careerHTML(p) {
   const cs = p.cs || {}, ids = Object.keys(cs).map(Number).sort((a, b) => cs[b][0] - cs[a][0]);
