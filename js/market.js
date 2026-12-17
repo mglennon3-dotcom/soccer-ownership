@@ -319,7 +319,7 @@ const staysFor = (p, buyer, ch) => ((p.id * 2654435761 + buyer.id * 97 + (window
 const NFS_MIN = 3;  // a bid for a not-for-sale player at or below this multiple of his value is rejected automatically
 function bidsWeek(c) {
   for (const p of c.squad.map(P)) {
-    if (p.acad || p.loan || p.agreed || !canSell(p) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;
+    if (p.inj > 0 || p.acad || p.loan || p.agreed || !canSell(p) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;  /* (1.2.497) nobody bids for an injured player */
     let buyer = null, amt = 0;
     if (p.nfs) {
       // Not for sale: only a star for your division or a player coming off a big season draws bids, and they have to
@@ -411,7 +411,7 @@ function askOdds(p, X, trials = 2000) {
    meeting his asking price or paying his release clause; when that happens the sim stops (SIM_HIT) to tell you. */
 let SIM_RUN = false, SIM_HIT = [];
 function askMet(p, bids, amt, pre) {
-  if (!p.askP) return false;
+  if (!p.askP || p.inj > 0) return false;
   if (!Array.isArray(bids)) bids = bids ? [[bids, amt]] : [];
   const can = bids.map(([b, a]) => [b, bidTop(p, b, a)]).filter(([b, top]) => top >= p.askP && canAfford(b, p.askP)).sort((x, y) => y[1] - x[1]);
   if (!can.length) return false;
@@ -423,7 +423,7 @@ function askMet(p, bids, amt, pre) {
 }
 // A bigger club that wants one of your players with a release clause can simply pay it: the sale goes through.
 function clauseWeek(c) {
-  for (const p of c.squad.map(P)) { if (!p || !p.clause || p.loan || R() > .08) continue;
+  for (const p of c.squad.map(P)) { if (!p || !p.clause || p.loan || p.inj > 0 || R() > .08) continue;
     const bs = G.clubs.filter(x => !x.gone && !isMine(x) && (x.rep || 0) >= p.clause.rep && canAfford(x, p.clause.fee) && (x.abroad ? !homeBound(p) : true) && p.ovr >= (x.lvl || 0) - 4 && acceptsMove(p, x));
     if (!bs.length) continue; const b = pick(bs);
     const m = addMsg({ type: "bid", keen: true, pid: p.id, club: b.id, amt: p.clause.fee, rec: "accept", title: `${clubLabel(b)} trigger ${p.name}'s ${money(p.clause.fee)} release clause` });
@@ -466,7 +466,8 @@ const noTalk = (m, p, buyer) => m.noTalk ??= ((m.id * 2654435761 + p.id * 40503)
 // (1.2.315) A bid or bidding war for a player who's no longer with you (gone on loan, sold, released) lapses.
 function lapseBids(p, why) { for (const m of G.inbox) if ((m.type === "bid" || m.type === "war") && !m.done && m.pid === p.id) { m.done = true; m.answer = `lapsed: ${why}`; } }
 const bidGone = m => { const p = G.players[m.pid]; return !p || p.club !== G.club; };
-function sweepBids() { for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && bidGone(m)) { const p = G.players[m.pid]; m.done = true; m.answer = p && p.loan && p.loan.from === G.club ? "lapsed: he's out on loan" : "lapsed: he's left the club"; } }
+function sweepBids() { for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && !bidGone(m) && G.players[m.pid] && G.players[m.pid].inj > 0) { m.done = true; m.answer = "lapsed: he's injured"; }
+  for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && bidGone(m)) { const p = G.players[m.pid]; m.done = true; m.answer = p && p.loan && p.loan.from === G.club ? "lapsed: he's out on loan" : "lapsed: he's left the club"; } }
 function answerBid(m, accept, auto) {
   if (bidGone(m)) { const p = G.players[m.pid]; m.done = true; m.answer = p && p.loan && p.loan.from === G.club ? "lapsed: he's out on loan" : "lapsed: he's left the club"; return; }
   let deal = accept === 2; const sellOn = accept === 3; accept = accept === true || accept === 1 || sellOn;
@@ -1079,7 +1080,7 @@ function offWindowBids(c = my()) {
   for (const p of c.squad.map(P)) {
     // (1.2.296) A player you've promised to sell next summer: after the January window, clubs try to agree his move ahead of it.
     const early = !p.list && sellNextLive(p) && G.year < p.sellNext && G.phase === "season" && G.week > JAN[JAN.length - 1];
-    if ((!p.list && !early) || p.acad || p.loan || p.agreed || !canSell(p) || p.age > 33 || R() > (early ? .15 : .08) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;
+    if ((!p.list && !early) || p.inj > 0 || p.acad || p.loan || p.agreed || !canSell(p) || p.age > 33 || R() > (early ? .15 : .08) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;
     const want = bidders().filter(x => x.lvl >= p.ovr - 4 && x.lvl <= p.ovr + 9); if (!want.length) continue;
     const d = listDemand(p, c), buyer = wpick(want, x => bidWeight(x, p, c)), amt = Math.max(1000, feeRound(valueOf(p) * rf(.6 + d * .4, 1.1 + d * .35)));
     if (!canAfford(buyer, amt) || askMet(p, buyer, amt, true)) continue;

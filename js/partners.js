@@ -379,7 +379,7 @@ function proGo(p, x, d, how, ch) {
 function loanListToggle(p) { p.loanList = !p.loanList; news(p.loanList ? `${p.name} is available for loan. Clubs will make offers ${my().tier >= 5 ? "(non-league loans run all season)" : "while a window is open"}.` : `${p.name} is no longer available for loan.`); }
 function loanOffersWeek(c) {
   for (const p of c.squad.map(P)) {
-    if (!p.loanList || p.loan || p.acad || G.inbox.some(m => m.key === "loanOffer" && !m.done && m.data.pid === p.id)) continue;
+    if (!p.loanList || p.inj > 0 || p.loan || p.acad || G.inbox.some(m => m.key === "loanOffer" && !m.done && m.data.pid === p.id)) continue;
     if (R() > .45) continue;
     // A player below every club's standard still finds a taker among the weakest clubs, as a squad player.
     const floor = Math.min(...G.clubs.filter(x => !x.gone && !isMine(x)).map(x => x.lvl)), hi = Math.max(p.ovr + 6, floor + 3);

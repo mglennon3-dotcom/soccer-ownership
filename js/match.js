@@ -791,7 +791,7 @@ const LONG_INJ = 6;  // weeks out that make an injury long-term (the insurance p
 function injuryCheck(p, pq) {
   const c = CL(p.club), tl = isMine(c) ? c.fac.train.lvl : c.train, surf = pq != null && pq < 60 ? 1 + (60 - pq) / 50 : 1;
   if (R() < .011 * (1.3 - tl * .05) * surf * (G.phase === "season" && inEurope(c) ? 1.25 : 1) * medK("inj", c)) {
-    let wks = Math.max(1, Math.round((R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30)) * medK("wks", c))); const wasXI = isMine(c) && pickXI(c).some(o => o.p === p); wks = bigInjury(p, c, wks); p.inj = wks; p.injT = wks; injSet(p, p.big && p.big.y === G.year && p.big.wks === wks && !p.big.back ? p.big.k : null); const ik = p.injK[0];
+    let wks = Math.max(1, Math.round((R() < .8 ? ri(1, 4) : R() < .8 ? ri(5, 12) : ri(13, 30)) * medK("wks", c))); const wasXI = isMine(c) && pickXI(c).some(o => o.p === p); wks = bigInjury(p, c, wks); p.inj = wks; p.injT = wks; if (isMine(c)) try { lapseBids(p, "he's injured"); } catch (e) {} injSet(p, p.big && p.big.y === G.year && p.big.wks === wks && !p.big.back ? p.big.k : null); const ik = p.injK[0];
     if (isMine(c)) { const bill = wks >= 5 ? medBill(c, wks) : 0; if (bill) spend("medical", bill); news(`${p.name} is injured (${ik}) and out for ${wks} week${wks > 1 ? "s" : ""}${bill ? `: treatment costs ${money(bill)}` : ""}.`, wks >= 8);
       // (1.2.92) A long-term injury (six weeks or more): an inbox alert.
       if (wks >= LONG_INJ) { const starter = wasXI, left = G.phase === "season" ? SEASON_WEEKS - G.week : null;
