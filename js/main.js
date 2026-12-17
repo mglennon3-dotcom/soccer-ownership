@@ -891,6 +891,13 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.479) one-off: Rio Tyler set back to where he was before this summer's slump, as asked */
+  if (!G.rio479 && G.club != null) { G.rio479 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.year >= 2047)
+    for (const p of Object.values(G.players)) if (p && p.club === G.club && p.name === "Rio Tyler") { const row = (p.prog || []).filter(r => r[0] === G.year - 1).pop();
+      const d = row && p.r0 != null ? p.r0 - r20(row[2]) : 0; if (d <= 0 || d > 3) continue;
+      const s = to20(p.ovr), sp = to20(Math.max(p.pot, p.ovr)), ovr = clamp(Math.round(from20(clamp(s + d, 1, 20))), 1, 100);
+      for (let n = 0; r20(p.ovr) < r20(ovr) && n < 40; n++) shiftPlayer(p, 1); p.pot = clamp(Math.max(p.ovr, Math.round(from20(clamp(sp + d, 1, 20)))), p.ovr, 100);
+      news(`${p.name} gets back what he lost in the summer's slump: now rated ${r20(p.ovr)}.`, true); } }
   /* (1.2.476) one-off: this season's preview, sent again in week 2 (the season had begun), as asked */
   if (!G.prev476 && G.club != null) { G.prev476 = true; if (my().name === "Porthgwarra FC" && G.year >= 2046 && G.phase === "season" && G.week <= 1) G.prevPend = G.year; }
   /* (1.2.475) one-off: Arthur Fitzpatrick (Porthgwarra academy) moved from central to attacking midfield, as asked */
