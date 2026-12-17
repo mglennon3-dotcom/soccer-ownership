@@ -303,6 +303,8 @@ function specialSeasons(c) {
     const name = L && C >= 2 && E ? (C >= 3 ? "The quintuple" : "The quadruple") : L && C && E ? "The treble" : L && C >= 3 ? "Domestic clean sweep" : L && C === 2 ? "Domestic treble" : L && C ? "Domestic double"
       : L && E ? "League and European double" : C >= 2 && E ? "Cup treble" : C && E ? "Cup and European double" : C >= 3 ? "Cup treble" : C === 2 ? "Domestic cup double" : `${T.length} trophies`;
     return { y: +y, name, T, ic: "🏆" }; });
+  // (1.2.472) A European trophy is special on its own (a season with two or more trophies is already listed above).
+  for (const [y, T] of Object.entries(by)) if (T.length === 1 && EN.has(T[0])) out.push({ y: +y, name: T[0] === CONT.CC.name ? "Champions of Europe" : "European glory", T: [`${T[0]} winners`], ic: "🌍" });
   if (isMine(c)) {
     const H = (G.history || []).filter(h => h.club === c.name), at = y => H.find(h => h.y === y);
     // A promotion nobody saw coming.
@@ -324,7 +326,7 @@ function specialSeasonsCard(c) {
   const S = specialSeasons(c), from = ownFrom(c);
   return `<section class="card"><div class="card-h"><h3>Special seasons</h3><span class="small muted">${S.length ? `${S.length} in the club's history` : ""}</span></div>
     ${S.length ? S.map(x => `<div style="padding:4px 0"><div class="row between"><b>${x.ic} ${x.name}</b><span class="small muted">${seasonLabel(x.y)}${x.y < from ? " · before you" : ""}</span></div><p class="small muted">${x.T.map(esc).join(" · ")}</p></div>`).join("")
-      : `<p class="small muted">None yet: win two trophies in the same season, go up when nobody tipped you, win a cup as a massive underdog, or open a new ground.</p>`}</section>`;
+      : `<p class="small muted">None yet: win a European trophy, or two trophies in the same season, go up when nobody tipped you, win a cup as a massive underdog, or open a new ground.</p>`}</section>`;
 }
 /* (1.2.402) This season's club form: the hidden good or bad year every club has (a crisis at worst), plus a new
    manager's first weeks. Points on the match model, on both attack and defence. */
