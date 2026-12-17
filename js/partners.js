@@ -11,6 +11,7 @@ const isFeeder = id => net().feeders.some(f => f.id === id);
 // share: the part of his wage the borrowing club pays.
 function loanOut(p, to, share = .5) {
   const c = my(); logMove("loanout", p, { club: to.name, share, wage: p.wage, by: "you" }); p.loan = { from: c.id, to: to.id, share };
+  if (p.rt) { delete p.rt; news(`${p.name}'s retraining is called off while he's on loan. He keeps his one retrain.`, true); }  /* (1.2.492) no retraining on loan */
   c.squad = c.squad.filter(id => id !== p.id); to.squad.push(p.id); p.club = to.id; capSquad(to, p);
   (G.loanList ||= []).push(p.id);
   p.loanList = false; lapseBids(p, "he's gone out on loan");
@@ -115,7 +116,7 @@ function endLoans() {
    also borrow one instead of signing someone cheap (aiBorrow). */
 function aiLoanMove(p, from, to, share = Math.round(rf(.3, 1) * 20) / 20) {
   from.squad = from.squad.filter(id => id !== p.id); to.squad.push(p.id); p.club = to.id;
-  p.loan = { from: from.id, to: to.id, share, ai: true }; p.list = false; delete p.listBy; delete p.askP; (G.loanList ||= []).push(p.id); capSquad(to, p);
+  delete p.rt; p.loan = { from: from.id, to: to.id, share, ai: true }; p.list = false; delete p.listBy; delete p.askP; (G.loanList ||= []).push(p.id); capSquad(to, p);
   if (!from.abroad && !isMine(from)) from.loanOutW = (from.loanOutW || 0) + (p.wage || 0) * (1 - share);  // he still pays the rest
 }
 function aiLoans() {

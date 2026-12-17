@@ -891,6 +891,10 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.492) one-off: your players whose type was changed by a club they were on loan to keep their type and get their one retrain back */
+  if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
+    if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
+    news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
   /* (1.2.491) one-off: last season's league review, as asked */
   if (!G.lgr491 && G.club != null) { G.lgr491 = true; const c = my(), y = G.phase === "summer" ? G.year - 1 : null, r = y != null && (c.tl || []).find(r => r[0] === y);
     if (r && !(G.inbox || []).some(m => m.type === "lgReview" && m.d && m.d.y === y)) try { leagueReviewPast(r[1], y); } catch (e) { console.error("league review", e); } }

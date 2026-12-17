@@ -902,7 +902,8 @@ function startRetrain(p, kind, to, c = CL(p.club)) {
 // The coaches' word on how it's going, from his adaptability (and a little noise).
 const rtNote = p => { const a = adaptOf(p) + ((p.rtn ||= {}).rtw ??= normal() * .1); return a >= .6 ? ["taking to it well", "good"] : a >= .4 ? ["getting there", ""] : ["struggling with it", "warn"]; };
 function finishRetrain(p) {
-  const R0 = p.rt; delete p.rt; const c = CL(p.club); if (!c) return; const mine = isMine(c), was = p.ovr;
+  const R0 = p.rt; delete p.rt; if (p.loan) return;  /* (1.2.492) never finished while he's on loan: the loan called it off */
+  const c = CL(p.club); if (!c) return; const mine = isMine(c), was = p.ovr;
   const ch = rtChance(p, R0.f), r = R(), res = r < ch ? "ok" : r < ch + (1 - ch) * .35 ? "partial" : "fail";
   const label = R0.kind === "type" ? ((ARCHETYPES[p.pos] || []).find(a => a[3] === R0.to) || ["a new type"])[0].toLowerCase() : POS_NAME[R0.to].toLowerCase();
   if (res === "fail") { if (R0.kind === "type") p.restyled = { from: archetypeOf(p)[0], y: G.year, failed: true, ai: !mine || undefined }; else p.retrained = { from: p.pos, y: G.year, failed: true };
