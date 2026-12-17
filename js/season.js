@@ -1246,8 +1246,21 @@ function squadFromFA(c) {
 function wonderWatch() { G.wonders = G.wonders.filter(w => G.players[w.id]); }
 
 /* ---------- AI squads ---------- */
+/* (1.2.464) Dead wood: a senior player far below the club's level (8 or more points under its standard on the 1-20
+   scale) who isn't a young prospect. A big club doesn't keep a 4 in its squad: it releases him in the summer, and it
+   won't sign one as a stopgap unless it's down to its last one or two at his position. */
+const deadWood = (p, c) => { const lv = to20(c.lvl || 50); return r20(p.ovr) <= lv - 8 && !(p.age <= 21 && r20(Math.max(p.pot, p.ovr)) >= lv - 4); };
+function releaseDeadWood(c) {
+  const sq = c.squad.map(P).filter(p => p && !p.acad && !p.loan), out = [];
+  for (const p of sq.filter(p => deadWood(p, c) && !p.keep).sort((a, b) => a.ovr - b.ovr)) {
+    if (out.length >= 4 || sq.length - out.length <= 18) break;
+    if (sq.filter(q => q.pos === p.pos && !out.includes(q)).length <= 2) continue;  // keeps two at every position
+    out.push(p); }
+  for (const p of out) { toFreeAgent(p); if (G.club != null && c.lg === my().lg && !c.abroad) news(`${c.name} release ${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}).`); }
+}
 function aiSquadCheck(c, light) {
   const sq = () => c.squad.map(P).filter(p => !p.acad && !p.loan);
+  if (!light) releaseDeadWood(c);  // (1.2.464) summer (and a takeover)
   // Too many: release the weakest
   capSquad(c);
   // Too few at a position: sign
@@ -1346,11 +1359,12 @@ function aiSign(c, pos, upgrade) {
   if (!p && promoteAcad(c, pos, target)) return;  // an academy player gets his chance
   if (!p && windowOpen() && R() < .6 && aiBorrow(c, pos, target)) return;  // or a loan from a bigger club
   // A cheaper free agent, a level or two below what he wanted.
-  if (!p) { const cheap = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.ovr >= target - 14 && q.ovr < target - 5 && q.age <= 33 && !wont(q) && fits(q, 0)); if (cheap.length) p = cheap.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
+  const last = c.squad.map(P).filter(q => q && !q.acad && !q.loan && q.pos === pos).length < 2;  // (1.2.464) down to his last one: anyone will do
+  if (!p) { const cheap = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && (last || !deadWood(q, c)) && q.ovr >= target - 14 && q.ovr < target - 5 && q.age <= 33 && !wont(q) && fits(q, 0)); if (cheap.length) p = cheap.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
   /* Nobody at all: the best free agent who'll come, at any level, or the gap stays open until the next window (the
      academy and loans having been tried). No players are invented: they come from the world as it began, from
      academies and from youth scouting. */
-  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && !wont(q) && fits(q, 0)); if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
+  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && (last || !deadWood(q, c)) && !wont(q) && fits(q, 0)); if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
   if (!p) return;
   else aiTransfer(p, c);
   p.wage = aiWage(p, c); p.yrs = aiYears(p, c);
