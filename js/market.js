@@ -195,6 +195,7 @@ function signPlayer(p, fee, wage, byOwner, how) {
   // (1.2.94) Every signing goes to the top of the Office page: yours, and those made for you (your head of recruitment,
   // your suggestions, first refusal...).
   (G.newSign ||= []).unshift({ pid: p.id, by: byOwner ? "you" : how || "recruit", fee, wage, keen, from: fromName(p), fromId: seller ? seller.id : null, ...(() => { const lr = (p.prog || []).slice(-1)[0], pre = G.phase === "summer" && lr; return { lastApp: pre ? lr[4] : (p.s || {}).app || 0, lastG: pre ? lr[5] : (p.s || {}).g || 0, lastA: pre ? lr[6] : (p.s || {}).a || 0, statL: pre ? "Last season" : "This season" }; })(), y: G.year, w: whenLabel(), rec: staffOf("recruit") ? staffOf("recruit").name : null });
+  try { welcomeHome(p, c); } catch (e) { console.error("welcome home", e); }  // (1.2.482)
   logMove("in", p, { club: fromName(p), fee, wage, by: byOwner ? "you" : how || "recruit" });
   if (p.club === -2) G.abroad = G.abroad.filter(id => id !== p.id);
   p.abroad = undefined;
@@ -1196,4 +1197,15 @@ function acadBackAnswer(m, k, yes) {
   else signPlayer(p, x.fee, x.wage, true, "agent");
   x.res = "signed"; toast(`${p.name} is coming home${x.fee ? ` for ${money(x.fee)}` : ""}, on ${pw(x.wage)}.`);
   if (m.data.list.every(y => y.res)) { m.done = true; m.answer = "Done"; }
+}
+
+/* (1.2.482) Bringing one of your own back: a club legend lifts the supporters and the dressing room, a fan favourite a
+   little less, an academy old boy a little. Shown on his signing card too. */
+function welcomeHome(p, c = my(), lvForce) {
+  const lv = lvForce ?? (favLevel(p, c.id) >= 2 ? 3 : favLevel(p, c.id) >= 1 ? 2 : p.yAcad === c.id && gamesAt(p, c.id) > 0 ? 1 : 0); if (!lv) return 0;
+  const [fans, dress, med] = [[0, 0, 0], [2, 1, 0], [5, 3, 1], [10, 6, 2]][lv];
+  moodHit(c, fans); c.morale = clamp((c.morale || 55) + dress, 20, 95); if (med) bumpMedia(med);
+  const ns = (G.newSign || []).find(x => x.pid === p.id); if (ns) ns.home = lv;
+  news(lv === 3 ? `A club legend comes home: the supporters are thrilled to have ${p.name} back, and the dressing room is buzzing.` : lv === 2 ? `${p.name} is back: the fans loved him here, and the players are glad to see him.` : `${p.name}, one of our own, is back at the club where he started.`, lv >= 2);
+  return lv;
 }

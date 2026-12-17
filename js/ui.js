@@ -439,7 +439,7 @@ function newSignCard() {
       <div class="signtiles"><div><span>Rating</span>${range(est)}</div><div><span>Potential</span>${range(potEstimate(p))}</div><div><span>Value</span><b>${money(valueOf(p))}</b></div></div>
       ${x.loan ? `<p class="small" style="margin-top:8px"><b>On loan</b> from ${esc(x.from)}${fromLg ? ` <span class="muted">(${esc(fromLg)})</span>` : ""} until the end of the season</p>
       <p class="small">You pay <b>${Math.round(x.loan.share * 100)}%</b> of his wages: <b>${pw(x.wage)}</b></p>` : `<p class="small" style="margin-top:8px"><b>${x.fee ? money(x.fee) : "Free transfer"}</b> from ${esc(x.from)}${fromLg ? ` <span class="muted">(${esc(fromLg)})</span>` : ""}</p>
-      <p class="small"><b>${pw(x.wage)}</b> · ${p.yrs}-year contract</p>`}${x.keen ? `<p class="small good">${esc(keenLine(x.keen))}</p>` : ""}
+      <p class="small"><b>${pw(x.wage)}</b> · ${p.yrs}-year contract</p>`}${x.keen ? `<p class="small good">${esc(keenLine(x.keen))}</p>` : ""}${x.home ? `<p class="small good">${x.home === 3 ? "A club legend comes home: a big lift for the supporters and the dressing room." : x.home === 2 ? "A fan favourite returns: the supporters and players are pleased." : "One of our own: a small lift for the supporters."}</p>` : ""}
       <p class="small">${x.statL || "Last season"}: ${x.lastApp} games, ${x.lastG} goal${x.lastG === 1 ? "" : "s"}, ${x.lastA} assist${x.lastA === 1 ? "" : "s"}</p>
       <p class="small muted">${x.loan ? "Loan arranged" : "Signed"} by ${by}</p>
       <p class="small" style="margin-top:4px">${starts ? `<span class="good">Straight into the first team</span>` : pos ? `Behind ${esc(pos.name)} (${rb(r20(pos.ovr))}) for now` : "Squad player"}</p></div>`; }).join("")}</div></section>`;
