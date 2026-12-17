@@ -1444,13 +1444,16 @@ function turn18Ask() {
     // (1.2.136) Academy only: while the first team is short of numbers (under 22), he's kept whatever his level.
     const need = acadNeed(c);
     addChoice("turn18", `${p.name} has turned 18: professional contract or release?`, `${POS_NAME[p.pos]}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}.${need && !rates ? " The first team is short of players: with no signings, he's kept." : ""}`,
-      [`Offer a professional contract (${pw(wage)}, ${ACAD_PRO_YRS} years)`, "Release him"], { pid: p.id, wage }, rates || need ? 0 : 1);
+      [`Offer a professional contract (${pw(wage)}, ${ACAD_PRO_YRS} years)`, "Offer a contract and loan-list him", "Offer a contract and transfer-list him", "Release him"], { pid: p.id, wage, v: 2 }, rates || need ? 0 : 3);
   }
 }
 DECIDE.turn18 = (m, i) => {
   const p = G.players[m.data.pid], c = my(); if (!p || !p.acad || p.club !== c.id) return;
-  if (!m.auto && !(i === 0 && acadNeed(c))) overruleYouth(i === 0 ? "promote" : "release", [p]);
-  if (i === 0) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.wage = firstProWage(c, Math.max(p.wage, m.data.wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years.`, true); }
+  /* (1.2.481) 0 contract, 1 and loan-list him, 2 and transfer-list him, 3 release (older cards: 0 contract, 1 release) */
+  if (!m.data.v) i = i === 1 ? 3 : 0; const pro = i !== 3;
+  if (!m.auto && !(pro && acadNeed(c))) overruleYouth(pro ? "promote" : "release", [p]);
+  if (pro) { const was = p.wage; p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.wage = firstProWage(c, Math.max(p.wage, m.data.wage)); logPay(p, was, "first professional contract"); p.dealY = G.year; news(`${p.name} signs his first professional contract: ${pw(p.wage)} for ${ACAD_PRO_YRS} years${i === 1 ? ", and is available for loan" : i === 2 ? ", and is on the transfer list" : ""}.`, true);
+    if (i === 1) p.loanList = true; else if (i === 2) { p.list = true; p.nfs = false; p.listBy = "you"; } }
   else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released from the academy.`); }
 };
 
