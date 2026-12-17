@@ -891,6 +891,11 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.494) one-off: Peter Madueke's move to AM shaped him as a dribbler (his ball carrier's natural move) before he was named a creator: his attributes are reshaped as a creator's */
+  if (!G.cre494 && G.club != null && my().name === "Porthgwarra FC") { G.cre494 = true;
+    for (const p of Object.values(G.players)) if (p && p.name === "Peter Madueke" && p.club === G.club && p.pos === "AM" && p.style === "CRE") try {
+      const S = reshapeTo({ ...p, style: null }, "CRE"); if (!S) continue; const was = p.ovr; p.at = S.at; setOvr(p); p.pot = Math.max(p.ovr, p.pot + Math.max(0, p.ovr - was));
+      news(`${p.name} settles in as a creator: his passing and vision come back to the front of his game (now rated ${r20(p.ovr)}, was ${r20(was)}).`, true); } catch (e) { console.error("cre494", e); } }
   /* (1.2.492) one-off, asked for: the Porthgwarra central midfielder a loan club retrained as a ball carrier moves to attacking midfield as a creator */
   if (!G.cre492 && G.club != null && my().name === "Porthgwarra FC" && G.year >= 2052) { G.cre492 = true;
     const own = p => p && (p.club === G.club || (p.loan && p.loan.from === G.club)) && p.pos === "CM" && p.at;
