@@ -1163,12 +1163,15 @@ function marketWeek() {
 /* (1.2.253) Academy only: in a window, former academy players who'd like to come home have their agents call you.
    Each is one who'd join (your level suits him, he'd take a wage you can offer) and either has no club, isn't in his
    club's side, or is keen on you. (1.2.254) All in one inbox card, up to ten, once a window. */
+/* (1.2.463) Not one who left you in this window or the last one: a player you've just sold doesn't ask to come back. */
+const leftUsLately = p => { const now = G.year * 2 + (G.phase === "summer" || G.phase === "playoffs" ? 0 : 1);
+  return (p.tx || []).some(t => t[2] === G.club && t[0] * 2 + t[1] > now - 2); };
 function acadBackWeek(c) {
   if (!G.acadOnly || !windowOpen() || G.club == null) return;
   const w = windowId(); if (G.backN && G.backN.w === w) return;
   G.backN = { w };
   const top = Math.max(...c.squad.map(P).filter(Boolean).map(q => q.wage || 0), 1);
-  const L = Object.values(G.players).filter(p => acadBack(p) && !p.toMe && p.age <= 34 && willJoin(p, c) && playerAsk(p, c) != null
+  const L = Object.values(G.players).filter(p => acadBack(p) && !p.toMe && !leftUsLately(p) && p.age <= 34 && willJoin(p, c) && playerAsk(p, c) != null
     && (p.club === -1 || !inTheirXI(p) || keenToJoin(p, c))
     // ...good enough to be worth a call: near your level, or a youngster with the potential for it...
     && (p.ovr >= TIER_LVL[c.tier] - 8 || (p.age <= 21 && p.ovr >= TIER_LVL[c.tier] - 18 && potEstimate(p)[1] >= TIER_LVL[c.tier]))
