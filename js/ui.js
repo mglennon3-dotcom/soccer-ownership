@@ -423,7 +423,7 @@ const posHead = p => p ? `<span class="pos">${p.pos}</span> ` : "";
 function inboxCard(urgent) {
   sweepBids();
   // Decisions first, then recent news items.
-  const m = G.inbox.filter(x => !x.done && !x.seen && (x.type === "bid" || x.type === "war" || x.type === "race" || x.type === "choice" || x.age < 4)).sort((a, b) => (b.type === "war" ? 2 : b.type === "bid" || b.type === "choice" ? 1 : 0) - (a.type === "war" ? 2 : a.type === "bid" || a.type === "choice" ? 1 : 0)).slice(0, 8);
+  const m = G.inbox.filter(x => !x.done && !x.seen && (x.type === "bid" || x.type === "war" || x.type === "race" || x.type === "choice" || x.age < 4 || (x.type === "preview" && x.y === G.year && x.age < 10))).sort((a, b) => (b.type === "war" ? 2 : b.type === "bid" || b.type === "choice" ? 1 : b.type === "preview" ? .5 : 0) - (a.type === "war" ? 2 : a.type === "bid" || a.type === "choice" ? 1 : a.type === "preview" ? .5 : 0)).slice(0, 8);
   if (!m.length) return "";
   const n = m.filter(x => x.type === "bid" || x.type === "war" || x.type === "race" || x.type === "choice").length;
   return `<section class="card summary"><div class="card-h"><h2>Inbox</h2><span class="row" style="gap:6px;align-items:center">${m.length > n + 1 ? `<button class="lnk small" data-act="msgseen" data-id="all">Dismiss all</button>` : ""}${urgent ? n ? `<span class="chip req">${n} to decide</span>` : `<span class="chip xi">New</span>` : ""}</span></div><div class="stack">${m.map(x => {

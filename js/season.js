@@ -158,6 +158,8 @@ function summerWeek() {
     if (my().offers.length) { my().offers = []; news("The commercial window closes for the season: offers not taken have lapsed. Sponsors can be signed again next pre-season."); }
     for (const c of G.clubs) if (!c.gone && !isMine(c)) aiSquadCheck(c, true);
     news(`The ${seasonLabel(G.year)} season begins. ${my().name} are in the ${LEAGUES[my().lg].name}.`, true);
+    /* (1.2.476) the season preview is waiting in the inbox in week 1, before the first games */
+    if (!(G.inbox || []).some(m => m.type === "preview" && m.y === G.year)) try { seasonPreview(); } catch (e) { console.error("preview", e); }
   }
 }
 /* (1.2.326) A starter 3 or more (out of 20) below someone else in that position's depth chart who's fit, available and
@@ -185,6 +187,8 @@ function seasonWeek() {
   if (G.club != null && (!G.tip || G.tip.y !== G.year)) try { G.tip = { y: G.year, exp: expectedPos(my()) }; } catch (e) { console.error("tip", e); }
   try { xiWarnWeek(); } catch (e) { console.error("xi warn", e); }
   if (w === 0 && G.club != null && !(G.inbox || []).some(m => m.type === "preview" && m.y === G.year)) try { seasonPreview(); } catch (e) { console.error("preview", e); }  // (1.2.473) before the first games
+  /* (1.2.476) a preview owed (this season's, sent again): it comes with this week's results */
+  if (G.prevPend === G.year && G.club != null) { G.prevPend = 0; G.inbox = G.inbox.filter(m => !(m.type === "preview" && m.y === G.year)); try { seasonPreview(); } catch (e) { console.error("preview", e); } }
   for (const k of LG_KEYS) {
     const L = G.leagues[k];
     // Games postponed last week (frost, snow) are played first; some go off again.
