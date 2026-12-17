@@ -838,13 +838,19 @@ const newBounce = (c, afterGames) => { c.bounce = 4; if (afterGames) c.bounceW =
    players, and takes the edge off the others). */
 const CRISES = ["a dressing-room revolt", "a rebuild that isn't working", "chaos in the boardroom", "a manager who has lost the players", "an injury-ravaged squad", "a cursed season: nothing goes right"];
 // Won the top-flight title, a national cup or a continental trophy last season (not a lower-league title or the National Trophy).
-const majorWin = c => (c.trophies || []).some(t => t[0] === G.year - 1 && t[1] !== "National Trophy" && !Object.values(LEAGUES).some(L => L.name === t[1] && L.tier > 1));
+const majorWins = c => (c.trophies || []).filter(t => t[0] === G.year - 1 && t[1] !== "National Trophy" && !Object.values(LEAGUES).some(L => L.name === t[1] && L.tier > 1)).length;
+const majorWin = c => majorWins(c) > 0;
+/* (1.2.486) Your club, the season after a major trophy: the winning feeling. Form starts at 0 or better, plus about +1
+   (+1.5 for a double or more); a trophy hangover is rarer (8%). */
+const winFeel = c => majorWins(c) >= 2 ? 1.5 : 1;
 function clubSeasonForm(c) {
   let sf = (c.sf || 0) * .35 + normal() * 1.5;
   // (1.2.402) The reason is kept on the club (sfWhy) for as long as it's in this season's form, even once the crisis has run its course.
   delete c.sfWhy;
   if (c.crisis && c.crisis.left > 0) { sf += c.crisis.v; c.sfWhy = c.crisis.why; c.crisis.left--; if (!c.crisis.left) delete c.crisis; }
   // (1.2.422) The season after a major trophy: no random slump; now and then a mild trophy hangover instead.
+  else if (majorWin(c) && isMine(c)) { if (R() < .08) { c.crisis = { v: -rf(1.5, 2.5), left: 0, why: "a trophy hangover", y: G.year, last: true }; sf += c.crisis.v; c.sfWhy = c.crisis.why; }
+    else { sf = Math.max(sf, 0) + winFeel(c); c.sfWhy = "the winning feeling"; } }
   else if (majorWin(c)) { if (R() < .15) { c.crisis = { v: -rf(1.5, 2.5), left: 0, why: "a trophy hangover", y: G.year, last: true }; sf += c.crisis.v; c.sfWhy = c.crisis.why; } }
   else if (R() < .06) { c.crisis = { v: -rf(5, 8), left: ri(0, 2), why: pick(CRISES), y: G.year }; sf += c.crisis.v; c.sfWhy = c.crisis.why; if (!c.crisis.left) c.crisis.last = true; }
   else if (R() < .04) { sf += rf(2, 3); c.surge = G.year; }
