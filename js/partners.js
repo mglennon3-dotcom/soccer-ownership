@@ -384,11 +384,17 @@ function loanOffersWeek(c) {
     const floor = Math.min(...G.clubs.filter(x => !x.gone && !isMine(x)).map(x => x.lvl)), hi = Math.max(p.ovr + 6, floor + 3);
     const want = G.clubs.filter(x => (!x.gone || x.abroad) && !isMine(x) && x.lvl >= p.ovr - 8 && x.lvl <= hi);
     if (!want.length) continue;
-    const x = pick(want), share = clamp(Math.round((.4 + (p.ovr - x.lvl + 4) * .05 + (x.abroad || x.tier <= 2 ? .2 : 0) + rf(-.1, .15)) * 10) / 10, .2, 1);
-    addChoice("loanOffer", `${clubLabel(x)} want ${p.name} on loan`, `${x.abroad ? "A club abroad" : LEAGUES[x.lg].name}, standard about ${r20(x.lvl)}: he'd be playing at his level (rated ${r20(p.ovr)}). They'd take him to the end of the season and pay ${Math.round(share * 100)}% of his ${pw(p.wage)} wage; you'd pay ${pw(p.wage * (1 - share))}.`, ["Loan him", "No thanks"], { pid: p.id, club: x.id, share }, 1);
+    /* (1.2.489) Three offers (or as many clubs as want him), each with its youth development rating (out of 20): you choose. */
+    const shareOf = x => clamp(Math.round((.4 + (p.ovr - x.lvl + 4) * .05 + (x.abroad || x.tier <= 2 ? .2 : 0) + rf(-.1, .15)) * 10) / 10, .2, 1);
+    const pool = want.slice(), offers = []; while (pool.length && offers.length < 3) { const x = pool.splice(Math.floor(R() * pool.length), 1)[0]; offers.push({ club: x.id, share: shareOf(x), yd: youthDev20(x) }); }
+    offers.sort((a, b) => b.yd - a.yd || b.share - a.share);
+    const line = o => { const x = CL(o.club); return `${x.name} (${x.abroad ? "abroad" : LEAGUES[x.lg].name}, standard about ${r20(x.lvl)}, youth development ${o.yd}/20): they'd pay ${Math.round(o.share * 100)}% of his wage, you'd pay ${pw(p.wage * (1 - o.share))}.`; };
+    addChoice("loanOffer", offers.length > 1 ? `${offers.length} clubs want ${p.name} on loan` : `${clubLabel(CL(offers[0].club))} want ${p.name} on loan`,
+      `Rated ${r20(p.ovr)}, on ${pw(p.wage)}. To the end of the season. ${offers.map(line).join(" ")}`,
+      [...offers.map(o => `Loan him to ${CL(o.club).name} (youth development ${o.yd}/20)`), "No thanks"], { pid: p.id, offers }, offers.length);
   }
 }
-DECIDE.loanOffer = (m, i) => { const p = G.players[m.data.pid], x = CL(m.data.club); if (i !== 0 || !p || p.club !== G.club || p.loan || !x) return; loanOut(p, x, m.data.share); };
+DECIDE.loanOffer = (m, i) => { const p = G.players[m.data.pid], o = m.data.offers ? m.data.offers[i] : i === 0 ? m.data : null, x = o && CL(o.club); if (!o || !p || p.club !== G.club || p.loan || !x) return; loanOut(p, x, o.share); };
 
 /* Recalling a player you've lent out: he comes straight back. The borrowing club is owed a month of his wages for the
    trouble (and a feeder or partner minds a little). If your 25-man list is full he can't play until you register him. */
