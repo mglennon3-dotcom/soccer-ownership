@@ -1199,13 +1199,23 @@ function acadBackAnswer(m, k, yes) {
   if (m.data.list.every(y => y.res)) { m.done = true; m.answer = "Done"; }
 }
 
-/* (1.2.482) Bringing one of your own back: a club legend lifts the supporters and the dressing room, a fan favourite a
-   little less, an academy old boy a little. Shown on his signing card too. */
-function welcomeHome(p, c = my(), lvForce) {
-  const lv = lvForce ?? (favLevel(p, c.id) >= 2 ? 3 : favLevel(p, c.id) >= 1 ? 2 : p.yAcad === c.id && gamesAt(p, c.id) > 0 ? 1 : 0); if (!lv) return 0;
-  const [fans, dress, med] = [[0, 0, 0], [2, 1, 0], [5, 3, 1], [10, 6, 2]][lv];
-  moodHit(c, fans); c.morale = clamp((c.morale || 55) + dress, 20, 95); if (med) bumpMedia(med);
-  const ns = (G.newSign || []).find(x => x.pid === p.id); if (ns) ns.home = lv;
-  news(lv === 3 ? `A club legend comes home: the supporters are thrilled to have ${p.name} back, and the dressing room is buzzing.` : lv === 2 ? `${p.name} is back: the fans loved him here, and the players are glad to see him.` : `${p.name}, one of our own, is back at the club where he started.`, lv >= 2);
-  return lv;
+/* (1.2.482, reworked 1.2.484) Who he is lifts the dressing room: a club legend coming home most, then a superstar
+   (17+, or 8 above the division's level), a fan favourite, a wonderkid (21 or under, rated to reach 17+), an academy
+   old boy. The supporters' side is signingBoost's (legends.js), which already covers big names and favourites; here
+   the fans get a lift only for a wonderkid or an old boy it doesn't cover. Shown on his signing card. */
+const LIFT = { legend: [6, "A club legend comes home: a big lift for the supporters and the dressing room."], star: [5, "A superstar signing: a big lift for the supporters and the dressing room."],
+  fav: [3, "A fan favourite returns: the supporters and players are pleased."], wonder: [2, "A wonderkid: the supporters are excited, and the players too."], old: [1, "One of our own: a small lift for the supporters."] };
+function liftKind(p, c) {
+  const fl = favLevel(p, c.id), r = r20(p.ovr);
+  if (fl >= 2) return "legend"; if (r >= 17 || (TIER_LVL[c.tier] && r >= r20(TIER_LVL[c.tier]) + 8)) return "star"; if (fl >= 1) return "fav";
+  if (p.age <= 21 && (p.gt === "wonder" || potEstimate(p)[1] >= from20(17))) return "wonder"; if (p.yAcad === c.id && gamesAt(p, c.id) > 0) return "old"; return null;
+}
+function welcomeHome(p, c = my(), force) {
+  const k = force || liftKind(p, c); if (!k) return null;
+  c.morale = clamp((c.morale || 55) + LIFT[k][0], 20, 95);
+  const fansDone = !force && typeof signingBuzz === "function" && signingBuzz(p, c) >= 4;
+  if (force) { moodHit(c, 10); bumpMedia(2); } else if (!fansDone && (k === "wonder" || k === "old")) { moodHit(c, k === "wonder" ? 5 : 2); if (k === "wonder") bumpMedia(2); }
+  const ns = (G.newSign || []).find(x => x.pid === p.id); if (ns) ns.lift = k;
+  news(k === "legend" ? `A club legend comes home: the dressing room is buzzing to have ${p.name} back.` : k === "star" ? `The players are excited to share a dressing room with ${p.name}.` : k === "fav" ? `${p.name} is back: the players are glad to see him.` : k === "wonder" ? `A buzz around the club: ${p.name}, one of the brightest young talents around, has signed.` : `${p.name}, one of our own, is back at the club where he started.`, k !== "old");
+  return k;
 }
