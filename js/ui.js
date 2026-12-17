@@ -448,10 +448,13 @@ const fitWord = f => f >= .35 ? "great fit" : f >= .1 ? "good fit" : f > -.1 ? "
 const fitText = f => f >= .35 ? `<span class="good">great</span>` : f >= .1 ? `<span class="good">good</span>` : f > -.1 ? "average" : f > -.35 ? `<span class="warn">poor</span>` : `<span class="bad">very poor</span>`;
 // The player's position at the head of an inbox card about him (bids, loan offers, requests).
 const posHead = p => p ? `<span class="pos">${p.pos}</span> ` : "";
+/* (1.2.490) The big reports (season review, development report, season preview) stay near the top of the inbox, after
+   anything to decide, until dismissed or about ten weeks old: the summer's flood of news used to push them out of sight. */
+const REPORT_T = new Set(["review", "devReport", "preview"]);
 function inboxCard(urgent) {
   sweepBids();
   // Decisions first, then recent news items.
-  const m = G.inbox.filter(x => !x.done && !x.seen && (x.type === "bid" || x.type === "war" || x.type === "race" || x.type === "choice" || x.age < 4 || (x.type === "preview" && x.y === G.year && x.age < 10))).sort((a, b) => (b.type === "war" ? 2 : b.type === "bid" || b.type === "choice" ? 1 : b.type === "preview" ? .5 : 0) - (a.type === "war" ? 2 : a.type === "bid" || a.type === "choice" ? 1 : a.type === "preview" ? .5 : 0)).slice(0, 8);
+  const m = G.inbox.filter(x => !x.done && !x.seen && (x.type === "bid" || x.type === "war" || x.type === "race" || x.type === "choice" || x.age < 4 || (REPORT_T.has(x.type) && x.age < 10))).sort((a, b) => (b.type === "war" ? 2 : b.type === "bid" || b.type === "choice" ? 1 : REPORT_T.has(b.type) ? .5 : 0) - (a.type === "war" ? 2 : a.type === "bid" || a.type === "choice" ? 1 : REPORT_T.has(a.type) ? .5 : 0)).slice(0, 8);
   if (!m.length) return "";
   const n = m.filter(x => x.type === "bid" || x.type === "war" || x.type === "race" || x.type === "choice").length;
   return `<section class="card summary"><div class="card-h"><h2>Inbox</h2><span class="row" style="gap:6px;align-items:center">${m.length > n + 1 ? `<button class="lnk small" data-act="msgseen" data-id="all">Dismiss all</button>` : ""}${urgent ? n ? `<span class="chip req">${n} to decide</span>` : `<span class="chip xi">New</span>` : ""}</span></div><div class="stack">${m.map(x => {
