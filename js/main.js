@@ -891,6 +891,14 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.492) one-off, asked for: the Porthgwarra central midfielder a loan club retrained as a ball carrier moves to attacking midfield as a creator */
+  if (!G.cre492 && G.club != null && my().name === "Porthgwarra FC" && G.year >= 2052) { G.cre492 = true;
+    const own = p => p && (p.club === G.club || (p.loan && p.loan.from === G.club)) && p.pos === "CM" && p.at;
+    let L = Object.values(G.players).filter(p => own(p) && p.restyled && p.restyled.ai && p.style === "BC");
+    if (L.length !== 1) L = Object.values(G.players).filter(p => own(p) && r20(p.at.fin) === 5 && r20(p.at.str) === 4 && r20(p.at.pas) === 13 && r20(p.at.vis) === 13);
+    const p = L.length === 1 ? L[0] : null;
+    if (p) try { delete p.rt; delete p.restyled; const was = p.ovr; retrainNow(p, "AM"); const w2 = p.ovr; p.style = "CRE"; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - w2));
+      news(`${p.name} moves to attacking midfield as a creator: rated ${r20(p.ovr)} (was ${r20(was)} in central midfield). That's his one retrain.`, true); } catch (e) { console.error("cre492", e); } }
   /* (1.2.492) one-off: your players whose type was changed by a club they were on loan to keep their type and get their one retrain back */
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
