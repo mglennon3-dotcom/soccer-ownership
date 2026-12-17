@@ -126,7 +126,7 @@ function aiLoans() {
     const cands = c.squad.map(P).filter(q => q && !q.loan && !xi.has(q.id) && q.inW !== windowId() && !freshBuy(q) && (q.acad ? q.age >= 18 && q.pot >= c.lvl - 4 : q.age <= 23 || (q.age <= 28 && ranked.indexOf(q) >= 20)));
     let n = 0;
     for (const p of cands.sort((a, b) => (b.pot - b.ovr) - (a.pot - a.ovr))) { if (n >= 3 || R() > (p.age <= 23 && p.pot >= p.ovr + 3 ? .6 : .3)) continue;
-      const to = dests.filter(x => x.tier > c.tier && x.tier <= c.tier + 2 && Math.abs((x.lvl || 0) - p.ovr) <= 4 && seniors(x) < AI_MAX && !derbyLevel(c, x) && !loanFull(x));
+      const to = dests.filter(x => x !== c && Math.abs((x.lvl || 0) - p.ovr) <= 4 && seniors(x) < AI_MAX && !derbyLevel(c, x) && !loanFull(x));
       if (!to.length) continue; const cnt = x => x.squad.reduce((k, id) => { const q = P(id); return k + (q && !q.acad && q.pos === p.pos ? 1 : 0); }, 0);
       const d = to.sort((a, b) => cnt(a) - cnt(b)).slice(0, 4); p.acad = false; aiLoanMove(p, c, pick(d)); n++; }
   }
