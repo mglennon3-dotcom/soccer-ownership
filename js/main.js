@@ -891,6 +891,11 @@ function upgradeSave() {
   // (1.2.393) Porthgwarra FC: Lucas Lamb retrained as a poacher (done at once; it's his one retrain), and his composure to 12.
   // (1.2.457) one-off, asked for: the academy-only Porthgwarra save (11 seasons without a special academy find) gets one
   // now (or in the first week of the season, if it's the summer), and the clock then starts from the beginning of year 3.
+  /* (1.2.488) one-off: the winning feeling again, replacing a trophy hangover drawn this season (1.2.486 left it alone), as asked */
+  if (!G.win488 && G.club != null) { G.win488 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.year >= 2050 && majorWin(c) && c.sfWhy !== "the winning feeling") {
+    if (c.crisis && c.crisis.y === G.year) delete c.crisis;
+    c.sf = Math.round(Math.min(4, Math.max(c.sf || 0, 0) + winFeel(c)) * 10) / 10; c.sfWhy = "the winning feeling"; G.win486 = true;
+    news(`The winning feeling: after last season's trophies, the squad starts the new season full of confidence (club form ${c.sf > 0 ? "+" : ""}${c.sf}).`, true); } }
   /* (1.2.486) one-off: the winning feeling for this season (the Premier Division and a cup last season), as asked */
   if (!G.win486 && G.club != null) { G.win486 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.year >= 2050 && majorWin(c) && !(c.crisis && c.crisis.y === G.year)) {
     c.sf = Math.round(Math.min(4, Math.max(c.sf || 0, 0) + winFeel(c)) * 10) / 10; c.sfWhy = "the winning feeling"; news(`The winning feeling: after last season's trophies, the squad starts the new season full of confidence (club form ${c.sf > 0 ? "+" : ""}${c.sf}).`, true); } }
