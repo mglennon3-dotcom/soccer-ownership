@@ -264,8 +264,8 @@ function freeDepth(c = my()) {
     for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) { const a = pick[i], b = pick[j]; if (!a || !b) continue;
       if (val(b, i) + val(a, j) > val(a, i) + val(b, j) + 1e-9) { pick[i] = b; pick[j] = a; better = true; } } }
   const depth = {}, X = {};
-  for (const role of roles) { const n = keys.filter(k => k === role).length, top = pick.map((p, i) => keys[i] === role ? p : null).filter(Boolean).sort((a, b) => depthRating(b, role) - depthRating(a, role));
-    const rest = squad.filter(p => !used.has(p.id) && (role === "GK") === (p.pos === "GK")).sort((a, b) => depthRating(b, role) - depthRating(a, role)).slice(0, Math.max(0, (role === "GK" ? 3 : 7) - n));
+  for (const role of roles) { const n = keys.filter(k => k === role).length, top = pick.map((p, i) => keys[i] === role ? p : null).filter(Boolean).sort(depthCmp(role));
+    const rest = squad.filter(p => !used.has(p.id) && (role === "GK") === (p.pos === "GK")).sort(depthCmp(role)).slice(0, Math.max(0, (role === "GK" ? 3 : 7) - n));
     depth[role] = [...top, ...rest].map(p => p.id); X[role] = [...top, ...rest].filter(p => p.pos !== baseRole(role)).map(p => p.id); }
   return { pick, keys, depth, X };
 }
@@ -315,7 +315,7 @@ function chemXI(c = my()) {
 function depthOrder(c, role) {
   const F = FORMS[clubForm(c)], xi = pickXI(c), startsAt = new Map(xi.map(o => [o.p.id, depthKey(F, o.i)]));
   const all = c.squad.map(P).filter(p => p && (!p.acad || acadOK(p, c) || acadIn(p, c, role)) && !(p.loan && p.loan.from === c.id) && (role === "GK") === (p.pos === "GK") && (depthLine(p, role) || startsAt.get(p.id) === role))
-    .sort((a, b) => depthRating(b, role) - depthRating(a, role)).map(p => p.id);
+    .sort(depthCmp(role)).map(p => p.id);
   const mine = depthSync(c, role);
   if (mine) return [...mine.filter(id => all.includes(id)), ...all.filter(id => !mine.includes(id))];
   return [...all.filter(id => startsAt.get(id) === role), ...all.filter(id => !startsAt.has(id)), ...all.filter(id => startsAt.has(id) && startsAt.get(id) !== role)];

@@ -41,12 +41,17 @@ const depthRoleOf = p => p.pos === "FB" ? (footOf(p) === "R" ? "RB" : "LB") : p.
 const depthLine = (p, role) => p.pos === baseRole(role) || ((G.depthX || {})[role] || []).includes(p.id);
 // (1.2.192) Available for a position: in its depth chart (his own position, or you added him), academy lads included.
 const depthOK = (p, c, role) => !!p && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && (!p.acad || acadOK(p, c) || acadIn(p, c, role));
+/* (1.2.485) Depth chart order: by shown rating there, and between two on the same rating the one with more potential
+   (your staff's estimate) goes first. Negative when a goes above b. */
+const potMid = p => { const e = potEstimate(p); return (e[0] + e[1]) / 2; };
+const depthCmp = role => (a, b) => r20(depthRating(b, role)) - r20(depthRating(a, role)) || potMid(b) - potMid(a) || depthRating(b, role) - depthRating(a, role);
 function depthSync(c, role) {
   const L = (G.depth || {})[role]; if (!L) return null;
   const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, role));
   const keep = L.filter(id => ok(G.players[id]));
-  for (const p of c.squad.map(P).filter(p => ok(p) && !keep.includes(p.id)).sort((a, b) => depthRating(b, role) - depthRating(a, role))) {
-    const r = depthRating(p, role), at = keep.findIndex(id => depthRating(G.players[id], role) < r); keep.splice(at < 0 ? keep.length : at, 0, p.id);
+  const cmp = depthCmp(role);
+  for (const p of c.squad.map(P).filter(p => ok(p) && !keep.includes(p.id)).sort(cmp)) {
+    const at = keep.findIndex(id => cmp(p, G.players[id]) < 0); keep.splice(at < 0 ? keep.length : at, 0, p.id);
   }
   return (G.depth[role] = keep);
 }
@@ -122,9 +127,12 @@ function pickXI(c, noForce, ctx) {
   // Your instruction from his player card: he starts the domestic cup games (or the European games) (when fit and registered), ahead of any
   // youth rotation or other pick: in his own position, or failing that in the same area of the team.
   const cupB = isMine(c) && !noForce && (MATCH_CT === "C" || MATCH_CT === "E") ? (p, s) => (MATCH_CT === "C" ? p.cupStart : p.euroStart) ? (p.pos === s ? 5000 : (s === "GK") === (p.pos === "GK") && POS_LINE[p.pos] === POS_LINE[s] ? 4000 : 0) : 0 : () => 0;
+  /* (1.2.485) Yours: two on the same shown rating, the one with more potential (your staff's estimate) plays. */
+  const pm = new Map(), pot = p => { if (!pm.has(p.id)) pm.set(p.id, potMid(p)); return pm.get(p.id); };
+  const rr = isMine(c) ? (p, s) => { const r = roleRating(p, s); return from20(r20(r)) + pot(p) / 100 + r / 1000; } : roleRating;
   const score = youth
-    ? (p, s) => r20(roleRating(p, s)) * 10 + roleRating(p, s) / 50 + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
-    : (p, s) => roleRating(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
+    ? (p, s) => r20(roleRating(p, s)) * 10 + (isMine(c) ? pot(p) / 200 + roleRating(p, s) / 5000 : roleRating(p, s) / 50) + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
+    : (p, s) => rr(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
   // (1.2.190) Yours play in their own positions (or where you've added them to the depth chart): someone else only when
   // there's no one of that position to play.
