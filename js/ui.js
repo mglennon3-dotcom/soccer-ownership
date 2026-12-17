@@ -26,7 +26,35 @@ const rateWords = t => String(t).replace(/\b(rated|Rated|rating|Rating|potential
 const rateMore = t => t.replace(/(<\/span>\)?\s*\()was (\d{1,2})\)/g, (m, pre, n) => +n > 20 ? m : `${pre}was ${range20([+n, +n])})`)
   .replace(/\b(up|down) from (\d{1,2})(?![\d%€k]|[.,]\d)/g, (m, w, n) => +n > 20 ? m : `${w} from ${range20([+n, +n])}`)
   .replace(/\((GK|CB|FB|DM|CM|AM|W|ST), (\d{1,2})\)( joins on loan)/g, (m, pos, n, rest) => +n > 20 ? m : `(${pos}, ${range20([+n, +n])})${rest}`);
-const escR = t => rateMore(rateWords(esc(t)));
+/* (1.2.480) Clubs and players named in inbox and news text become links (club or player card). The longest run of
+   capitalised words that is a known name wins; your own players come first when two share a name, then the better one. */
+let NAME_IX = null, NAME_KEY = "";
+function nameIndex() {
+  const key = `${G.year}:${G.phase}:${G.week}:${G.nextMsg}:${G.club}`; if (NAME_IX && NAME_KEY === key) return NAME_IX;
+  const m = new Map(), score = p => (p.club === G.club ? 1e6 : 0) + (p.retired ? -1e6 : 0) + (p.ovr || 0);
+  for (const p of Object.values(G.players)) { if (!p || !p.name) continue; const o = m.get(p.name); if (!o || (o.p && score(p) > score(o.p))) m.set(p.name, { p }); }
+  for (const c of G.clubs) if (c && c.name && (!c.gone || c.abroad)) m.set(c.name, { c });
+  NAME_KEY = key; return (NAME_IX = m);
+}
+const NAME_RUN = /[A-ZÀ-Þ][\p{L}'’\-]*(?: (?:[A-ZÀ-Þ][\p{L}'’\-]*|de|da|di|du|van|der|von|le|la|of|the|and|&amp;))*/gu;
+function linkNames(h) {
+  if (!G || !G.players) return h; const ix = nameIndex(); let inLink = 0;
+  return h.split(/(<[^>]+>)/).map(seg => {
+    if (seg[0] === "<") { if (/^<(button|a)\b/i.test(seg)) inLink++; else if (/^<\/(button|a)>/i.test(seg)) inLink = Math.max(0, inLink - 1); return seg; }
+    if (inLink || !seg) return seg;
+    return seg.replace(NAME_RUN, run => {
+      const w = run.split(" "), out = []; let i = 0;
+      while (i < w.length) { let hit = null, j = w.length;
+        for (; j > i; j--) { let nm = w.slice(i, j).join(" ").replace(/&amp;/g, "&"), tail = "";
+          const poss = nm.match(/(['’]s?)$/); if (!ix.has(nm) && poss) { tail = poss[1]; nm = nm.slice(0, -tail.length); }
+          const e = ix.get(nm); if (e && (j - i > 1 || e.c)) { hit = { e, nm, tail }; break; } }
+        if (!hit) { out.push(w[i]); i++; continue; }
+        const { e, nm, tail } = hit;
+        out.push(`<button class="lnk" data-act="${e.c ? "club" : "player"}" data-id="${e.c ? e.c.id : e.p.id}">${esc(nm)}</button>${tail}`); i = j; }
+      return out.join(" "); });
+  }).join("");
+}
+const escR = t => linkNames(rateMore(rateWords(esc(t))));
 const rb = n => range20([n, n]);  // a single number out of 20, as a coloured badge
 // A range already out of 20 (a retrain's estimate, say), coloured the same way.
 const range20 = ([a, b]) => `<span class="ovr rb${RBAND[clamp(Math.round((a + b) / 2), 1, 20)]}">${a === b ? a : `${a}–${b}`}</span>`;
@@ -1800,14 +1828,14 @@ function squadStats(c, ps, xi) {
 /* (1.2.473) The season preview: each list the clubs (or players) most likely, with the chance in the 2,000 runs. */
 function previewHTML(x) {
   const L = x.lg, pct = v => v >= .995 ? ">99%" : v < .005 ? (v > 0 ? "<1%" : "0%") : `${Math.round(v * 100)}%`;
-  const nm = id => { const c = CL(id); return c ? `${id === G.club ? "<b>" : ""}${esc(c.name)}${c.abroad ? ` <span class="muted">(${esc(countryOf(c))})</span>` : ""}${id === G.club ? "</b>" : ""}` : "?"; };
+  const nm = id => { const c = CL(id); return c ? `${id === G.club ? "<b>" : ""}<button class="lnk" data-act="club" data-id="${c.id}">${esc(c.name)}</button>${c.abroad ? ` <span class="muted">(${esc(countryOf(c))})</span>` : ""}${id === G.club ? "</b>" : ""}` : "?"; };
   const line = (l, r, me) => `<div class="row between small" style="padding:3px 0;border-top:1px solid var(--line, rgba(127,127,127,.2));gap:8px;flex-wrap:nowrap${me ? ";background:rgba(212,175,55,.12)" : ""}"><span style="flex:1;min-width:0">${l}</span><span class="num" style="white-space:nowrap">${r}</span></div>`;
   const sec = (h, rows) => rows.length ? `<div class="small" style="font-weight:600;margin-top:10px">${h}</div>${rows.join("")}` : "";
   const list = (k, n, extra) => { const S = L.clubs.filter(c => c[k] > 0).sort((a, b) => b[k] - a[k]), top = S.slice(0, n), me = L.clubs.find(c => c.id === G.club);
     return [...top.map(c => line(nm(c.id), pct(c[k]), c.id === G.club)), ...(extra && me && !top.includes(me) ? [line(`${nm(me.id)} <span class="muted">(expected ${ord(Math.max(1, Math.round(me.pos)))})</span>`, pct(me[k]), true)] : [])]; };
   const up = L.auto || L.po ? sec(`Promotion${L.po ? ` (top ${L.auto}${L.auto ? " automatically, " : ""}${ord(L.po[0])}–${ord(L.po[1])} in the play-offs)` : ` (top ${L.auto})`}`, list("up", 6, true)) : "";
   const dn = L.dn ? sec(`Relegation (bottom ${L.dn}${L.tier === 7 ? (G.noDrop ? "; this career has no relegation for you from here" : ", out of the pyramid") : ""})`, list("down", 5, true)) : "";
-  const boot = sec("Golden boot", L.boot.map(b => { const p = G.players[b.pid]; return line(`${p ? `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>` : "?"} <span class="muted">${p ? p.pos : ""} · ${esc((CL(b.club) || {}).short || "")} · about ${Math.round(b.g)} goals</span>`, pct(b.win), b.club === G.club); }));
+  const boot = sec("Golden boot", L.boot.map(b => { const p = G.players[b.pid]; return line(`${p ? `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>` : "?"} <span class="muted">${p ? p.pos : ""} · ${CL(b.club) ? `<button class="lnk" data-act="club" data-id="${b.club}">${esc(CL(b.club).short)}</button>` : ""} · about ${Math.round(b.g)} goals</span>`, pct(b.win), b.club === G.club); }));
   const eu = (x.eu || []).map(E => { const top = E.clubs.slice(0, 6), me = E.clubs.find(c => c.id === G.club);
     return sec(`${esc(E.name)}: favourites`, [...top.map(c => line(nm(c.id), pct(c.win), c.id === G.club)), ...(me && !top.includes(me) ? [line(`${nm(me.id)} <span class="muted">(${ord(E.clubs.indexOf(me) + 1)} favourites)</span>`, pct(me.win), true)] : [])]); }).join("");
   return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>
