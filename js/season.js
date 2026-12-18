@@ -1147,7 +1147,7 @@ function inSeasonFind(force) {
     schools: [[`Schools cup final: decide this week`, `${p.name} (${p.pos}, ${p.age}) won the county schools cup final on his own, then took the trophy home on the school minibus and slept with it. A rival club's scout was there too: if you don't sign him this week, they will. ${est(p)}.`, `Won the county schools cup final almost alone, then slept with the trophy.`]],
     penalty: [[`The half-time penalty challenge`, `${p.name} (${p.pos}, ${p.age}), picked from the crowd for the half-time penalty challenge, scored all five while still holding his pie. He didn't drop a crumb. The coaches got his details. ${est(p)}.`, `A fan who scored all five half-time penalties without putting his pie down.`]],
   };
-  let wildO = null; if (WILD[kind] && R() < .4) { const w = pick(WILD[kind]); [title, body, wildO] = w; }
+  let wildO = null; if (WILD[kind] && (G.findWild || R() < .4)) { const w = pick(WILD[kind]); [title, body, wildO] = w; }
   // (1.2.325) His story stays with him: on his player card, and in this season's stories if he signs.
   const O = {
     ballboy: `A ball boy at the club, spotted juggling behind the goal at half-time.`,
@@ -1168,7 +1168,7 @@ function inSeasonFind(force) {
     dog: `Caught a loose dog on the training pitch faster than anyone had seen a player run.`,
     delivery: `A takeaway delivery rider who kicked a stray ball back from the road onto a striker's head.`,
   }[kind];
-  for (const q of [p, p2]) if (q) q.origin = { y: G.year, w: whenLabel(), t: wildO || O };
+  delete G.findWild; for (const q of [p, p2]) if (q) q.origin = { y: G.year, w: whenLabel(), t: wildO || O };
   addChoice("find", title, body, kind === "twins" ? ["Sign both", "Pass"] : ["Sign him", "Pass"], { pid: p.id, pid2: p2 && p2.id, kind, bro: bro && bro.id, fast: kind === "schools" }, kind === "schools" ? 1 : 0);
   news(`${title}: ${p.name}${p2 ? ` and ${p2.name}` : ""}.`, true);
 }
