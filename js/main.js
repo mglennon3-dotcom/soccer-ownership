@@ -908,6 +908,9 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.519) a depth chart alert in the old one-paragraph layout is sent again in the new one */
+  if (G.club != null && (G.inbox || []).some(m => !m.dm && /should move up your depth chart/.test(m.title || ""))) try {
+    G.inbox = G.inbox.filter(m => m.dm || !/should move up your depth chart/.test(m.title || "")); G.depthWarn = {}; depthWarnWeek(); } catch (e) { console.error("dm519", e); }
   /* (1.2.518) one-off, asked for: Jamie Brennan becomes a runner in behind, his pace and stamina raised until he's rated 10 as one */
   if (!G.rib518 && G.club != null && my().name === "Porthgwarra FC" && G.year >= 2030) { G.rib518 = true;
     const p = my().squad.map(P).find(x => x && x.name === "Jamie Brennan" && x.pos === "ST");
