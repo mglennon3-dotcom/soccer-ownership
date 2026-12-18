@@ -260,7 +260,7 @@ function mindChange(c = my(), end = null) {
     const wasListed = p.list, byReq = p.req && listWho(p) === "req";
     if (promised) { delete p.sellNext; if (p.goPromise && p.goPromise <= G.year + 1) delete p.goPromise; }
     else { p.req = 0; if (byReq) { p.list = false; delete p.askP; } delete p.strike; delete p.struck; delete p.reqK; delete p.reqN; delete p.reqWhy; }
-    p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); p.mindY = G.year; p.bond = Math.min(6, (p.bond || 0) + .5);
+    p.unsettled = 0; p.blocked = Math.max(0, (p.blocked || 0) - 1); p.mindY = G.year; p.bond = Math.min(6, (p.bond || 0) + .5); if (p.wm) delete p.wm;
     for (const m of G.inbox || []) if (!m.done && ["treq", "keepTerms"].includes(m.key) && m.data && m.data.pid === p.id) { m.done = true; m.answer = "withdrawn: he's changed his mind"; }
     const say = R2.join(" and "), what = promised ? "He no longer wants you to sell him this summer: you're released from your promise." : `He's withdrawn his transfer request${byReq && wasListed ? " and comes off the transfer list" : ""}.`;
     news(`${p.name} has changed his mind: ${say} ${R2.length > 1 ? "have" : "has"} persuaded him to stay.`, true);
