@@ -761,6 +761,7 @@ function playerModal(id) {
       ${lendable ? `<div class="sugg"><b class="small">${pre ? `Agree a loan now: he joins in January (week ${JAN[0]}) until the end of the season` : "Borrow him to the end of the season"}</b>${T && T.no ? `<p class="small muted">${esc(said || `${CL(p.club).name} won't lend him to you this window.`)}</p>` : `
         <div class="row" style="margin-top:6px"><label class="small">You pay <select id="lshare" data-act="lshare" data-id="${p.id}">${[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(v => `<option value="${v}" ${v === pick0 ? "selected" : ""}>${v}% · ${pw(p.wage * v / 100)}</option>`).join("")}</select></label><button class="btn sm" data-act="loanask" data-id="${p.id}">Ask</button></div><div id="lfit">${wageFitLine(p, p.wage * pick0 / 100, "card")}</div>
         <p class="small ${said ? "warn" : "muted"}">${esc(said || `${CL(p.club).name} want you to pay ${pw(loanPay(p) ?? 0)}.`)}</p>`}</div>` : ""}
+      ${declBox(p)}
       ${(() => { const s = staffOf("recruit"); if (G.acadOnly) return ""; if (!s) return `<p class="small muted">Hire a head of recruitment and you can suggest players to them.</p>`; const on = suggested(p), canLoan = loanable(p), v = suggView(p, my(), false), vl = canLoan ? suggView(p, my(), true) : null;
         const cls = x => x.ok ? "good" : x.money ? "warn" : x.wait ? "" : "muted";
         return `<div class="sugg"><b class="small">${on ? `You've suggested ${on.loan ? "borrowing" : "signing"} him` : "Suggest him to your head of recruitment"}</b>
@@ -1456,6 +1457,16 @@ const ovrLine = (p, o) => { const a = r20(o), b = r20(p.ovr); return `<span clas
 function unsWhy(p) { return p.unsW || (p.req ? "he's asked to leave" : p.payGrudge ? "a grievance over his pay" : p.blocked ? "you turned down a move he wanted" : ""); }
 function unsBox(p) { if (p.club !== G.club || !unsettledNow(p)) return ""; const w = unsWhy(p);
   return `<p class="small warn" style="margin:10px 0 0"><b>Unsettled</b> for ${p.unsettled} more week${p.unsettled > 1 ? "s" : ""}${w ? `: ${esc(w)}` : " (the reason wasn't recorded: it happened before the game kept track)"}. He plays below his best until it passes.</p>`; }
+/* (1.2.523) Declare interest in another club's player, to sign or to borrow: his club replies next week with their
+   terms, and he hears about it (if he wants the move, he's unsettled and pushes for it). Academy only: your graduates. */
+function declBox(p) {
+  if (p.club < 0 || p.club === G.club || p.toMe || p.loanToMe || (G.acadOnly && !acadBack(p))) return "";
+  const c = CL(p.club); if (!c) return ""; const d = p.decl && p.decl.y === G.year ? p.decl : null, what = x => x.loan ? "borrowing" : "signing";
+  if (d && !d.done) return `<div class="sugg"><b class="small">You've declared interest in ${what(d)} him</b><p class="small muted">${esc(c.name)} reply next week, and he'll hear about it.</p><div class="row" style="margin-top:6px"><button class="btn sm" data-act="decl" data-id="${p.id}" data-v="off">Withdraw</button></div></div>`;
+  const other = d ? !d.loan ? (loanable(p) ? "loan" : null) : "buy" : null;
+  return `<div class="sugg"><b class="small">${d ? `You declared interest in ${what(d)} him this season` : "Declare your interest"}</b>${d ? `<p class="small muted">${esc(d.reply || "")}</p>` : `<p class="small muted">${esc(c.name)} reply next week with their terms. He'll hear about it: if he wants the move, he'll get unsettled and push for it.</p>`}
+    ${!d || other ? `<div class="row" style="margin-top:6px">${!d || other === "buy" ? `<button class="btn sm" data-act="decl" data-id="${p.id}">Interest in signing him</button>` : ""}${(!d && loanable(p)) || other === "loan" ? `<button class="btn sm" data-act="decl" data-id="${p.id}" data-v="loan">Interest in borrowing him</button>` : ""}</div>` : ""}</div>`;
+}
 function futureBox(p) {
   const c = my();
   if (sellNextLive(p)) return `<p class="small"><b>His future:</b> you've promised to sell him ${G.year < p.sellNext ? "next summer" : "this summer"} to a club at his level. ${G.year < p.sellNext ? "He goes on the transfer list then, and you can't take him off." : "He stays on the transfer list until he's sold."} If he's still here when the summer window shuts, or you turn down a bid from a club at a higher level, he'll be furious.</p>`;

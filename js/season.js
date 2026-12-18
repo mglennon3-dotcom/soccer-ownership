@@ -141,6 +141,7 @@ function salesTargetEnd() { const c = my(), T = c.saleT; if (!T || T.y !== G.yea
 function summerWeek() {
   if (G.week === 0) summerRelay();
   try { depthWarnWeek(); } catch (e) { console.error("depth warn", e); }
+  try { declWeek(); } catch (e) { console.error("decl", e); }
   // (1.2.149) Season tickets go on sale as pre-season starts: the money's in at the end of its first week.
   if (G.week === 0 && !(my().st && my().st.y === G.year)) sellSeasonTickets(my());
   salesTargetWeek();
@@ -196,12 +197,31 @@ function depthWarnWeek() {
   if (n) addMsg({ type: "info", title: n === 1 ? "Someone should move up your depth chart" : `${n} players should move up your depth chart`,
     body: "Your order hasn't been changed: move them on the depth chart if you agree.", dm });
 }
+/* (1.2.523) Interest you declared last week: his club replies with their terms, and he reacts. If he wants the move he's
+   unsettled, and half the time he pushes for it: a transfer request (on their transfer list, cheaper), or for a loan,
+   his club agrees to lend him for less. */
+function declWeek() {
+  const c = my(); if (!c) return; const now = absWeek();
+  for (const p of Object.values(G.players)) { const d = p && p.decl; if (!d || d.done || d.wk >= now) continue; d.done = true;
+    const b = p.club >= 0 && p.club !== G.club ? CL(p.club) : null; if (!b) { d.reply = "He moved on before anything came of it."; continue; }
+    const keen = wantsMove(p, c, b), out = [];
+    if (keen) { p.unsettled = Math.max(p.unsettled || 0, 6); p.unsW = `${c.name} want him`;
+      if (R() < .5 && !d.loan && !p.req) { p.req = G.year; p.list = true; out.push(`He wants the move: he's unsettled, and he's handed in a transfer request, so ${b.name} have put him on the transfer list.`); }
+      else if (d.loan && R() < .5 && lendsTo(p) && !inTheirXI(p)) { const T = playerLoanTerms(p, b); T.no = false; T.min = clamp(Math.round((T.min - .1) * 10) / 10, 0, 1); out.push(`He wants the move: he's unsettled, and he's talked ${b.name} into lending him for less.`); }
+      else out.push(`He wants the move: he's unsettled, and he's pushing ${b.name} to let him go.`); }
+    else out.push("He's happy where he is for now.");
+    if (d.loan) { const pay = loanPay(p); out.push(!lendsTo(p) ? `${b.name} won't lend him to a club at your level.` : inTheirXI(p) ? `${b.name} won't lend him: he's in their starting eleven.` : pay == null ? `${b.name} won't lend him this window.` : `${b.name} would lend him if you pay ${pw(pay)} of his wages${loansOpen() ? "" : ", once a window opens"}.`); }
+    else out.push(`${b.name} want about ${money(askingFee(p))} for him${windowOpen() ? "" : ", once the window opens"}.`);
+    d.reply = out.join(" ");
+    addMsg({ type: "info", pid: p.id, title: `${b.name} reply about ${p.name}`, body: d.reply }); }
+}
 function seasonWeek() {
   const w = G.week;
   // (1.2.454) Where the squad is tipped to finish, from the season's start (for an unexpected promotion).
   if (G.club != null && (!G.tip || G.tip.y !== G.year)) try { G.tip = { y: G.year, exp: expectedPos(my()) }; } catch (e) { console.error("tip", e); }
   try { xiWarnWeek(); } catch (e) { console.error("xi warn", e); }
   try { depthWarnWeek(); } catch (e) { console.error("depth warn", e); }
+  try { declWeek(); } catch (e) { console.error("decl", e); }
   if (w === 0 && G.club != null && !(G.inbox || []).some(m => m.type === "preview" && m.y === G.year)) try { seasonPreview(); } catch (e) { console.error("preview", e); }  // (1.2.473) before the first games
   /* (1.2.476) a preview owed (this season's, sent again): it comes with this week's results */
   if (G.prevPend === G.year && G.club != null) { G.prevPend = 0; G.inbox = G.inbox.filter(m => !(m.type === "preview" && m.y === G.year)); try { seasonPreview(); } catch (e) { console.error("preview", e); } }
