@@ -1132,7 +1132,22 @@ function inSeasonFind(force) {
     delivery: [`The takeaway delivery rider`, `${p.name} (${p.pos}, ${p.age}), who delivers takeaways on his bike in the evenings, kicked a stray ball back over the fence from the road, sixty yards, onto the head of a striker in training. He then delivered the food on time. ${est(p)}. The players have started ordering just to watch him.`],
     penalty: [`The half-time penalty challenge`, `${p.name} (${p.pos}, ${p.age}), a fan picked out of the crowd for the half-time penalty challenge, scored all five, top corner every time, then showed some tricks on the way off. The coaches got his details. ${est(p)}.`],
   };
-  const [title, body] = T[kind];
+  let [title, body] = T[kind];
+  /* (1.2.509) Now and then the same kind of find comes with a stranger story: [title, body, origin]. */
+  const n2 = p2 ? p2.name.split(" ")[0] : "his brother", sport = pick(["sheepdog trials", "competitive egg-and-spoon", "underwater hockey", "Morris dancing", "the county tiddlywinks team"]);
+  const WILD = {
+    ballboy: [[`A ball boy with a touch`, `${p.name} (${p.pos}, ${p.age}), one of your ball boys, caught a wayward clearance on his chest, flicked it over the away manager's head and volleyed it back to the keeper without the ball touching the ground. The away manager applauded. ${est(p)}.`, `A ball boy who volleyed a clearance back over the away manager's head.`]],
+    viral: [[`A kid's video goes viral`, `${p.name} (${p.pos}, ${p.age}) has gone viral for keeping a ball up for forty minutes while waiting for a bus, then getting on the bus still doing it. The driver let him off the fare. ${est(p)}, though some think the hype is running ahead of him.`, `Went viral for keeping a ball up all the way onto a bus.`],
+      [`A kid's video goes viral`, `A clip of ${p.name} (${p.pos}, ${p.age}) nutmegging a goat on a family farm has been watched more times than your last ten highlights put together. The goat has its own fan page now. ${est(p)}, though some think the hype is running ahead of him.`, `Went viral for nutmegging a goat.`]],
+    convert: [[`A convert from another sport`, `${p.name} (${p.age}) has spent his life on ${sport}, and only kicked a ball for fun. The coaches saw him at a schools athletics day and want to make him a ${POS_NAME[p.pos].toLowerCase()}. Nobody is quite sure what skills will carry over. He's raw: ${est(p)}.`, `Came to football late, from ${sport}.`]],
+    reject: [[`Released by ${big ? big.name : "a giant"}`, `${p.name} (${p.pos}, ${p.age}) was released by ${big ? big.name : "a top club"}'s academy after a mix-up with his paperwork: they released a different boy with the same name, then lost his file. He's had a point to prove ever since. ${est(p)}.`, `Released by ${big ? big.name : "a top club"} by mistake, in a paperwork mix-up.`]],
+    brother: [[`${bro ? bro.name : "A player"}'s little brother`, `${bro ? bro.name : "One of your players"} has been bringing his younger brother ${p.name} (${p.pos}, ${p.age}) to training because their mum won't let him stay home alone. He's spent the time beating the first team at crossbar challenge. ${est(p)}. ${bro ? bro.name.split(" ")[0] : "His brother"} would love to see him at the club; turning him away won't go down well.`, `${bro ? bro.name : "A first-team player"}'s little brother, who beat the first team at crossbar challenge.`]],
+    twins: [[`Twins at the trial`, `${p.name} (${p.pos}) and ${p2 ? p2.name : ""} (${p2 ? p2.pos : ""}), twins aged ${p.age}, swapped shirts at half-time of their trial to confuse the coaches. It worked; both stood out anyway. They come as a pair: sign both or neither. ${est(p)}; for ${n2}, ${p2 ? `${est20(potEstimate(p2))} (rating now ${r20(p2.ovr)})` : ""}.`, `One of the twins who swapped shirts at half-time of their trial.`]],
+    bloomer: [[`A late bloomer from Sunday league`, `${p.name} (${p.pos}, 18) plays Sunday league for a pub team called ${pick(["The Dog & Duck", "Real Ale Madrid", "Inter Ham", "Borussia Teeth", "Sporting Chance"])} and scored forty last season, mostly in borrowed boots two sizes too big. He's been working nights at a bakery. ${est(p)}.`, `A Sunday league goalscorer for a pub team, playing in borrowed boots two sizes too big.`]],
+    schools: [[`Schools cup final: decide this week`, `${p.name} (${p.pos}, ${p.age}) won the county schools cup final on his own, then took the trophy home on the school minibus and slept with it. A rival club's scout was there too: if you don't sign him this week, they will. ${est(p)}.`, `Won the county schools cup final almost alone, then slept with the trophy.`]],
+    penalty: [[`The half-time penalty challenge`, `${p.name} (${p.pos}, ${p.age}), picked from the crowd for the half-time penalty challenge, scored all five while still holding his pie. He didn't drop a crumb. The coaches got his details. ${est(p)}.`, `A fan who scored all five half-time penalties without putting his pie down.`]],
+  };
+  let wildO = null; if (WILD[kind] && R() < .4) { const w = pick(WILD[kind]); [title, body, wildO] = w; }
   // (1.2.325) His story stays with him: on his player card, and in this season's stories if he signs.
   const O = {
     ballboy: `A ball boy at the club, spotted juggling behind the goal at half-time.`,
@@ -1153,7 +1168,7 @@ function inSeasonFind(force) {
     dog: `Caught a loose dog on the training pitch faster than anyone had seen a player run.`,
     delivery: `A takeaway delivery rider who kicked a stray ball back from the road onto a striker's head.`,
   }[kind];
-  for (const q of [p, p2]) if (q) q.origin = { y: G.year, w: whenLabel(), t: O };
+  for (const q of [p, p2]) if (q) q.origin = { y: G.year, w: whenLabel(), t: wildO || O };
   addChoice("find", title, body, kind === "twins" ? ["Sign both", "Pass"] : ["Sign him", "Pass"], { pid: p.id, pid2: p2 && p2.id, kind, bro: bro && bro.id, fast: kind === "schools" }, kind === "schools" ? 1 : 0);
   news(`${title}: ${p.name}${p2 ? ` and ${p2.name}` : ""}.`, true);
 }
