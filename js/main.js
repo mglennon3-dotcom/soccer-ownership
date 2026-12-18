@@ -1175,7 +1175,7 @@ const ACT = {
     const v = el.dataset.set != null ? +el.dataset.set : Math.max(0, Math.round((num(inp) + +el.dataset.d) * 100) / 100); inp.value = String(v); CHANGE[a](inp); },
   mfind: el => { Object.assign(MARKET_F, { tab: "all", pos: el.dataset.k, arch: "", int: "sign" }); PAGE = "market"; render(); scrollTo(0, 0); },
   depth: el => { const role = el.dataset.role, id = +el.dataset.id, d = +el.dataset.d, L = (DEPTH_VIEW[role] || []).slice(), i = L.indexOf(id), j = i + d; if (el.closest("details")) (G.depthOpen ||= {})[role] = true;  // keep the fold open while you reorder inside it
-    if (i < 0 || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; (G.depth ||= {})[role] = L; render(); saveGame(); },
+    if (i < 0 || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; (G.depth ||= {})[role] = L; depthMark(role); render(); saveGame(); },
   depthadd: el => { const role = el.dataset.role, id = +el.dataset.id, X = ((G.depthX ||= {})[role] ||= []); if (!X.includes(id)) X.push(id); render(); saveGame(); },
   depthdrop: el => { const role = el.dataset.role, id = +el.dataset.id; if (G.depthX && G.depthX[role]) G.depthX[role] = G.depthX[role].filter(i => i !== id); if (G.depth && G.depth[role]) G.depth[role] = G.depth[role].filter(i => i !== id); render(); saveGame(); },
   depthresetall: async () => { const n = Object.keys(G.depth || {}).length, f = my().squad.map(P).filter(p => p && p.force).length; if (!n) return;
@@ -1187,11 +1187,11 @@ const ACT = {
     if (!await ask(`Make your ${chem ? "best-chemistry" : "best-fitting"} XI the starters? ${xi.map(x => `${x.p.name.split(" ").slice(-1)[0]} (${x.slot})`).join(", ")}.${extra} Each position's depth chart puts them first; the rest follow as they are.`)) return;
     const F = FORMS[clubForm(c)], key = (x, k) => depthKey(F, x.i ?? k), keys = [...new Set(xi.map(key))];
     G.depth ||= {}; for (const role of keys) { const top = xi.filter((x, k) => key(x, k) === role).sort((a, b) => depthRating(b.p, role) - depthRating(a.p, role)).map(x => x.p.id);
-      const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; }
+      const rest = depthOrder(c, role).filter(id => !top.includes(id)); G.depth[role] = [...top, ...rest]; depthMark(role); }
     toast(`Your ${chem ? "best-chemistry" : "best-fitting"} XI are now the starters.`); render(); saveGame(); },
   depthfree: async () => { const c = my(), F = freeDepth(c), moved = F.pick.map((p, i) => p && p.pos !== baseRole(F.keys[i]) ? `${p.name.split(" ").slice(-1)[0]} (${p.pos} → ${F.keys[i]})` : null).filter(Boolean);
     if (!await ask(`Let ${mgr().name || "the manager"} redo the whole depth chart, putting players wherever they'd play best? Starters: ${F.pick.map((p, i) => p ? `${p.name.split(" ").slice(-1)[0]} (${F.keys[i]})` : "").filter(Boolean).join(", ")}.${moved.length ? ` Out of their usual position: ${moved.join(", ")}.` : " Everyone stays in his usual position."} Every position gets the best of the rest as cover. Your own orders are replaced.`)) return;
-    G.depth = F.depth; G.depthX = F.X; toast(`${mgr().name || "The manager"} has redone the depth chart${moved.length ? `: ${moved.length} player${moved.length > 1 ? "s" : ""} moved position` : ""}.`); render(); saveGame(); },
+    G.depth = F.depth; G.depthX = F.X; G.depthSig = {}; for (const r in G.depth) depthMark(r); toast(`${mgr().name || "The manager"} has redone the depth chart${moved.length ? `: ${moved.length} player${moved.length > 1 ? "s" : ""} moved position` : ""}.`); render(); saveGame(); },
   depthreset: el => { if (G.depth) delete G.depth[el.dataset.role]; render(); saveGame(); },
   praise: el => { praiseDo(+el.dataset.id, el.dataset.t, el.dataset.how); render(); saveGame(); },
   optprice: el => { const c = my(), ks = el.dataset.k === "all" ? ["ticket", "st", "conc", "shirt", ...(c.fac.stadium.own && c.fac.stadium.suites ? ["suite"] : [])] : [el.dataset.k], done = [];
