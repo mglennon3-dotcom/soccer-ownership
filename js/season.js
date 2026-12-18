@@ -222,7 +222,7 @@ function seasonWeek() {
   if (w === JAN[0] - 2) expiringReminder(my());  // (1.2.291)
   if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
-  if (G.findPend) { G.findY = 0; inSeasonFind(true); if (G.findY === G.year) { delete G.findPend; G.findWk = 2 * (SEASON_WEEKS - 6); } } else inSeasonFind(); eliteCap();  // (1.2.457) a promised find
+  if (G.findPend) { G.findY = 0; inSeasonFind(G.findPend); if (G.findY === G.year) { delete G.findPend; G.findWk = G.findClock ?? 2 * (SEASON_WEEKS - 6); delete G.findClock; } } else inSeasonFind(); eliteCap();  // (1.2.457) a promised find
   if (w % 3 === 2) devTick(1 / 16);
   G.week++;
   if (G.week === JAN[0]) completeAgreed();  // the January window opens: sales agreed since the summer go through

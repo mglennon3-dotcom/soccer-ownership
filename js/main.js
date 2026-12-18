@@ -908,6 +908,8 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.504) one-off, asked for: Porthgwarra get a storyline find, a lad whose family has just moved to the town, and the find clock restarts at the beginning of year 5 */
+  if (!G.fam504 && G.club != null) { G.fam504 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year >= 2027) { G.findPend = "family"; G.findClock = 4 * (SEASON_WEEKS - 6); } }
   /* (1.2.503) bids waiting for a player who has since agreed to stay are withdrawn */
   try { for (const p of Object.values(G.players)) if (p && staysPut(p) && (G.inbox || []).some(m => (m.type === "bid" || m.type === "war") && !m.done && m.pid === p.id)) dropBidsStay(p); } catch (e) { console.error("stay bids", e); }
   /* (1.2.501) a missed first-season mid-season intake happens now */
@@ -964,7 +966,7 @@ function upgradeSave() {
     const from = archetypeOf(p)[0], was = p.ovr; p.style = "BW"; p.restyled = { from, y: G.year }; delete p.rt; setOvr(p); p.pot = Math.max(p.ovr, p.pot + (p.ovr - was));
     news(`${p.name} retrains as a ball-winner (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}).`, true); }); }
   if (!G.find457 && G.club != null) { G.find457 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year >= 2035) G.findPend = true; }
-  if (G.findPend) { /* (1.2.458) in the summer too */ try { G.findY = 0; inSeasonFind(true); } catch (e) { console.error("find", e); } if (G.findY === G.year) { delete G.findPend; G.findWk = 2 * (SEASON_WEEKS - 6); } }
+  if (G.findPend) { /* (1.2.458) in the summer too */ try { G.findY = 0; inSeasonFind(G.findPend); } catch (e) { console.error("find", e); } if (G.findY === G.year) { delete G.findPend; G.findWk = G.findClock ?? 2 * (SEASON_WEEKS - 6); delete G.findClock; } }
   // (1.2.456) one-off, asked for: Porthgwarra's Jarell Kitson was promised a move if a big club came in next summer, but
   // bids turned down before then upset him (a bug, now fixed). His grievances go, and the promise stands for next summer.
   if (!G.kitson456 && G.club != null) { G.kitson456 = true; const c = my(); const p = c.name === "Porthgwarra FC" ? c.squad.map(P).find(q => q && q.name === "Jarell Kitson") : null;
