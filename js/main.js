@@ -1391,7 +1391,7 @@ const ACT = {
   fstab: el => { const k = el.dataset.k; document.querySelectorAll(".start-tabs [data-k]").forEach(b => b.setAttribute("aria-pressed", b === el)); document.querySelectorAll(".start-pane").forEach(d => { d.hidden = d.dataset.pane !== k; }); el.scrollIntoView({ block: "nearest", inline: "center" }); },
   camp: () => { trainingCamp(); render(); saveGame(); },  // (1.2.403) a training camp, from the Office page
   depthgo: el => { const role = el.dataset.role; PAGE = "tactics"; SUB.tactics = "depth"; G.depthCards = { [role]: true }; MAST_COMPACT = false; closeModal(); render(); saveGame();  // (1.2.420) only his position open
-    const d = document.querySelector(`details[data-dcard="${role}"]`); if (!d) return scrollTo(0, 0); d.scrollIntoView({ block: "start" });
+    const d = document.querySelector(`details[data-dcard="${role}"]`); if (!d) return scrollTo(0, 0); d.scrollIntoView({ block: "start" }); { const m = document.querySelector(".mast"); if (m) scrollBy(0, -(m.offsetHeight + 8)); }  /* (1.2.517) clear of the masthead */
     const b = d.querySelector(`tr [data-act="player"][data-id="${el.dataset.id}"]`), tr = b && b.closest("tr"); if (tr) tr.style.background = "var(--hi, rgba(212,175,55,.18))"; },
   ctab: el => { const v = el.dataset.v; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#ctab-offer").hidden = v !== "offer"; $("#ctab-xi").hidden = v !== "xi"; },  // (1.2.252) the tabs on a manager candidate's card
   acadback: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; acadBackAnswer(m, +el.dataset.k, +el.dataset.v); render(); saveGame(); },  // (1.2.254)
