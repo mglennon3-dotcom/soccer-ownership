@@ -186,10 +186,11 @@ function xiWarnWeek() {
    move). The order itself is left as you set it. */
 function depthWarnWeek() {
   const c = my(); if (!c || !G.depth) return; const W = (G.depthWarn ||= {}), dm = []; let n = 0;
+  for (const k in G.dsz || {}) if (--G.dsz[k] <= 0) { delete G.dsz[k]; const [r, pq] = k.split(":"); if (W[r]) W[r] = W[r].filter(x => x !== pq); }  /* a hidden move comes back if it still applies */
   for (const role in G.depth) { const L = depthSync(c, role); if (!L) continue;
     const M = depthMoves(role, L), seen = new Set(W[role] || []), keys = M.map(m => m.p.id + ">" + m.q.id);
     /* (1.2.519) laid out by position: who should move up, grouped by the player they should go above */
-    M.forEach((m, k) => { if (seen.has(keys[k])) return; n++; let g = dm.find(x => x.r === role && x.over === m.q.id); if (!g) dm.push(g = { r: role, over: m.q.id, up: [] }); g.up.push(m.p.id); });
+    M.forEach((m, k) => { if (seen.has(keys[k]) || dSnoozed(role, m.p.id, m.q.id)) return; n++; let g = dm.find(x => x.r === role && x.over === m.q.id); if (!g) dm.push(g = { r: role, over: m.q.id, up: [] }); g.up.push(m.p.id); });
     W[role] = keys; }
   if (n) addMsg({ type: "info", title: n === 1 ? "Someone should move up your depth chart" : `${n} players should move up your depth chart`,
     body: "Your order hasn't been changed: move them on the depth chart if you agree.", dm });

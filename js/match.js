@@ -50,6 +50,9 @@ const depthCmp = role => (a, b) => r20(depthRating(b, role)) - r20(depthRating(a
    inbox note: each entry is a player and the top-most one above him he should go above. */
 const potSeen = p => { const e = potEstimate(p); return r20(e[0]) + r20(e[1]); };
 const seenCmp = role => (a, b) => r20(depthRating(b, role)) - r20(depthRating(a, role)) || potSeen(b) - potSeen(a);
+/* (1.2.521) A move you've hidden from the alert stays quiet (and off the depth chart) for 4 weeks. */
+const dsKey = (role, pid, qid) => role + ":" + pid + ">" + qid;
+const dSnoozed = (role, pid, qid) => ((G.dsz || {})[dsKey(role, pid, qid)] || 0) > 0;
 function depthMoves(role, L) { const cmp = seenCmp(role), Q = L.map(id => G.players[id]).filter(Boolean), out = [];
   Q.forEach((p, j) => { const i = Q.findIndex((q, k) => k < j && cmp(p, q) < 0); if (i >= 0) out.push({ p, q: Q[i] }); }); return out; }
 function depthSync(c, role) {

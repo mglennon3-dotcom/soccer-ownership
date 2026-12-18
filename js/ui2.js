@@ -591,7 +591,7 @@ function depthChart() {
     let backup = 0;
     // (1.2.131) A player starting because he's behind on his minutes target says so; one in your top places who's left out for him does too.
     const mtStart = ranked.filter(x => startsAt.get(x.p.id) === role && minStart(x.p)), top = new Set(ranked.slice(0, n).map(x => x.p.id));
-    const shouldUp = new Map(mineL ? depthMoves(role, mineL).map(m => [m.p.id, m.q]) : []);
+    const shouldUp = new Map(mineL ? depthMoves(role, mineL).filter(m => !dSnoozed(role, m.p.id, m.q.id)).map(m => [m.p.id, m.q]) : []);
     const rows = ranked.map(({ p, r }) => {
       const here = startsAt.get(p.id) === role, elsewhere = startsAt.has(p.id) && !here, oop = p.pos !== base;
       const tag = here ? `<span class="chip xi">STARTS</span>${minStart(p) ? ' <span class="chip acad">MINUTES TARGET</span>' : ""}`
