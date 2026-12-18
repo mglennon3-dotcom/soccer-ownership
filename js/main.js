@@ -908,6 +908,8 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.508) one-off, asked for: about half of your academy players and graduates without a story get one */
+  if (!G.grad508 && G.club != null) { G.grad508 = true; for (const id of my().squad) { const p = G.players[id]; if (p && p.yAcad === G.club && !p.origin && R() < .5) try { gradStory(p); const h = (p.hist || []).find(r => r[1] === my().short); if (h) p.origin.y = h[0]; } catch (e) { console.error("grad", e); } } }
   /* (1.2.504) one-off, asked for: Porthgwarra get a storyline find, a lad whose family has just moved to the town, and the find clock restarts at the beginning of year 5 */
   if (!G.fam504 && G.club != null) { G.fam504 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year >= 2027) { G.findPend = "family"; G.findClock = 4 * (SEASON_WEEKS - 6); } }
   /* (1.2.503) bids waiting for a player who has since agreed to stay are withdrawn */

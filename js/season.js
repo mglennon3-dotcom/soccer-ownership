@@ -879,6 +879,41 @@ const MID_INTAKE = 6, MID_INTAKE_WK = 23;
 /* (1.2.501) your first season: also when the club's start year reads otherwise (no season finished yet), and from week 23 on (so a missed week catches up) */
 const firstSeason = c => G.year === G.y0 || G.year === ownFrom(c) || !(G.history || []).length;
 function midIntake() { const c = my(); if (!G.acadOnly || !c || !c.fac.acad.lvl || G.midIntY === G.year || !firstSeason(c) || !(G.phase === "season" && G.week >= MID_INTAKE_WK)) return; G.midIntY = G.year; youthIntake(c, MID_INTAKE); }
+/* (1.2.508) Stories for some of your own academy players: how they came to the club. Mostly ordinary, some not. */
+const GRAD_STORIES = [
+  p => `Came up through the club's Saturday morning sessions from the age of six.`,
+  p => `Spotted at a five-a-side tournament at the leisure centre.`,
+  p => `Recommended by his PE teacher, who wrote "please, just watch him once".`,
+  p => `His dad played for the club's reserves in the nineties and has never let anyone forget it.`,
+  p => `Scored eleven in one game for his school team; the other side asked for a recount.`,
+  p => `Joined after the local boys' club folded; he was the one the coaches asked about.`,
+  p => `Came to the open trial with a broken boot held together with tape, and still stood out.`,
+  p => `Caught the coaches' eye playing for the ${pick(["scouts", "church", "cadets", "sea cadets"])} team.`,
+  p => `Was the best player in a holiday camp the club ran, by a distance.`,
+  p => `Followed his older cousin to training one day and simply kept coming back.`,
+  p => `Spent the first trial in goal by mistake, then was moved outfield and ran the game.`,
+  p => `Turned up to his trial on a borrowed bike, three hours early, and helped put the cones out.`,
+  p => `The coaches went to watch somebody else; he was the one on the other team who stopped them.`,
+  p => `Delivered newspapers to the head of youth's house and kept chipping them onto the doorstep from the gate.`,
+  p => `Kicked a ball over the training ground fence so often the groundsman suggested they just sign him.`,
+  p => `Was once banned from his school playground for "being too good at headers" (the dinner ladies' words).`,
+  p => `Practises every night against his garage door; his neighbours have started a petition, and a fund for a new door.`,
+  p => `Learned the game on the beach at low tide, which is why he hates playing on a dry pitch.`,
+  p => `Was sent to the club's summer camp by his mum "to tire him out". It didn't work.`,
+  p => `Arrived for his trial in fancy dress, having been told it was a fun day. He scored twice as a dinosaur.`,
+  p => `Won a "train with the academy for a day" raffle prize his grandad bought. He's still there.`,
+  p => `Was a ball boy who kept returning the ball with a rabona until someone asked who he was.`,
+  p => `His first coach was his gran, who still sends the youth staff tactical notes.`,
+  p => `Got lost on a school trip to the ground and was found in the dressing room, already in a kit.`,
+  p => `Once played a full game for the under-12s with a goldfish in a bag on the touchline, because he was minding it for a friend.`,
+  p => `Swears he learned to ${p.pos === "GK" ? "dive" : "dribble"} by ${p.pos === "GK" ? "saving his brothers' shots in the hallway" : "chasing seagulls off the harbour wall"}.`,
+  p => `Is the only player the youth coach has ever seen score directly from his own kick-off, twice in one match.`,
+  p => `Was discovered by a coach who'd stopped for a pasty and saw him through the shop window, juggling in the car park.`,
+  p => `Signed his first forms on the back of a chip-shop menu, which his mum has framed.`,
+  p => `Played in a wedding kickabout in his suit and was the best man in more ways than one.`,
+];
+function gradStory(p) { if (p.origin) return; const used = new Set(my().squad.map(id => G.players[id] && G.players[id].origin && G.players[id].origin.t).filter(Boolean));
+  const opts = GRAD_STORIES.map(f => f(p)).filter(t => !used.has(t)), t = opts.length ? pick(opts) : pick(GRAD_STORIES)(p);  /* no two in the squad with the same story */ p.origin = { y: G.year, w: whenLabel(), t, grad: true }; return t; }
 function youthIntake(c, nMid) {
   const s0 = intakeSpec(c); if (!s0) return; const s = nMid ? { ...s0, n: nMid } : s0, when = nMid ? "mid-season" : "summer";
   const got = [];
@@ -903,7 +938,8 @@ function youthIntake(c, nMid) {
   if (isMine(c)) {
     const best = got.slice().sort((a, b) => potEstimate(b)[1] - potEstimate(a)[1])[0];
     const y = staffOf("youth");
-    acadCards(got.map(p => ({ p, top: p === best, how: `from the ${when === "summer" ? "summer's" : "mid-season"} youth intake`, note: p === best && got.length > 1 ? `${y ? y.name + " rates" : "The coaches rate"} him the pick of the ${got.length} in this ${when === "summer" ? "year's" : "mid-season"} intake.` : "" })));
+    for (const p of got) if (!p.origin && R() < .5) gradStory(p);  /* (1.2.508) about half come with a story */
+    acadCards(got.map(p => ({ p, top: p === best, how: `from the ${when === "summer" ? "summer's" : "mid-season"} youth intake`, note: [p === best && got.length > 1 ? `${y ? y.name + " rates" : "The coaches rate"} him the pick of the ${got.length} in this ${when === "summer" ? "year's" : "mid-season"} intake.` : "", p.origin && p.origin.grad ? p.origin.t : ""].filter(Boolean).join(" ") })));
   }
 }
 /* ---------- youth scouting ----------
