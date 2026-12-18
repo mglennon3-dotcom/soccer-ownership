@@ -129,9 +129,9 @@ function pickXI(c, noForce, ctx) {
   const cupB = isMine(c) && !noForce && (MATCH_CT === "C" || MATCH_CT === "E") ? (p, s) => (MATCH_CT === "C" ? p.cupStart : p.euroStart) ? (p.pos === s ? 5000 : (s === "GK") === (p.pos === "GK") && POS_LINE[p.pos] === POS_LINE[s] ? 4000 : 0) : 0 : () => 0;
   /* (1.2.485) Yours: two on the same shown rating, the one with more potential (your staff's estimate) plays. */
   const pm = new Map(), pot = p => { if (!pm.has(p.id)) pm.set(p.id, potMid(p)); return pm.get(p.id); };
-  const rr = isMine(c) ? (p, s) => { const r = roleRating(p, s); return from20(r20(r)) + pot(p) / 100 + r / 1000; } : roleRating;
+  const rr = isMine(c) ? (p, s) => { const r = roleRating(p, s); return from20(r20(r)) + pot(p) * .08 + r / 1000; } : roleRating;  /* (1.2.502) what you can see decides: shown rating, then shown potential (enough to outweigh a few points of sharpness) */
   const score = youth
-    ? (p, s) => r20(roleRating(p, s)) * 10 + (isMine(c) ? pot(p) / 200 + roleRating(p, s) / 5000 : roleRating(p, s) / 50) + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
+    ? (p, s) => r20(roleRating(p, s)) * 10 + (isMine(c) ? pot(p) * .08 + roleRating(p, s) / 5000 : roleRating(p, s) / 50) + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
     : (p, s) => rr(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
   // (1.2.190) Yours play in their own positions (or where you've added them to the depth chart): someone else only when

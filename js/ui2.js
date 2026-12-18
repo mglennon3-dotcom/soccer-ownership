@@ -575,10 +575,10 @@ function depthChart() {
     for (const id of L.slice(0, n)) { const q = P(id); if (q && !startsAt.has(id) && !q.inj && isReg(q, c) && (q.fit ?? 100) < restAt(c) && !restedAt.has(id)) restedAt.set(id, r); } }  // how deep each list goes: seven for outfield positions
   const cards = roles.map(role => {
     const n = keys.filter(s => s === role).length, base = baseRole(role);
-    const elig = ps.filter(p => (role === "GK") === (p.pos === "GK") && (!p.acad || acadOK(p, c) || acadIn(p, c, role))).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => b.r - a.r);
+    const elig = ps.filter(p => (role === "GK") === (p.pos === "GK") && (!p.acad || acadOK(p, c) || acadIn(p, c, role))).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => depthCmp(role)(a.p, b.p));  /* (1.2.502) by what you can see: shown rating, then shown potential */
     const all = elig.filter(x => depthLine(x.p, role) || startsAt.get(x.p.id) === role);
     // Players from other lines who could do a job here: not in the list unless you add them.
-    const added = (G.depthX || {})[role] || [], others = ps.filter(p => (role === "GK") === (p.pos === "GK") && !all.some(x => x.p === p)).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => b.r - a.r);  // (1.2.191) anyone in the squad can be added
+    const added = (G.depthX || {})[role] || [], others = ps.filter(p => (role === "GK") === (p.pos === "GK") && !all.some(x => x.p === p)).map(p => ({ p, r: depthRating(p, role) })).sort((a, b) => depthCmp(role)(a.p, b.p));  // (1.2.191) anyone in the squad can be added
     // Your order if you've set one (everyone eligible, as you ranked them); otherwise the manager's: starters here, then
     // the best of everyone not starting anywhere (players starting in other positions aren't cover).
     const mineL = depthSync(c, role), byId = new Map(all.map(x => [x.p.id, x]));
