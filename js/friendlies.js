@@ -269,11 +269,11 @@ function mindChange(c = my(), end = null) {
 }
 function futurePromise(p, k) {
   const c = my(); if (!futureOK(p)) return null;
-  if (k === "sell") { p.sellNext = G.year + 1; p.goPromise = Math.max(p.goPromise || 0, G.year + 1); p.unsettled = 0;
+  if (k === "sell") { p.sellNext = G.year + 1; dropPoachCards(p); p.goPromise = Math.max(p.goPromise || 0, G.year + 1); p.unsettled = 0;
     news(`You tell ${p.name} you'll sell him next summer to a club at his level. He settles down for the rest of the season.`, true);
     return { ok: true, t: `He's happy with that, and settles down for the rest of the season. Next summer he goes on the transfer list and stays there. If he's still here when the window shuts, or you turn down a bid from a club at a higher level, he'll be furious.` }; }
   if (p.promNo === G.year) return { ok: false, t: `He's already told you he won't wait. Ask again next season.` };
-  if (R() < upChance(p)) { p.ambPromise = { y: G.year, tier: c.tier, go: true }; p.unsettled = 0;
+  if (R() < upChance(p)) { p.ambPromise = { y: G.year, tier: c.tier, go: true }; p.unsettled = 0; dropPoachCards(p);
     news(`${p.name} agrees to stay and help get the club promoted. If you don't go up, he goes on the transfer list next summer.`, true);
     return { ok: true, t: `He'll stay and help get you promoted. If you go up, he's glad he stayed. If you don't, he goes on the transfer list next summer, as agreed.` }; }
   p.promNo = G.year; news(`${p.name} won't wait for promotion: he wants to know he'll be moving on.`, true);

@@ -262,7 +262,7 @@ function parentPoachWeek() {
   const c = my(); if (G.phase === "playoffs" || G.week % 6 !== 3 || G.inbox.some(m => m.key === "acadPoach" && !m.done)) return;
   for (const pt of partners()) {
     const x = CL(pt.id); if (!x || (x.gone && !x.abroad)) continue;  // clubs abroad carry a gone flag but are very much there
-    const p = c.squad.map(P).filter(p => p && p.acad && p.age >= 16 && p.age <= 18 && p.poachY !== G.year && p.pot >= (x.lvl || TIER_LVL[x.tier]) - 4).sort((a, b) => b.pot - a.pot)[0];
+    const p = c.squad.map(P).filter(p => p && p.acad && !promisedStay(p) && p.age >= 16 && p.age <= 18 && p.poachY !== G.year && p.pot >= (x.lvl || TIER_LVL[x.tier]) - 4).sort((a, b) => b.pot - a.pot)[0];
     if (!p || R() > .15) continue;
     p.poachY = G.year;
     const theirs = Math.max(26000, Math.round(aiWage(p, x) / 100) * 100), ours = Math.round(Math.max(theirs * 1.15, demandWage(p, c)) / 100) * 100, bonus = Math.round(theirs / 1000) * 1000, comp = poachComp(p, c), y = staffOf("youth");
@@ -277,6 +277,7 @@ function closePoach(p) { for (const m of G.inbox) if ((m.key === "acadPoach" || 
 // (1.2.145) Talking him round, at no cost: it works on a loyal lad far more often than on one who isn't.
 const poachTalk = p => clamp(.15 + loyaltyOf(p) * .45 + Math.min(6, p.bond || 0) * .02, .1, .7);
 DECIDE.acadPoach = (m, i) => {
+  if (promisedStay(G.players[m.data.pid])) { m.answer = "withdrawn: he's promised to stay"; return; }
   const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || !p.acad || p.club !== c.id || !x || (x.gone && !x.abroad)) { m.answer = p && !p.acad ? "lapsed: he's in the first team now" : "lapsed"; return; }
   // The four-option card (1.2.145): 0 contract, 1 bonus, 2 talk, 3 let him go. Older cards had no talk (2 was let him go).
   if (m.data.talk) { if (i === 2) { const ch = poachTalk(p); if (R() < ch) { p.bond = Math.min(6, (p.bond || 0) + 1);
@@ -310,6 +311,11 @@ DECIDE.acadPoach = (m, i) => {
    player's way: he decides. You can try to talk him round, or let him go; either way, if he goes, you get his full value
    in compensation, straight away. It's rare, and it's the players too good for your level, or young ones with a big
    future, they come for. At most three a season. */
+/* (1.2.500) He's promised to stay (to help win promotion this season, or until you sell him next summer): no club's
+   contract offer tempts him away meanwhile, and any card about one is withdrawn. */
+const POACH_KEYS = ["proOffer", "proOffer2", "acadPoach"];
+const promisedStay = p => !!p && ((p.ambPromise && p.ambPromise.y === G.year) || (p.sellNext && p.sellNext > G.year));
+function dropPoachCards(p, why = "withdrawn: he's promised to stay") { for (const m of G.inbox || []) if (!m.done && POACH_KEYS.includes(m.key) && m.data && m.data.pid === p.id) { m.done = true; m.answer = why; } }
 function proStay(p, x) {
   const L = loyaltyOf(p), money = prefsOf(p, P_FACTORS).pri.money, un = unhappiness(p, my()), step = Math.max(0, 5 - x.tier) * .04;
   return clamp(.1 + L * .7 + Math.min(6, p.bond || 0) * .03 - money * .8 + (p.nfs ? .05 : 0) - (un ? .1 + Math.min(.15, un.s * .03) : 0) - step, .03, .92);
@@ -320,7 +326,7 @@ function proOfferWeek() {
   const O = G.proOff && G.proOff.y === G.year ? G.proOff : (G.proOff = { y: G.year, n: 0 }); if (O.n >= 3) return;
   const bar = TIER_LVL[5];  // the National Division: the first full-time level
   for (const p of c.squad.map(P).filter(Boolean).sort(() => R() - .5)) {
-    if (p.acad || p.loan || p.agreed || p.age > 31 || p.proY === G.year) continue;
+    if (p.acad || p.loan || p.agreed || p.age > 31 || p.proY === G.year || promisedStay(p)) continue;
     const w = Math.max((p.ovr - (bar - 3)) / 6, p.age <= 21 ? (p.pot - TIER_LVL[4]) / 10 : 0); if (w <= 0 || R() > Math.min(.05, .006 + w * .012)) continue;
     const comp = Math.max(1000, feeRound(valueOf(p)));
     const buyers = G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && !partTimeClub(x) && (x.lvl || TIER_LVL[x.tier]) >= p.ovr - 4 && (x.lvl || TIER_LVL[x.tier]) <= Math.max(p.ovr, p.pot) + 8 && canAfford(x, comp));
@@ -333,6 +339,7 @@ function proOfferWeek() {
   }
 }
 DECIDE.proOffer = (m, i) => {
+  if (promisedStay(G.players[m.data.pid])) { m.answer = "withdrawn: he's promised to stay"; return; }
   const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || p.club !== c.id || !x || x.gone) { m.answer = "lapsed"; return; }
   const stay = proStay(p, x);
   if (i === 0 && R() < stay) { p.bond = Math.min(6, (p.bond || 0) + 1);
@@ -350,6 +357,7 @@ DECIDE.proOffer = (m, i) => {
 // Better terms after a failed talk: matching their wage helps most, a lump sum less.
 const proBetter = (stay, how) => how === "wage" ? clamp(stay + .45, .1, .95) : clamp(stay + .3, .08, .9);
 DECIDE.proOffer2 = (m, i) => {
+  if (promisedStay(G.players[m.data.pid])) { m.answer = "withdrawn: he's promised to stay"; return; }
   const p = G.players[m.data.pid], x = CL(m.data.from), c = my(); if (!p || p.club !== c.id || !x || x.gone) { m.answer = "lapsed"; return; }
   const base = proStay(p, x), d = m.data;
   if (i === 0 || i === 1) { const ch = proBetter(base, i === 0 ? "wage" : "lump");
