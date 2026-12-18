@@ -1497,7 +1497,7 @@ const ACT = {
       ftrain: +v("f-ftrain") || 0, facad: +v("f-facad") || 0, yrep: v("f-yrep") || "", famen: +v("f-famen") || 0, fsuites: num($("#f-fsuites") || { value: "" }) || 0, fheat: !!v("f-fheat"), fvent: [...document.querySelectorAll(".f-fvent:checked")].map(x => x.value) };
     more.build = v("f-build") || ""; more.acadOnly = !!($("#f-acadonly") || {}).checked; more.noDrop = !!($("#f-nodrop") || {}).checked; more.acadFreeAll = more.acadOnly && !!($("#f-acadfree") || {}).checked; more.cheapPro = !!($("#f-cheappro") || {}).checked;
     newWorld({ ...more, shortSet: !!$("#f-short").value.trim(), name, town: $("#f-town").value.trim() || name.split(" ")[0], short: ($("#f-short").value.trim() || name).toUpperCase(), owner: $("#f-owner").value.trim(), vision: JSON.parse(JSON.stringify(START_V)), half: (COUNTRY.ENG.regions.find(r => r[0] === $("#f-region").value) || [0, 0, 0, "S"])[3], region: $("#f-region").value, area: ($("#f-area") || {}).value || "", color: sel("f-color"), wealth: sel("f-wealth") || "wealthy" });
-    markOneOffs();
+    G.y0 = G.year; markOneOffs();
     startSeason(); refreshOffers(my());
     $("#busy").hidden = true; PAGE = "home"; render(); saveGame();
   },

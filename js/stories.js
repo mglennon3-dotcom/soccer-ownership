@@ -212,7 +212,7 @@ function rumourWeek() {
   else addChoice("rumour", `Rumour: ${b.name} want ${p.name}`, `${paper[0].toUpperCase() + paper.slice(1)} say ${b.name} are watching ${p.name}. ${wantsMove(p, b, c) ? "He'd be tempted: it's a step up." : "He seems happy here, but stories like this can turn a head."}`,
     ["Deny it: he's not for sale", "Say nothing", "Let it be known he'd cost a fortune"], { pid: p.id, club: b.id }, 1);
 }
-function rumourBid(p, b, k) { if (p.inj > 0) return false; const c = my(), amt = feeRound(valueOf(p) * k); if (!canAfford(b, amt)) return false;
+function rumourBid(p, b, k) { if (p.inj > 0 || (firstSummer() && !p.list)) return false; const c = my(), amt = feeRound(valueOf(p) * k); if (!canAfford(b, amt)) return false;
   addMsg({ type: "bid", keen: wantsMove(p, b, c), pid: p.id, club: b.id, amt, rec: headAdvice(p, amt), title: `${clubLabel(b)} bid ${money(amt)} for ${p.name} (the rumours were true)` }); return true; }
 DECIDE.rumour = (m, i) => { const p = G.players[m.data.pid], b = CL(m.data.club); if (!p || !b || p.club !== G.club) return;
   if (i === 0) { p.nfs = true; moodHit(my(), 1); if (wantsMove(p, b, my())) { p.unsettled = Math.max(p.unsettled || 0, 3); news(`You tell the press ${p.name} isn't for sale. The fans love it; he's less sure.`); } else news(`You tell the press ${p.name} isn't for sale, and he's happy to hear it.`); }

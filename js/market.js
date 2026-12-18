@@ -317,9 +317,11 @@ const loyalStay = (p, buyer) => { const from = p.club >= 0 ? CL(p.club) : null; 
 // The roll for this club this window (fixed, so asking twice gives the same answer).
 const staysFor = (p, buyer, ch) => ((p.id * 2654435761 + buyer.id * 97 + (windowId()[0] === "S" ? 0 : 7919) + G.year * 40503) >>> 0) % 1000 / 1000 < ch;
 const NFS_MIN = 3;  // a bid for a not-for-sale player at or below this multiple of his value is rejected automatically
+/* (1.2.499) The first pre-season of a new game: clubs only bid for players you've transfer-listed. */
+const firstSummer = () => G.phase === "summer" && G.year === (G.y0 ?? 2026);
 function bidsWeek(c) {
   for (const p of c.squad.map(P)) {
-    if (p.inj > 0 || p.acad || p.loan || p.agreed || !canSell(p) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;  /* (1.2.497) nobody bids for an injured player */
+    if (p.inj > 0 || (firstSummer() && !p.list) || p.acad || p.loan || p.agreed || !canSell(p) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;  /* (1.2.497) nobody bids for an injured player */
     let buyer = null, amt = 0;
     if (p.nfs) {
       // Not for sale: only a star for your division or a player coming off a big season draws bids, and they have to
@@ -423,7 +425,7 @@ function askMet(p, bids, amt, pre) {
 }
 // A bigger club that wants one of your players with a release clause can simply pay it: the sale goes through.
 function clauseWeek(c) {
-  for (const p of c.squad.map(P)) { if (!p || !p.clause || p.loan || p.inj > 0 || R() > .08) continue;
+  for (const p of c.squad.map(P)) { if (!p || !p.clause || p.loan || p.inj > 0 || firstSummer() || R() > .08) continue;
     const bs = G.clubs.filter(x => !x.gone && !isMine(x) && (x.rep || 0) >= p.clause.rep && canAfford(x, p.clause.fee) && (x.abroad ? !homeBound(p) : true) && p.ovr >= (x.lvl || 0) - 4 && acceptsMove(p, x));
     if (!bs.length) continue; const b = pick(bs);
     const m = addMsg({ type: "bid", keen: true, pid: p.id, club: b.id, amt: p.clause.fee, rec: "accept", title: `${clubLabel(b)} trigger ${p.name}'s ${money(p.clause.fee)} release clause` });
