@@ -1053,7 +1053,11 @@ function inSeasonFind(force) {
   const bro = kind === "brother" ? pick(bros) : null;
   const age = kind === "bloomer" ? 18 : kind === "convert" || kind === "reject" ? ri(16, 17) : kind === "ballboy" ? ri(15, 16) : ri(15, 17);
   const pos = kind === "convert" ? (R() < .6 ? "GK" : pick(["CB", "ST"])) : kind === "penalty" ? pick(["ST", "ST", "W", "AM"]) : kind === "ballboy" ? pick(["W", "FB", "AM", "CM"]) : kind === "dog" ? pick(["W", "W", "FB", "ST"]) : kind === "window" ? pick(["ST", "ST", "AM", "CM"]) : kind === "delivery" ? pick(["W", "ST", "FB"]) : pick(["GK", "CB", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]);
-  const nat = kind === "family" ? migrantNat() : kind === "refugee" ? refugeeNat() : "ENG";
+  /* (1.2.506) Why the family came: from abroad, or from elsewhere in Britain, and what brought them. */
+  const famCity = kind === "family" && R() < .4 ? pick([["London", "ENG"], ["Manchester", "ENG"], ["Birmingham", "ENG"], ["Leeds", "ENG"], ["Liverpool", "ENG"], ["Newcastle", "ENG"], ["Bristol", "ENG"], ["Glasgow", "SCO"], ["Sheffield", "ENG"]]) : null;
+  const famWhy = kind === "family" ? pick(["his dad has a new job at the hospital", "his mum is the new head teacher at the primary school", "his dad got a job at the harbour", "his parents have taken over a pub in the town", "they've opened a restaurant on the high street", "his mum's job moved here", "they came to look after his grandparents", "his dad has joined the lifeboat crew", "his mum is a vet and bought the local practice", "his dad works on the new wind farm offshore",
+    "his parents fell in love with the place on holiday and never went home", "his dad's satnav sent them here on holiday, and they decided to stay", "his mum won a house in a raffle and they came to see it", "they wanted a quieter life by the sea", "his dad is the new vicar"]) : null;
+  const nat = kind === "family" ? (famCity ? famCity[1] : migrantNat()) : kind === "refugee" ? refugeeNat() : "ENG";
   const mk = (ps = pos) => {
     const pot = findPot(), r = kind === "bloomer" ? rf(6.5, 8) : kind === "convert" ? rf(5, 6.5) : rf(5, 8);  // a starting rating of 5-8
     const ovr = Math.min(Math.round(from20(r)), pot - 2);
@@ -1078,7 +1082,7 @@ function inSeasonFind(force) {
     twins: [`Twins at the trial`, `${p.name} (${p.pos}) and ${p2 ? p2.name : ""} (${p2 ? p2.pos : ""}), twins aged ${p.age}, came to an open trial together and both stood out. They come as a pair: sign both or neither. ${est(p)}; for ${p2 ? p2.name.split(" ")[0] : "his brother"}, ${p2 ? `${est20(potEstimate(p2))} (rating now ${r20(p2.ovr)})` : ""}.`],
     bloomer: [`A late bloomer from Sunday league`, `${p.name} (${p.pos}, 18) has been scoring for fun in Sunday league and working on a building site. Nobody picked him up as a boy; he's grown into himself since. He's closer to first-team level than most of the academy. ${est(p)}.`],
     schools: [`Schools cup final: decide this week`, `${p.name} (${p.pos}, ${p.age}) ran the county schools cup final. A rival club's scout was there too: if you don't sign him this week, they will. ${est(p)}.`],
-    family: [`A new family in town`, `${p.name} (${p.pos}, ${p.age}) has just moved to the area with his family from ${natFrom(p.nat)} and turned up at a local club. The coaches there called you straight away. ${est(p)}.`],
+    family: [`A new family in town`, `${p.name} (${p.pos}, ${p.age}) has just moved to the area with his family from ${famCity ? famCity[0] : natFrom(p.nat)}: ${famWhy}. He turned up at a local club the first weekend, and the coaches there called you straight away. ${est(p)}.`],
     refugee: [`A boy who fled ${refFled(p)[0]}`, `${p.name} (${p.pos}, ${p.age}) ${refFled(p)[1]}. He plays every evening in the park, in borrowed boots, and a local coach says he's the best he's seen in years. ${est(p)}. He works harder than anyone; football is the one thing he brought with him.`],
     nan: [`His nan wrote in. Again.`, `${p.name}'s grandmother has written to the club every week for a year (${p.pos}, ${p.age}, "better than anyone you've got"), once with a drawing. The coaches finally went to watch him to make the letters stop. She was right. ${est(p)}. She's asked whether she can have a season ticket "for the trouble".`],
     lost: [`He came to the wrong trial`, `${p.name} (${p.pos}, ${p.age}) came to the training ground for a ${pick(["rugby", "drama club", "cross-country", "brass band"])} trial, got lost, and joined in the academy session instead. Nobody noticed until he'd scored a hat-trick. ${est(p)}. He still isn't sure how it happened, but he'd like to come back.`],
@@ -1099,7 +1103,7 @@ function inSeasonFind(force) {
     twins: `One of the twins who came to an open trial together and both stood out.`,
     bloomer: `A Sunday league goalscorer working on a building site, missed by every academy as a boy.`,
     schools: `The star of the county schools cup final.`,
-    family: `Moved to the area from ${natFrom(p.nat)} with his family, and the local club called straight away.`,
+    family: `Moved to the area from ${famCity ? famCity[0] : natFrom(p.nat)} with his family (${famWhy}), and the local club called straight away.`,
     refugee: `${refFled(p)[2]}; spotted playing in the park in borrowed boots.`,
     penalty: `A fan picked from the crowd for the half-time penalty challenge, who scored all five.`,
     nan: `Signed after his grandmother wrote to the club every week for a year. She was right.`,
