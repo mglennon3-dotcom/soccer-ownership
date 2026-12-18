@@ -282,7 +282,9 @@ const clubLabel = x => x.abroad ? `${x.name} (${COUNTRY[x.country].name})` : x.n
    choosing a club: playing time, wages (what they'd pay him against what he earns), standing and the project, the
    system, home. Loyalty, being a fan favourite or a legend, and a new deal signed in the last year keep him; being
    unsettled, having asked to go, or being on the list push him. The answer holds for that club all window. */
-const staysPut = p => !!p && p.club === G.club && !p.req && ((p.glad && p.glad >= G.year) || (p.ambPromise && p.ambPromise.y === G.year));
+/* (1.2.503) ...or he's agreed to stay until next summer (he can go then, or you've promised to sell him then): until that summer he isn't looking to leave. */
+const staysPut = p => !!p && p.club === G.club && !p.req && ((p.glad && p.glad >= G.year) || (p.ambPromise && p.ambPromise.y === G.year) || (p.goPromise && p.goPromise > G.year) || (p.sellNext && p.sellNext > G.year));
+function dropBidsStay(p) { for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && m.pid === p.id) { m.done = true; m.answer = "withdrawn: he's agreed to stay"; } if (p.wm) delete p.wm; }
 function wantsMove(p, buyer, c = my()) {
   if (!p || !buyer) return false; const k = `${buyer.id}:${windowId()}`; if (p.wm && p.wm.k === k) return p.wm.v;
   // (1.2.303) He stayed to get you promoted and you went up: he's glad he stayed, and isn't looking to leave for a season.

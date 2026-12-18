@@ -269,11 +269,11 @@ function mindChange(c = my(), end = null) {
 }
 function futurePromise(p, k) {
   const c = my(); if (!futureOK(p)) return null;
-  if (k === "sell") { p.sellNext = G.year + 1; dropPoachCards(p); p.goPromise = Math.max(p.goPromise || 0, G.year + 1); p.unsettled = 0;
+  if (k === "sell") { p.sellNext = G.year + 1; dropPoachCards(p); dropBidsStay(p); p.goPromise = Math.max(p.goPromise || 0, G.year + 1); p.unsettled = 0;
     news(`You tell ${p.name} you'll sell him next summer to a club at his level. He settles down for the rest of the season.`, true);
     return { ok: true, t: `He's happy with that, and settles down for the rest of the season. Next summer he goes on the transfer list and stays there. If he's still here when the window shuts, or you turn down a bid from a club at a higher level, he'll be furious.` }; }
   if (p.promNo === G.year) return { ok: false, t: `He's already told you he won't wait. Ask again next season.` };
-  if (R() < upChance(p)) { p.ambPromise = { y: G.year, tier: c.tier, go: true }; p.unsettled = 0; dropPoachCards(p);
+  if (R() < upChance(p)) { p.ambPromise = { y: G.year, tier: c.tier, go: true }; p.unsettled = 0; dropPoachCards(p); dropBidsStay(p);
     news(`${p.name} agrees to stay and help get the club promoted. If you don't go up, he goes on the transfer list next summer.`, true);
     return { ok: true, t: `He'll stay and help get you promoted. If you go up, he's glad he stayed. If you don't, he goes on the transfer list next summer, as agreed.` }; }
   p.promNo = G.year; news(`${p.name} won't wait for promotion: he wants to know he'll be moving on.`, true);
@@ -306,10 +306,10 @@ DECIDE.keepTerms = (m, i) => {
   const p = G.players[m.data.pid]; if (!p || p.club !== G.club) return; const k = m.data.terms[i];
   const settle = why => { p.req = 0; p.unsettled = 0; p.blocked = 0; p.payGrudge = 0; news(`${p.name} withdraws his transfer request: ${why}.`, true); };
   if (k === "pay") { const was = p.wage; p.wage = Math.max(p.wage, m.data.wage); logPay(p, was, "new deal"); p.yrs = Math.max(p.yrs, 4); p.dealY = G.year; p.expiring = false; settle(`he signs a new ${p.yrs}-year deal at ${pw(p.wage)}`); }
-  else if (k === "promise") { p.goPromise = G.year + 1; settle("you've promised he can go if a big club comes in next summer"); }
+  else if (k === "promise") { p.goPromise = G.year + 1; dropBidsStay(p); settle("you've promised he can go if a big club comes in next summer"); }
   else if (k === "start") { p.force = true; settle("he's promised a place in the side"); }
   else if (k === "nfs") { setNotForSale(p, false); settle("he's available again"); }
-  else if (k === "ambition") { p.ambPromise = { y: G.year, tier: my().tier }; settle("you've promised him the club is going places"); }
+  else if (k === "ambition") { p.ambPromise = { y: G.year, tier: my().tier }; dropBidsStay(p); settle("you've promised him the club is going places"); }
   else { p.list = true; p.nfs = false; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); }
 };
 // (1.2.199) A transfer request can't be refused: he goes on the list unless he withdraws it (a new deal that answers him,

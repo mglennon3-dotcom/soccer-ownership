@@ -908,6 +908,8 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.503) bids waiting for a player who has since agreed to stay are withdrawn */
+  try { for (const p of Object.values(G.players)) if (p && staysPut(p) && (G.inbox || []).some(m => (m.type === "bid" || m.type === "war") && !m.done && m.pid === p.id)) dropBidsStay(p); } catch (e) { console.error("stay bids", e); }
   /* (1.2.501) a missed first-season mid-season intake happens now */
   try { if (G.club != null) midIntake(); } catch (e) { console.error("mid intake", e); }
   /* (1.2.500) cards about contract offers for players who've promised to stay are withdrawn (and stay withdrawn: the check runs every load) */
