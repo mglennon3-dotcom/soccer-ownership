@@ -186,6 +186,7 @@ function xiWarnWeek() {
    move). The order itself is left as you set it. */
 function depthWarnWeek() {
   const c = my(); if (!c || !G.depth) return; const W = (G.depthWarn ||= {}), dm = []; let n = 0;
+  for (const k in G.dszU || {}) { const [r, pq] = k.split(":"), [a, b] = pq.split(">"); if (G.dszU[k] !== dSig(r, +a, +b)) { delete G.dszU[k]; if (W[r]) W[r] = W[r].filter(x => x !== pq); } }
   for (const k in G.dsz || {}) if (--G.dsz[k] <= 0) { delete G.dsz[k]; const [r, pq] = k.split(":"); if (W[r]) W[r] = W[r].filter(x => x !== pq); }  /* a hidden move comes back if it still applies */
   for (const role in G.depth) { const L = depthSync(c, role); if (!L) continue;
     const M = depthMoves(role, L), seen = new Set(W[role] || []), keys = M.map(m => m.p.id + ">" + m.q.id);

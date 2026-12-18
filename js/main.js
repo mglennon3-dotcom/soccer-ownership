@@ -1208,8 +1208,9 @@ const ACT = {
   optprice: el => { const c = my(), ks = el.dataset.k === "all" ? ["ticket", "st", "conc", "shirt", ...(c.fac.stadium.own && c.fac.stadium.suites ? ["suite"] : [])] : [el.dataset.k], done = [];
     for (const k of ks) { if (k === "ticket" && priceFrozen()) { done.push("tickets frozen (your promise to the trust)"); continue; } const p = bestPrice(c, k); if (p != null) { c.prices[k] = p; done.push(`${{ ticket: "ticket", st: "season ticket", conc: "food & drink", shirt: "shirt", suite: "suites" }[k]} ${eur(p)}`); } }
     toast(`Most profitable: ${done.join(", ")}.`); render(); saveGame(); },
-  dsnooze: el => { (G.dsz ||= {})[dsKey(el.dataset.r, +el.dataset.p, +el.dataset.q)] = 4; render(); saveGame(); },
-  dsnoozeall: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || !m.dm) return; G.dsz ||= {}; for (const g of m.dm) for (const id of g.up) G.dsz[dsKey(g.r, id, g.over)] = 4; m.seen = true; render(); saveGame(); },
+  dsnooze: el => { const r = el.dataset.r, p = +el.dataset.p, q = +el.dataset.q; if (el.dataset.u) (G.dszU ||= {})[dsKey(r, p, q)] = dSig(r, p, q); else (G.dsz ||= {})[dsKey(r, p, q)] = 4; render(); saveGame(); },
+  dsnoozeall: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || !m.dm) return; const u = !!el.dataset.u; G.dsz ||= {}; G.dszU ||= {};
+    for (const g of m.dm) for (const id of g.up) { const k = dsKey(g.r, id, g.over); if (u) G.dszU[k] = dSig(g.r, id, g.over); else G.dsz[k] = 4; } m.seen = true; render(); saveGame(); },
   msgseen: el => { for (const m of G.inbox) if (el.dataset.id === "all" ? !["bid", "war", "choice"].includes(m.type) : m.id === +el.dataset.id) m.seen = true; render(); saveGame(); },
   signseen: () => { G.newSign = []; render(); saveGame(); },
   mend: el => { staffMend(el.dataset.r, el.dataset.k); render(); saveGame(); },

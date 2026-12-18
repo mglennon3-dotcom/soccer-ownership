@@ -52,7 +52,9 @@ const potSeen = p => { const e = potEstimate(p); return r20(e[0]) + r20(e[1]); }
 const seenCmp = role => (a, b) => r20(depthRating(b, role)) - r20(depthRating(a, role)) || potSeen(b) - potSeen(a);
 /* (1.2.521) A move you've hidden from the alert stays quiet (and off the depth chart) for 4 weeks. */
 const dsKey = (role, pid, qid) => role + ":" + pid + ">" + qid;
-const dSnoozed = (role, pid, qid) => ((G.dsz || {})[dsKey(role, pid, qid)] || 0) > 0;
+/* (1.2.522) or until either player's shown rating there or potential estimate changes */
+const dSig = (role, pid, qid) => [pid, qid].map(id => { const p = G.players[id]; if (!p) return "x"; const v = potEstimate(p); return r20(depthRating(p, role)) + "/" + r20(v[0]) + "-" + r20(v[1]); }).join("|");
+const dSnoozed = (role, pid, qid) => { const k = dsKey(role, pid, qid); return ((G.dsz || {})[k] || 0) > 0 || (!!(G.dszU || {})[k] && G.dszU[k] === dSig(role, pid, qid)); };
 function depthMoves(role, L) { const cmp = seenCmp(role), Q = L.map(id => G.players[id]).filter(Boolean), out = [];
   Q.forEach((p, j) => { const i = Q.findIndex((q, k) => k < j && cmp(p, q) < 0); if (i >= 0) out.push({ p, q: Q[i] }); }); return out; }
 function depthSync(c, role) {
