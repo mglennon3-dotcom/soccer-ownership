@@ -604,7 +604,7 @@ function aiListings() {
       // once over the same request. Each window he goes unsold, his club asks less for him (askingFee).
       if (p.req) { if (p.reqK !== p.req) { p.reqK = p.req; p.reqN = 0; } else p.reqN = (p.reqN || 0) + 1;
         if (p.strike) delete p.strike;
-        else if (p.list && G.phase === "season" && p.struck !== p.req) { p.struck = p.req; p.unsettled = Math.max(p.unsettled || 0, 8);
+        else if (p.list && G.phase === "season" && p.struck !== p.req) { p.struck = p.req; p.unsettled = Math.max(p.unsettled || 0, 8); p.unsW = "he asked to leave and is still here";
           const ch = .025 * (prefsOf(p, P_FACTORS).top.includes("money") ? 2 : 1) * (1.5 - loyaltyOf(p)) * (r20(p.ovr) >= 13 ? 1.5 : 1);
           if (R() < ch) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } }
         p.list = true; continue; }
@@ -920,8 +920,8 @@ function aiPayReviews(c) {
     const room = aiBudget(c) * .95 - aiBill(c), half = Math.round((p.wage + ask) / 2 / 100) * 100;  // a rise has to fit the budget, with room to spare
     if (room >= ask - p.wage) { p.wage = ask; p.dealY = G.year; p.yrs = Math.max(p.yrs, star ? 4 : 3); }
     else if (room >= half - p.wage && !(star && R() < .4)) { p.wage = half; p.dealY = G.year; p.yrs = Math.max(p.yrs, 3); }
-    else if (star && R() < .5) { p.req = G.year; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 10); }
-    else p.unsettled = Math.max(p.unsettled || 0, 6);
+    else if (star && R() < .5) { p.req = G.year; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 10); p.unsW = "his club wouldn't meet his wage demands"; }
+    else { p.unsettled = Math.max(p.unsettled || 0, 6); p.unsW = "his club wouldn't meet his wage demands"; }
   }
 }
 /* A player's yearly chance of a sudden breakout or slump (see diversitySummer). */

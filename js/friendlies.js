@@ -175,10 +175,10 @@ DECIDE.raise = (m, i) => {
   else if (i === 1 && !(m.data.threat && R() < .4)) { p.wage = Math.max(p.wage, m.data.half); logPay(p, was, "pay rise"); p.dealY = G.year; p.yrs = Math.max(p.yrs, 3); p.expiring = false; news(`${p.name} accepts ${pw(p.wage)} on a new deal with ${p.yrs} years to run, though he wanted more.`); }
   else if (m.data.threat) {
     // He carries out the threat (a half-hearted offer can do it too).
-    p.req = G.year; p.reqWhy = { y: G.year, w: ["wages"] }; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 10); p.payGrudge = (p.payGrudge || 0) + 1;
+    p.req = G.year; p.reqWhy = { y: G.year, w: ["wages"] }; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 10); p.unsW = "you turned down his request for a pay rise"; p.payGrudge = (p.payGrudge || 0) + 1;
     news(`${p.name} hands in a transfer request after ${i === 1 ? "your offer fell short" : "his demands were turned down"}. He's on the transfer list.`, true);
   }
-  else { p.unsettled = Math.max(p.unsettled || 0, 6); p.payGrudge = (p.payGrudge || 0) + 1; news(`${p.name}'s request for a pay rise is turned down. He's unsettled.`, true); }
+  else { p.unsettled = Math.max(p.unsettled || 0, 6); p.unsW = "you turned down his request for a pay rise"; p.payGrudge = (p.payGrudge || 0) + 1; news(`${p.name}'s request for a pay rise is turned down. He's unsettled.`, true); }
 };
 function requestsCheck() {
   payReviews();
@@ -215,7 +215,7 @@ function upChance(p) {
 // the rest of the squad notes it.
 function promiseUnkept() {
   for (const p of my().squad.map(P)) { if (!p || p.sellNext !== G.year) continue; delete p.sellNext;
-    p.req = G.year; p.reqWhy = { y: G.year, w: ["a broken promise"] }; p.list = true; p.nfs = false; p.keep = false; p.unsettled = Math.max(p.unsettled || 0, 30); p.blocked = (p.blocked || 0) + 2; p.payGrudge = (p.payGrudge || 0) + 2; p.bond = 0;
+    p.req = G.year; p.reqWhy = { y: G.year, w: ["a broken promise"] }; p.list = true; p.nfs = false; p.keep = false; p.unsettled = Math.max(p.unsettled || 0, 30); p.unsW = "you broke your promise to sell him this summer"; p.blocked = (p.blocked || 0) + 2; p.payGrudge = (p.payGrudge || 0) + 2; p.bond = 0;
     trust("manager", -3, null, "Players' trust in your word");
     news(`${p.name} is furious: you promised to sell him this summer and the window has shut with him still here. He's handed in a transfer request.`, true);
     addMsg({ type: "info", pid: p.id, title: `${p.name} is furious`, body: `You promised to sell him this summer, and the window shut with him still at the club. He's handed in a transfer request, he's deeply unsettled and it will show in his football. He stays on the transfer list; sell him in January if you can.` }); }

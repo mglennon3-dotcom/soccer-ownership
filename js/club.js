@@ -795,7 +795,7 @@ function mgrFallout(c, last) {
   c.morale = clamp((c.morale || 55) - Math.round(pop * 18), 20, 95);
   for (const p of close) {
     if (R() > p.cb.v * pop * 1.4) continue;  // close to him, but takes it in his stride
-    p.unsettled = Math.max(p.unsettled || 0, Math.round(4 + p.cb.v * 12));
+    p.unsettled = Math.max(p.unsettled || 0, Math.round(4 + p.cb.v * 12)); p.unsW = `the manager he was close to, ${last.name}, has gone`;
     p.mgrGrief = { t: G.year * 100 + G.week, v: p.cb.v, name: last.name, to: last.to };
     // The closest may ask to leave straight away (to follow him, if he's gone to another club), up to three at once.
     if (asked.length < 3 && !p.req && p.age <= 33 && R() < p.cb.v * pop * (dest ? 1.1 : .7)) { asked.push(p); p.req = G.year;

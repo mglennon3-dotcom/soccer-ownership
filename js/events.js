@@ -128,21 +128,21 @@ DECIDE.pressDrop = (m, i) => { if (i === 0) { moodHit(my(), 2); G.hype = (G.hype
 DECIDE.pressTitle = (m, i) => { if (i === 0) { bumpMedia(4); moodHit(my(), 3); G.hype = (G.hype || 0) + 1; } };
 DECIDE.pressEurope = (m, i) => { if (i === 0) { bumpMedia(3); moodHit(my(), 2); } else if (i === 1) moodHit(my(), 1); else if (i === 2) { moodHit(my(), -1); trust("manager", 1, null, "Your public backing"); } };
 DECIDE.pressSign = (m, i) => { if (i === 0) { moodHit(my(), 3); G.hype = (G.hype || 0) + 1; } if (i === 1) moodHit(my(), -2); };
-DECIDE.pressKid = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) { bumpMedia(2); moodHit(my(), 2); p.unsettled = Math.max(p.unsettled || 0, R() < .25 ? 4 : 0); } else if (i === 1) trust("manager", 1, null, "Your public backing"); else if (i === 2) trust("youth", 2, null, "Protecting a youngster in public"); };
+DECIDE.pressKid = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) { bumpMedia(2); moodHit(my(), 2); if (R() < .25) { p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = "the press attention after you talked him up"; } } else if (i === 1) trust("manager", 1, null, "Your public backing"); else if (i === 2) trust("youth", 2, null, "Protecting a youngster in public"); };
 // The young star: keep him (he hears it; a raise may follow), look after him (calms him), or open the door to offers.
 DECIDE.pressKidStar = (m, i) => { const p = G.players[m.data.pid]; if (!p) return;
   if (i === 0) { p.keep = true; moodHit(my(), 3); bumpMedia(2); }
   else if (i === 1) { moodHit(my(), 1); p.bond = (p.bond || 0) + 1; p.unsettled = Math.max(0, (p.unsettled || 0) - 2); }
-  else if (i === 2) { moodHit(my(), -4); investorMood(null, 1); p.unsettled = Math.max(p.unsettled || 0, 3); news(`Clubs take note: ${p.name} could be available for a record fee.`); } };
+  else if (i === 2) { moodHit(my(), -4); investorMood(null, 1); p.unsettled = Math.max(p.unsettled || 0, 3); p.unsW = "you let it be known he could go for a record fee"; news(`Clubs take note: ${p.name} could be available for a record fee.`); } };
 DECIDE.pressSlump = (m, i) => { if (i === 0) { moodHit(my(), 1); trust("manager", 3, null, "Your public backing"); } if (i === 1) { moodHit(my(), 2); trust("manager", -5, "didn't like hearing that changes are coming.", "Being put under pressure in public"); } };
 DECIDE.pressMoney = (m, i) => { if (i === 0) { moodHit(my(), 4); G.hype = (G.hype || 0) + 1; } else if (i === 1) moodHit(my(), 1); else if (i === 2) moodHit(my(), -2); };
 DECIDE.pressDerby = (m, i) => { if (i === 0) { moodHit(my(), 2); G.hype = (G.hype || 0) + 1; } else if (i === 1) moodHit(my(), 1); else if (i === 2) moodHit(my(), -1); };
-DECIDE.pressLink = (m, i) => { if (i === 0) { bumpMedia(3); moodHit(my(), 2); const p = G.players[m.data.pid]; if (p && p.club >= 0) { const x = CL(p.club); if (x && !isMine(x) && R() < .3) p.unsettled = Math.max(p.unsettled || 0, 3); } } };
-DECIDE.pressWant = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) { p.unsettled = (p.unsettled || 0) + 1; moodHit(my(), 1); } else if (i === 1) { p.unsettled = Math.max(0, (p.unsettled || 0) - 1); p.bond = (p.bond || 0) + .5; } else if (i === 2) { p.list = true; p.unsettled = Math.max(0, (p.unsettled || 0) - 2); news(`${p.name} is transfer-listed after your comments.`); } };
+DECIDE.pressLink = (m, i) => { if (i === 0) { bumpMedia(3); moodHit(my(), 2); const p = G.players[m.data.pid]; if (p && p.club >= 0) { const x = CL(p.club); if (x && !isMine(x) && R() < .3) { p.unsettled = Math.max(p.unsettled || 0, 3); p.unsW = `you played up the link with ${x.name}`; } } } };
+DECIDE.pressWant = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) { p.unsettled = (p.unsettled || 0) + 1; if (!p.unsW) p.unsW = "you told the press nobody leaves on the cheap"; moodHit(my(), 1); } else if (i === 1) { p.unsettled = Math.max(0, (p.unsettled || 0) - 1); p.bond = (p.bond || 0) + .5; } else if (i === 2) { p.list = true; p.unsettled = Math.max(0, (p.unsettled || 0) - 2); news(`${p.name} is transfer-listed after your comments.`); } };
 DECIDE.pressInj = (m, i) => { if (i === 0) moodHit(my(), 1); else if (i === 1) trust("manager", 1, null, "Your public backing"); };
 DECIDE.pressRef = (m, i) => { if (i === 0) { moodHit(my(), 2); trust("manager", 3, null, "Your public backing"); if (R() < .3) { bumpMedia(3); investorMood(null, -1); news("The FA warns the club about your comments on the referee."); } } else if (i === 1) { moodHit(my(), 1); trust("manager", 2, null, "Your public backing"); } };
 DECIDE.pressProtest = (m, i) => { if (i === 0) { moodHit(my(), 5); trustRel(4); G.promise = { kind: "fans", y: G.year }; } else if (i === 1) { moodHit(my(), 2); trustRel(6, "You promise the trust a meeting."); } else if (i === 2) { moodHit(my(), -3); trustRel(-4); } };
-DECIDE.pressContract = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) moodHit(my(), 1); else if (i === 1) { moodHit(my(), 1); p.bond = (p.bond || 0) + .5; } else if (i === 2 && R() < .4) p.unsettled = Math.max(p.unsettled || 0, 2); };
+DECIDE.pressContract = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) moodHit(my(), 1); else if (i === 1) { moodHit(my(), 1); p.bond = (p.bond || 0) + .5; } else if (i === 2 && R() < .4) { p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "what you told the press about his contract"; } };
 DECIDE.pressDebt = (m, i) => { if (i === 0) investorMood(null, 1); else if (i === 1) { moodHit(my(), 1); investorMood(null, -1); } };
 DECIDE.pressPoach = (m, i) => { if (i === 0) moodHit(my(), 1); };
 DECIDE.pressCup = (m, i) => { if (i === 0) { moodHit(my(), 2); G.hype = (G.hype || 0) + 1; } else if (i === 1) moodHit(my(), 1); else if (i === 2) { moodHit(my(), -1); trust("manager", 1, null, "Your public backing"); } };
@@ -170,7 +170,7 @@ DECIDE.acadLeave = (m, i) => { const p = G.players[m.data.pid], c = my(); if (!p
 // A foreign player wants to go home: sell him to the club in his country, or try to keep him (he may sulk).
 DECIDE.homeGo = (m, i) => { const p = G.players[m.data.pid], to = CL(m.data.to), c = my(); if (!p || p.club !== c.id) return;
   if (i === 0 && to) { const fee = Math.round(valueOf(p) * .8 / 1000) * 1000; logMove("out", p, { club: to.name, fee, wage: p.wage, by: "you" }); NEXT_FEE = fee; moveTo(p, to); p.wage = aiWage(p, to); p.yrs = boughtYears(p, to); earn("sales", fee); news(`${p.name} goes home to ${to.name} for ${money(fee)}.`, true); return; }
-  if (R() < .5) news(`${p.name} agrees to stay for now.`); else { p.unsettled = Math.max(p.unsettled || 0, 10); news(`${p.name} is unhappy at being kept from going home.`, true); } };
+  if (R() < .5) news(`${p.name} agrees to stay for now.`); else { p.unsettled = Math.max(p.unsettled || 0, 10); p.unsW = "you wouldn't let him go home"; news(`${p.name} is unhappy at being kept from going home.`, true); } };
 // Away days (see club.js): helping supporters travel, and refunds after a heavy away defeat.
 DECIDE.awayHelp = (m, i) => { const c = my(), k = fanCare(c);
   if (i === 0) { spend("travel", m.data.cost); moodHit(c, 2.5 * k); trustRel(6); news("The club pays for supporters' coaches to the away game. The trust is delighted."); }
@@ -202,7 +202,7 @@ function praiseDo(id, t, how) {
     p.bond = Math.min(6, (p.bond || 0) + (pub ? 1 : 2)); p.unsettled = Math.max(0, (p.unsettled || 0) - (pub ? 1 : 3)); if (!pub && p.payGrudge) p.payGrudge--;
     if (pub) { moodHit(c, 1); bumpMedia(1); }
     // A young player praised in public can get carried away.
-    const giddy = pub && p.age <= 21 && R() < .2; if (giddy) p.unsettled = Math.max(p.unsettled || 0, 2);
+    const giddy = pub && p.age <= 21 && R() < .2; if (giddy) { p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "your public praise went to his head"; }
     say = pub ? (giddy ? `The headlines went to ${p.name}'s head a little: he's been distracted in training.` : `${p.name} enjoyed the headlines, and the supporters loved it.`) : `${p.name} was touched you called him personally.`; }
   else if (t === "team") { c.morale = clamp(c.morale + (pub ? 2 : 3), 20, 95); if (pub) { moodHit(c, 2); bumpMedia(1); }
     say = pub ? "The players read every word. The dressing room is buzzing." : "You went into the dressing room to thank the players. They won't forget it."; }
@@ -237,7 +237,7 @@ DECIDE.vent = (m, i) => {
   let title = "", body = "";
   if (k === "pp") { moodHit(c, 1); bumpMedia(1); trust("manager", -2, null, `Criticising ${pr(M, "his")} players in public`);
     if (R() < .45 + mot / 400) { c.morale = clamp(c.morale + 6, 20, 95); title = "The players respond"; body = "Your words stung, and the squad have trained with a point to prove. The supporters liked the honesty."; }
-    else { c.morale = clamp(c.morale - 4, 20, 95); const hurt = xi.slice(0, 2); for (const p of hurt) { p.unsettled = Math.max(p.unsettled || 0, 3); p.bond = (p.bond || 0) - 1; }
+    else { c.morale = clamp(c.morale - 4, 20, 95); const hurt = xi.slice(0, 2); for (const p of hurt) { p.unsettled = Math.max(p.unsettled || 0, 3); p.unsW = "you criticised the players in public"; p.bond = (p.bond || 0) - 1; }
       title = "The dressing room isn't happy"; body = `Senior players resent being criticised in public${hurt.length ? `: ${hurt.map(p => p.name).join(" and ")} took it personally` : ""}. The supporters liked the honesty, though.`; } }
   else if (k === "pv") { if (R() < .6 + mot / 400) { c.morale = clamp(c.morale + 4, 20, 95); title = "A word in the dressing room"; body = "The players took it on board. There's a sharper edge in training."; }
     else { title = "A word in the dressing room"; body = "The players listened politely. Hard to say it changed much."; } }
@@ -372,8 +372,8 @@ function summerGood(n = 3, kinds0 = null, pool = null) {
   return done;
 }
 DECIDE.offField = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; const c = my();
-  if (i === 0) { const f = Math.round((p.wage || 0) / 26); c.cash += f; book("wages", -f); moodHit(c, 1); p.unsettled = Math.max(p.unsettled || 0, 2); news(`${p.name} is fined two weeks' wages over ${m.data.what}.`); }
-  else if (i === 1) { p.ban = (p.ban || 0) + 2; moodHit(c, 2); p.unsettled = Math.max(p.unsettled || 0, 4); news(`${p.name} is suspended for two games over ${m.data.what}.`); }
+  if (i === 0) { const f = Math.round((p.wage || 0) / 26); c.cash += f; book("wages", -f); moodHit(c, 1); p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "you fined him"; news(`${p.name} is fined two weeks' wages over ${m.data.what}.`); }
+  else if (i === 1) { p.ban = (p.ban || 0) + 2; moodHit(c, 2); p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = "you suspended him"; news(`${p.name} is suspended for two games over ${m.data.what}.`); }
   else { moodHit(c, -2); p.bond = Math.min(6, (p.bond || 0) + 1); news(`The club deals with ${p.name}'s ${m.data.what} privately. Some supporters think he's got off lightly.`); } };
 
 /* (1.2.403) Clearing a bad season. When a crisis hits your club (or carries on from last season), a card offers fixes
@@ -424,7 +424,7 @@ function crisisCard(c, cr) {
 DECIDE.crisis = (m, i) => { const c = my(), o = (m.data.opts || [])[i]; if (!o) return; const why = m.data.why, ok = p => R() < p, t = o[0];
   const say = (s, good) => news(s, true), done = f => { easeCrisis(c, f); say(`${t}: it works. Club form is now ${c.sf} on attack and defence.`); }, fail = s => say(`${t}: ${s}`);
   if (/^Back the manager in public/.test(t)) { trust("manager", 3, "appreciates your public backing.", "Your public backing"); if (ok(.5)) done(.6); else { crisisMorale(c, -3); fail("the players dig in."); } }
-  else if (/^Transfer-list the ringleader/.test(t)) { const p = o[1] && G.players[o[1].pid]; if (p && p.club === c.id) { p.list = true; p.unsettled = Math.max(p.unsettled || 0, 6); } done(.7); }
+  else if (/^Transfer-list the ringleader/.test(t)) { const p = o[1] && G.players[o[1].pid]; if (p && p.club === c.id) { p.list = true; p.unsettled = Math.max(p.unsettled || 0, 6); p.unsW = "you transfer-listed him as the ringleader"; } done(.7); }
   else if (/^Hold a clear-the-air meeting/.test(t)) { crisisMorale(c, -2); if (ok(why === "a dressing-room revolt" ? .67 : .5)) done(.6); else { easeCrisis(c, .15); fail("it clears the air a little, no more."); } }
   else if (/^Back to basics/.test(t)) { if (ok(.67)) done(.5); else fail("no change yet."); }
   else if (/^Give the senior players more say/.test(t)) { crisisMorale(c, 3); done(.3); }

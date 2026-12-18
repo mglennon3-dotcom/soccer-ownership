@@ -490,9 +490,9 @@ function answerBid(m, accept, auto) {
   else if (!accept && m.keen && p.dealY !== G.year) {
     if (deal) newDeal(p);
     else if (p.goPromise && !sellNextLive(p) && (G.year < p.goPromise || (G.phase === "summer" && G.year === p.goPromise && !bigClubFor(buyer)))) { /* (1.2.456) he's been promised a big club next summer: a bid turned down before then, or from a smaller club, doesn't trouble him */ }
-    else if ((p.goPromise && G.year === p.goPromise && G.phase === "summer" && bigClubFor(buyer) && !sellNextLive(p)) || (!auto && promisedSale(p) && (bigClubFor(buyer) || divLevel20(buyer) > divLevel20(my())))) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
+    else if ((p.goPromise && G.year === p.goPromise && G.phase === "summer" && bigClubFor(buyer) && !sellNextLive(p)) || (!auto && promisedSale(p) && (bigClubFor(buyer) || divLevel20(buyer) > divLevel20(my())))) { delete p.goPromise; p.blocked = (p.blocked || 0) + 2; p.unsettled = 24; p.unsW = "you broke your promise to let him go"; p.req = G.year; p.list = true; trust("manager", -3, null, "Players' trust in your word"); news(`You promised ${p.name} he could go if a club like ${buyer.name} came in. You've broken it: he won't forgive you, and he's on the transfer list.`, true); }
     else if (sellNextLive(p) && !promisedSale(p)) { /* (1.2.296) an early bid turned down: he knows he goes in the summer */ }
-    else { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4;
+    else { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; p.unsW = "you turned down a move he wanted";
       // (1.2.234) He may hand in a transfer request, protected or not: far likelier the bigger the club he wanted (a
       // continental or Premier club for a non-league lad: most will), the more he's outgrown your level and the more often
       // he's been blocked; a little less likely the more loyal he is.
@@ -600,7 +600,7 @@ function warSell(w, auto) {
 function warKeep(w, auto) {
   const p = G.players[w.pid]; w.done = true; w.answer = auto ? "not answered: turned down" : "you kept him";
   if (!p || p.club !== G.club) return;
-  if (w.keen && !staysPut(p) && p.dealY !== G.year) { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; news(`${p.name} had clubs fighting over him and you kept him: he's unsettled.`, true); }
+  if (w.keen && !staysPut(p) && p.dealY !== G.year) { p.blocked = (p.blocked || 0) + 1; p.unsettled = 8 + p.blocked * 4; p.unsW = "you kept him when clubs were fighting over him"; news(`${p.name} had clubs fighting over him and you kept him: he's unsettled.`, true); }
   else news(auto ? `No answer to the clubs chasing ${p.name}: the bids are turned down and he stays.` : `You call off the sale: ${p.name} stays.`);
   if (!auto) G.meddle = (G.meddle || 0) + .5;
 }
@@ -771,7 +771,7 @@ function offerRenewal(p, wage, yrs, cm = 0) {
   const T = renewTerms(p, cm); wage = Math.round(wage / 100) * 100;
   if (T.no) { if (++p.rn.tries >= 3) p.rn.off = true; return { ok: false, t: `${p.name} doesn't want to stay, whatever the money.` }; }
   if (T.off) return { ok: false, t: `${p.name}'s agent has ended talks until next season.` };
-  if (clauseInsult(p, cm)) { p.unsettled = Math.max(p.unsettled || 0, 4); if (++p.rn.tries >= 3) { p.rn.off = true; return { ok: false, t: `${p.name} is offended by a ${money(Math.round(fullValue(p) * cm / 1e5) * 1e5)} release clause: his agent ends talks until next season.` }; }
+  if (clauseInsult(p, cm)) { p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = "your contract offer insulted him"; if (++p.rn.tries >= 3) { p.rn.off = true; return { ok: false, t: `${p.name} is offended by a ${money(Math.round(fullValue(p) * cm / 1e5) * 1e5)} release clause: his agent ends talks until next season.` }; }
     return { ok: false, t: `${p.name} is offended by a release clause that high and turns the offer down. ${3 - p.rn.tries} more ${3 - p.rn.tries === 1 ? "try" : "tries"} this season.` }; }
   if (wage >= T.min) {
     const was = p.wage; p.wage = wage; p.yrs = clamp(Math.round(yrs), 1, T.maxY); logPay(p, was, "new deal");
@@ -912,7 +912,7 @@ function finishRetrain(p) {
   const ch = rtChance(p, R0.f), r = R(), res = r < ch ? "ok" : r < ch + (1 - ch) * .35 ? "partial" : "fail";
   const label = R0.kind === "type" ? ((ARCHETYPES[p.pos] || []).find(a => a[3] === R0.to) || ["a new type"])[0].toLowerCase() : POS_NAME[R0.to].toLowerCase();
   if (res === "fail") { if (R0.kind === "type") p.restyled = { from: archetypeOf(p)[0], y: G.year, failed: true, ai: !mine || undefined }; else p.retrained = { from: p.pos, y: G.year, failed: true };
-    if (prefsOf(p, P_FACTORS).pri.form > .2) p.unsettled = Math.max(p.unsettled || 0, 4);
+    if (prefsOf(p, P_FACTORS).pri.form > .2) { p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = `his ${R0.kind === "type" ? "change of type" : "retraining"} failed`; }
     if (mine) { news(`${p.name}'s retraining as ${/^[aeiou]/.test(label) ? "an" : "a"} ${label} hasn't worked: he stays as he was.`, true); addMsg({ type: "info", pid: p.id, title: `${p.name}'s retraining didn't work`, body: `After ${R0.weeks} weeks he hasn't taken to playing as ${/^[aeiou]/.test(label) ? "an" : "a"} ${label}, and stays as he was. That was his one retrain. He had about a ${Math.round(ch * 100)}% chance.` }); }
     return; }
   if (R0.kind === "type") restyleNow(p, R0.to); else retrainNow(p, R0.to);
@@ -1057,7 +1057,7 @@ function setNotForSale(p, on) {
   for (const m of G.inbox.filter(m => m.type === "bid" && !m.done && m.pid === p.id)) { m.done = true; m.answer = "rejected: not for sale"; }
   news(`You declare ${p.name} not for sale. Clubs are told only a huge offer will do.`);
   // A player who has outgrown the club, or is paid well under his worth, doesn't like being told he can't leave.
-  if (nfsGrudge(p, my())) { p.unsettled = Math.max(p.unsettled || 0, 4); news(`${p.name} isn't happy about being made not for sale: he thinks he deserves ${p.wage < wageAt(p.ovr, my().tier) * .8 ? "more money" : "a bigger club"}.`, true); }
+  if (nfsGrudge(p, my())) { p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = "you made him not for sale"; news(`${p.name} isn't happy about being made not for sale: he thinks he deserves ${p.wage < wageAt(p.ovr, my().tier) * .8 ? "more money" : "a bigger club"}.`, true); }
 }
 function ownerList(p) {
   if (p.list && promisedSale(p)) return news(`You promised ${p.name} you'd sell him this summer: he stays on the transfer list.`);

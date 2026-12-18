@@ -439,7 +439,7 @@ function endSeason() {
   { const h = G.history[0] || {}; if (h.y === G.year) mindChange(mine, { up: !!h.up, pos: h.pos }); }  // (1.2.300) a change of heart before the summer
   // Promises to players: a title challenge and Europe (top four), or promotion, judged now.
   for (const p of mine.squad.map(P)) if (p && p.ambPromise && p.ambPromise.y === G.year) { const h = G.history[0] || {}, kept = p.ambPromise.tier === 1 ? h.pos <= 4 : h.up;
-    if (kept) { p.bond = (p.bond || 0) + 1; p.glad = G.year + 1; news(`${p.name}: you kept your promise, and he's glad he stayed.`); }  // (1.2.303) settled for the next season else if (p.ambPromise.go) { p.sellNext = G.year + 1; p.goPromise = Math.max(p.goPromise || 0, G.year + 1); news(`${p.name}: the club didn't go up, so as agreed he goes on the transfer list this summer.`, true); } else { p.unsettled = Math.max(p.unsettled || 0, 16); p.payGrudge = (p.payGrudge || 0) + 1; news(`${p.name} reminds you of your promise: the club didn't deliver, and he's unsettled.`, true); }
+    if (kept) { p.bond = (p.bond || 0) + 1; p.glad = G.year + 1; news(`${p.name}: you kept your promise, and he's glad he stayed.`); }  // (1.2.303) settled for the next season else if (p.ambPromise.go) { p.sellNext = G.year + 1; p.goPromise = Math.max(p.goPromise || 0, G.year + 1); news(`${p.name}: the club didn't go up, so as agreed he goes on the transfer list this summer.`, true); } else { p.unsettled = Math.max(p.unsettled || 0, 16); p.unsW = "the club didn't win the promotion you promised him"; p.payGrudge = (p.payGrudge || 0) + 1; news(`${p.name} reminds you of your promise: the club didn't deliver, and he's unsettled.`, true); }
     delete p.ambPromise; }
   investorsSummer({ up: wentUp, down: wentDown }); fanCultureSummer(mine, wentUp, wentDown); wageClauses(mine, wentUp, wentDown);
   endLoans();
@@ -1235,7 +1235,7 @@ DECIDE.find = (m, i) => {
     const rivals = G.clubs.filter(x => !x.abroad && x.lg === c.lg && !isMine(x) && x.acadLvl > 0), x = rivals.length ? pick(rivals) : null;
     if (x) { for (const p of ps) { p.acad = true; joinAcademy(p, x); } news(`${ps[0].name} signs for ${x.name}'s academy instead.`, true); return; }
   }
-  if (d.kind === "brother" && !m.auto) { const b = G.players[d.bro]; if (b && b.club === G.club) b.unsettled = Math.max(b.unsettled || 0, 4); }
+  if (d.kind === "brother" && !m.auto) { const b = G.players[d.bro]; if (b && b.club === G.club) { b.unsettled = Math.max(b.unsettled || 0, 4); b.unsW = "you turned down his little brother"; } }
   for (const p of ps) delete G.players[p.id];
   news(m.auto ? `The chance to sign ${ps.map(p => p.name).join(" and ")} has gone.` : `You pass on ${ps.map(p => p.name).join(" and ")}.`);
 };
@@ -1272,7 +1272,7 @@ function contractSwitch(c, ft) {
     if (ft && cheapPro(c) && p.payFreeze && G.year < p.payFreeze) continue;  // (1.2.141) academy only: his contract stands until it ends
     if (ft ? p.wage < std : p.wage > std) { p.wage = std; n++; logPay(p, was, ft ? "full-time contract" : "part-time contract"); }
     if (!ft && was > std * 1.15 && !p.keep && !p.req) { const pr = prefsOf(p, P_FACTORS), cut = 1 - std / was;
-      if (R() < clamp(cut * 1.2 + (pr.top.includes("money") ? .25 : 0) - (loyaltyOf(p) - .5) * .5, 0, .85)) { p.req = G.year; p.list = true; if (isMine(c)) { p.unsettled = Math.max(p.unsettled || 0, 6); quit.push(p.name); } } }
+      if (R() < clamp(cut * 1.2 + (pr.top.includes("money") ? .25 : 0) - (loyaltyOf(p) - .5) * .5, 0, .85)) { p.req = G.year; p.list = true; if (isMine(c)) { p.unsettled = Math.max(p.unsettled || 0, 6); p.unsW = "his wages were cut"; quit.push(p.name); } } }
   }
   if (!isMine(c)) return;
   news(ft ? `Full-time football: every contract at ${c.name} becomes full-time.${n ? ` ${n} player${n === 1 ? " is" : "s are"} raised to the ${TIER_NAME[c.tier]} standard for their rating (the wage bill goes from ${money(before)} to ${money(wageBill(c))} a year).` : ""}`
@@ -1287,7 +1287,7 @@ function wageClauses(c, up, down) {
     if (down) {
       const pr = prefsOf(p, P_FACTORS), greed = wageMult(p, c);
       if (pr.top.includes("money") || greed > 1.1) {
-        p.payGrudge = (p.payGrudge || 0) + 1; p.unsettled = Math.max(p.unsettled || 0, 6);
+        p.payGrudge = (p.payGrudge || 0) + 1; p.unsettled = Math.max(p.unsettled || 0, 6); p.unsW = "his relegation pay cut";
         if (!p.keep && !p.req && R() < clamp((greed - 1) * 2.5 + (pr.top[0] === "money" ? .3 : .1), .1, .85)) { p.req = G.year; p.list = true; quit.push(p.name); }
       }
     }
@@ -1322,7 +1322,7 @@ function euroMiss() {
     for (const p of c.squad.map(P).filter(p => p && !p.acad && !p.loan && !p.req && !p.keep && p.age <= 31 && r20(p.ovr) >= 13).sort((a, b) => b.ovr - a.ovr).slice(0, 5)) {
       if (n >= 2) break; const pr = prefsOf(p, P_FACTORS);
       const love = Math.min(1, loveOf(p, c.id) / LEGEND);
-      if (R() < clamp(.25 - loyaltyOf(p) * .25 - love * .15 + (pr.top.includes("prest") ? .2 : 0) + (r20(p.ovr) >= 16 ? .1 : 0), .03, .5)) { n++; p.req = G.year; p.unsettled = Math.max(p.unsettled || 0, 8);
+      if (R() < clamp(.25 - loyaltyOf(p) * .25 - love * .15 + (pr.top.includes("prest") ? .2 : 0) + (r20(p.ovr) >= 16 ? .1 : 0), .03, .5)) { n++; p.req = G.year; p.unsettled = Math.max(p.unsettled || 0, 8); p.unsW = "the club missed out on Europe";
         // Yours comes to you, as any transfer request does.
         if (isMine(c)) addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. The club was expected to finish around ${ord(e)} and has missed out on Europe: he wants European football.`,
           ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: ["ambition: no European football"] }, 0);
@@ -1341,7 +1341,7 @@ function relegationExodus(ids) {
       for (const p of ps) { if (n >= 3 || p.req || p.keep) continue;
         const L = loyaltyOf(p), love = Math.min(1, loveOf(p, c.id) / LEGEND), pr = prefsOf(p, P_FACTORS);
         const ch = clamp(.55 - L * .5 - love * .25 + (pr.top.includes("prest") ? .2 : 0) + Math.min(.2, (p.ovr - TIER_LVL[c.tier] - 8) * .02), .05, .85);
-        if (R() > ch) continue; n++; p.req = G.year; p.unsettled = Math.max(p.unsettled || 0, 10);
+        if (R() > ch) continue; n++; p.req = G.year; p.unsettled = Math.max(p.unsettled || 0, 10); p.unsW = "relegation: he thinks he's too good for this division";
         addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He doesn't want to play in the ${LEAGUES[c.lg].name}: he's unhappy about ambition after relegation.`,
           ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: ["ambition after relegation"] }, 0); } }
     else { let n = 0;
@@ -1352,7 +1352,7 @@ function relegationExodus(ids) {
         aiTransfer(p, b); p.wage = offerWage(p, b); p.yrs = aiYears(p, b); n++; if (c.lg === my().lg || b.lg === my().lg || c.tier <= 2) sold.push(`${p.name} (${c.name} to ${b.name})`); }
       // (1.2.213) Those still there who are too good for the division below often ask to leave (the loyal less often).
       for (const p of ps) if (p.club === c.id && !p.loan && !p.keep && !p.req) { const pr = prefsOf(p, P_FACTORS);
-        if (R() < clamp(.5 - loyaltyOf(p) * .4 - Math.min(1, loveOf(p, c.id) / LEGEND) * .2 + (pr.top.includes("prest") ? .15 : 0), .05, .75)) { p.req = G.year; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 8); } } }
+        if (R() < clamp(.5 - loyaltyOf(p) * .4 - Math.min(1, loveOf(p, c.id) / LEGEND) * .2 + (pr.top.includes("prest") ? .15 : 0), .05, .75)) { p.req = G.year; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 8); p.unsW = "relegation: he thinks he's too good for this division"; } } }
   }
   // Still over its limits (wage budget, squad cost rule): the club must loan out its highest earners, up to four.
   for (const id of ids) { const c = CL(id); if (!c || c.gone || c.abroad || isMine(c) || c.tier > 5) continue;  // Football League clubs (relegated as far as the National Division)

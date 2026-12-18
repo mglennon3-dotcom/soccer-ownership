@@ -215,13 +215,13 @@ function rumourWeek() {
 function rumourBid(p, b, k) { if (p.inj > 0 || (firstSummer() && !p.list)) return false; const c = my(), amt = feeRound(valueOf(p) * k); if (!canAfford(b, amt)) return false;
   addMsg({ type: "bid", keen: wantsMove(p, b, c), pid: p.id, club: b.id, amt, rec: headAdvice(p, amt), title: `${clubLabel(b)} bid ${money(amt)} for ${p.name} (the rumours were true)` }); return true; }
 DECIDE.rumour = (m, i) => { const p = G.players[m.data.pid], b = CL(m.data.club); if (!p || !b || p.club !== G.club) return;
-  if (i === 0) { p.nfs = true; moodHit(my(), 1); if (wantsMove(p, b, my())) { p.unsettled = Math.max(p.unsettled || 0, 3); news(`You tell the press ${p.name} isn't for sale. The fans love it; he's less sure.`); } else news(`You tell the press ${p.name} isn't for sale, and he's happy to hear it.`); }
-  else if (i === 1) { p.unsettled = Math.max(p.unsettled || 0, 2); if (R() < .45 && rumourBid(p, b, rf(.95, 1.3))) news(`The rumours were true: ${b.name} make a bid for ${p.name}.`); else news(`The ${p.name} story fades away, though it's been a distraction for him.`); }
+  if (i === 0) { p.nfs = true; moodHit(my(), 1); if (wantsMove(p, b, my())) { p.unsettled = Math.max(p.unsettled || 0, 3); p.unsW = `you said he isn't for sale, and he'd like the move to ${b.name}`; news(`You tell the press ${p.name} isn't for sale. The fans love it; he's less sure.`); } else news(`You tell the press ${p.name} isn't for sale, and he's happy to hear it.`); }
+  else if (i === 1) { p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "you said nothing about the transfer rumours"; if (R() < .45 && rumourBid(p, b, rf(.95, 1.3))) news(`The rumours were true: ${b.name} make a bid for ${p.name}.`); else news(`The ${p.name} story fades away, though it's been a distraction for him.`); }
   else { if (R() < .3 && rumourBid(p, b, rf(1.2, 1.6))) news(`${b.name} take the hint and bid big for ${p.name}.`); else news(`Your price for ${p.name} puts ${b.name} off: the story dies.`); } };
 DECIDE.agentRum = (m, i) => { const p = G.players[m.data.pid]; if (!p || p.club !== G.club) return;
   if (i === 0) { p.wage = Math.round(p.wage * 1.15); p.yrs = (p.yrs || 1) + 1; p.unsettled = 0; news(`${p.name} signs an improved deal: ${pw(p.wage)} until ${G.year + p.yrs}. The agent got what he wanted.`); }
-  else if (i === 1) { if (R() < .5) { p.unsettled = Math.max(p.unsettled || 0, 6); news(`You call the agent's bluff, and ${p.name} isn't happy about it: he's unsettled for a while.`); } else news(`You call the agent's bluff and it works: ${p.name} gets on with his football.`); }
-  else { p.unsettled = Math.max(p.unsettled || 0, 2); news(`You ignore the ${p.name} story. It rumbles on for a couple of weeks.`); } };
+  else if (i === 1) { if (R() < .5) { p.unsettled = Math.max(p.unsettled || 0, 6); p.unsW = "you called his agent's bluff"; news(`You call the agent's bluff, and ${p.name} isn't happy about it: he's unsettled for a while.`); } else news(`You call the agent's bluff and it works: ${p.name} gets on with his football.`); }
+  else { p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "you ignored the stories about his contract"; news(`You ignore the ${p.name} story. It rumbles on for a couple of weeks.`); } };
 
 /* ---------- (1.2.444) a new manager's first weeks ----------
    Why the last one went decides how the players take to the next:
