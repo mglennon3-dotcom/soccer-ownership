@@ -908,6 +908,14 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.518) one-off, asked for: Jamie Brennan becomes a runner in behind, his pace and stamina raised until he's rated 10 as one */
+  if (!G.rib518 && G.club != null && my().name === "Porthgwarra FC" && G.year >= 2030) { G.rib518 = true;
+    const p = my().squad.map(P).find(x => x && x.name === "Jamie Brennan" && x.pos === "ST");
+    if (p) try { const was = p.ovr, from = (archetypeOf(p) || ["Poacher"])[0], a0 = { pac: p.at.pac, sta: p.at.sta };
+      p.style = "RIB"; p.restyled = { from, y: G.year }; setOvr(p);
+      for (let i = 0; r20(p.ovr) < 10 && p.at.pac < 99 && i < 200; i++) { p.at.pac++; if (p.at.sta < 99) p.at.sta++; setOvr(p); }  /* stamina rises with it (it doesn't count in a striker's rating) */
+      p.pot = Math.max(p.pot, p.ovr);
+      news(`${p.name} becomes a runner in behind (was ${/^[AEIOU]/.test(from) ? "an" : "a"} ${from.toLowerCase()}): extra work on his pace (${r20(a0.pac)} to ${r20(p.at.pac)}) and stamina (${r20(a0.sta)} to ${r20(p.at.sta)}), and he's now rated ${r20(p.ovr)} (was ${r20(was)}).`, true); } catch (e) { console.error("rib518", e); } }
   /* (1.2.510) one-off, asked for: Porthgwarra get a wild storyline find now; the find clock stays where it is */
   if (!G.wild510 && G.club != null) { G.wild510 = true; const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year >= 2027) { G.findPend = pick(["nan", "lost", "mascot", "window", "dog", "delivery", "ballboy", "viral", "convert", "penalty", "schools", "bloomer"]); G.findWild = true; G.findClock = G.findWk || 0; } }
   /* (1.2.508) one-off, asked for: about half of your academy players and graduates without a story get one */
