@@ -200,7 +200,7 @@ function seasonWeek() {
     }
   }
   cupWeek(w); contWeek(w); foreignDomestic(w); ownersCheck(w);
-  if (w === MID_INTAKE_WK) try { midIntake(); } catch (e) { console.error("mid intake", e); }
+  if (w >= MID_INTAKE_WK) try { midIntake(); } catch (e) { console.error("mid intake", e); }
   if (w === JAN[0]) { partnerWindow(); aiListings(); levelSample(); }
   // (1.2.213) Early in the season (this used to sit in the transfer-window code, which doesn't run then, so it never happened):
   // the Premier clubs' revenue for the squad cost rule, and who's expected to finish where (by strength), for the season's
@@ -876,7 +876,9 @@ function acadCards(L) {
 /* (1.2.360) Academy only: a second, smaller intake of 6 at mid-season (week 23), on top of the summer's. */
 // (1.2.361) Only in your first season, to fill out the squad you start with.
 const MID_INTAKE = 6, MID_INTAKE_WK = 23;
-function midIntake() { const c = my(); if (!G.acadOnly || !c || !c.fac.acad.lvl || G.midIntY === G.year || G.year !== ownFrom(c)) return; G.midIntY = G.year; youthIntake(c, MID_INTAKE); }
+/* (1.2.501) your first season: also when the club's start year reads otherwise (no season finished yet), and from week 23 on (so a missed week catches up) */
+const firstSeason = c => G.year === G.y0 || G.year === ownFrom(c) || !(G.history || []).length;
+function midIntake() { const c = my(); if (!G.acadOnly || !c || !c.fac.acad.lvl || G.midIntY === G.year || !firstSeason(c) || !(G.phase === "season" && G.week >= MID_INTAKE_WK)) return; G.midIntY = G.year; youthIntake(c, MID_INTAKE); }
 function youthIntake(c, nMid) {
   const s0 = intakeSpec(c); if (!s0) return; const s = nMid ? { ...s0, n: nMid } : s0, when = nMid ? "mid-season" : "summer";
   const got = [];

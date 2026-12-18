@@ -908,6 +908,8 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.501) a missed first-season mid-season intake happens now */
+  try { if (G.club != null) midIntake(); } catch (e) { console.error("mid intake", e); }
   /* (1.2.500) cards about contract offers for players who've promised to stay are withdrawn (and stay withdrawn: the check runs every load) */
   try { for (const m of G.inbox || []) if (!m.done && POACH_KEYS.includes(m.key) && m.data && promisedStay(G.players[m.data.pid])) { m.done = true; m.answer = "withdrawn: he's promised to stay"; } } catch (e) { console.error("poach", e); }
   /* (1.2.491) one-off: last season's league review, as asked */
