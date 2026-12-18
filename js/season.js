@@ -140,6 +140,7 @@ function salesTargetEnd() { const c = my(), T = c.saleT; if (!T || T.y !== G.yea
   addMsg({ type: "info", title: `Summer sales: ${money(saleRaised(c))} of your ${money(T.amt)} target`, body: saleRaised(c) >= T.amt ? "Target met." : "The window has closed short of the target: the players listed for it come off the transfer list." }); }
 function summerWeek() {
   if (G.week === 0) summerRelay();
+  try { depthWarnWeek(); } catch (e) { console.error("depth warn", e); }
   // (1.2.149) Season tickets go on sale as pre-season starts: the money's in at the end of its first week.
   if (G.week === 0 && !(my().st && my().st.y === G.year)) sellSeasonTickets(my());
   salesTargetWeek();
@@ -181,11 +182,24 @@ function xiWarnWeek() {
   if (out.length) addMsg({ type: "info", title: out.length === 1 ? "A starter is 3+ worse than an option on the bench" : `${out.length} starters are 3+ worse than options on the bench`,
     body: out.join(" ") + " Change it on the Depth chart." });
 }
+/* (1.2.515) Someone in an order you've set should move up it: an inbox note when that's new (not again for the same
+   move). The order itself is left as you set it. */
+function depthWarnWeek() {
+  const c = my(); if (!c || !G.depth) return; const W = (G.depthWarn ||= {}), out = [];
+  for (const role in G.depth) { const L = depthSync(c, role); if (!L) continue;
+    const M = depthMoves(role, L), seen = new Set(W[role] || []), keys = M.map(m => m.p.id + ">" + m.q.id);
+    M.forEach((m, k) => { if (!seen.has(keys[k])) { const e = x => { const v = potEstimate(x); return `${r20(depthRating(x, role))}, potential ${r20(v[0])}–${r20(v[1])}`; };
+      out.push(`${roleName(role)}: ${m.p.name} (${e(m.p)}) should be above ${m.q.name} (${e(m.q)}).`); } });
+    W[role] = keys; }
+  if (out.length) addMsg({ type: "info", title: out.length === 1 ? "Someone should move up your depth chart" : `${out.length} players should move up your depth chart`,
+    body: out.join(" ") + " Your order hasn't been changed: move them on the Depth chart if you agree." });
+}
 function seasonWeek() {
   const w = G.week;
   // (1.2.454) Where the squad is tipped to finish, from the season's start (for an unexpected promotion).
   if (G.club != null && (!G.tip || G.tip.y !== G.year)) try { G.tip = { y: G.year, exp: expectedPos(my()) }; } catch (e) { console.error("tip", e); }
   try { xiWarnWeek(); } catch (e) { console.error("xi warn", e); }
+  try { depthWarnWeek(); } catch (e) { console.error("depth warn", e); }
   if (w === 0 && G.club != null && !(G.inbox || []).some(m => m.type === "preview" && m.y === G.year)) try { seasonPreview(); } catch (e) { console.error("preview", e); }  // (1.2.473) before the first games
   /* (1.2.476) a preview owed (this season's, sent again): it comes with this week's results */
   if (G.prevPend === G.year && G.club != null) { G.prevPend = 0; G.inbox = G.inbox.filter(m => !(m.type === "preview" && m.y === G.year)); try { seasonPreview(); } catch (e) { console.error("preview", e); } }

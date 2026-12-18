@@ -45,17 +45,18 @@ const depthOK = (p, c, role) => !!p && (role === "GK") === (p.pos === "GK") && d
    (your staff's estimate) goes first. Negative when a goes above b. */
 const potMid = p => { const e = potEstimate(p); return (e[0] + e[1]) / 2; };
 const depthCmp = role => (a, b) => r20(depthRating(b, role)) - r20(depthRating(a, role)) || potMid(b) - potMid(a) || depthRating(b, role) - depthRating(a, role);
-/* (1.2.514) What you can see of a player in a position: shown rating and your staff's potential estimate. Your own
-   order (arrows, best XI, the manager's redo) is kept only while nobody in it changes on what you can see; once
-   one does, the position goes back to rating then potential. */
-const depthSee = (p, role) => { const e = potEstimate(p); return r20(depthRating(p, role)) + ":" + e[0] + "-" + e[1]; };
-function depthMark(role) { const L = (G.depth || {})[role]; if (!L) return; (G.depthSig ||= {})[role] = Object.fromEntries(L.map(id => G.players[id]).filter(Boolean).map(p => [p.id, depthSee(p, role)])); }
+/* (1.2.515) Your own order (arrows, best XI, the manager's redo) is never re-sorted for you. Where someone in it
+   should be higher on what you can see (shown rating there, then potential), the depth chart says so and you get an
+   inbox note: each entry is a player and the top-most one above him he should go above. */
+const potSeen = p => { const e = potEstimate(p); return r20(e[0]) + r20(e[1]); };
+const seenCmp = role => (a, b) => r20(depthRating(b, role)) - r20(depthRating(a, role)) || potSeen(b) - potSeen(a);
+function depthMoves(role, L) { const cmp = seenCmp(role), Q = L.map(id => G.players[id]).filter(Boolean), out = [];
+  Q.forEach((p, j) => { const i = Q.findIndex((q, k) => k < j && cmp(p, q) < 0); if (i >= 0) out.push({ p, q: Q[i] }); }); return out; }
 function depthSync(c, role) {
   const L = (G.depth || {})[role]; if (!L) return null;
   const ok = p => p && p.club === c.id && (role === "GK") === (p.pos === "GK") && depthLine(p, role) && !(p.loan && p.loan.from === c.id) && (!p.acad || acadOK(p, c) || acadIn(p, c, role));
-  let keep = L.filter(id => ok(G.players[id]));
-  const cmp = depthCmp(role), S = (G.depthSig || {})[role];
-  if (!S || keep.some(id => S[id] != null && S[id] !== depthSee(G.players[id], role))) { keep = keep.map(id => G.players[id]).sort(cmp).map(p => p.id); if (G.depthSig) delete G.depthSig[role]; }
+  const keep = L.filter(id => ok(G.players[id]));
+  const cmp = depthCmp(role);
   for (const p of c.squad.map(P).filter(p => ok(p) && !keep.includes(p.id)).sort(cmp)) {
     const at = keep.findIndex(id => cmp(p, G.players[id]) < 0); keep.splice(at < 0 ? keep.length : at, 0, p.id);
   }

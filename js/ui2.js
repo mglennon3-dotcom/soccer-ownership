@@ -591,6 +591,7 @@ function depthChart() {
     let backup = 0;
     // (1.2.131) A player starting because he's behind on his minutes target says so; one in your top places who's left out for him does too.
     const mtStart = ranked.filter(x => startsAt.get(x.p.id) === role && minStart(x.p)), top = new Set(ranked.slice(0, n).map(x => x.p.id));
+    const shouldUp = new Map(mineL ? depthMoves(role, mineL).map(m => [m.p.id, m.q]) : []);
     const rows = ranked.map(({ p, r }) => {
       const here = startsAt.get(p.id) === role, elsewhere = startsAt.has(p.id) && !here, oop = p.pos !== base;
       const tag = here ? `<span class="chip xi">STARTS</span>${minStart(p) ? ' <span class="chip acad">MINUTES TARGET</span>' : ""}`
@@ -604,7 +605,7 @@ function depthChart() {
       const arch = archetypeAt(p, base), sh = p.fit ?? 100;
       const facts = [`${p.age}`, ...(WIDE_SLOT(base) ? [FOOT_NAME[footOf(p)].toLowerCase()] : []), `<span class="${sh < restAt(c) ? "warn" : sh >= 95 ? "good" : ""}" title="Sharpness: below ${Math.round(restAt(c))}% the manager may rest him">${Math.round(sh)}% sharp</span>`, `potential ${range(potEstimate(p))}`, ...(avgRt(p) != null ? [`avg rating ${rtCell(p)}`] : []),
         p.loan && p.loan.to === c.id ? `on loan from ${esc(CL(p.loan.from).name)}` : ""].filter(Boolean).map(x => `<span class="nw">${x}</span>`).join(" · ");
-      return `<tr class="${p.inj || elsewhere ? "muted" : ""}"><td class="num">${mv}${rating(r)}</td><td style="text-align:left"><div class="dname"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${acaChip(p)}${p.acad ? ` <span class="chip acad" title="${acadOK(p, c) ? "Ready for the first team" : "Not ready for the first team yet"}">ACADEMY</span>` : ""}${oop ? ` <span class="pos" title="Normally ${esc(POS_NAME[p.pos].toLowerCase())}">${p.pos}</span>` : ""}</div>${flags.length ? `<div class="dflags">${flags.join("")}</div>` : ""}${arch ? `<div class="small muted">${esc(arch[0])}${oop ? " here" : ""}</div>` : ""}<div class="small muted">${facts}</div><div class="dtag">${tag}</div></td></tr>`;
+      return `<tr class="${p.inj || elsewhere ? "muted" : ""}"><td class="num">${mv}${rating(r)}</td><td style="text-align:left"><div class="dname"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>${acaChip(p)}${p.acad ? ` <span class="chip acad" title="${acadOK(p, c) ? "Ready for the first team" : "Not ready for the first team yet"}">ACADEMY</span>` : ""}${oop ? ` <span class="pos" title="Normally ${esc(POS_NAME[p.pos].toLowerCase())}">${p.pos}</span>` : ""}</div>${flags.length ? `<div class="dflags">${flags.join("")}</div>` : ""}${arch ? `<div class="small muted">${esc(arch[0])}${oop ? " here" : ""}</div>` : ""}<div class="small muted">${facts}</div><div class="dtag">${tag}${shouldUp.has(p.id) ? ` <span class="small warn">▲ should be above ${esc(shouldUp.get(p.id).name.split(" ").slice(-1)[0])}</span>` : ""}</div></td></tr>`;
     });
     const cover = ranked.filter(x => startsAt.get(x.p.id) !== role && !startsAt.has(x.p.id) && !x.p.inj && isReg(x.p, c));
     const thin = !cover.length ? `<p class="small bad">No cover: an injury here means someone plays out of position.</p>` : !cover.some(x => x.p.pos === base && !sidePen(x.p, roleSide(role))) ? `<p class="small warn">No natural ${esc(roleName(role).toLowerCase())} as cover.</p>` : "";
