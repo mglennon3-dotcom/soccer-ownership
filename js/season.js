@@ -518,6 +518,7 @@ function endSeason() {
   // Standing: reputation drifts toward the club's division, plus a little for finishing high.
   for (const k of LG_KEYS) { const ids = G.leagues[k].clubs, n = ids.length; ids.forEach(id => { const c = CL(id); const prev = table2(k, id, n); c.rep = clamp(Math.round(c.rep + (TIER_REP[c.tier] + prev - c.rep) * .3), 1, 99); }); }
   (G.repLog ||= []).push([G.year, my().rep]);  // the prestige tracker's season-by-season line
+  try { const mv = moves.find(([id, to]) => id === G.club && to !== "OUT"); if (mv) tierPricesAsk(!!mv[1]); } catch (e) { console.error("tier prices", e); }  /* (1.2.537) once the new standing is set */
   linkCheck();
   ownersSummer();
   diversitySummer();
@@ -1861,3 +1862,14 @@ function leagueReviewPast(k, y) {
     body: `${CL(ids[0]).name} were champions${ids[1] ? `, ahead of ${CL(ids[1]).name}` : ""}.${me ? ` ${my().name} finished ${ord(me)}.` : ""}`,
     d: { k, y, tab: ids.map(id => [id, null]), up, down, A: { boot: A.boot || [], assist: A.assist || [], glove: A.glove || [], pots: A.pots || null, young: A.young || null, tots: A.tots || [] }, over, under, cups, top, fromPrev: false } });
 }
+
+/* (1.2.537) Promoted or relegated: an inbox item to reset ticket and season-ticket prices for the new division. */
+function tierPricesAsk(up) {
+  const c = my(), t = c.prices.ticket, st = c.prices.st, rt = ticketRef(c), rs = stRef(c), fz = priceFrozen();
+  addChoice("tierPrices", `${up ? "Promoted" : "Relegated"}: reset your ticket prices?`, `In the ${TIER_NAME[c.tier]}, the going rate for a club like yours is about ${eur(rt)} a ticket and ${eur(rs)} for a season ticket. You charge ${eur(t)} a ticket${st != null ? ` and ${eur(st)} for a season ticket` : " (season tickets already follow the going rate)"}${t > rt * 1.15 ? ", which is high for this level: crowds will fall" : t < rt * .85 ? ", which is cheap for this level: you're leaving money on the table" : ""}.${fz ? " Match tickets are frozen by your promise to the supporters' trust: only season tickets can change." : ""}`,
+    ["Set the going rate", "Set the most profitable", "Keep my prices"], { up }, 2);
+}
+DECIDE.tierPrices = (m, i) => { if (i === 2) return; const c = my(), fz = priceFrozen(), done = [];
+  for (const k of fz ? ["st"] : ["ticket", "st"]) { if (i === 0 && k === "st") { delete c.prices.st; done.push(`season tickets ${eur(stRef(c))} (following the going rate)`); continue; }
+    const p = i === 0 ? ticketRef(c) : bestPrice(c, k); if (p != null) { c.prices[k] = p; done.push(`${k === "ticket" ? "tickets" : "season tickets"} ${eur(p)}`); } }
+  if (done.length) toast(`Prices set: ${done.join(", ")}.`); };
