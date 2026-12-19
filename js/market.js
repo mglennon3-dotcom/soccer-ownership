@@ -1189,7 +1189,7 @@ function acadBackWeek(c) {
     // ...good enough to be worth a call: near your level, or a youngster with the potential for it...
     && (p.ovr >= TIER_LVL[c.tier] - 8 || (p.age <= 21 && p.ovr >= TIER_LVL[c.tier] - 18 && potEstimate(p)[1] >= TIER_LVL[c.tier]))
     // ...and a deal you could do: the fee within the club's cash, the wage no more than half again your top earner's.
-    && (p.club >= 0 ? askingFee(p) : 0) <= c.cash && playerAsk(p, c) <= 1.5 * top)
+    && (p.club >= 0 ? askingFee(p) : 0) <= c.cash && playerAsk(p, c) * (1 - wsubMax(p)) <= 1.5 * top)  /* (1.2.526) his old club may pay part */
     .filter(() => R() < .6).sort((a, b) => b.ovr - a.ovr).slice(0, 10);
   if (!L.length) return;
   const list = L.map(p => ({ pid: p.id, fee: p.club >= 0 ? askingFee(p) : 0, wage: Math.round(playerAsk(p, c) / 100) * 100, from: p.club,
@@ -1205,6 +1205,10 @@ function acadBackAnswer(m, k, yes) {
   if (!acadBack(p) || p.club !== x.from) { x.res = "gone"; return toast(`Too late: ${p ? p.name : "he"} has moved on.`); }
   if (yes === 2) { const sh = acadLoanShare(p); if (sh == null) return toast(`${p.name} can't be borrowed now.`); const r = askLoan(p, sh); toast(r.t); if (r.ok) x.res = "loaned"; if (m.data.list.every(y => y.res)) { m.done = true; m.answer = "Done"; } return; }
   if (x.fee > my().cash) return toast(`You can't afford ${p.name}'s fee (${money(x.fee)}): the club has ${money(my().cash)}.`);
+  /* (1.2.526) ask his club to keep paying part of his wages, as in a normal offer */
+  const sub = p.club >= 0 && $(`#ab-sub-${m.id}-${k}`) ? +$(`#ab-sub-${m.id}-${k}`).value / 100 : 0;
+  if (sub > 0) { const mx = wsubMax(p); if (sub > mx + 1e-9) return toast(mx > 0 ? `${CL(p.club).name} will pay up to ${Math.round(mx * 100)}% of his wages, not ${Math.round(sub * 100)}%.` : `${CL(p.club).name} won't pay any of his wages: they're happy to keep paying him themselves.`); }
+  const amt = Math.round(Math.min(x.wage, p.wage) * sub / 100) * 100; if (sub > 0 && amt > 0) p.wsubAsk = { club: p.club, share: sub, amt }; else delete p.wsubAsk;
   if (!windowOpen() && p.club >= 0 && !proSigning(p)) agreeIncoming(p, x.fee, x.wage);
   else signPlayer(p, x.fee, x.wage, true, "agent");
   x.res = "signed"; toast(`${p.name} is coming home${x.fee ? ` for ${money(x.fee)}` : ""}, on ${pw(x.wage)}.`);
