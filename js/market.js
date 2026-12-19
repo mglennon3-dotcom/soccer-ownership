@@ -1208,7 +1208,7 @@ function acadBackAnswer(m, k, yes) {
   /* (1.2.526) ask his club to keep paying part of his wages, as in a normal offer */
   const sub = p.club >= 0 && $(`#ab-sub-${m.id}-${k}`) ? +$(`#ab-sub-${m.id}-${k}`).value / 100 : 0;
   if (sub > 0) { const mx = wsubMax(p); if (sub > mx + 1e-9) return toast(mx > 0 ? `${CL(p.club).name} will pay up to ${Math.round(mx * 100)}% of his wages, not ${Math.round(sub * 100)}%.` : `${CL(p.club).name} won't pay any of his wages: they're happy to keep paying him themselves.`); }
-  const amt = Math.round(Math.min(x.wage, p.wage) * sub / 100) * 100; if (sub > 0 && amt > 0) p.wsubAsk = { club: p.club, share: sub, amt }; else delete p.wsubAsk;
+  const amt = Math.round(Math.min(x.wage * sub, p.wage) / 100) * 100; if (sub > 0 && amt > 0) p.wsubAsk = { club: p.club, share: sub, amt }; else delete p.wsubAsk;
   if (!windowOpen() && p.club >= 0 && !proSigning(p)) agreeIncoming(p, x.fee, x.wage);
   else signPlayer(p, x.fee, x.wage, true, "agent");
   x.res = "signed"; toast(`${p.name} is coming home${x.fee ? ` for ${money(x.fee)}` : ""}, on ${pw(x.wage)}.`);

@@ -908,6 +908,11 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.531) wage help was worked out on the wage his old club paid him, not the one you agreed: put it right */
+  if (!G.wfix531 && G.year <= 2035 && G.club != null && my().name === "Porthgwarra FC") { G.wfix531 = true;
+    for (const id of G.wsubs || []) { const p = G.players[id]; if (!p || !p.wsub || !p.wsub.share || p.club !== G.club) continue;
+      const was = p.wsub.amt / p.wsub.share, amt = Math.round(Math.min(p.wage * p.wsub.share, was) / 100) * 100;
+      if (amt > p.wsub.amt) { news(`${CL(p.wsub.club) ? CL(p.wsub.club).name : "His old club"} now pay ${pw(amt)} of ${p.name}'s wages (${Math.round(p.wsub.share * 100)}%), as agreed.`); p.wsub.amt = amt; } } }
   /* (1.2.519) a depth chart alert in the old one-paragraph layout is sent again in the new one */
   if (G.club != null && (G.inbox || []).some(m => !m.dm && /should move up your depth chart/.test(m.title || ""))) try {
     G.inbox = G.inbox.filter(m => m.dm || !/should move up your depth chart/.test(m.title || "")); G.depthWarn = {}; depthWarnWeek(); } catch (e) { console.error("dm519", e); }
@@ -1402,7 +1407,7 @@ const ACT = {
     if (sub > 0) { const mx = Math.min(.5, wsubMax(p) + (fin ? tiolSub() : 0));  /* (1.2.530) a final offer gets more wage help, more near the deadline */
       if (sub > mx + 1e-9 && fin) return shut(`${CL(p.club).name} turn down your final offer: they'd pay ${mx > 0 ? `up to ${Math.round(mx * 100)}%` : "none"} of his wages, not ${Math.round(sub * 100)}%.`);
       if (sub > mx + 1e-9) return toast(mx > 0 ? `${CL(p.club).name} will pay up to ${Math.round(mx * 100)}% of his wages, not ${Math.round(sub * 100)}%.` : `${CL(p.club).name} won't pay any of his wages: they're happy to keep paying him themselves.`); }
-    if (sub > 0) p.wsubAsk = { club: p.club, share: sub, amt: Math.round(Math.min(wage, p.wage) * sub / 100) * 100 }; else delete p.wsubAsk;
+    if (sub > 0) p.wsubAsk = { club: p.club, share: sub, amt: Math.round(Math.min(wage * sub, p.wage) / 100) * 100 };  /* (1.2.531) that share of the wage you agree, no more than they pay him now */ else delete p.wsubAsk;
     const a = playerAppeal(p, wage);
     if (a.score < a.pr.thr - (fin ? tiolPull() : 0)) { delete p.wsubAsk; return fin ? shut(`${p.name} turns down your final offer. ${refusalReason(a, P_FACTORS)}`) : toast(`${p.name} turns you down. ${refusalReason(a, P_FACTORS)}`); }
     if (windowOpen() && !fin && startRace(p, fee, wage)) { closeModal(); toast(`Other clubs are in for ${p.name} too: see your inbox.`); render(); saveGame(); return; }  // competition (1.2.60)
