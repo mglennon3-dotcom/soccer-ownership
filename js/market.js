@@ -276,7 +276,10 @@ function release(p, byOwner) {
 /* Clubs that can bid: every English club still going and every foreign club. */
 const bidders = () => G.clubs.filter(x => (!x.gone || x.abroad) && !isMine(x));
 // Foreign clubs like bringing their own countrymen home.
-const bidWeight = (x, p, c) => (1 + Math.max(0, c.tier - x.tier) * 1.5) * (x.abroad ? (x.country === p.nat ? .9 : .2) : 1) * [1, .3, .1][derbyLevel(c, x)];  // rivals rarely deal with each other  // abroad: a minority of bids, more for their own countrymen
+/* (1.2.533) A foreign club no longer gets the "bigger club" pull of a Premier Division side when the seller is lower down:
+   from the Third Division that made a third or more of the bids foreign. Now: about a third in the Premier Division, a
+   fifth in the First, around 5% in the Third, very few below. */
+const bidWeight = (x, p, c) => (x.abroad ? ([0, .35, .2, .3][c.tier] ?? .5) * (x.country === p.nat ? 4.5 : 1) : 1 + Math.max(0, c.tier - x.tier) * 1.5) * [1, .3, .1][derbyLevel(c, x)];  // rivals rarely deal with each other  // abroad: a minority of bids, more for their own countrymen
 const clubLabel = x => x.abroad ? `${x.name} (${COUNTRY[x.country].name})` : x.name;
 /* ---------- offers for your players ----------
    Real offers only, and only in a window. Clubs bid for players you've transfer-listed (usually below their value:
