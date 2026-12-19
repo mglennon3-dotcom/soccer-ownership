@@ -276,10 +276,13 @@ function release(p, byOwner) {
 /* Clubs that can bid: every English club still going and every foreign club. */
 const bidders = () => G.clubs.filter(x => (!x.gone || x.abroad) && !isMine(x));
 // Foreign clubs like bringing their own countrymen home.
-/* (1.2.533) A foreign club no longer gets the "bigger club" pull of a Premier Division side when the seller is lower down:
-   from the Third Division that made a third or more of the bids foreign. Now: about a third in the Premier Division, a
-   fifth in the First, around 5% in the Third, very few below. */
-const bidWeight = (x, p, c) => (x.abroad ? ([0, .35, .2, .3][c.tier] ?? .5) * (x.country === p.nat ? 4.5 : 1) : 1 + Math.max(0, c.tier - x.tier) * 1.5) * [1, .3, .1][derbyLevel(c, x)];  // rivals rarely deal with each other  // abroad: a minority of bids, more for their own countrymen
+/* (1.2.533) A foreign club bids like the English club of its strength: matched to the division its level fits (a
+   level-84 side pulls like the Premier Division, a level-58 one like the Third Division), then discounted, as most
+   players' moves stay at home. Their own countrymen are the exception. Before, every foreign club pulled like a
+   Premier Division side, which from the Third Division made a third or more of the bids foreign. */
+const ABROAD_BID = .12;
+const likeTier = x => { if (!x.abroad) return x.tier; for (let t = 1; t < TIER_LVL.length - 1; t++) if (x.lvl >= (TIER_LVL[t] + TIER_LVL[t + 1]) / 2) return t; return TIER_LVL.length - 1; };
+const bidWeight = (x, p, c) => (1 + Math.max(0, c.tier - likeTier(x)) * 1.5) * (x.abroad ? ABROAD_BID * (x.country === p.nat ? 4.5 : 1) : 1) * [1, .3, .1][derbyLevel(c, x)];  // rivals rarely deal with each other
 const clubLabel = x => x.abroad ? `${x.name} (${COUNTRY[x.country].name})` : x.name;
 /* ---------- offers for your players ----------
    Real offers only, and only in a window. Clubs bid for players you've transfer-listed (usually below their value:
