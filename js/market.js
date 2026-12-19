@@ -190,6 +190,7 @@ function signPlayer(p, fee, wage, byOwner, how) {
   if (fee > (G.recFee || 0) && fee > 50e6) { G.recFee = fee; story(`A record fee: you pay ${money(fee)} for ${p.name}.`, "record", 3); }
   if (embargoed(my()) && fee > 0) { news(`The deal for ${p.name} is blocked: the club is under a transfer embargo.`, true); return false; }
   const c = my(), seller = p.club >= 0 ? CL(p.club) : null, keen = tookLess(p, c, wage);
+  const ws = p.wsubAsk && seller && p.wsubAsk.club === seller.id ? p.wsubAsk : null; delete p.wsubAsk;  /* (1.2.525) */
   if (keen) p.keen = keen; else delete p.keen;
   p.joinR = { y: G.year, from: fromName(p), fee, wage, by: byOwner ? "you" : how || "recruit" };
   // (1.2.94) Every signing goes to the top of the Office page: yours, and those made for you (your head of recruitment,
@@ -201,6 +202,8 @@ function signPlayer(p, fee, wage, byOwner, how) {
   p.abroad = undefined;
   NEXT_FEE = fee; moveTo(p, c); p.wage = wage; p.yrs = signYears(p, c); registerNew(p, c); logPay(p, 0, "signed");
   signingBoost(p, c);
+  if (ws) { p.wsub = { club: ws.club, to: c.id, amt: ws.amt, share: ws.share, until: G.year + p.yrs }; (G.wsubs ||= []).push(p.id);
+    news(`${seller ? seller.name : "His old club"} will pay ${Math.round(ws.share * 100)}% of ${p.name}'s wages (${pw(ws.amt)}) until his contract ends.`); }
   c.cash -= fee; book("buys", fee); if (fee) p.am = { book: fee, fee, y: G.year }; if (!byOwner) c.spentT += fee;  // cash now; the accounts spread it over his contract
   if (seller && !seller.gone) aiSquadCheck(seller, true);
   news(`${byOwner ? "You sign" : `${staffOf("recruit") ? staffOf("recruit").name + " signs" : "The club signs"}`} ${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}) from ${seller ? seller.name : p.nat !== "ENG" ? "abroad" : "free agency"}${fee ? " for " + money(fee) : " on a free"}, on ${pw(wage)}.`, true);

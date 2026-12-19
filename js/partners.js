@@ -140,8 +140,18 @@ function aiBorrow(c, pos, target) {
   if (!pool.length) return false; const [q, x] = pool.sort((a, b) => b[0].ovr - a[0].ovr)[0]; aiLoanMove(q, x, c); return true;
 }
 // Your share of wages: a loanee in costs you his share; a player out on loan still costs you the rest.
+/* (1.2.525) A selling club paying part of his wages: a fixed amount a year (their share of what they paid him, at most),
+   until his contract with you runs out, while he's still with you. */
+const wsubLive = p => !!(p && p.wsub && p.club === p.wsub.to && G.year < p.wsub.until);
+function wsubAdj(c) { let t = 0; for (const id of G.wsubs || []) { const p = G.players[id]; if (!wsubLive(p)) continue; if (p.club === c.id) t -= p.wsub.amt; else if (p.wsub.club === c.id) t += p.wsub.amt; } return t; }
+/* The most of his wages his club will cover to move him on (0 to 50%): if he's listed or has asked to go, if he's out of
+   their side, if he earns more than they'd want to pay. */
+function wsubMax(p) { const b = p.club >= 0 ? CL(p.club) : null; if (!b || b.gone) return 0; if (isPartner(b.id)) return .5;
+  let m = (p.list || p.req ? .25 : 0) + (!inTheirXI(p) ? .15 : 0) + (p.wage > aiWage(p, b) * 1.1 ? .1 : 0) + (p.yrs >= 2 ? .05 : 0);
+  if (p.ng) m += p.ng.n * .05; return clamp(Math.floor(m * 10 + 1e-9) / 10, 0, .5); }
 function loanWageAdj(c) {
   let t = 0;
+  t += wsubAdj(c);  /* (1.2.525) wages a selling club still pays */
   for (const id of G.loanList || []) { const p = G.players[id]; if (!p || !p.loan) continue;
     if (p.loan.to === c.id) t -= p.wage * (1 - p.loan.share);
     if (p.loan.from === c.id) t += p.wage * (1 - p.loan.share); }
