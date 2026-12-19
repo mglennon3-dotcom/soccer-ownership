@@ -1397,12 +1397,12 @@ const ACT = {
     if (my().scrBan === G.year && fee > 0) return toast("You broke the squad cost rule last season: no transfer fees this season. Free agents, loans and pre-contracts only.");
     if (p.loan && p.loan.ai) return toast(`${p.name} is on loan at ${CL(p.club).name} from ${CL(p.loan.from).name} until the end of the season: try again in the summer.`);
     if (embargoed(my()) && p.club !== -1) return toast("You're under a transfer embargo: free agents only (or a pre-contract) until the debts are cleared.");
-    if (fee < ask * (fin ? .9 : .95)) return fin ? shut(`${p.club >= 0 ? CL(p.club).name : "His club"} turn down your final offer: they wanted about ${money(ask)}.`) : toast(`${p.club >= 0 ? CL(p.club).name : "His club"} turn the offer down. They want about ${money(ask)}.`);
+    if (fee < ask * (fin ? tiolFee() : .95)) return fin ? shut(`${p.club >= 0 ? CL(p.club).name : "His club"} turn down your final offer: they wanted about ${money(ask)}.`) : toast(`${p.club >= 0 ? CL(p.club).name : "His club"} turn the offer down. They want about ${money(ask)}.`);
     const sub = ($("#b-sub") ? +$("#b-sub").value : 0) / 100;  /* (1.2.525) his club pays part of his wages */
     if (sub > 0) { const mx = wsubMax(p); if (sub > mx + 1e-9) return toast(mx > 0 ? `${CL(p.club).name} will pay up to ${Math.round(mx * 100)}% of his wages, not ${Math.round(sub * 100)}%.` : `${CL(p.club).name} won't pay any of his wages: they're happy to keep paying him themselves.`); }
     if (sub > 0) p.wsubAsk = { club: p.club, share: sub, amt: Math.round(Math.min(wage, p.wage) * sub / 100) * 100 }; else delete p.wsubAsk;
     const a = playerAppeal(p, wage);
-    if (a.score < a.pr.thr - (fin ? .03 : 0)) { delete p.wsubAsk; return fin ? shut(`${p.name} turns down your final offer. ${refusalReason(a, P_FACTORS)}`) : toast(`${p.name} turns you down. ${refusalReason(a, P_FACTORS)}`); }
+    if (a.score < a.pr.thr - (fin ? tiolPull() : 0)) { delete p.wsubAsk; return fin ? shut(`${p.name} turns down your final offer. ${refusalReason(a, P_FACTORS)}`) : toast(`${p.name} turns you down. ${refusalReason(a, P_FACTORS)}`); }
     if (windowOpen() && !fin && startRace(p, fee, wage)) { closeModal(); toast(`Other clubs are in for ${p.name} too: see your inbox.`); render(); saveGame(); return; }  // competition (1.2.60)
     if (!windowOpen() && p.club >= 0 && !proSigning(p)) { agreeIncoming(p, fee, wage); toast(`${p.name} says yes: the deal is agreed and goes through when the window opens.`); } else { ownerBuy(p, fee, wage); toast(`${p.name} says yes: he signs on ${pw(wage)}${fee > 0 ? `, fee ${money(fee)}` : ""}.`); }  /* a professional contract for a part-timer: any time */ closeModal(); render(); saveGame();
   },
