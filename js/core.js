@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.523";
+const VERSION = "1.2.524";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -311,6 +311,8 @@ function valueOf(p) {
   const o = oldEq(p.ovr); let v = valueBase(o) * 3 * Math.pow(1.025, o - 50) * clamp((o - 35) / 25, .2, 1) * bandBump(to20(p.ovr));
   if (p.age < 24) v *= 1 + Math.max(0, p.pot - p.ovr) * .04;
   if (p.age > 28) v *= Math.max(.12, 1 - (p.age - 28) * .13);
+  /* (1.2.524) a strong season (or last season) adds to his price: up to 30% for an exceptional one */
+  if (p.s && typeof seasonForm === "function") v *= 1 + Math.min(2, Math.max(0, seasonForm(p))) * .15;
   // Contract length: a player whose deal is running down is worth less, as his club can lose him for nothing. Two years
   // left knocks off a tenth; in his final year he's worth about two-thirds in the summer, falling to about a third by
   // the end of the season. (Free agents and academy players don't have fees.)

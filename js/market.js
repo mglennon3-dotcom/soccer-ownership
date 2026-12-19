@@ -81,7 +81,7 @@ function askingFee(p, xi, buyer = my()) {
     // already reflects his rating, potential, age and contract).
     if (!leaving && xiSet(c, xi).has(p.id)) { f *= 1.3; if (bestOf(c) === p) f *= 1.2; }
     if (!leaving && p.yrs >= 4) f *= 1.1;
-    if (p.list) f *= .8;
+    if (p.list && !promisedList(p)) f *= .8;
     // (1.2.213) An AI club's player who has asked to go: 15% less for each window he's gone unsold (to 55% at most).
     if (!mine && p.req && p.reqK === p.req && p.reqN) f *= Math.max(.55, 1 - .15 * p.reqN);
     f *= [1, 1.25, 1.5][derbyLevel(buyer, c)];  // selling to a rival: only at a premium (more for a fierce one)
@@ -352,7 +352,7 @@ function bidsWeek(c) {
       if (!want.length) continue;
       const n = 1 + (d > .35 && R() < d ? 1 : 0) + (d > .65 && R() < d - .3 ? 1 : 0), seen = new Set(), offers = [];
       for (let i = 0; i < n * 2 && offers.length < n; i++) { const b = wpick(want, x => bidWeight(x, p, c)); if (!b || seen.has(b.id)) continue; seen.add(b.id);
-        const a = Math.max(1000, feeRound(valueOf(p) * rf(.6 + d * .4, 1.1 + d * .35))); if (canAfford(b, a)) offers.push([b, a]); }
+        const a = Math.max(1000, feeRound(valueOf(p) * listBidK(p, d))); if (canAfford(b, a)) offers.push([b, a]); }
       if (!offers.length) continue;
       if (askMet(p, offers, 0)) continue;  // your asking price: met, and he's sold
       offers.sort((x, y) => y[1] - x[1]); [buyer, amt] = offers[0];  // competition: the best bid is the one you see
@@ -383,6 +383,9 @@ function bidsWeek(c) {
    through (in a closed window, it's agreed and he joins when it opens). Bids below it still arrive for you to answer. */
 /* How much clubs want a listed player, 0-1: his season (the big one), how good he is for your level, his age and
    potential. His contract is already in his value. */
+/* (1.2.524) Listed only because you promised him a move: clubs don't see a cut-price sale, and bid as for anyone they want. */
+const promisedList = p => !!p && p.club === G.club && !!p.list && (sellNextLive(p) || promisedSale(p) || (!!p.goPromise && p.goPromise >= G.year));
+const listBidK = (p, d) => promisedList(p) ? rf(.9, 1.45) * (1 + Math.max(0, seasonForm(p)) * .2) : rf(.6 + d * .4, 1.1 + d * .35);
 function listDemand(p, c = my()) {
   const form = Math.max(0, seasonForm(p)), above = p.ovr - TIER_LVL[c.tier];
   let d = form * .55 + clamp(above * .04, -.2, .35) + (starAtLevel(p, c) ? .15 : 0) + (p.age <= 23 && p.pot > p.ovr + 5 ? .1 : 0);
@@ -1086,7 +1089,7 @@ function offWindowBids(c = my()) {
     const early = !p.list && sellNextLive(p) && G.year < p.sellNext && G.phase === "season" && G.week > JAN[JAN.length - 1];
     if ((!p.list && !early) || p.inj > 0 || p.acad || p.loan || p.agreed || !canSell(p) || p.age > 33 || R() > (early ? .15 : .08) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;
     const want = bidders().filter(x => x.lvl >= p.ovr - 4 && x.lvl <= p.ovr + 9); if (!want.length) continue;
-    const d = listDemand(p, c), buyer = wpick(want, x => bidWeight(x, p, c)), amt = Math.max(1000, feeRound(valueOf(p) * rf(.6 + d * .4, 1.1 + d * .35)));
+    const d = listDemand(p, c), buyer = wpick(want, x => bidWeight(x, p, c)), amt = Math.max(1000, feeRound(valueOf(p) * listBidK(p, d)));
     if (!canAfford(buyer, amt) || askMet(p, buyer, amt, true)) continue;
     addMsg({ type: "bid", pre: true, keen: wantsMove(p, buyer, c), pid: p.id, club: buyer.id, amt, rec: headAdvice(p, amt), title: `${clubLabel(buyer)} bid ${money(amt)} for ${p.name} (${early ? "you've promised to sell him" : "listed"}): he'd join when the window opens` });
   }
