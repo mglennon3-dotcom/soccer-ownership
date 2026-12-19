@@ -281,8 +281,17 @@ const bidders = () => G.clubs.filter(x => (!x.gone || x.abroad) && !isMine(x));
    players' moves stay at home. Their own countrymen are the exception. Before, every foreign club pulled like a
    Premier Division side, which from the Third Division made a third or more of the bids foreign. */
 const ABROAD_BID = .12;
+/* (1.2.536) How much clubs abroad look at him, from what he cares about: a home bird rarely gets a call, a money-motivated
+   or ambitious player more, a loyal one less. About 1 on average, so the overall share stays the same. */
+function abroadPull(p) { if (!p || !p.id) return 1; const pr = prefsOf(p, P_FACTORS), t = pr.top || [], l = loyaltyOf(p);
+  let k = (t[0] === "home" ? .15 : t[1] === "home" ? .45 : 1) * (t[0] === "money" ? 1.9 : t[1] === "money" ? 1.4 : 1) * (t[0] === "prest" ? 1.6 : t[1] === "prest" ? 1.3 : 1) * (1.4 - .8 * l);
+  return Math.round(k / ABROAD_NORM * 100) / 100; }
+const ABROAD_NORM = 1.14;  /* the average of the raw figure across English players, so the average is 1 */
+const abroadWord = p => { const k = abroadPull(p), t = prefsOf(p, P_FACTORS).top || [];
+  return k <= .4 ? `Clubs abroad rarely look at him${t.includes("home") ? ": he wants to stay close to home" : loyaltyOf(p) >= .6 ? ": he's loyal" : ""}.`
+    : k >= 1.6 ? `Clubs abroad keep an eye on him${t.includes("money") ? ": he'd go where the money is" : t.includes("prest") ? ": he's ambitious" : ""}.` : ""; };
 const likeTier = x => { if (!x.abroad) return x.tier; for (let t = 1; t < TIER_LVL.length - 1; t++) if (x.lvl >= (TIER_LVL[t] + TIER_LVL[t + 1]) / 2) return t; return TIER_LVL.length - 1; };
-const bidWeight = (x, p, c) => (1 + Math.max(0, c.tier - likeTier(x)) * 1.5) * (x.abroad ? ABROAD_BID * (x.country === p.nat ? 4.5 : 1) : 1) * [1, .3, .1][derbyLevel(c, x)];  // rivals rarely deal with each other
+const bidWeight = (x, p, c) => (1 + Math.max(0, c.tier - likeTier(x)) * 1.5) * (x.abroad ? ABROAD_BID * (x.country === p.nat ? 4.5 : abroadPull(p)) : 1) * [1, .3, .1][derbyLevel(c, x)];  // rivals rarely deal with each other
 const clubLabel = x => x.abroad ? `${x.name} (${COUNTRY[x.country].name})` : x.name;
 /* ---------- offers for your players ----------
    Real offers only, and only in a window. Clubs bid for players you've transfer-listed (usually below their value:
