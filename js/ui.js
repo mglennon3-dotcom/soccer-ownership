@@ -1574,8 +1574,10 @@ function preModal(id) {
     <p class="small muted">Nothing is paid until he arrives; his wages start then (next season's accounts).</p>
     <div class="row"><button class="btn primary" data-act="prego" data-id="${p.id}">Offer the pre-contract</button></div></div>`);
 }
+const tiolShut = p => !!(p && p.tiol && p.tiol.w === windowId() && (p.tiol.o || !windowOpen()));  /* (1.2.528) a final offer turned down this window */
 function buyModal(id) {
   const p = G.players[id], s = staffOf("recruit");
+  if (tiolShut(p)) return toast(`You made ${p.name} a final offer this window and it was turned down: try again when the next window opens.`);
   if (!p.ng || p.ng.w !== windowId()) p.ng = { w: windowId(), n: normal(), m: normal() }; p.ng.m2 ??= normal();
   // Your head of recruitment's read of their price and his wage: close for a good negotiator, a guess otherwise.
   const fee = Math.round(negGuess(askingFee(p), p.ng.m, .15) / 1000) * 1000, wage = Math.round(negGuess(playerAsk(p) || demandWage(p, my()), p.ng.m2, .12) / 100) * 100;
@@ -1588,7 +1590,8 @@ function buyModal(id) {
     <p class="small muted">Paid from club cash (${money(my().cash)}), outside the budgets you've set. ${s ? `${esc(s.name)} won't like being bypassed.` : ""}</p>
     ${p.club >= 0 && partTimeClub(CL(p.club)) ? `<p class="small">${proSigning(p) ? `He's part-time at ${esc(CL(p.club).name)}: you're offering him a professional contract, so he can join now, window or not, and they get compensation (part of the fee).` : `He's under contract at ${esc(CL(p.club).name)}: a part-time club has to pay a fee for him.`}</p>` : ""}
     ${!windowOpen() && p.club >= 0 && !proSigning(p) ? `<p class="small">The window is closed: if they accept, the deal is agreed now and he joins when it next opens (the fee is paid then).</p>` : ""}
-    <div class="row"><button class="btn primary" data-act="buygo" data-id="${p.id}">${!windowOpen() && p.club >= 0 && !proSigning(p) ? "Agree the deal" : "Make the offer"}</button></div></div>`);
+    <div class="row" style="gap:8px"><button class="btn primary" data-act="buygo" data-id="${p.id}">${!windowOpen() && p.club >= 0 && !proSigning(p) ? "Agree the deal" : "Make the offer"}</button><button class="btn" data-act="buygo" data-final="1" data-id="${p.id}">Take it or leave it</button></div>
+    <p class="small muted" style="margin-top:6px">Take it or leave it: a final offer they must answer now, with no rival bids. They're a little more likely to say yes${p.club >= 0 ? " (his club takes about 5% less than usual)" : ""}, but if it's turned down, talks are over until the next window.</p></div>`);
 }
 
 /* ---------- History ---------- */
