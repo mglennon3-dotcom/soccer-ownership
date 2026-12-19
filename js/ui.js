@@ -1576,7 +1576,7 @@ function preModal(id) {
 }
 /* (1.2.529) How far through the window we are (0 at the start, 1 in its last week): a final offer lands better near the deadline. */
 const windowLate = () => !windowOpen() ? 0 : clamp(G.phase === "summer" ? G.week / (SUMMER_WEEKS - 1) : JAN.indexOf(G.week) / (JAN.length - 1), 0, 1);
-const tiolFee = () => .9 - .08 * windowLate(), tiolPull = () => .03 + .03 * windowLate();
+const tiolFee = () => .9 - .08 * windowLate(), tiolPull = () => .03 + .03 * windowLate(), tiolSub = () => Math.round((.1 + .1 * windowLate()) * 10) / 10;
 const tiolShut = p => !!(p && p.tiol && p.tiol.w === windowId() && (p.tiol.o || !windowOpen()));  /* (1.2.528) a final offer turned down this window */
 function buyModal(id) {
   const p = G.players[id], s = staffOf("recruit");
@@ -1594,7 +1594,7 @@ function buyModal(id) {
     ${p.club >= 0 && partTimeClub(CL(p.club)) ? `<p class="small">${proSigning(p) ? `He's part-time at ${esc(CL(p.club).name)}: you're offering him a professional contract, so he can join now, window or not, and they get compensation (part of the fee).` : `He's under contract at ${esc(CL(p.club).name)}: a part-time club has to pay a fee for him.`}</p>` : ""}
     ${!windowOpen() && p.club >= 0 && !proSigning(p) ? `<p class="small">The window is closed: if they accept, the deal is agreed now and he joins when it next opens (the fee is paid then).</p>` : ""}
     <div class="row" style="gap:8px"><button class="btn primary" data-act="buygo" data-id="${p.id}">${!windowOpen() && p.club >= 0 && !proSigning(p) ? "Agree the deal" : "Make the offer"}</button><button class="btn" data-act="buygo" data-final="1" data-id="${p.id}">Take it or leave it</button></div>
-    <p class="small muted" style="margin-top:6px">Take it or leave it: a final offer they must answer now, with no rival bids. They're a little more likely to say yes${p.club >= 0 ? ` (his club takes about ${Math.round((.95 - tiolFee()) * 100)}% less than usual right now)` : ""}, more so the nearer the deadline${windowOpen() ? "" : " once the window opens"}, but if it's turned down, talks are over until the next window.</p></div>`);
+    <p class="small muted" style="margin-top:6px">Take it or leave it: a final offer they must answer now, with no rival bids. They're a little more likely to say yes${p.club >= 0 ? ` (right now his club takes about ${Math.round((.95 - tiolFee()) * 100)}% less than usual and pays ${Math.round(tiolSub() * 100)}% more of his wages, up to 50%)` : ""}, more so the nearer the deadline${windowOpen() ? "" : " once the window opens"}, but if it's turned down, talks are over until the next window.</p></div>`);
 }
 
 /* ---------- History ---------- */

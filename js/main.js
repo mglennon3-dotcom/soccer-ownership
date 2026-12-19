@@ -1399,7 +1399,9 @@ const ACT = {
     if (embargoed(my()) && p.club !== -1) return toast("You're under a transfer embargo: free agents only (or a pre-contract) until the debts are cleared.");
     if (fee < ask * (fin ? tiolFee() : .95)) return fin ? shut(`${p.club >= 0 ? CL(p.club).name : "His club"} turn down your final offer: they wanted about ${money(ask)}.`) : toast(`${p.club >= 0 ? CL(p.club).name : "His club"} turn the offer down. They want about ${money(ask)}.`);
     const sub = ($("#b-sub") ? +$("#b-sub").value : 0) / 100;  /* (1.2.525) his club pays part of his wages */
-    if (sub > 0) { const mx = wsubMax(p); if (sub > mx + 1e-9) return toast(mx > 0 ? `${CL(p.club).name} will pay up to ${Math.round(mx * 100)}% of his wages, not ${Math.round(sub * 100)}%.` : `${CL(p.club).name} won't pay any of his wages: they're happy to keep paying him themselves.`); }
+    if (sub > 0) { const mx = Math.min(.5, wsubMax(p) + (fin ? tiolSub() : 0));  /* (1.2.530) a final offer gets more wage help, more near the deadline */
+      if (sub > mx + 1e-9 && fin) return shut(`${CL(p.club).name} turn down your final offer: they'd pay ${mx > 0 ? `up to ${Math.round(mx * 100)}%` : "none"} of his wages, not ${Math.round(sub * 100)}%.`);
+      if (sub > mx + 1e-9) return toast(mx > 0 ? `${CL(p.club).name} will pay up to ${Math.round(mx * 100)}% of his wages, not ${Math.round(sub * 100)}%.` : `${CL(p.club).name} won't pay any of his wages: they're happy to keep paying him themselves.`); }
     if (sub > 0) p.wsubAsk = { club: p.club, share: sub, amt: Math.round(Math.min(wage, p.wage) * sub / 100) * 100 }; else delete p.wsubAsk;
     const a = playerAppeal(p, wage);
     if (a.score < a.pr.thr - (fin ? tiolPull() : 0)) { delete p.wsubAsk; return fin ? shut(`${p.name} turns down your final offer. ${refusalReason(a, P_FACTORS)}`) : toast(`${p.name} turns you down. ${refusalReason(a, P_FACTORS)}`); }
