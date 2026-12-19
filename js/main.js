@@ -1215,7 +1215,7 @@ const ACT = {
   praise: el => { praiseDo(+el.dataset.id, el.dataset.t, el.dataset.how); render(); saveGame(); },
   optprice: el => { const c = my(), ks = el.dataset.k === "all" ? ["ticket", "st", "conc", "shirt", ...(c.fac.stadium.own && c.fac.stadium.suites ? ["suite"] : [])] : [el.dataset.k], done = [];
     for (const k of ks) { if (k === "ticket" && priceFrozen()) { done.push("tickets frozen (your promise to the trust)"); continue; } const p = bestPrice(c, k); if (p != null) { c.prices[k] = p; done.push(`${{ ticket: "ticket", st: "season ticket", conc: "food & drink", shirt: "shirt", suite: "suites" }[k]} ${eur(p)}`); } }
-    toast(`Most profitable: ${done.join(", ")}.`); render(); saveGame(); },
+    if (G.tierPxDue && ks.some(k => k === "ticket" || k === "st")) G.tierPxDue.done = true; toast(`Most profitable: ${done.join(", ")}.`); render(); saveGame(); },
   dsnooze: el => { const r = el.dataset.r, p = +el.dataset.p, q = +el.dataset.q; if (el.dataset.u) (G.dszU ||= {})[dsKey(r, p, q)] = dSig(r, p, q); else (G.dsz ||= {})[dsKey(r, p, q)] = 4; render(); saveGame(); },
   dsnoozeall: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || !m.dm) return; const u = !!el.dataset.u; G.dsz ||= {}; G.dszU ||= {};
     for (const g of m.dm) for (const id of g.up) { const k = dsKey(g.r, id, g.over); if (u) G.dszU[k] = dSig(g.r, id, g.over); else G.dsz[k] = 4; } m.seen = true; render(); saveGame(); },
@@ -1574,7 +1574,7 @@ const CHANGE = {
   starhunt: el => { G.starHunt = el.checked; toast(el.checked ? "Your head of recruitment may now chase stars on huge wages." : "Your head of recruitment will leave the stars alone."); render(); },
   price: el => { const c = my(), k = el.dataset.k, v = num(el);
     if (k === "ticket" && priceFrozen()) { c.prices.ticket = G.sTrust.fp ?? c.prices.ticket; toast(`You promised the supporters' trust a price freeze: tickets stay at ${eur(c.prices.ticket)} until the end of ${seasonLabel(G.sTrust.freeze)}.`); render(); return; }
-    c.prices[k] = v; render(); },
+    c.prices[k] = v; if ((k === "ticket" || k === "st") && G.tierPxDue) G.tierPxDue.done = true; render(); },
   ffund: el => { const f = net().feeders.find(x => x.id === +el.dataset.id); if (f) f.fund = Math.round(num(el)); render(); },
   loanout: async el => { if (!el.value) return; const p = P(+el.dataset.id), x = CL(+el.value); if (await ask(`Loan ${p.name} to ${x.name} until the end of the season?`)) { loanOut(p, x); closeModal(); render(); saveGame(); } },
   budget: el => { const c = my(), k = el.dataset.k; if (G.acadOnly && (k === "transfer" || k === "scout")) { c.budget[k] = 0; render(); return; } const v = Math.round(num(el)), old = c.budget[k]; c.budget[k] = v;

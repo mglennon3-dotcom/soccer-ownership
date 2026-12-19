@@ -302,6 +302,7 @@ function checklist() {
   if (c.fac.acad.lvl && !staffOf("youth")) out.push(["Hire a youth manager to run the academy.", "staff"]);
   if (!c.fac.acad.lvl && !c.fac.acad.build) out.push(["There's no academy: no youth players will come through.", "fac"]);
   if (c.offers.length) out.push([`${new Set(c.offers.map(o => o.slot)).size} sponsorship slot${new Set(c.offers.map(o => o.slot)).size > 1 ? "s have" : " has"} offers waiting.`, "comm"]);
+  { const d = G.tierPxDue; if (G.phase === "summer" && d && d.y === G.year && !d.done) out.push([`${d.up ? "Promoted" : "Relegated"} to the ${TIER_NAME[c.tier]}: reset your ticket prices for the new division (you charge ${eur(c.prices.ticket)}, the going rate is about ${eur(ticketRef(c))}).`, "fin"]); }  /* (1.2.538) */
   for (const s of Object.values(c.staff).filter(s => s && s.expiring)) out.push([`${s.name}'s contract has run out: renew or replace.`, "staff"]);
   if (wageBill(c) > c.budget.wages) out.push([`The wage bill (${money(wageBill(c))}) is over the wage budget (${money(c.budget.wages)}).`, "fin"]);
   // A small ground is a financial handicap: when it keeps selling out, fans (and their money) are being turned away.
