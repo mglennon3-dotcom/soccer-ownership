@@ -195,7 +195,7 @@ function depthWarnWeek() {
     M.forEach((m, k) => { if (seen.has(keys[k]) || dSnoozed(role, m.p.id, m.q.id)) return; n++; let g = dm.find(x => x.r === role && x.over === m.q.id); if (!g) dm.push(g = { r: role, over: m.q.id, up: [] }); g.up.push(m.p.id); });
     W[role] = keys; }
   if (n) addMsg({ type: "info", title: n === 1 ? "Someone should move up your depth chart" : `${n} players should move up your depth chart`,
-    body: "Your order hasn't been changed: move them on the depth chart if you agree.", dm });
+    body: "Your order hasn't been changed: tap Make the change, or move them yourself on the depth chart.", dm });
 }
 /* (1.2.523) Interest you declared last week: his club replies with their terms, and he reacts. If he wants the move he's
    unsettled, and half the time he pushes for it: a transfer request (on their transfer list, cheaper), or for a loan,

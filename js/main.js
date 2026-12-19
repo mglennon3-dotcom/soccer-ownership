@@ -1219,6 +1219,18 @@ const ACT = {
   dsnooze: el => { const r = el.dataset.r, p = +el.dataset.p, q = +el.dataset.q; if (el.dataset.u) (G.dszU ||= {})[dsKey(r, p, q)] = dSig(r, p, q); else (G.dsz ||= {})[dsKey(r, p, q)] = 4; render(); saveGame(); },
   dsnoozeall: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || !m.dm) return; const u = !!el.dataset.u; G.dsz ||= {}; G.dszU ||= {};
     for (const g of m.dm) for (const id of g.up) { const k = dsKey(g.r, id, g.over); if (u) G.dszU[k] = dSig(g.r, id, g.over); else G.dsz[k] = 4; } m.seen = true; render(); saveGame(); },
+  /* (1.2.535) "Make the change": move him straight above the player he should be ahead of (one move, or all of them) */
+  dmove: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || !m.dm) return; const one = el.dataset.r ? [el.dataset.r, +el.dataset.p, +el.dataset.q] : null, done = [];
+    const mv = (r, id, q) => { G.depth ||= {}; const L = (G.depth[r] ||= depthOrder(my(), r).slice()); if (!L.includes(id) || !L.includes(q)) return false;
+      L.splice(L.indexOf(id), 1); L.splice(L.indexOf(q), 0, id); done.push([r, id, q]); return true; };
+    if (one) mv(...one);
+    else for (const r of new Set(m.dm.map(g => g.r))) for (let i = 0; i < 60; i++) {  /* keep going until nobody in that position should be higher */
+      const L = (G.depth || {})[r] || depthOrder(my(), r), x = depthMoves(r, L).find(o => !dSnoozed(r, o.p.id, o.q.id)); if (!x || !mv(r, x.p.id, x.q.id)) break; }
+    m.dm = one ? m.dm.map(g => ({ ...g, up: g.up.filter(id => !done.some(d => d[0] === g.r && d[1] === id && d[2] === g.over)) })).filter(g => g.up.length)
+      : m.dm.map(g => ({ ...g, up: g.up.filter(id => dSnoozed(g.r, id, g.over)) })).filter(g => g.up.length);  /* all done: only the hidden ones are left */
+    if (!m.dm.length) { m.done = true; m.seen = true; m.answer = "changed"; }
+    toast(done.length ? done.length === 1 ? `${G.players[done[0][1]].name} moves above ${G.players[done[0][2]].name} at ${roleName(done[0][0]).toLowerCase()}.` : `${done.length} depth chart changes made.` : "Nothing to change: the depth chart has moved on.");
+    render(); saveGame(); },
   msgseen: el => { for (const m of G.inbox) if (el.dataset.id === "all" ? !["bid", "war", "choice"].includes(m.type) : m.id === +el.dataset.id) m.seen = true; render(); saveGame(); },
   signseen: () => { G.newSign = []; render(); saveGame(); },
   mend: el => { staffMend(el.dataset.r, el.dataset.k); render(); saveGame(); },
