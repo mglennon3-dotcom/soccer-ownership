@@ -288,11 +288,14 @@ const clubLabel = x => x.abroad ? `${x.name} (${COUNTRY[x.country].name})` : x.n
 /* (1.2.503) ...or he's agreed to stay until next summer (he can go then, or you've promised to sell him then): until that summer he isn't looking to leave. */
 const staysPut = p => !!p && p.club === G.club && !p.req && ((p.glad && p.glad >= G.year) || (p.ambPromise && p.ambPromise.y === G.year) || (p.goPromise && p.goPromise > G.year) || (p.sellNext && p.sellNext > G.year) || (p.mindY && p.mindY >= G.year));  /* (1.2.513) ...or he's changed his mind and said he wants to stay: settled for the rest of the season */
 function dropBidsStay(p) { for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && m.pid === p.id) { m.done = true; m.answer = "withdrawn: he's agreed to stay"; } if (p.wm) delete p.wm; }
+/* (1.2.532) He signed a new contract with you this window (or since the last one closed): he's happy, and won't push for a move until the next one. */
+const RENEW_WHY = ["new deal", "pay rise", "contract renewal", "first professional contract"];
+const justRenewed = p => !!p && p.club === G.club && (p.payLog || []).some(e => RENEW_WHY.includes(e.why) && (e.ph === "summer" ? "S" : "J") + e.y === windowId());
 function wantsMove(p, buyer, c = my()) {
   if (!p || !buyer) return false; const k = `${buyer.id}:${windowId()}`; if (p.wm && p.wm.k === k) return p.wm.v;
   // (1.2.303) He stayed to get you promoted and you went up: he's glad he stayed, and isn't looking to leave for a season.
   // Nor while he's agreed to stay this season to help you go up (or win things): he's given you his word.
-  if (c.id === G.club && staysPut(p)) return (p.wm = { k, v: false }).v;
+  if (c.id === G.club && (staysPut(p) || justRenewed(p))) return (p.wm = { k, v: false }).v;
   const there = aiAppeal(p, buyer, buyer.abroad || isMine(buyer) ? null : aiWage(p, buyer)), here = aiAppeal(p, c, p.wage);
   if (there <= -1) return (p.wm = { k, v: false }).v;
   const love = Math.min(1, loveOf(p, c.id) / LEGEND), recent = (p.dealY || 0) >= G.year - 1 || (p.payLog || []).some(x => x.y >= G.year - 1 && ["new deal", "pay rise", "contract renewal"].includes(x.why));

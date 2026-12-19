@@ -908,6 +908,9 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.532) a bid that said he wanted the move just after he signed a new contract with you: he doesn't */
+  if (!G.renew532 && G.year <= 2036 && G.club != null && my().name === "Porthgwarra FC") { G.renew532 = true;
+    for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && m.keen && justRenewed(G.players[m.pid])) { m.keen = false; delete G.players[m.pid].wm; } }
   /* (1.2.531) wage help was worked out on the wage his old club paid him, not the one you agreed: put it right */
   if (!G.wfix531 && G.year <= 2035 && G.club != null && my().name === "Porthgwarra FC") { G.wfix531 = true;
     for (const id of G.wsubs || []) { const p = G.players[id]; if (!p || !p.wsub || !p.wsub.share || p.club !== G.club) continue;
