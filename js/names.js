@@ -284,3 +284,26 @@ const migrantNat = () => { let r = R() * MIGRANT_NATS.reduce((a, x) => a + x[1],
 const CLUB_COLORS = ["#1f4fc4","#b42323","#0d7268","#6d3fd0","#0a6aa0","#3b4a5e","#c2410c","#2f7d32","#9a6408","#b3195c","#1f2937","#7c2d12","#0e7490","#4d7c0f","#a21caf","#be123c","#1e3a8a","#065f46","#854d0e","#5b21b6","#0f766e","#9f1239"];
 // (1.2.452) "from the United States", "from Poland".
 const natFrom = n => { const x = NAT_NAME[n]; return !x ? "abroad" : ["USA", "NED"].includes(n) ? "the " + x : x; };
+/* (1.2.549) Famous footballers' surnames, made slightly different: a made-up player can be an Oxley-Chamberlain, never an
+   Oxlade-Chamberlain. Common English surnames (Kane, Rice, Smith, Walker) stay as they are. */
+const SURNAME_SWAP = { "Alexander-Arnold": "Alexander-Arnell", Alli: "Allie", Anderton: "Anderby", Armfield: "Armfold", Athersmith: "Athersmyth",
+  Bambridge: "Bambrook", Barkley: "Barkway", Barmby: "Barnby", Bastin: "Bastow", Batty: "Batley", Beckham: "Beckhurst", Bertrand: "Bertram",
+  Blissett: "Blissard", Brooking: "Brookland", Broadis: "Broadie", "Calvert-Lewin": "Calvert-Lowen", Carragher: "Carraghan", Charlton: "Charlston",
+  Chilwell: "Chilwood", Chivers: "Chivell", Clemence: "Clemmons", Cleverley: "Cleverdon", Clyne: "Clynes", Coady: "Coaley", Coppell: "Copwell",
+  Copping: "Coppin", Cullis: "Cullin", Defoe: "Dufoe", Delph: "Delves", Dier: "Diers", Dorigo: "Dorico", Duxbury: "Duxford", Eastham: "Eastholm",
+  Eze: "Ezeh", Ferdinand: "Fernand", Finney: "Finnley", Foden: "Fogden", Froggatt: "Froggett", Gascoigne: "Gaskoyne", Gerrard: "Garrard",
+  "Gibbs-White": "Gibbs-Whyte", Grealish: "Greelish", Greenhoff: "Greenhalf", "Guéhi": "Guéhou", Hapgood: "Hapworth", Hateley: "Hatley",
+  Heskey: "Heskin", Hoddle: "Hoddell", Jagielka: "Jagielski", Jenas: "Jennas", Keegan: "Keeghan", Keown: "Keohane", Konsa: "Konza", Labone: "Labonne",
+  Lallana: "Lallano", Lampard: "Lamport", Latchford: "Latchmere", "Le Saux": "Le Sault", Lescott: "Lescombe", "Lewis-Skelly": "Lewis-Shelley",
+  Lineker: "Lineham", Lingard: "Lingwood", "Loftus-Cheek": "Loftus-Chick", Mabbutt: "Mabbott", Madueke: "Maduike", Mainoo: "Mainou",
+  McManaman: "McMenamin", Merson: "Merston", Mings: "Minges", Mortensen: "Mortenson", Mullery: "Mullary", "Oxlade-Chamberlain": "Oxley-Chamberlain",
+  Pallister: "Pallester", Parlour: "Parlow", Pickford: "Pickworth", Quansah: "Quarshie", Rashford: "Rushford", Redknapp: "Redknell",
+  Rocastle: "Rowcastle", Rooney: "Roonan", Saka: "Sakah", Sancho: "Sanco", Scholes: "Scoles", Shearer: "Shearman", Sheringham: "Sherringham",
+  Shilton: "Shelton", Smalling: "Smallwood", Southgate: "Southgrove", Sturridge: "Sturrage", Toney: "Tonney", Trippier: "Trippett", Vardy: "Vardon",
+  Vassell: "Vassall", Waddle: "Waddell", "Ward-Prowse": "Ward-Prouse", Welbeck: "Welburn", Wilshere: "Wiltshere", Winks: "Wink",
+  "Wright-Phillips": "Wright-Philby", Bellingham: "Bellingford", "Lewis-Potter": "Lewis-Potts", Sessegnon: "Sessegnan", Walcott: "Walcote",
+  Akinfenwa: "Akinfemi", Agbonlahor: "Agbonlade", Ameobi: "Ameobu", Anichebe: "Anichebi", Lookman: "Lookmann", "Clarke-Salter": "Clarke-Slater",
+  "Thomas-Asante": "Thomas-Asare" };
+{ const sw = L => [...new Set(L.map(s => SURNAME_SWAP[s] || s))];
+  for (const N of Object.values(NAMES)) N[1] = sw(N[1]);
+  for (const g of Object.values(ENG_HER)) if (g.s) g.s = sw(g.s); }

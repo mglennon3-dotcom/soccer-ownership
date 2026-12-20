@@ -908,6 +908,13 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.549) one-off: anyone in the game (not retired) with a famous footballer's surname gets the slightly different one */
+  if (!G.sur549) { G.sur549 = true; const L = [], swap = n => { const [f, ...r] = n.split(" "), s = SURNAME_SWAP[r.join(" ")]; return s ? f + " " + s : null; };
+    for (const p of Object.values(G.players)) { if (!p || p.retired || !p.name) continue; const nn = swap(p.name); if (!nn || REAL_NAMES.has(nn)) continue;
+      if (G.club != null && p.club === G.club) L.push(`${p.name} is now ${nn}`); p.name = nn; }
+    for (const c of G.clubs || []) { if (!c) continue; if (c.coach && c.coach.name && swap(c.coach.name)) c.coach.name = swap(c.coach.name);
+      for (const s of Object.values(c.staff || {})) if (s && s.name && swap(s.name)) { const nn = swap(s.name); if (c.id === G.club) L.push(`${s.name} (staff) is now ${nn}`); s.name = nn; } }
+    if (L.length) news(`A name change, so nobody in your club has a famous footballer's surname: ${L.join(", ")}.`, true); }
   /* (1.2.543) one-off: anyone in the game (not retired) whose made-up name is a real footballer's or manager's gets a new
      first name, keeping his surname */
   if (!G.real543) { G.real543 = true; const L = [], re = n => { const sur = n.split(" ").slice(1).join(" ");
