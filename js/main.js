@@ -1228,6 +1228,18 @@ const ACT = {
   depthfree: async () => { const c = my(), F = freeDepth(c), moved = F.pick.map((p, i) => p && p.pos !== baseRole(F.keys[i]) ? `${p.name.split(" ").slice(-1)[0]} (${p.pos} → ${F.keys[i]})` : null).filter(Boolean);
     if (!await ask(`Let ${mgr().name || "the manager"} redo the whole depth chart, putting players wherever they'd play best? Starters: ${F.pick.map((p, i) => p ? `${p.name.split(" ").slice(-1)[0]} (${F.keys[i]})` : "").filter(Boolean).join(", ")}.${moved.length ? ` Out of their usual position: ${moved.join(", ")}.` : " Everyone stays in his usual position."} Every position gets the best of the rest as cover. Your own orders are replaced.`)) return;
     G.depth = F.depth; G.depthX = F.X; toast(`${mgr().name || "The manager"} has redone the depth chart${moved.length ? `: ${moved.length} player${moved.length > 1 ? "s" : ""} moved position` : ""}.`); render(); saveGame(); },
+  dsave: async () => { const inp = document.getElementById("ds-name"), n = ((inp && inp.value) || "").trim().slice(0, 30) || `Depth chart ${(G.depthSaves || []).length + 1}`, L = (G.depthSaves ||= []);
+    const i = L.findIndex(s => s.n.toLowerCase() === n.toLowerCase());
+    if (i >= 0 && !await ask(`Replace the saved depth chart "${n}" with the one you have now?`)) return;
+    if (i < 0 && L.length >= DEPTH_SAVES_MAX) return toast(`You can keep ${DEPTH_SAVES_MAX} saved depth charts: delete one first.`);
+    const s = { n, form: mgr().form || "4-4-2", depth: JSON.parse(JSON.stringify(G.depth || {})), X: JSON.parse(JSON.stringify(G.depthX || {})), force: my().squad.filter(id => P(id) && P(id).force), y: G.year, wl: whenLabel() };
+    if (i >= 0) L[i] = s; else L.push(s); G.depthSavesOpen = true; toast(`Depth chart saved as "${n}".`); render(); saveGame(); },
+  dload: async el => { const s = (G.depthSaves || [])[+el.dataset.i]; if (!s) return; const form = mgr().form || "4-4-2";
+    if (!await ask(`Load "${s.n}"? It replaces the order you have now${s.form !== form ? ` (it was saved for a ${s.form}; you play ${form} now, so positions that aren't in your formation are left out)` : ""}.`)) return;
+    G.depth = JSON.parse(JSON.stringify(s.depth || {})); G.depthX = JSON.parse(JSON.stringify(s.X || {}));
+    const keep = new Set((s.force || []).filter(id => P(id) && P(id).club === G.club).slice(0, MAX_FORCED)); for (const id of my().squad) { const p = P(id); if (p) p.force = keep.has(id); }
+    G.depthSavesOpen = true; toast(`"${s.n}" loaded.`); render(); saveGame(); },
+  ddel: async el => { const L = G.depthSaves || [], s = L[+el.dataset.i]; if (!s || !await ask(`Delete the saved depth chart "${s.n}"?`)) return; L.splice(+el.dataset.i, 1); G.depthSavesOpen = true; render(); saveGame(); },
   depthreset: el => { if (G.depth) delete G.depth[el.dataset.role]; render(); saveGame(); },
   praise: el => { praiseDo(+el.dataset.id, el.dataset.t, el.dataset.how); render(); saveGame(); },
   optprice: el => { const c = my(), ks = el.dataset.k === "all" ? ["ticket", "st", "conc", "shirt", ...(c.fac.stadium.own && c.fac.stadium.suites ? ["suite"] : [])] : [el.dataset.k], done = [];
@@ -1652,7 +1664,7 @@ const CHANGE = {
     render(); },
 };
 // Depth-chart cards remember whether you left them open.
-document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.dcard) (G.depthCards ||= {})[d.dataset.dcard] = d.open; }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.dcard) (G.depthCards ||= {})[d.dataset.dcard] = d.open; if (d && d.dataset && d.dataset.dsaves && G) G.depthSavesOpen = d.open; }, true);
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
   if (el.tagName === "SELECT" || el.tagName === "INPUT") return;
