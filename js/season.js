@@ -142,6 +142,7 @@ function summerWeek() {
   if (G.week === 0) summerRelay();
   try { depthWarnWeek(); } catch (e) { console.error("depth warn", e); }
   try { declWeek(); } catch (e) { console.error("decl", e); }
+  try { summerFind(); } catch (e) { console.error("summer find", e); }
   // (1.2.149) Season tickets go on sale as pre-season starts: the money's in at the end of its first week.
   if (G.week === 0 && !(my().st && my().st.y === G.year)) sellSeasonTickets(my());
   salesTargetWeek();
@@ -1112,16 +1113,24 @@ const surname = p => p.name.split(" ").slice(1).join(" ");
 // 11-15, and a starting rating of 5-8 (a convert from another sport at the low end, the late bloomer at the top). Yours only.
 // (1.2.469) No ceiling: most still land at 11-15, but about one in twenty is a rare gem who could go all the way (16-20).
 const findPot = () => Math.round(from20(R() < .05 ? clamp(16.5 + Math.abs(normal()) * 1.6, 16.5, 20) : clamp(13 + normal() * 1.3, 10.5, 20)));
+/* (1.2.542) One funny find every summer, some time in pre-season weeks 1-6, on top of the rare ones in the season
+   (whose clock it leaves alone), even when the academy is full: you decide whether to sign him. */
+function summerFind() {
+  const c = my(); if (!c || !c.fac.acad.lvl || G.sumFindY === G.year || G.week < 1) return;
+  if (G.week < 6 && R() >= 1 / (7 - G.week)) return;
+  const y0 = G.findY, w0 = G.findWk; G.findY = 0; inSeasonFind("funny"); const made = G.findY === G.year;
+  G.findY = y0; G.findWk = w0; if (made || G.week >= 6) G.sumFindY = G.year;
+}
 function inSeasonFind(force) {
   const c = my(), lvl = c.fac.acad.lvl; if (!lvl || (G.phase !== "season" && !force)) return;  // (1.2.458) a forced one can come in the summer
   // (1.2.457) The chance starts at about one every eight seasons and rises each week without one; after eight seasons'
   // worth of weeks (weeks 3-42, 40 a season) one is certain.
   if (!force) { if (G.findY === G.year || G.week < 3 || G.week > SEASON_WEEKS - 4) return;
     const k = G.findWk = (G.findWk || 0) + 1; if (k < FIND_CERTAIN && R() >= FIND_RATE * (1 + k / FIND_CERTAIN)) return; }
-  const room = 14 + lvl * 2 + (G.acadOnly ? 8 : 0) - c.squad.filter(id => P(id).acad).length; if (room <= 0) return;
+  const room0 = 14 + lvl * 2 + (G.acadOnly ? 8 : 0) - c.squad.filter(id => P(id).acad).length, room = force === "funny" ? Math.max(room0, 2) : room0; if (room <= 0) return;  /* (1.2.542) the summer one comes whatever the space: sign him or not */
   const bros = c.squad.map(P).filter(q => q && !q.acad && q.nat === "ENG" && q.age <= 30);
   const kinds = FIND_KINDS.filter(k => (k !== "brother" || bros.length) && (k !== "twins" || room >= 2) && (k !== "reject" || G.clubs.some(x => !x.abroad && x.tier === 1 && !isMine(x))));
-  const kind = force && kinds.includes(force) ? force : pick(kinds); G.findY = G.year; G.findWk = 0;
+  const kind = force === "funny" ? pick(kinds.filter(k => k !== "refugee")) : force && kinds.includes(force) ? force : pick(kinds); G.findY = G.year; G.findWk = 0;
   const big = kind === "reject" ? pick(G.clubs.filter(x => !x.abroad && x.tier === 1 && !isMine(x)).sort((a, b) => b.rep - a.rep).slice(0, 6)) : null;
   const bro = kind === "brother" ? pick(bros) : null;
   const age = kind === "bloomer" ? 18 : kind === "convert" || kind === "reject" ? ri(16, 17) : kind === "ballboy" ? ri(15, 16) : ri(15, 17);
