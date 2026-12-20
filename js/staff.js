@@ -81,7 +81,7 @@ function staffWage(role, rep) {
 function genStaff(role, rep) {
   const r = R(), age = r < .35 ? ri(26, 35) : r < .75 ? ri(36, 50) : ri(51, 66), green = Math.max(0, 38 - age);
   rep = Math.max(3, Math.round(rep - green * 1.0));
-  const R0 = ROLES_STAFF[role], s = { role, name: pick(STAFF_FIRST) + " " + pick(pick([NAMES.ENG, NAMES.ENG, NAMES.ESP, NAMES.GER, NAMES.ITA, NAMES.NED, NAMES.SCA]).slice(1)[0]),
+  const R0 = ROLES_STAFF[role], s = { role, name: notReal(() => pick(STAFF_FIRST) + " " + pick(pick([NAMES.ENG, NAMES.ENG, NAMES.ESP, NAMES.GER, NAMES.ITA, NAMES.NED, NAMES.SCA]).slice(1)[0])),
     age, rep, at: {}, phil: pick(Object.keys(R0.phil)), focus: pick(Object.keys(R0.focus)), trust: 60, yrs: 0, wage: 0 };
   for (const k of Object.keys(R0.attrs)) s.at[k] = clamp(rh(rep * .75 + 18 - green * .4 + normal() * 11), 5, 99);
   // Room to grow: under 40, from his best attribute up by (40 - age) x 0.8-2, plus a little luck; a rare prospect more.

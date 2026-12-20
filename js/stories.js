@@ -99,7 +99,7 @@ function dadsFor(c) {
 // A legend from before your time, for a club with no history of its own in the game yet.
 function oldDad(c) {
   const pos = pick(["GK", "CB", "FB", "DM", "CM", "AM", "W", "ST", "ST"]), apps = ri(220, 480), end = G.year - ri(14, 24);
-  return { name: pick(NAMES.ENG[0]) + " " + pick(NAMES.ENG[1]), pos, peak: from20(rf(TIER_LVL[c.tier] ? r20(TIER_LVL[c.tier]) + 1 : 10, 16)), apps, g: Math.round(apps * ({ ST: .38, AM: .2, W: .18, CM: .08, DM: .04, FB: .03, CB: .04, GK: 0 })[pos]), k: "club legend", old: `${end - Math.round(apps / 38)}–${end}` };
+  return { name: notReal(() => pick(NAMES.ENG[0]) + " " + pick(NAMES.ENG[1])), pos, peak: from20(rf(TIER_LVL[c.tier] ? r20(TIER_LVL[c.tier]) + 1 : 10, 16)), apps, g: Math.round(apps * ({ ST: .38, AM: .2, W: .18, CM: .08, DM: .04, FB: .03, CB: .04, GK: 0 })[pos]), k: "club legend", old: `${end - Math.round(apps / 38)}–${end}` };
 }
 function makeSon(p, dad, c) {
   p.name = `${p.name.split(" ")[0]} ${surnameOf(dad.name)}`;

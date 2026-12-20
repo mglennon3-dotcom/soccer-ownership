@@ -908,6 +908,16 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.543) one-off: anyone in the game (not retired) whose made-up name is a real footballer's or manager's gets a new
+     first name, keeping his surname */
+  if (!G.real543) { G.real543 = true; const L = [], re = n => { const sur = n.split(" ").slice(1).join(" ");
+      return notReal(() => engName().split(" ")[0] + " " + sur); };
+    for (const p of Object.values(G.players)) { if (!p || p.retired || !REAL_NAMES.has(p.name)) continue; const was = p.name;
+      p.name = notReal(() => (p.nat && p.nat !== "ENG" && NAMES[p.nat] ? pick(NAMES[p.nat][0]) : engName().split(" ")[0]) + " " + was.split(" ").slice(1).join(" "));
+      if (G.club != null && p.club === G.club) L.push(`${was} is now ${p.name}`); }
+    for (const c of G.clubs || []) { if (!c) continue; if (c.coach && REAL_NAMES.has(c.coach.name)) c.coach.name = re(c.coach.name);
+      for (const s of Object.values(c.staff || {})) if (s && REAL_NAMES.has(s.name)) { const was = s.name; s.name = re(was); if (c.id === G.club) L.push(`${was} (staff) is now ${s.name}`); } }
+    if (L.length) news(`A name change, so nobody in your club shares a real footballer's name: ${L.join(", ")}.`, true); }
   /* (1.2.532) a bid that said he wanted the move just after he signed a new contract with you: he doesn't */
   if (!G.renew532 && G.year <= 2036 && G.club != null && my().name === "Porthgwarra FC") { G.renew532 = true;
     for (const m of G.inbox || []) if ((m.type === "bid" || m.type === "war") && !m.done && m.keen && justRenewed(G.players[m.pid])) { m.keen = false; delete G.players[m.pid].wm; } }

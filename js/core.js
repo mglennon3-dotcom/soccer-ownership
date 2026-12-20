@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.542";
+const VERSION = "1.2.543";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -321,7 +321,7 @@ function valueOf(p) {
 }
 
 /* ---------- players ---------- */
-function nameFor(nat) { if (!nat || nat === "ENG" || !NAMES[nat]) return engName(); const N = NAMES[nat]; return pick(N[0]) + " " + pick(N[1]); }  // (1.2.450) English names by heritage
+function nameFor(nat) { return notReal(() => { if (!nat || nat === "ENG" || !NAMES[nat]) return engName(); const N = NAMES[nat]; return pick(N[0]) + " " + pick(N[1]); }); }  // (1.2.450) English names by heritage
 // (1.2.157) A new player at a club doesn't share a surname with anyone already there (a few tries, then anything goes).
 function freshName(nat, club) { const c = club >= 0 && G.clubs ? G.clubs[club] : null; let n = nameFor(nat); if (!c) return n;
   const taken = new Set(c.squad.map(id => G.players[id] && G.players[id].name.split(" ").slice(1).join(" ")));
@@ -486,7 +486,7 @@ const COACH_FIRST = ["Steve", "Gary", "Paul", "Mark", "Neil", "Darren", "Ian", "
 /* An AI club's manager: both his tactics and his player development come from the club's standing (like the staff
    you can hire), with a spread around it, so the best managers are at the biggest clubs. */
 const aiStaffLvl = rep => rep * .75 + 18;
-function aiCoach(rep) { return { age: ri(34, 60), name: pick(COACH_FIRST) + " " + pick(NAMES.ENG[1]), style: pick(Object.keys(STYLES)), form: pick(FORM_KEYS), tac: clamp(Math.round(aiStaffLvl(rep) + normal() * 9), 5, 97), dev: clamp(Math.round(aiStaffLvl(rep) + normal() * 9), 5, 97) }; }
+function aiCoach(rep) { return { age: ri(34, 60), name: notReal(() => pick(COACH_FIRST) + " " + pick(NAMES.ENG[1])), style: pick(Object.keys(STYLES)), form: pick(FORM_KEYS), tac: clamp(Math.round(aiStaffLvl(rep) + normal() * 9), 5, 97), dev: clamp(Math.round(aiStaffLvl(rep) + normal() * 9), 5, 97) }; }
 function townName() {
   const K = COUNTRY.ENG;
   for (let g = 0; g < 500; g++) { let t = pick(K.pre) + pick(K.suf); t = t[0].toUpperCase() + t.slice(1); if (!TOWN_BLOCK.has(t) && !G.towns[t]) { G.towns[t] = 1; return t; } }
