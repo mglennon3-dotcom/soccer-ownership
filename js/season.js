@@ -976,7 +976,7 @@ function youthIntake(c, nMid) {
   if (isMine(c)) {
     const best = got.slice().sort((a, b) => potEstimate(b)[1] - potEstimate(a)[1])[0];
     const y = staffOf("youth");
-    for (const p of got) if (!p.origin && R() < .5) gradStory(p);  /* (1.2.508) about half come with a story */
+    { const top = got.slice().sort((a, b) => b.ovr - a.ovr)[0]; if (top) gradStory(top); }  /* (1.2.544) one story per intake: the highest-rated boy's */
     acadCards(got.map(p => ({ p, top: p === best, how: `from the ${when === "summer" ? "summer's" : "mid-season"} youth intake`, note: [p === best && got.length > 1 ? `${y ? y.name + " rates" : "The coaches rate"} him the pick of the ${got.length} in this ${when === "summer" ? "year's" : "mid-season"} intake.` : "", p.origin && p.origin.grad ? p.origin.t : ""].filter(Boolean).join(" ") })));
   }
 }
