@@ -18,9 +18,72 @@ const mediaMult = c => .85 + (c.media ?? 10) / 330;
 function mediaWeek() {
   const c = my(); c.media = c.media ?? 10;
   c.media += ((8 - c.tier) * 6 - c.media) * .01;  // drifts toward what your division warrants
-  if (G.phase !== "season" || R() > .22 || G.inbox.some(m => m.key && m.key.startsWith("press") && !m.done)) return;
+  if (G.inbox.some(m => m.key && m.key.startsWith("press") && !m.done)) return;
+  /* (1.2.547) a long-term injury comes first: the press ask about it straight away (summer too) */
+  G.injPress = (G.injPress || []).filter(x => { const p = G.players[x.pid]; return p && p.club === G.club && p.inj >= 3 && x.y * 100 + x.w >= G.year * 100 + G.week - 3; });
+  const ij = G.injPress.shift(); if (ij) { const q = injQuestion(c, G.players[ij.pid]); if (q) { addChoice(q.key, `Press: ${q.q}`, q.body, q.opts, q.data, q.opts.length - 1); return; } }
+  if (G.phase !== "season" || R() > .22) return;
   const q = pickQuestion(c); if (q) addChoice(q.key, `Press: ${q.q}`, q.body || "", q.opts, q.data || {}, q.dflt ?? q.opts.length - 1);
 }
+/* (1.2.547) Questions about the ground, from its history (its age, an anniversary, the club's founding), its stands
+   (terraces, seats, roofs, the family stand) and its surroundings (the weather, the pitch, the crowds, the town). */
+function groundQs(c) {
+  const S = c.fac.stadium, out = [], add = (key, q, opts, body) => out.push({ key, q, opts: [...opts, "No comment"], body: body || "" });
+  if (!S.own || S.cap < STADIUM_T[c.tier] * .5) add("pressGround", "What are your plans for the ground?", ["Big plans: watch this space", "We're looking at our options", "Not a priority"]);
+  if (!S.own) return out;
+  const nm = S.name || "the ground", age = S.opened != null ? G.year - S.opened : null, st = Object.entries(standsOf(S)), wx = (G.wx || {})[c.half];
+  const att = (c.att || []).slice(-4), cap = capacity(c), full = att.length >= 3 && att.every(a => a >= cap * .98), empty = att.length >= 3 && avg(att) < cap * .55;
+  // Its history.
+  if (age >= 50) add("pressGrOld", `${nm} has been home since ${S.opened}. Will the club ever leave it?`, ["Never: this is our home", "Not while I'm in charge", "If we outgrow it, we'll have to look"]);
+  if (age != null && age <= 3) add("pressGrNew", `How are the supporters settling in at ${nm}?`, ["It already feels like home", "It takes time to build an atmosphere"]);
+  if (age >= 10 && age % 25 === 0) add("pressGrBday", `${nm} is ${age} years old this season. How will you mark it?`, ["A celebration day for the supporters", "With a win on the pitch"]);
+  if (c.founded && c.founded <= G.year - 75) add("pressGrPast", `The club goes back to ${c.founded}. How do you keep that history alive at ${nm}?`, ["A heritage wall and a club museum", "The badge and the colours say it all"]);
+  // Its stands.
+  const terr = st.filter(([, x]) => x.type === "terrace"), bare = st.filter(([, x]) => !x.roof), fam = st.find(([, x]) => x.family);
+  if (terr.length && c.tier > ALL_SEATER) { const [k] = pick(terr); add("pressGrTerr", `Supporters love standing in the ${SIDES[k].replace(" stand", "")} terrace. Will it stay?`, ["The terraces are the heart of this club", "As long as the rules let us", "Seats would earn the club more"]); }
+  if (terr.length && c.tier <= ALL_SEATER) add("pressGrShut", `Your terracing is shut under the all-seater rules. What happens to it now?`, ["We'll put seats in", "We're looking at safe standing"]);
+  if (!terr.length && c.tier > ALL_SEATER && !(S.feat || {}).safe) add("pressGrStand", `Supporters are asking for somewhere to stand at ${nm}. Will you listen?`, ["We'll look at it", "Seats are the future"]);
+  if (bare.length && !(S.feat || {}).retroof) { const [k] = pick(bare), wet = ["rain", "storm", "snow"].includes(wx);
+    add("pressGrRoof", `Supporters in the ${SIDES[k]} are ${wet ? "getting soaked again" : "still out in the open"}. Will it get a roof?`, ["It's on the list", "A bit of weather never hurt anyone"], wet ? "It's a wet week at the ground." : ""); }
+  if (fam) add("pressGrFam", `How important is the family stand at ${nm}?`, ["It's where the next generation of supporters comes from", "Every supporter matters the same"]);
+  if ((S.feat || {}).landmark) add("pressGrIcon", `${nm} is one of the most recognisable grounds in the country. What does it mean to the club?`, ["It's who we are", "It pays its way"]);
+  // Its surroundings.
+  if (S.ptype === "grass" && S.pitch < 70) add("pressGrPitch", `The pitch at ${nm} is cutting up badly. What are you doing about it?`, ["We'll put money into it", "It's the same for both sides"], `The pitch is at ${Math.round(S.pitch)}%.`);
+  if (G.phase === "season" && [10, 11, 0, 1].includes(monthOf(G.week)) && !S.heat && !(S.feat || {}).retroof) add("pressGrFrost", `Frost and snow are on the way${c.half === "N" ? " up north" : ""}. Will ${nm} get undersoil heating?`, ["We'll look at it", "We'll take our chances"]);
+  if (wx === "heat") add("pressGrHot", `It's a heatwave. Is ${nm} ready for it?`, ["Free water for every supporter", "It's the same for everyone"]);
+  if (full) add("pressGrFull", `${nm} is sold out every week. Will you make it bigger?`, ["Watch this space", "We like it full"]);
+  if (empty) add("pressGrEmpty", `${nm} is often half empty. Is ${c.town} behind the club?`, ["The town will come: we'll earn it", "We'll look at ticket prices"]);
+  return out;
+}
+/* The answers: what the supporters want to hear moves their mood; a hard-headed one pleases investors. */
+const grA = (i, a) => { const v = a[i]; if (!v) return; if (v.m) moodHit(my(), v.m); if (v.md) bumpMedia(v.md); if (v.inv) investorMood(null, v.inv); if (v.h) G.hype = (G.hype || 0) + v.h; };
+DECIDE.pressGrOld = (m, i) => grA(i, [{ m: 3 }, { m: 2 }, { m: -2, inv: 1 }]);
+DECIDE.pressGrNew = (m, i) => grA(i, [{ m: 1, md: 1 }, { m: 1 }]);
+DECIDE.pressGrBday = (m, i) => grA(i, [{ m: 3, md: 2 }, { m: 1 }]);
+DECIDE.pressGrPast = (m, i) => grA(i, [{ m: 2, md: 1 }, { m: 1 }]);
+DECIDE.pressGrTerr = (m, i) => grA(i, [{ m: 3 }, { m: 1 }, { m: -3, inv: 1 }]);
+DECIDE.pressGrShut = (m, i) => grA(i, [{ m: 1 }, { m: 2, md: 1 }]);
+DECIDE.pressGrStand = (m, i) => grA(i, [{ m: 2 }, { m: -1, inv: 1 }]);
+DECIDE.pressGrRoof = (m, i) => grA(i, [{ m: 1 }, { m: -1, md: 1 }]);
+DECIDE.pressGrFam = (m, i) => grA(i, [{ m: 1, md: 1 }, { m: 1 }]);
+DECIDE.pressGrIcon = (m, i) => grA(i, [{ m: 2, md: 1 }, { inv: 1 }]);
+DECIDE.pressGrPitch = (m, i) => grA(i, [{ m: 1 }, { m: -1 }]);
+DECIDE.pressGrFrost = (m, i) => grA(i, [{ m: 1 }, { inv: 1 }]);
+DECIDE.pressGrHot = (m, i) => grA(i, [{ m: 2, md: 1 }, {}]);
+DECIDE.pressGrFull = (m, i) => grA(i, [{ m: 2, h: 1 }, { m: 1 }]);
+DECIDE.pressGrEmpty = (m, i) => grA(i, [{ m: 1, md: 1 }, { m: 2 }]);
+function injQuestion(c, p) {
+  if (!p) return null; const wks = p.inj, what = (p.injK && p.injK[0]) || "an injury", xi = c.squad.map(P).filter(q => q && !q.acad).sort((a, b) => b.ovr - a.ovr).slice(0, 11).includes(p);
+  const left = G.phase === "season" ? SEASON_WEEKS - G.week : null, rest = left != null && wks >= left;
+  return { key: "pressInjLong", q: `${p.name} is out for ${rest ? "the rest of the season" : `about ${wks} weeks`}. How big a blow is it?`,
+    body: `He has ${what}${xi ? ", and he's one of your best players" : ""}.`,
+    opts: ["We'll be with him every step of the way back", "Others will step up: that's what a squad is for", "We'll look for cover", "No comment"], data: { pid: p.id } };
+}
+// Backing him helps him through it; trusting the squad pleases the manager; talk of cover pleases the fans, but he hears it.
+DECIDE.pressInjLong = (m, i) => { const p = G.players[m.data.pid]; if (!p) return;
+  if (i === 0) { p.bond = Math.min(6, (p.bond || 0) + 1); p.unsettled = Math.max(0, (p.unsettled || 0) - 1); moodHit(my(), 1); }
+  else if (i === 1) { trust("manager", 2, null, "Your public backing"); my().morale = clamp(my().morale + 1, 20, 95); }
+  else if (i === 2) { moodHit(my(), 2); G.hype = (G.hype || 0) + 1; if (R() < .3) { p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "you talked about cover while he was injured"; } } };
 function form5() { return (G.myRes || []).filter(r => r.comp === my().lg).slice(-5); }
 const teamAvg20 = c => r20(avg(pickXI(c).map(o => o.p.ovr)));
 function pickQuestion(c) {
@@ -33,7 +96,7 @@ function pickQuestion(c) {
   // (1.2.52) A new ground already going up (your first, a move, or a rebuild): they ask about that instead of your plans.
   const gb = c.fac.stadium.build && ["new", "move", "reground"].includes(c.fac.stadium.build.type) ? c.fac.stadium.build : null;
   if (gb) { if (gb.left > 4 && R() < .5) qs.push({ key: "pressNewGround", q: "How is the new ground coming along?", body: `About ${gb.left} weeks of work left on ${gb.name || "the new ground"}.`, opts: ["On schedule: it'll be worth the wait", "There's a lot still to do", "No comment"] }); }
-  else if (!c.fac.stadium.own || c.fac.stadium.cap < STADIUM_T[c.tier] * .5) qs.push({ key: "pressGround", q: "What are your plans for the ground?", opts: ["Big plans: watch this space", "We're looking at our options", "Not a priority", "No comment"] });
+  else { const gq = groundQs(c); if (gq.length) qs.push(pick(gq)); }  /* (1.2.547) one ground question at a time, from what's true of yours */
   // (1.2.170) A streaming service can come back for another series three seasons after the last one was filmed.
   if (c.media > 25 && (!G.docu || G.year - G.docu >= 3)) qs.push({ key: "pressDocu", q: G.docu ? "A streaming service wants to film another documentary" : "A streaming service wants to film a documentary", body: `Cameras everywhere for a season. They'd pay ${money(DOCU_FEE[c.tier] || 25000)}, and a series wins new supporters and raises the club's profile; managers tend to hate it.`, opts: ["Let them film", "Decline"] });
   // Ambition: asked once a season early on, worded for where the club is.
@@ -211,6 +274,34 @@ function praiseDo(id, t, how) {
     if (pub) { moodHit(c, 1); bumpMedia(1); st.praised = G.year * 100 + G.week; }
     say = pub ? `${st.name} appreciated the public credit. Other clubs will have read it too.` : `${st.name} appreciated the personal thanks.`; }
   m.praised[t] = how; (m.praiseSay ||= []).push(say); news(say);
+}
+
+/* (1.2.547) Talk to one of your players: congratulate him on his form, privately (it means more to him) or in the press
+   (the supporters like it too, but a young player can get carried away). His form is his last five match ratings
+   (three at least); once every six weeks for each player. */
+const FORM_GOOD = 7, TALK_GAP = 6;
+const recentForm = p => p && (p.rf || []).length >= 3 ? Math.round(avg(p.rf) * 100) / 100 : null;
+const talkedLately = p => p.talkW && G.year * 100 + G.week - p.talkW < TALK_GAP;
+const formTalkOK = p => p && p.club === G.club && recentForm(p) >= FORM_GOOD && !talkedLately(p);
+function formTalk(id, how) {
+  const p = G.players[id]; if (!formTalkOK(p)) return; const c = my(), pub = how === "press";
+  p.talkW = G.year * 100 + G.week;
+  p.bond = Math.min(6, (p.bond || 0) + (pub ? 1 : 2)); p.unsettled = Math.max(0, (p.unsettled || 0) - (pub ? 1 : 2)); if (!pub && p.payGrudge) p.payGrudge--;
+  if (pub) { moodHit(c, 1); bumpMedia(1); }
+  const giddy = pub && p.age <= 21 && R() < .2; if (giddy) { p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "your public praise went to his head"; }
+  p.talkSay = giddy ? `You praised ${p.name}'s form in the press, and it went to his head a little: he's been distracted in training.`
+    : pub ? `You told the press how well ${p.name} is playing. He enjoyed the headlines, and the supporters loved it.`
+    : `You called ${p.name} to congratulate him on his form. He was touched.`;
+  news(p.talkSay);
+}
+function formTalkBox(p) {
+  if (!p || p.club !== G.club) return ""; const f = recentForm(p), n = (p.rf || []).length;
+  const head = `<p class="small"><b>His form:</b> ${f == null ? "not enough games yet to judge (three or more)" : `an average rating of ${f.toFixed(2)} over his last ${n} games${f >= 7.5 ? ", excellent" : f >= FORM_GOOD ? ", good" : ""}`}.</p>`;
+  if (talkedLately(p)) return `<div class="sugg">${head}<p class="small muted">${esc(p.talkSay || "You spoke to him recently.")} You can talk to him again in a few weeks.</p></div>`;
+  if (f != null && f >= FORM_GOOD) return `<div class="sugg">${head}<b class="small">Congratulate him on his form</b>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="formtalk" data-id="${p.id}" data-how="private">Privately</button><button class="btn sm" data-act="formtalk" data-id="${p.id}" data-how="press">In the press</button></div>
+    <p class="small muted">Privately means more to him. In the press the supporters enjoy it too, but a young player can get carried away.</p></div>`;
+  return `<div class="sugg">${head}<p class="small muted">When he's playing well (an average of ${FORM_GOOD.toFixed(1)} or better), you can congratulate him.</p></div>`;
 }
 
 /* A bad result or a bad run: do you say something? At most once every six weeks. */

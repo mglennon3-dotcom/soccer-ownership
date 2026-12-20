@@ -718,7 +718,7 @@ function matchStats(WIN, GL, xg, goals, CARDS, styles, full, MD) {
   for (const side of [0, 1]) for (const w of WIN[side].values()) {
     const p = w.p, x = ps.get(p.id), v = (p.s.x ||= Array(14).fill(0));
     if (x) for (const k in x) if (x[k]) v[MSX[k]] = k === "xg" || k === "xa" ? Math.round((v[MSX[k]] + x[k]) * 100) / 100 : v[MSX[k]] + x[k];
-    v[MSX.rt] = Math.round((v[MSX.rt] + rate[p.id]) * 10) / 10; v[MSX.rn]++; if (p.id === pm) v[MSX.pm] = (v[MSX.pm] || 0) + 1;
+    v[MSX.rt] = Math.round((v[MSX.rt] + rate[p.id]) * 10) / 10; v[MSX.rn]++; if (p.club === G.club) { const f = (p.rf ||= []); f.push(rate[p.id]); if (f.length > 5) f.shift(); }  /* (1.2.547) his last five ratings, for his form */ if (p.id === pm) v[MSX.pm] = (v[MSX.pm] || 0) + 1;
     if (MATCH_CT === "E") { const e = p.eur && p.eur.y === G.year ? p.eur : (p.eur = { y: G.year, rt: 0, n: 0 }); e.rt = Math.round((e.rt + rate[p.id]) * 10) / 10; e.n++; }  // (1.2.429) European ratings, for the tournament awards
   }
   if (!full) return null;

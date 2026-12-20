@@ -141,7 +141,9 @@ const INJ_NAMES = [[2, ["a dead leg", "a tight hamstring", "a calf strain", "a t
   [16, ["a broken foot", "a torn knee ligament", "a stress fracture in his foot", "a broken ankle", "a torn calf muscle", "a broken metatarsal"]],
   [99, ["a broken leg", "knee cartilage surgery", "a broken ankle that needed surgery", "a torn hamstring tendon that needed surgery", "a fractured kneecap"]]];
 const injName = (wks, seed) => { const L = (INJ_NAMES.find(b => wks <= b[0]) || INJ_NAMES[INJ_NAMES.length - 1])[1]; return L[seed == null ? Math.floor(R() * L.length) : Math.abs(Math.round(seed)) % L.length]; };
-const injSet = (p, name) => { p.injK = [name || injName(p.injT || p.inj), p.injT || p.inj]; };
+const injSet = (p, name) => { p.injK = [name || injName(p.injT || p.inj), p.injT || p.inj];
+  /* (1.2.547) a long-term injury to one of your players: the press will want to ask about it */
+  if (G && G.club != null && p.club === G.club && !p.acad && p.injK[1] >= LONG_INJ) { G.injPress = (G.injPress || []).filter(x => x.pid !== p.id); G.injPress.push({ pid: p.id, y: G.year, w: G.week, ph: G.phase }); } };
 function injLabel(p) { if (!(p.inj > 0)) return "";
   if (p.big && !p.big.back && p.big.wks >= p.inj) return p.big.k;
   if (p.injK && p.injK[1] === p.injT) return p.injK[0]; return injName(p.injT || p.inj, p.id); }
