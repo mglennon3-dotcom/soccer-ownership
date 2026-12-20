@@ -846,7 +846,8 @@ function oopMins(p, slot, m) {
   if (!retrainOK(p)) return; const role = POS_NAME[slot].toLowerCase(), an = /^[aeiou]/.test(role) ? "an" : "a";
   addMsg({ type: "info", pid: p.id, title: `${p.name} could retrain as ${an} ${role}`, body: `He's played ${o[slot].toLocaleString("en-GB")} minutes as ${an} ${role} (about ${Math.round(o[slot] / 90)} games), out of position. ${was ? "Retraining him there will come a step easier now he knows the role." : "He's learned enough of the role that retraining him there is now open."} You'll find it on his card (Ratings tab, "Retrain to a new position").` });
 }
-const retrainOK = p => p.club === G.club && p.pos !== "GK" && !p.retrained && !p.restyled && !p.rt && !(p.loan && p.loan.to === G.club);  // one or the other: a new position or a new type (1.2.65)
+const mineRestyle = p => !!p.restyled && !p.restyled.ai;  /* (1.2.552) a type another club set never blocks a retrain at yours */
+const retrainOK = p => p.club === G.club && p.pos !== "GK" && !p.retrained && !mineRestyle(p) && !p.rt && !(p.loan && p.loan.to === G.club);  // one or the other: a new position or a new type (1.2.65)
 const aptOf = (p, to) => ((p.apt ||= {})[to] ??= Math.round(clamp(normal(), -2.5, 2.5) * 4 * 10) / 10);
 // What retraining would do: his new rating and potential (raw), from his attributes and his aptitude.
 function retrainOutcome(p, to, apt = aptOf(p, to)) {
@@ -869,7 +870,7 @@ function retrainView(p, to) {
   return { verdict, ovr: r(E.ovr), pot, sure: acc >= .7 ? "confident" : acc >= .45 ? "fairly sure" : "guessing" };
 }
 // Retraining his type, once, within his position; loanees can't. (1.2.289) Academy players can: the head of youth runs it.
-const restyleOK = p => p.club === G.club && !p.restyled && !p.retrained && !p.rt && !(p.loan && p.loan.to === G.club) && (ARCHETYPES[p.pos] || []).length > 1;
+const restyleOK = p => p.club === G.club && !mineRestyle(p) && !p.retrained && !p.rt && !(p.loan && p.loan.to === G.club) && (ARCHETYPES[p.pos] || []).length > 1;
 /* Retraining his type (1.2.72): his attributes and rating don't change, only how he's asked to play. Open to the types
    his attributes are already close to: on average within TYPE_REACH of the type they suit best (about a point out of
    20), and none of the new type's key attributes more than KEY_REACH short (about two points). A workhorse winger who

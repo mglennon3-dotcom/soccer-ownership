@@ -1484,8 +1484,8 @@ function futureBox(p) {
     <div class="row between" style="gap:8px;padding:4px 0"><span class="small"><b>Promotion first</b><br><span class="muted">He stays to help you go up this season. If you go up, he's glad he stayed; if not, he goes on the transfer list next summer.</span> ${no ? `<span class="warn">He's said no this season.</span>` : `<span class="${ch >= .7 ? "good" : ch >= .45 ? "" : "warn"}">${ch >= .7 ? "He'll probably agree." : ch >= .45 ? "He might agree." : "He probably won't wait."}</span>`}</span>${no ? "" : `<button class="btn sm" data-act="future" data-id="${p.id}" data-k="up">Offer</button>`}</div></details>`;
 }
 function restyleBox(p) {
-  if (p.restyled && p.restyled.failed) return `<p class="small muted">His retraining to a new type in ${seasonLabel(p.restyled.y)} didn't work: he can't retrain again.</p>`;
-  if (p.restyled) return p.restyled.ai ? `<p class="small muted">His type was set by a previous club (${seasonLabel(p.restyled.y)}): it can't be changed again, and he can't retrain to a new position.</p>` : `<p class="small muted">Retrained from ${/^[AEIOU]/i.test(p.restyled.from) ? "an" : "a"} ${esc(p.restyled.from.toLowerCase())} in ${seasonLabel(p.restyled.y)}: his type can't be changed again, and he can't retrain to a new position.</p>`;
+  if (mineRestyle(p) && p.restyled.failed) return `<p class="small muted">His retraining to a new type in ${seasonLabel(p.restyled.y)} didn't work: he can't retrain again.</p>`;
+  if (mineRestyle(p)) return `<p class="small muted">Retrained from ${/^[AEIOU]/i.test(p.restyled.from) ? "an" : "a"} ${esc(p.restyled.from.toLowerCase())} in ${seasonLabel(p.restyled.y)}: his type can't be changed again, and he can't retrain to a new position.</p>`;
   if (p.retrained) return "";  // he's retrained to a new position: no type change as well
   if (!restyleOK(p)) return ""; const cur = archetypeOf(p); if (!cur) return "";
   const opts = (ARCHETYPES[p.pos] || []).filter(a => a[3] !== cur[3] && restyleOutcome(p, a[3]));
@@ -1509,7 +1509,7 @@ function squadBestAt(p, to) {
 function retrainBox(p) {
   if (p.retrained && p.retrained.failed) return `<p class="small muted">His retraining to a new position in ${seasonLabel(p.retrained.y)} didn't work: he can't retrain again.</p>`;
   if (p.retrained) return `<p class="small muted">Retrained from ${esc(POS_NAME[p.retrained.from].toLowerCase())} in ${seasonLabel(p.retrained.y)}: he can't retrain again, or change his type.</p>`;
-  if (p.restyled) return "";  // he's retrained his type: no position change as well
+  if (mineRestyle(p)) return "";  // he's retrained his type: no position change as well
   if (!retrainOK(p)) return "";
   const m = mgr(), cls = { good: "good", bad: "bad", neutral: "" }, word = { good: "Rates higher", bad: "Rates lower", neutral: "About the same" };
   const rng = ([a, b]) => a === b ? `${a}` : `${a}–${b}`;
