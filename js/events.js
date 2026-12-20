@@ -594,6 +594,64 @@ DECIDE.rally = (m, i) => { const c = my(), k = (m.data.ks || [])[i]; if (!k) ret
   else if (k === "break") { const f = crisisCost(c, 2); crisisPay(c, f); for (const p of c.squad.map(P)) if (p) { p.fit = 100; if (p.unfit) p.unfit = 0; } v = add(1); txt = `A warm-weather break (${money(f)})`; }
   news(`${txt}: club form +${v} for the rest of the season.`, true); };
 
+/* (1.2.548) Before every league game in the run-in, a card: for an away game, send a huge following (free coaches and
+   tickets) or help with the coaches; at home, cheap tickets to pack the ground. A big away end cuts the home side's
+   advantage (up to 1.5, the more of the away ground you fill); a packed home crowd adds 0.8. The card shows the run-in
+   as a timeline: results so far, this game, and the games to come. */
+const runinOn = () => G.runin && G.runin.y === G.year;
+const fixKey = (w, h, a) => `${w}:${h}:${a}`;
+function leagueLeft(c) {
+  const L = G.leagues[c.lg], out = []; if (!L || !L.rounds) return out;
+  for (let w = G.week, n = L.next; w < SEASON_WEEKS && n < L.rounds.length; w++) { if (L.clubs.length === 20 && REST20.has(w)) continue;
+    const f = L.rounds[n].find(([h, a]) => h === c.id || a === c.id); if (f) out.push({ h: f[0], a: f[1], w }); n++; }
+  return out;
+}
+const coachFare = (c, opp) => Math.max(8, Math.round(14 * tripF(c, opp)));
+function awayPlans(c, opp) {
+  const base = travellers(c, opp), end = Math.max(base * 3, Math.round((opp.cap || 5000) * .25)), big = Math.max(base + 20, Math.min(end, Math.round(c.fans * .35)));
+  const mid = Math.round(base + (big - base) * .45), fill = n => Math.min(1, n / Math.max(50, (opp.cap || 5000) * .12)), fare = coachFare(c, opp), tk = ticketRef(opp);
+  return { base, big: { n: big, cost: Math.round(big * (fare + tk) / 100) * 100, edge: Math.round((.3 + 1.2 * fill(big)) * 10) / 10 },
+    coach: { n: mid, cost: Math.round(mid * fare * .5 / 100) * 100, edge: Math.round((.15 + .6 * fill(mid)) * 10) / 10 } };
+}
+const packCost = c => Math.round(capacity(c) * ticketRef(c) * .5 / 100) * 100;
+function runinWeek() {
+  const c = my(); if (!c || G.phase !== "season") return;
+  if (!runinOn()) { if (!raceOf(c)) return; G.runin = { y: G.year, w0: G.week, picks: {} }; }
+  const nf = nextFixture(); if (!nf || nf.w !== G.week) return; const key = fixKey(nf.w, nf.h, nf.a);
+  if (G.runin.picks[key] || G.inbox.some(m => m.key === "runin" && !m.done)) return;
+  const home = nf.h === c.id, opp = CL(home ? nf.a : nf.h), left = leagueLeft(c).length, tag = `${left === 1 ? "The last game" : `${left} games to go`}`;
+  if (home) { const f = packCost(c), ok = c.cash >= f;
+    addChoice("runin", `The run-in: ${opp.name} at home`, `${tag}. ${ok ? "Do you want to pack the ground for this one?" : "The club can't afford cheap tickets right now."}`,
+      [...(ok ? [`Cheap tickets to pack the ground (${money(f)} in lost gate money)`] : []), "Normal prices"], { key, home, opp: opp.id, ks: ok ? ["pack"] : [], f,
+        tips: ok ? [["Cheap tickets", "A full, loud ground for this game: +0.8 for your side, and the fans love it."]] : [] }, ok ? 1 : 0); return; }
+  const P0 = awayPlans(c, opp), ks = ["big", "coach"].filter(k => c.cash >= P0[k].cost);
+  const L = { big: `Free coaches and tickets for a huge away following: about ${P0.big.n.toLocaleString("en-GB")} fans (${money(P0.big.cost)})`, coach: `Half-price coaches: about ${P0.coach.n.toLocaleString("en-GB")} fans (${money(P0.coach.cost)})` };
+  addChoice("runin", `The run-in: away to ${opp.name}`, `${tag}. About ${P0.base.toLocaleString("en-GB")} of your supporters would travel anyway${tripF(c, opp) > 1.5 ? ", and it's a long way" : tripF(c, opp) < 1 ? ", and it's a short trip" : ""}. ${ks.length ? "Do you want to send more?" : "The club can't afford to send more right now (put money in from Finances and the offer is there next game)."}`,
+    [...ks.map(k => L[k]), "Just the usual away following"], { key, home, opp: opp.id, ks, plans: P0,
+      tips: ks.map(k => [k === "big" ? "A huge away following" : "Half-price coaches", `${k === "big" ? "Takes over" : "Fills"} part of ${opp.name}${opp.name.endsWith("s") ? "'" : "'s"} ground: their home advantage down by ${P0[k].edge}, and the supporters love it.`]) }, ks.length);
+}
+DECIDE.runin = (m, i) => { const c = my(), d = m.data, k = (d.ks || [])[i]; if (!runinOn()) return; const opp = CL(d.opp);
+  if (!k) { G.runin.picks[d.key] = { k: "none" }; return; }
+  if (k === "pack") { c.cash -= d.f; book("gate", -d.f); moodHit(c, 1); G.runin.picks[d.key] = { k, edge: .8 }; news(`Cheap tickets for ${opp.name} at home: the ground should be packed (${money(d.f)} in lost gate money).`, true); return; }
+  const p = d.plans[k]; spend("travel", p.cost); moodHit(c, k === "big" ? 2 : 1); G.runin.picks[d.key] = { k, edge: p.edge, n: p.n };
+  news(`${k === "big" ? "Free coaches and tickets" : "Half-price coaches"} for the trip to ${opp.name}: about ${p.n.toLocaleString("en-GB")} supporters will travel (${money(p.cost)}).`, true); };
+// The edge in a league game from your run-in plans: added to the home side's advantage (negative for a big away end).
+function runinEdge(h, a) {
+  if (!runinOn() || MATCH_CT !== "L" || G.phase !== "season" || (h !== G.club && a !== G.club)) return 0;
+  const x = G.runin.picks[fixKey(G.week, h, a)]; return !x || !x.edge ? 0 : h === G.club ? x.edge : -x.edge;
+}
+// The run-in as a timeline, scrolled sideways: what's been played since it began, this game, the rest.
+function runinTimeline() {
+  const c = my(); if (!runinOn()) return ""; const done = (G.myRes || []).filter(r => r.comp === c.lg && r.w >= G.runin.w0), next = leagueLeft(c);
+  const posOf = id => table(c.lg).findIndex(r => r.id === id) + 1, plan = k => ({ big: "🚌 Huge away following", coach: "🚌 Half-price coaches", pack: "🎟 Packed ground" })[k] || "";
+  const tile = (cls, top, opp, home, mid, low) => `<div class="rti ${cls}"><div class="small muted">${top}</div><div class="rti-o"><b>${home ? "H" : "A"}</b> ${esc(CL(opp).name)}</div><div class="small">${mid}</div>${low ? `<div class="small muted">${low}</div>` : ""}</div>`;
+  const T = [...done.map(r => { const x = G.runin.picks[fixKey(r.w, r.home ? c.id : r.opp, r.home ? r.opp : c.id)];
+      return tile(`res-${r.res}`, `Wk ${r.w + 1}`, r.opp, r.home, `<b class="${r.res === "W" ? "good" : r.res === "L" ? "bad" : ""}">${r.res} ${r.gf}–${r.ga}</b>`, x ? plan(x.k) : ""); }),
+    ...next.map((f, i) => { const home = f.h === c.id, opp = home ? f.a : f.h, x = G.runin.picks[fixKey(f.w, f.h, f.a)];
+      return tile(i === 0 && f.w === G.week ? "now" : "", `Wk ${f.w + 1}${i === 0 && f.w === G.week ? " · this week" : ""}`, opp, home, `${ord(posOf(opp))} in the table`, x ? plan(x.k) : ""); })];
+  return T.length ? `<div class="runin" role="list" aria-label="The run-in">${T.join("")}</div>` : "";
+}
+
 /* (1.2.411) Celebrations. A trophy won (league, cup or continental): a card offers an open-top bus parade through the
    town, or a parade and a party at the ground. More supporters, happier ones, and a lift for the players next season
    start. One card for everything won since the last one (a double gets one parade). */

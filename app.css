@@ -595,3 +595,9 @@ details.depth-card:not([open]){padding-bottom:14px}
 .save-wins{color:var(--accent);line-height:1.35}
 
 html.modal-open,html.modal-open body{overflow:hidden}  /* (1.2.328) the page underneath stays put while a pop-up is open */
+/* (1.2.548) the run-in timeline: one tile a game, scrolled sideways */
+.runin{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;margin:10px -2px 4px;padding:2px 2px 8px}
+.runin .rti{flex:0 0 auto;width:118px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface);scroll-snap-align:start;display:flex;flex-direction:column;gap:2px}
+.runin .rti-o{font-weight:600;line-height:1.25;font-size:14px}
+.runin .rti.now{border:2px solid var(--accent);padding:7px 9px}
+.runin .rti.res-W{border-left:4px solid var(--win)}.runin .rti.res-L{border-left:4px solid var(--loss)}.runin .rti.res-D{border-left:4px solid var(--draw)}

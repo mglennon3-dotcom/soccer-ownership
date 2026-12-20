@@ -275,6 +275,8 @@ function render() {
   // (Only a visible bar records it: iOS reports 0 while the compact masthead hides it.)
   const y = scrollY, nav = document.querySelector("nav.tabs"); if (nav && nav.offsetParent) NAV_X = nav.scrollLeft;
   $("#app").innerHTML = mast() + `<main class="wrap gut page">${body}</main>`;
+  /* (1.2.548) a run-in timeline opens at this week's game */
+  for (const t of document.querySelectorAll(".runin")) { const n = t.querySelector(".now") || t.lastElementChild; if (n) t.scrollLeft = Math.max(0, n.offsetLeft - t.offsetLeft - 8); }
   const nav2 = document.querySelector("nav.tabs"); if (nav2) nav2.scrollLeft = NAV_X;
   freezeCols();
   if (typeof floatHead === "function") floatHead(true);
