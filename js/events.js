@@ -665,10 +665,13 @@ function paradeWeek() {
   if (c.winMerch) { if (c.winMerch.until) delete c.winMerch; else if (--c.winMerch.left <= 0) delete c.winMerch; }  // the winners' lines sell for a few months
   if (G.paradeN == null || G.paradeN > T.length) { G.paradeN = T.length; return; }
   const X = G.paradeX || [];
-  if ((T.length === G.paradeN && !X.length) || G.inbox.some(m => m.key === "parade" && !m.done)) return;
-  const won = [...T.slice(G.paradeN).map(t => t[1]), ...X]; G.paradeN = T.length; delete G.paradeX;
-  { const W = c.winMerch && c.winMerch.left > 0 ? c.winMerch.n : 0; c.winMerch = { left: WIN_MERCH_WEEKS, n: W + won.length };
-    news(`🛍️ Winners' merchandise goes on sale: ${won.join(" and ")} on shirts, scarves and everything else. Merchandise sales up ${Math.round((winMerchK(c) - 1) * 100)}% for the next few months.`, true); }
+  /* (1.2.550) the winners' merchandise goes on sale straight away; the parade waits for the end of the season, one for everything won */
+  if (T.length > G.paradeN || X.length) { const got = [...T.slice(G.paradeN).map(t => t[1]), ...X]; G.paradeN = T.length; delete G.paradeX; (G.paradeQ ||= []).push(...got);
+    const W = c.winMerch && c.winMerch.left > 0 ? c.winMerch.n : 0; c.winMerch = { left: WIN_MERCH_WEEKS, n: W + got.length };
+    news(`🛍️ Winners' merchandise goes on sale: ${got.join(" and ")} on shirts, scarves and everything else. Merchandise sales up ${Math.round((winMerchK(c) - 1) * 100)}% for the next few months.`, true);
+    if (G.phase !== "summer") news(`🏆 The celebrations will wait for the end of the season: one parade for everything the club wins.`); }
+  if (G.phase !== "summer" || !(G.paradeQ || []).length || G.inbox.some(m => m.key === "parade" && !m.done)) return;
+  const won = G.paradeQ; delete G.paradeQ;
   const town = c.town || c.name.split(" ")[0], what = won.length > 1 ? won.slice(0, -1).join(", ") + " and " + won[won.length - 1] : won[0];
   const opts = [[`An open-top bus parade through ${town} (${money(paradeCost(c, 1))})`, "Thousands line the streets: more supporters (+3%), happier ones, and the players love it."],
     [`A parade and a party at the ground (${money(paradeCost(c, 2))})`, "The full works: the bus, then a stage, music and the trophy on the pitch (+5% supporters, the happiest fans)."]];
