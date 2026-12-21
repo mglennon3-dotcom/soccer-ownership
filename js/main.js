@@ -908,6 +908,10 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.560) one-off: in the Fenmere FC game, Sam Ashdown's ratings go up together until he's rated 9 */
+  if (!G.ash560 && G.club != null) { G.ash560 = true; const c = my(), p = c && c.name === "Fenmere FC" && c.squad.map(P).find(q => q && q.name === "Sam Ashdown");
+    if (p && r20(p.ovr) < 9) { for (let i = 0; i < 80 && r20(p.ovr) < 9; i++) { for (const k in p.at) p.at[k] = Math.min(99, p.at[k] + 1); setOvr(p); }
+      if (p.pot != null && p.pot < p.ovr) p.pot = p.ovr; news(`Sam Ashdown is now rated ${r20(p.ovr)}.`); } }
   /* (1.2.549) one-off: anyone in the game (not retired) with a famous footballer's surname gets the slightly different one */
   if (!G.sur549) { G.sur549 = true; const L = [], swap = n => { const [f, ...r] = n.split(" "), s = SURNAME_SWAP[r.join(" ")]; return s ? f + " " + s : null; };
     for (const p of Object.values(G.players)) { if (!p || p.retired || !p.name) continue; const nn = swap(p.name); if (!nn || REAL_NAMES.has(nn)) continue;

@@ -601,6 +601,15 @@ function playMatch(h, a, neutral, fr, kind) {
   for (const [c, xi] of [[H, xh], [A, xa]]) {
     const { off, on: subs } = subsFor(c, xi);
     const offAt = [...off].map(() => ri(55, 80)).sort((a, b) => a - b), offMin = new Map([...off].map((id, i) => [id, offAt[i]]));
+    /* (1.2.560) cards follow the substitutions: a player sent off before his substitution isn't replaced (the sub stays on
+       the bench), and a booking or red after a player came off goes to the player who replaced him (a second yellow for
+       a player who'd been booked before he came off is dropped) */
+    if (!fr) { const side = c === H ? 0 : 1, offs0 = [...off];
+      for (let i = offs0.length - 1; i >= 0; i--) { const id = offs0[i], rc = CARDS.find(k => k.side === side && k.red && k.p.id === id); if (rc && rc.m < offAt[i]) { off.delete(id); subs.splice(i, 1); offAt.splice(i, 1); offMin.delete(id); } }
+      [...off].forEach((id, i) => { const q = subs[i], t = offAt[i];
+        for (let j = CARDS.length - 1; j >= 0; j--) { const k = CARDS[j]; if (k.side !== side || k.p.id !== id || k.m <= t) continue;
+          if (k.red === "second" && !CARDS.some(y => y.p.id === id && y.yellow && y.m > t)) { CARDS.splice(j, 1); continue; }
+          if (q) k.p = q; else CARDS.splice(j, 1); } }); }
     { const W = WIN[c === H ? 0 : 1], offs = [...off], LN = xiLanes(xi); for (const o of xi) W.set(o.p.id, { p: o.p, slot: o.slot, ln: LN.get(o), f: 0, t: offMin.get(o.p.id) || 90 });
       subs.forEach((q, i) => { const o = xi.find(x => x.p.id === offs[i]); W.set(q.id, { p: q, slot: o ? o.slot : q.pos, ln: o ? LN.get(o) : "C", f: offAt[i], t: 90, for: offs[i] }); }); }
     if (REP && !fr) (REP.bn ||= [[], []])[c === H ? 0 : 1] = benchFor(c, xi).map(p => p.id);
@@ -613,6 +622,7 @@ function playMatch(h, a, neutral, fr, kind) {
     for (const [i, p] of subs.entries()) { tire(p, .35, fr); if (fr) continue; p.s.min = (p.s.min || 0) + 90 - (offAt[i] || 70); if (!p.tot[0] && !p.s.app) p.debut = G.year; addStat(p, 0); p.s.sub = (p.s.sub || 0) + 1; subTrack(p); if (p.club >= 0) { const b = scOf(p).by[p.club]; b[3] = (b[3] || 0) + 1; } if (R() < .4) injuryCheck(p, pq); }
   }
   if (!fr && !kind) for (const [xi, conceded] of [[xh, ag], [xa, hg]]) { const gk = xi.find(o => o.slot === "GK"); if (gk && !conceded) lsOf(gk.p).cs++; }  // a league clean sheet for the keeper
+  if (REP) REP.cards = CARDS.map(k => [k.m, k.side, k.p.id, k.red ? (k.red === "straight" ? "R" : "2Y") : "Y"]);  /* (1.2.560) after the substitutions */
   if (!fr) applyCards(CARDS, [H, A]);
   let MS = null; if (!fr) try { MS = matchStats(WIN, GL, [lh, la], [hg, ag], CARDS, [clubStyle(H), clubStyle(A)], !!REP, MD); } catch (e) { console.error("matchStats", e); }
   if (REP && MS) REP.ms = MS;
