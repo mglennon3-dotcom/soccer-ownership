@@ -614,3 +614,4 @@ html.modal-open,html.modal-open body{overflow:hidden}  /* (1.2.328) the page und
 .forum{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .fpost{border-top:1px solid var(--line);padding-top:6px}
 .fpu{color:var(--accent-ink)}
+.chip.cap{border:1px solid var(--accent);color:var(--accent-ink);background:transparent}
