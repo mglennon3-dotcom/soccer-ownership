@@ -511,8 +511,8 @@ const fitBar = p => { const f = Math.round(p.fit ?? 100); return `<span class="f
 const fitTxt = p => { const f = Math.round(p.fit ?? 100); return `<span class="small ${f < 70 ? "bad" : f < 85 ? "warn" : "muted"}">${f}%</span>`; };
 function pgTactics() {
   const tab = SUB.tactics || "shape";
-  const tabs = `<div class="chips" style="margin-bottom:14px">${[["shape", "Team"], ["depth", "Depth chart"], ["youth", "Youth minutes"], ["retrain", "Retrains"]].map(([k, l]) => `<button data-act="sub" data-k="tactics" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
-  return tabs + (tab === "depth" ? depthChart() : tab === "retrain" ? (SUB.rtview === "type" ? restyleList() : retrainList()) : tab === "youth" ? youthMinutes() : tacticsShape());
+  const tabs = `<div class="chips" style="margin-bottom:14px">${[["shape", "Team"], ["depth", "Depth chart"], ["capt", "Captains"], ["youth", "Youth minutes"], ["retrain", "Retrains"]].map(([k, l]) => `<button data-act="sub" data-k="tactics" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
+  return tabs + (tab === "depth" ? depthChart() : tab === "capt" ? captainsPage() : tab === "retrain" ? (SUB.rtview === "type" ? restyleList() : retrainList()) : tab === "youth" ? youthMinutes() : tacticsShape());
 }
 /* Suggested youth to give minutes: players under 20 who aren't in the first eleven, with a potential (your staff's
    estimate) at or above the average of your squad's. Playing time speeds their development. */
@@ -1271,4 +1271,19 @@ function forumHTML(x) {
       <div class="row" style="margin-top:6px"><button class="btn sm" data-act="msgseen" data-id="${x.id}">${(x.qs || []).every(q => q.a != null) ? "Dismiss" : "Leave the rest unanswered"}</button></div></div>`; }
   return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small ${x.cls || ""}">${escR(x.body || "")}</p><div class="forum">${(x.posts || []).map(p => `<div class="fpost"><div class="row between" style="gap:8px;flex-wrap:nowrap"><b class="small fpu">${esc(p.u)}</b><span class="small muted" style="white-space:nowrap">👍 ${p.l.toLocaleString("en-GB")}</span></div><div class="small">${esc(p.t)}</div></div>`).join("")}</div>
     <div class="row" style="margin-top:6px"><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
+}
+/* (1.2.557) picking the captain and vice-captain */
+function captainsPage() {
+  const c = my(), { cap, vice, autoC, autoV } = captains(c), M = staffOf("manager"), F = formState(), xi = pickXI(c), L = captOnPitch(c, xi);
+  const read = p => { const [w, cls] = leadWord(leadRead(p)); return `<span class="small ${cls}">${w}</span>`; };
+  const who = (p, role, auto) => p ? `<div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span class="small"><b>${role}</b><br><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>, ${p.age} · ${read(p)}${auto ? ' <span class="muted">(the manager\'s choice)</span>' : ""}</span>${auto ? "" : `<button class="btn sm" data-act="captset" data-id="${p.id}" data-r="${role === "Captain" ? "autoc" : "autov"}">Let the manager pick</button>`}</div>` : `<p class="small muted">${role}: nobody yet.</p>`;
+  const st = F.k === "slump" ? `<p class="small warn">The side is in a bad run. ${L ? `${esc(L.p.name)} leads them on the pitch${L.vice ? " (as vice-captain)" : ""}: a good captain rallies the players now, and a poor one makes it worse.` : "Neither captain is playing: nobody's there to rally them."}</p>`
+    : F.k === "run" ? `<p class="small good">${F.n} wins in a row. ${L ? `${esc(L.p.name)} leads them on the pitch: a good captain keeps it going, and a poor one lets it go to their heads.` : "Neither captain is playing."}</p>` : `<p class="small muted">Captains matter most in a bad run, or on a winning run.</p>`;
+  const rows = captPool(c).sort((a, b) => leadRead(b) - leadRead(a) || b.ovr - a.ovr).map(p => `<div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap">
+      <span class="small"><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>, ${p.age} ${rb(r20(p.ovr))}${cap && cap.id === p.id ? ' <span class="chip">C</span>' : vice && vice.id === p.id ? ' <span class="chip">VC</span>' : ""}<br>${read(p)}</span>
+      <span class="row" style="gap:6px;flex-wrap:nowrap">${cap && cap.id === p.id && !autoC ? "" : `<button class="btn sm" data-act="captset" data-id="${p.id}" data-r="c">Captain</button>`}${vice && vice.id === p.id && !autoV ? "" : `<button class="btn sm" data-act="captset" data-id="${p.id}" data-r="v">Vice</button>`}</span></div>`).join("");
+  return `<section class="card"><div class="card-h"><h2>Captains</h2></div>
+    <p class="small">The captain leads the side when he plays, and the vice-captain when he doesn't. Leadership is hidden: this is ${M ? esc(M.name) + "'s" : "the caretaker's"} read of each player${M ? "" : ", and it's only a guess"}. A manager who's better with people reads them better.</p>
+    ${who(cap, "Captain", autoC)}${who(vice, "Vice-captain", autoV)}${st}</section>
+    <section class="card" style="margin-top:14px"><div class="card-h"><h2>The squad</h2><span class="small muted">best leaders first, as the manager sees them</span></div>${rows}</section>`;
 }

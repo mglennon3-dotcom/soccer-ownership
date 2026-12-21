@@ -850,3 +850,44 @@ function forumAnswer(m, qi, ai) {
   moodHit(c, a[1] * .6 * (typeof fanCare === "function" ? fanCare(c) : 1)); if (a[2] && G.sTrust) trustRel(a[2]);
   if (a[3]) { const FP = G.forumP && G.forumP.y === G.year ? G.forumP : (G.forumP = { y: G.year, k: [] }); FP.k.push(a[3]); }
 }
+
+/* (1.2.557) Captains. Every player has a hidden leadership (1-20), a little better with age. You pick a captain and a
+   vice-captain (or leave it to the manager); the one on the pitch leads the side. A good captain rallies the players in
+   a slump and keeps a winning run going; a poor one makes a slump worse and lets a run go to their heads.
+   The manager gives his read of each player's leadership: the better his man-management, the truer it is. */
+const leadBase = p => p.lead ??= Math.max(1, Math.min(20, ri(1, 7) + ri(0, 7) + ri(0, 6)));
+const leadOf = p => clamp(leadBase(p) + clamp((p.age - 21) * .3, -1, 3), 1, 20);
+function leadRead(p) { const M = mgr(), mot = (M.at && M.at.mot) || 40, k = `${p.id}|${mgrKey(staffOf("manager")) || "ct"}`;
+  let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) | 0; const u = ((h >>> 0) % 1000) / 1000 - .5;
+  return clamp(leadOf(p) + u * (100 - mot) / 12, 1, 20); }
+const leadWord = v => v >= 15 ? ["A born leader", "good"] : v >= 12 ? ["A good leader", "good"] : v >= 9 ? ["Leads by example", ""] : v >= 6 ? ["Quiet", "muted"] : ["Not a leader", "bad"];
+const captPool = c => c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.from === c.id));
+function captains(c = my()) { const K = c.capt ||= {}, ok = id => id != null && c.squad.includes(id) && P(id) && !P(id).acad && !(P(id).loan && P(id).loan.from === c.id);
+  if (K.c != null && !ok(K.c)) delete K.c; if (K.v != null && (!ok(K.v) || K.v === K.c)) delete K.v;
+  const auto = captPool(c).sort((a, b) => leadRead(b) - leadRead(a));
+  const cap = K.c != null ? P(K.c) : auto[0] || null, vice = K.v != null ? P(K.v) : auto.find(p => p !== cap) || null;
+  return { cap, vice, autoC: K.c == null, autoV: K.v == null }; }
+function setCaptain(id, role) { const c = my(), K = c.capt ||= {}, p = P(id); if (!p || !c.squad.includes(id)) return;
+  if (role === "c") { if (K.v === id) K.v = K.c; K.c = id; news(`${p.name} is the new club captain.`); }
+  else if (role === "v") { if (K.c === id) K.c = K.v; K.v = id; news(`${p.name} is the new vice-captain.`); }
+  else if (role === "autoc") delete K.c; else if (role === "autov") delete K.v;
+  if (K.c == null) delete K.c; if (K.v == null) delete K.v; }
+/* the side's form: a slump (no win in four, two or more defeats, or three defeats in a row) or a winning run (three wins in a row) */
+function formState() { const R0 = (G.myRes || []).filter(r => r.comp && r.comp !== "F"), L4 = R0.slice(-4), L3 = R0.slice(-3);
+  if (L3.length === 3 && L3.every(r => r.res === "W")) return { k: "run", n: (() => { let n = 0; for (let i = R0.length - 1; i >= 0 && R0[i].res === "W"; i--) n++; return n; })() };
+  if ((L4.length === 4 && !L4.some(r => r.res === "W") && L4.filter(r => r.res === "L").length >= 2) || (L3.length === 3 && L3.every(r => r.res === "L"))) return { k: "slump" };
+  return { k: "" }; }
+/* who leads the side today: the captain if he plays, or the vice-captain */
+function captOnPitch(c, xi) { const ids = new Set(xi.map(o => o.p.id)), { cap, vice } = captains(c);
+  return cap && ids.has(cap.id) ? { p: cap, vice: false } : vice && ids.has(vice.id) ? { p: vice, vice: true } : null; }
+function captEdge(c, xi) {
+  if (!isMine(c)) return 0; const F = formState(); if (!F.k) return 0;
+  const L = captOnPitch(c, xi); if (!L) return F.k === "slump" ? -.2 : 0;  // no leader on the pitch
+  const k = clamp((leadOf(L.p) - 10) / 8, -1, 1) * (L.vice ? .8 : 1), e = F.k === "slump" ? (k > 0 ? k * 1.0 : k * .5) : (k > 0 ? k * .6 : k * .4);
+  const key = `${G.year}:${F.k}:${(G.myRes || []).length}`, N = G.captN ||= {};
+  if (N.k !== F.k || N.y !== G.year || N.at < (G.myRes || []).length - 6) { G.captN = { k: F.k, y: G.year, at: (G.myRes || []).length };
+    const nm = L.p.name, f = nm.split(" ")[0];
+    if (F.k === "slump") news(k >= .4 ? `🫡 ${nm}${L.vice ? ", leading the side as vice-captain," : ""} calls a players-only meeting after the bad run. The dressing room comes out fighting.` : k > 0 ? `${nm} tries to lift the players after the bad run.` : `The bad run is getting to the players, and ${f} isn't the one to turn it round: heads are down.`, k >= .4 || k <= -.3);
+    else news(k >= .4 ? `🫡 ${nm} keeps the dressing room's feet on the ground: ${F.n} wins in a row, and nobody's getting carried away.` : k > 0 ? `${F.n} wins in a row: ${f} keeps the players focused.` : `${F.n} wins in a row, and the players are starting to believe their own press. ${f} isn't reining them in.`, k >= .4 || k <= -.3); }
+  return e;
+}

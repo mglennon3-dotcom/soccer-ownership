@@ -1364,6 +1364,7 @@ const ACT = {
     c.budget.transfer += f.transfer; c.budget.wages += f.wages; news(`You raise ${budgetFitText(f)} to make room for ${p.name}.`);
     if (also) suggest(p, loan); else setHold(p, loan); { const x = sugg().find(y => y.id === p.id); if (x) x.raised = true; } playerModal(p.id); render(); saveGame(); },
   decl: el => { const p = P(+el.dataset.id); if (!p) return; if (el.dataset.v === "off") delete p.decl; else p.decl = { y: G.year, loan: el.dataset.v === "loan", wk: absWeek() }; if (document.querySelector(".modal")) playerModal(p.id); render(); saveGame(); },
+  captset: el => { setCaptain(+el.dataset.id, el.dataset.r); render(); saveGame(); },  /* (1.2.557) */
   forumq: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); forumAnswer(m, +el.dataset.q, +el.dataset.a); render(); saveGame(); },  /* (1.2.556) */
   formtalk: el => { const id = +el.dataset.id; formTalk(id, el.dataset.how); if (document.querySelector(".modal")) { MODAL_KEEP = true; playerModal(id); } render(); saveGame(); },
   suggest: el => { const p = P(+el.dataset.id); suggest(p, !!el.dataset.loan); if (document.querySelector(".modal")) playerModal(p.id); render(); saveGame(); },
