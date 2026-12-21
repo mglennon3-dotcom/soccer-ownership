@@ -106,7 +106,9 @@ function pickQuestion(c) {
   if (G.phase === "season" && G.week >= 15 && pos && pos > n - 3) qs.push({ key: "pressDrop", q: "Can you stay up?", body: `${ord(pos)} of ${n} with ${SEASON_WEEKS - G.week} weeks to go.`, opts: ["We'll survive, no question", "Whatever happens, we stay together", "No comment"] });
   if (G.phase === "season" && G.week >= 15 && pos && pos <= 2 && c.tier === 1) qs.push({ key: "pressTitle", q: "Are you title favourites now?", body: `${ord(pos)} in the Premier Division.`, opts: ["We expect to win it", "Plenty of football left", "No comment"] });
   if (inEurope(c) && G.week >= 4 && G.week <= 30) qs.push({ key: "pressEurope", q: "How far can you go in Europe?", opts: ["All the way", "We'll enjoy every game", "The league comes first", "No comment"] });
-  if ((JAN.includes(G.week) || G.week < 2)) qs.push({ key: "pressSign", q: "Will you strengthen the squad this window?", opts: ["Yes: the money is there", "We're happy with what we have", "No comment"] });
+  /* (1.2.562) academy-only: no questions about signing other clubs' players; the window questions are about your own graduates */
+  if ((JAN.includes(G.week) || G.week < 2)) qs.push(G.acadOnly ? { key: "pressSign", q: "Will you bring any of your old academy players home this window?", opts: ["If the right one wants to come home", "We back the lads we have", "No comment"] }
+    : { key: "pressSign", q: "Will you strengthen the squad this window?", opts: ["Yes: the money is there", "We're happy with what we have", "No comment"] });
   const kid = c.squad.map(P).filter(p => p.age <= 21 && !p.acad && (p.s.app || 0) >= 5).sort((a, b) => b.pot - a.pot)[0];
   // A youngster who's already among the best in the side gets a different question: can you keep him?
   if (kid && r20(kid.ovr) >= teamAvg20(c) + 1) qs.push({ key: "pressKidStar", q: `${kid.name} is ${kid.age} and already one of the best in the league. Can you keep him?`, body: `Rated ${r20(kid.ovr)}, ${kid.s.app} games this season. The big clubs are said to be watching.`,
@@ -121,12 +123,14 @@ function pickQuestion(c) {
   const nf = typeof nextFixture === "function" ? nextFixture() : null, opp = nf ? CL(nf.h === c.id ? nf.a : nf.h) : null;
   if (opp && nf.w === G.week && isDerby(c, opp)) qs.push({ key: "pressDerby", q: `It's ${opp.name} this weekend. What's your message to the fans?`, opts: ["We owe them a win", "We respect them, but we'll be ready", "It's three points like any other", "No comment"], data: { opp: opp.id } });
   // (1.2.110) Your side's level worked out once (it was being worked out again for every player in the game: a long freeze).
-  const ta = teamAvg20(c), target = Object.values(G.players).find(p => p.club >= 0 && p.club !== c.id && p.age <= 27 && r20(p.ovr) >= ta + 2 && R() < .002 && (!CL(p.club).gone || CL(p.club).abroad) && willJoin(p, c));
-  if (target && (windowOpen() || G.week >= JAN[0] - 3)) qs.push({ key: "pressLink", q: `Reports link you with ${target.name} of ${CL(target.club).name}. Any truth in it?`, opts: ["We admire him, and we're ambitious", "I don't talk about other clubs' players", "No comment"], data: { pid: target.id } });
+  const ta = teamAvg20(c), target = G.acadOnly ? (R() < .25 ? pick(Object.values(G.players).filter(p => acadBack(p) && p.club >= 0 && p.age <= 31 && r20(p.ovr) >= ta && (!CL(p.club).gone || CL(p.club).abroad))) || null : null)
+    : Object.values(G.players).find(p => p.club >= 0 && p.club !== c.id && p.age <= 27 && r20(p.ovr) >= ta + 2 && R() < .002 && (!CL(p.club).gone || CL(p.club).abroad) && willJoin(p, c));
+  if (target && (windowOpen() || G.week >= JAN[0] - 3)) qs.push(G.acadOnly ? { key: "pressLink", q: `Reports say ${target.name}, who came through your academy, wants to come home from ${CL(target.club).name}. Any truth in it?`, opts: ["He's one of ours: the door's always open", "I don't talk about other clubs' players", "No comment"], data: { pid: target.id } }
+    : { key: "pressLink", q: `Reports link you with ${target.name} of ${CL(target.club).name}. Any truth in it?`, opts: ["We admire him, and we're ambitious", "I don't talk about other clubs' players", "No comment"], data: { pid: target.id } });
   const want = c.squad.map(P).find(p => p.req || p.unsettled >= 3);
   if (want) qs.push({ key: "pressWant", q: `${want.name} wants to leave. Will you let him go?`, opts: ["Nobody leaves on the cheap", "We'll sit down with him and talk", "If the right offer comes, yes", "No comment"], data: { pid: want.id } });
   const inj = c.squad.map(P).filter(p => p.inj && !p.acad).length;
-  if (inj >= 5) qs.push({ key: "pressInj", q: `You've got ${inj} players injured. Is the squad deep enough?`, opts: ["We'll add cover", "We have the players to cope", "No comment"] });
+  if (inj >= 5) qs.push({ key: "pressInj", q: `You've got ${inj} players injured. Is the squad deep enough?`, opts: [G.acadOnly ? "The academy lads will step up" : "We'll add cover", "We have the players to cope", "No comment"] });
   const last = (G.myRes || []).slice(-1)[0];
   if (last && last.w >= G.week - 1 && last.res === "L" && last.ga - last.gf <= 1) qs.push({ key: "pressRef", q: `Your manager was furious with the referee. Do you back ${pr(mgr(), "him")}?`, opts: ["The decisions cost us the game", "We'll be writing to the league", "We move on: no excuses", "No comment"] });
   if (c.mood < 30) qs.push({ key: "pressProtest", q: "Supporters protested outside the ground. What's your response?", opts: ["I hear them, and I'll put it right", "I'll meet the trust this week", "The plan won't change", "No comment"] });
@@ -137,7 +141,7 @@ function pickQuestion(c) {
   const cupRun = Object.values(G.cups || {}).some(K => K.win == null && (K.alive || []).includes(c.id) && K.round >= 3);
   if (cupRun) qs.push({ key: "pressCup", q: "Is the cup run a distraction from the league?", opts: ["We want to win it", "We'll take it game by game", "The league comes first", "No comment"] });
   if (R() < .3) qs.push({ key: "pressSell", q: "There are rumours you're looking to sell the club. True?", opts: ["The club is not for sale", "I'm here for the long run", "I'd always listen to the right offer", "No comment"] });
-  if (c.fac.acad.lvl >= 4) qs.push({ key: "pressAcad", q: "What's the long-term plan for the academy?", opts: ["Our own players are the future", "A mix of our own and the best we can sign", "The first team comes first", "No comment"] });
+  if (c.fac.acad.lvl >= 4) qs.push({ key: "pressAcad", q: "What's the long-term plan for the academy?", opts: ["Our own players are the future", G.acadOnly ? "Our own, and our old boys coming home" : "A mix of our own and the best we can sign", "The first team comes first", "No comment"] });
   // Vary them: nothing asked again within about twenty weeks (the five-year question once a season).
   const seen = G.pressSeen ||= {}, now = G.year * 100 + G.week, fresh = qs.filter(q => !seen[q.key] || now - seen[q.key] >= (q.key === "pressAmb" ? 100 : 20));
   const q = fresh.length ? pick(fresh) : null; if (q) seen[q.key] = now; return q;
@@ -190,7 +194,7 @@ DECIDE.recAsk = (m, i) => { const p = G.players[m.data.pid], s = staffOf("recrui
 DECIDE.pressDrop = (m, i) => { if (i === 0) { moodHit(my(), 2); G.hype = (G.hype || 0) + 1; } if (i === 1) { moodHit(my(), 1); trust("manager", 2, null, "Your public backing"); } };
 DECIDE.pressTitle = (m, i) => { if (i === 0) { bumpMedia(4); moodHit(my(), 3); G.hype = (G.hype || 0) + 1; } };
 DECIDE.pressEurope = (m, i) => { if (i === 0) { bumpMedia(3); moodHit(my(), 2); } else if (i === 1) moodHit(my(), 1); else if (i === 2) { moodHit(my(), -1); trust("manager", 1, null, "Your public backing"); } };
-DECIDE.pressSign = (m, i) => { if (i === 0) { moodHit(my(), 3); G.hype = (G.hype || 0) + 1; } if (i === 1) moodHit(my(), -2); };
+DECIDE.pressSign = (m, i) => { if (G.acadOnly) { if (i === 0) moodHit(my(), 1.5); else if (i === 1) { moodHit(my(), 1); trust("youth", 2, null, "Backing the academy lads in public"); } return; } if (i === 0) { moodHit(my(), 3); G.hype = (G.hype || 0) + 1; } if (i === 1) moodHit(my(), -2); };
 DECIDE.pressKid = (m, i) => { const p = G.players[m.data.pid]; if (!p) return; if (i === 0) { bumpMedia(2); moodHit(my(), 2); if (R() < .25) { p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = "the press attention after you talked him up"; } } else if (i === 1) trust("manager", 1, null, "Your public backing"); else if (i === 2) trust("youth", 2, null, "Protecting a youngster in public"); };
 // The young star: keep him (he hears it; a raise may follow), look after him (calms him), or open the door to offers.
 DECIDE.pressKidStar = (m, i) => { const p = G.players[m.data.pid]; if (!p) return;
