@@ -602,7 +602,7 @@ function playMatch(h, a, neutral, fr, kind) {
     const { off, on: subs } = subsFor(c, xi);
     const offAt = [...off].map(() => ri(55, 80)).sort((a, b) => a - b), offMin = new Map([...off].map((id, i) => [id, offAt[i]]));
     { const W = WIN[c === H ? 0 : 1], offs = [...off], LN = xiLanes(xi); for (const o of xi) W.set(o.p.id, { p: o.p, slot: o.slot, ln: LN.get(o), f: 0, t: offMin.get(o.p.id) || 90 });
-      subs.forEach((q, i) => { const o = xi.find(x => x.p.id === offs[i]); W.set(q.id, { p: q, slot: o ? o.slot : q.pos, ln: o ? LN.get(o) : "C", f: offAt[i], t: 90 }); }); }
+      subs.forEach((q, i) => { const o = xi.find(x => x.p.id === offs[i]); W.set(q.id, { p: q, slot: o ? o.slot : q.pos, ln: o ? LN.get(o) : "C", f: offAt[i], t: 90, for: offs[i] }); }); }
     if (REP && !fr) (REP.bn ||= [[], []])[c === H ? 0 : 1] = benchFor(c, xi).map(p => p.id);
     if (REP) { const side = c === H ? 0 : 1; [...off].forEach((id, i) => { if (subs[i]) REP.sub[side].push([offAt[i], id, subs[i].id]); }); for (const q of subs) if (!inj0.has(q.id)) inj0.set(q.id, q.inj || 0); }
     const ragged = (pz === PSIZE.wide && clubStyle(c) === "press" ? 1.25 : 1) * (STYLE_TIRE[clubStyle(c)] || 1);
@@ -621,7 +621,7 @@ function playMatch(h, a, neutral, fr, kind) {
   if (REP) { REP.xg = [r1(lh), r1(la)];
     for (const [id, i0] of inj0) { const q = G.players[id]; if (q && (q.inj || 0) > i0) REP.inj.push([xh.some(o => o.p === q) || (REP.sub[0].some(x => x[2] === id)) ? 0 : 1, id, q.inj]); } }
   /* (1.2.558) who's on the pitch at the final whistle (not substituted, not sent off): the only ones who can take a penalty in a shootout */
-  const sentOff = new Set(CARDS.filter(k => k.red).map(k => k.p.id)), end = WIN.map(W => [...W.values()].filter(o => o.t >= 90 && !sentOff.has(o.p.id)).map(o => [o.p.id, o.slot === "GK"]));
+  const redAt = new Map(CARDS.filter(k => k.red).map(k => [k.p.id, k.m])), end = WIN.map(W => [...W.values()].filter(o => o.t >= 90 && !redAt.has(o.p.id) && !(o.for != null && redAt.has(o.for) && redAt.get(o.for) < o.f)).map(o => [o.p.id, o.slot === "GK"]));  /* a player sent off can't be replaced */
   return { h, a, hg, ag, ev, end, fit: [fh, fa], xg: [r1(lh), r1(la)], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e, rep: REP };
 }
 /* ---------- (1.2.338) Match stats and ratings, after Touchline Manager's engine ----------
