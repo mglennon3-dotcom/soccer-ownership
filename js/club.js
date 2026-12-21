@@ -1278,6 +1278,7 @@ function roadKm(a, b) {
 }
 function awayHelpWeek() {
   const c = my(), nf = nextFixture(); if (!nf || nf.a !== c.id || nf.w > G.week + 1 || G.awayAsk === G.year * 100 + nf.w) return;
+  if (runinOn() || raceOf(c)) return;  /* (1.2.554) the run-in card already asks about away travel */
   // Only for genuinely long trips (about 250 km or more by road, or abroad), now and then, and not more than once in eight weeks.
   const opp = CL(nf.h), km = roadKm(c, opp); if ((km < 250 && !opp.abroad) || R() > .35 || (G.awayAskW != null && G.awayAskY === G.year && nf.w - G.awayAskW < 8)) return;
   G.awayAsk = G.year * 100 + nf.w; G.awayAskW = nf.w; G.awayAskY = G.year;
