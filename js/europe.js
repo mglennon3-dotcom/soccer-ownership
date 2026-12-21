@@ -392,7 +392,7 @@ function secondLeg(K, D, RD, t, round) {
     if (t.h === G.club || t.a === G.club) { const m = G.myRes[G.myRes.length - 1]; if (m && m.label && m.label.includes("second leg")) { const meH = t.h === G.club;
       m.gf += meH ? eH : eA; m.ga += meH ? eA : eH; m.aet = true; m.res = m.gf > m.ga ? "W" : m.gf < m.ga ? "L" : "D"; } }
   }
-  if (hs === as) { const s = shootout(t.h, t.a); t.pens = s.ps; t.w = s.w; } else t.w = hs > as ? t.h : t.a;
+  if (hs === as) { const s = shootout(t.h, t.a, r.end && [r.end[1], r.end[0]]); t.pens = s.ps; t.w = s.w; } else t.w = hs > as ? t.h : t.a;
   const out = t.w === t.h ? t.a : t.h, how = `${t.et ? ", after extra time" : ""}`;
   if (t.a === G.club) [hs, as] = [as, hs];  // the news reads from your side
   if (t.w === G.club) { earn("prize", D.rounds[Math.min(round + 1, D.rounds.length - 1)]); moodHit(my(), 4); news(`${my().name} are through to the ${D.name} ${CONT_KO[round + 1].n.toLowerCase()} (${hs}–${as} on aggregate${how}${t.pens ? `, won ${penStr(t, G.club)} on penalties` : ""}).`, true); }

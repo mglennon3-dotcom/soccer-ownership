@@ -620,7 +620,9 @@ function playMatch(h, a, neutral, fr, kind) {
   MATCH_ST = null;
   if (REP) { REP.xg = [r1(lh), r1(la)];
     for (const [id, i0] of inj0) { const q = G.players[id]; if (q && (q.inj || 0) > i0) REP.inj.push([xh.some(o => o.p === q) || (REP.sub[0].some(x => x[2] === id)) ? 0 : 1, id, q.inj]); } }
-  return { h, a, hg, ag, ev, fit: [fh, fa], xg: [r1(lh), r1(la)], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e, rep: REP };
+  /* (1.2.558) who's on the pitch at the final whistle (not substituted, not sent off): the only ones who can take a penalty in a shootout */
+  const sentOff = new Set(CARDS.filter(k => k.red).map(k => k.p.id)), end = WIN.map(W => [...W.values()].filter(o => o.t >= 90 && !sentOff.has(o.p.id)).map(o => [o.p.id, o.slot === "GK"]));
+  return { h, a, hg, ag, ev, end, fit: [fh, fa], xg: [r1(lh), r1(la)], plan: [plH.switched ? plH.st : null, plA.switched ? plA.st : null], edge: MATCH_EDGE.e, rep: REP };
 }
 /* ---------- (1.2.338) Match stats and ratings, after Touchline Manager's engine ----------
    The score is decided above; this plays out the chances behind it. Each side's shots come from its expected goals

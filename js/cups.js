@@ -72,12 +72,18 @@ const penStr = (t, id) => Array.isArray(t.pens) ? (t.h === id ? `${t.pens[0]}–
 /* A penalty shootout: five kicks each, then sudden death. Each kick goes in about three times in four, a little more
    for a side whose best five takers finish and keep their nerve well, a little less against a good keeper. Returns the
    winner and the score [home side's kicks scored, away side's]. */
-function shootout(h, a) {
-  const side = id => { const c = CL(id), sq = c.squad.map(P).filter(p => p && avail(p) && !p.acad);
-    const takers = sq.filter(p => p.pos !== "GK").sort((x, y) => ((y.at.fin || 50) + (y.at.cmp || 50)) - ((x.at.fin || 50) + (x.at.cmp || 50))).slice(0, 5);
-    const gk = sq.filter(p => p.pos === "GK").sort((x, y) => y.ovr - x.ovr)[0];
-    return { kick: takers.length ? avg(takers.map(p => ((p.at.fin || 50) + (p.at.cmp || 50)) / 2)) : 50, keep: gk ? ((gk.at.ss || 50) + (gk.at.cmp || 50)) / 2 : 40 }; };
-  const H = side(h), A = side(a), pr = (k, g) => clamp(.75 + (k - 60) * .0012 - (g - 60) * .0012, .65, .85);
+function shootout(h, a, end) {
+  /* (1.2.558) only the players on the pitch at the final whistle take them (from the match, when it's known); the
+     side's leader on the pitch (your captain, or the vice-captain) steadies the takers' nerves, or doesn't */
+  const side = (id, E) => { const c = CL(id); let sq, gk;
+    if (E && E.length) { sq = E.filter(([, g]) => !g).map(([q]) => P(q)).filter(Boolean); gk = E.filter(([, g]) => g).map(([q]) => P(q)).filter(Boolean)[0]; }
+    else { const all = c.squad.map(P).filter(p => p && avail(p) && !p.acad); sq = all.filter(p => p.pos !== "GK"); gk = all.filter(p => p.pos === "GK").sort((x, y) => y.ovr - x.ovr)[0]; }
+    const takers = sq.sort((x, y) => ((y.at.fin || 50) + (y.at.cmp || 50)) - ((x.at.fin || 50) + (x.at.cmp || 50))).slice(0, 5);
+    let lead = 0; if (E && E.length && typeof leadOf === "function") { const on = [...sq, gk].filter(Boolean), ids = new Set(on.map(p => p.id));
+      const L = isMine(c) ? (() => { const K = captains(c); return K.cap && ids.has(K.cap.id) ? K.cap : K.vice && ids.has(K.vice.id) ? K.vice : null; })() : on.sort((x, y) => leadOf(y) - leadOf(x))[0];
+      if (L) lead = (leadOf(L) - 10) * 1.2; }
+    return { kick: (takers.length ? avg(takers.map(p => ((p.at.fin || 50) + (p.at.cmp || 50)) / 2)) : 50) + lead, keep: gk ? ((gk.at.ss || 50) + (gk.at.cmp || 50)) / 2 : 40 }; };
+  const H = side(h, end && end[0]), A = side(a, end && end[1]), pr = (k, g) => clamp(.75 + (k - 60) * .0012 - (g - 60) * .0012, .65, .85);
   const ph = pr(H.kick, A.keep), pa = pr(A.kick, H.keep); let sh = 0, sa = 0;
   for (let i = 0; i < 5; i++) { if (R() < ph) sh++; if (sh > sa + (5 - i)) break; if (R() < pa) sa++; if (sa > sh + (4 - i)) break; }
   for (let i = 0; sh === sa && i < 30; i++) { const x = R() < ph, y = R() < pa; sh += x; sa += y; }
@@ -88,7 +94,7 @@ function playKO(h, a, neutral, comp, label) {
   MATCH_CT = CUP_DEF[comp] ? "C" : typeof CONT !== "undefined" && CONT[comp] ? "E" : "L";
   // The lesser cup games: the League Cup and National Trophy, and the National Cup before the quarter-finals.
   MATCH_LESSER = !!CUP_DEF[comp] && (comp !== "NC" || !/quarter|semi|final/i.test(label || "")); const r = playMatch(h, a, neutral, false, CUP_DEF[comp] && !/final/i.test(label || "") ? "cup" : "big"); MATCH_CT = "L"; MATCH_LESSER = false; let w = r.hg > r.ag ? h : r.ag > r.hg ? a : null; r.pens = false;
-  if (w == null) { const s = shootout(h, a); w = s.w; r.pens = s.ps; }
+  if (w == null) { const s = shootout(h, a, r.end); w = s.w; r.pens = s.ps; }
   if (h === G.club || a === G.club) {
     const c = my(), home = h === G.club, gf = home ? r.hg : r.ag, ga = home ? r.ag : r.hg, opp = CL(home ? a : h);
     let crowd = null;
