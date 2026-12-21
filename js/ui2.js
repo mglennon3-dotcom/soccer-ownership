@@ -1263,6 +1263,12 @@ function fireworksNext() {
 }
 /* (1.2.555) the fan forum's pre-season thread */
 function forumHTML(x) {
+  if (x.qa) { const fx = v => v >= 1.5 ? ["The fans love that", "good"] : v > 0 ? ["The fans like that", "good"] : v <= -1.5 ? ["The fans hate that", "bad"] : v < 0 ? ["That doesn't go down well", "bad"] : ["The fans shrug", "muted"];
+    return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p><div class="forum">${(x.qs || []).map((q, qi) => { const a = q.a != null ? q.ans[q.a] : null, f = a && fx(a[1]);
+      return `<div class="fpost"><div class="row between" style="gap:8px;flex-wrap:nowrap"><b class="small fpu">${esc(q.u)}</b><span class="small muted" style="white-space:nowrap">👍 ${q.l.toLocaleString("en-GB")}</span></div><div class="small">${esc(q.q)}</div>
+        ${a ? `<div class="small" style="margin-top:4px"><b>You:</b> “${esc(a[0])}”${a[3] ? ' <span class="muted">(a promise: the fans will remember)</span>' : ""} <span class="${f[1]}">${f[0]}.</span></div>`
+          : `<div class="row" style="gap:6px;margin-top:6px">${q.ans.map((o, ai) => `<button class="btn sm" data-act="forumq" data-id="${x.id}" data-q="${qi}" data-a="${ai}">${esc(o[0])}</button>`).join("")}</div>`}</div>`; }).join("")}</div>
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-act="msgseen" data-id="${x.id}">${(x.qs || []).every(q => q.a != null) ? "Dismiss" : "Leave the rest unanswered"}</button></div></div>`; }
   return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small ${x.cls || ""}">${escR(x.body || "")}</p><div class="forum">${(x.posts || []).map(p => `<div class="fpost"><div class="row between" style="gap:8px;flex-wrap:nowrap"><b class="small fpu">${esc(p.u)}</b><span class="small muted" style="white-space:nowrap">👍 ${p.l.toLocaleString("en-GB")}</span></div><div class="small">${esc(p.t)}</div></div>`).join("")}</div>
     <div class="row" style="margin-top:6px"><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
 }
