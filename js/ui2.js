@@ -1232,3 +1232,37 @@ function storylinesHTML() {
     + sec("Turmoil", "administrations, bans and sackings", S.turmoil, 8);
   return body || `<section class="card"><p class="muted">No storylines yet: give it a few seasons.</p></section>`;
 }
+
+/* (1.2.555) Fireworks over the page for a trophy or promotion: tap to close, or they fade by themselves. */
+function fireworksNext() {
+  if (document.querySelector(".fw") || !G || !(G.fwQ || []).length) return;
+  const x = G.fwQ.shift(); if (!G.fwQ.length) delete G.fwQ;
+  const el = document.createElement("div"); el.className = "fw"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", x.t);
+  el.innerHTML = `<canvas></canvas><div class="fw-b"><div class="fw-i">🏆</div><div class="fw-t">${esc(x.t)}</div><div class="fw-s">${esc(x.s || "")}</div><div class="fw-h">Tap to carry on</div></div>`;
+  document.body.appendChild(el);
+  const cv = el.querySelector("canvas"), g = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  const size = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }; size();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, COLS = ["#f1b52e", "#ff5a5a", "#5ad1ff", "#7dff8a", "#ffffff", "#c77dff", "#ff9f40"];
+  const rockets = [], sparks = []; let t0 = performance.now(), last = t0, next = 0, raf = 0, shut = false;
+  const close = () => { if (shut) return; shut = true; cancelAnimationFrame(raf); el.classList.add("out"); setTimeout(() => { el.remove(); fireworksNext(); }, 350); };
+  el.addEventListener("click", close); addEventListener("resize", size, { once: true });
+  const launch = () => rockets.push({ x: cv.width * (.15 + Math.random() * .7), y: cv.height, vx: (Math.random() - .5) * 1.5 * dpr, vy: -(9 + Math.random() * 4) * dpr * Math.sqrt(cv.height / (800 * dpr)), c: COLS[Math.floor(Math.random() * COLS.length)], fuse: .6 + Math.random() * .5 });
+  const burst = r => { const n = 60 + Math.floor(Math.random() * 40), c2 = Math.random() < .4 ? COLS[Math.floor(Math.random() * COLS.length)] : r.c;
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = (1.5 + Math.random() * 4) * dpr; sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: i % 3 ? r.c : c2 }); } };
+  const frame = now => { const dt = Math.min(.05, (now - last) / 1000), el2 = (now - t0) / 1000; last = now;
+    g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = "lighter";
+    if (el2 < 5.5 && now >= next) { launch(); if (Math.random() < .4) launch(); next = now + 250 + Math.random() * 450; }
+    for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.x += r.vx; r.y += r.vy; r.vy += .12 * dpr; r.fuse -= dt;
+      g.fillStyle = r.c; g.fillRect(r.x - dpr, r.y - dpr, 2.5 * dpr, 2.5 * dpr); if (r.fuse <= 0 || r.vy >= 0) { burst(r); rockets.splice(i, 1); } }
+    for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vx *= .985; s.vy = s.vy * .985 + .06 * dpr; s.life -= dt * .7;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; } g.globalAlpha = Math.max(0, s.life); g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, 1.6 * dpr, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    if (el2 > 8 && !sparks.length) return close();
+    raf = requestAnimationFrame(frame); };
+  if (still) setTimeout(close, 6000); else raf = requestAnimationFrame(frame);
+}
+/* (1.2.555) the fan forum's pre-season thread */
+function forumHTML(x) {
+  return `<div class="decision"><div><b>${escR(x.title)}</b></div><p class="small ${x.cls || ""}">${escR(x.body || "")}</p><div class="forum">${(x.posts || []).map(p => `<div class="fpost"><div class="row between" style="gap:8px;flex-wrap:nowrap"><b class="small fpu">${esc(p.u)}</b><span class="small muted" style="white-space:nowrap">👍 ${p.l.toLocaleString("en-GB")}</span></div><div class="small">${esc(p.t)}</div></div>`).join("")}</div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;
+}

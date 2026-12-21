@@ -278,6 +278,7 @@ function render() {
   /* (1.2.548) a run-in timeline opens at this week's game */
   for (const t of document.querySelectorAll(".runin")) { const n = t.querySelector(".now") || t.lastElementChild; if (n) t.scrollLeft = Math.max(0, n.offsetLeft - t.offsetLeft - 8); }
   const nav2 = document.querySelector("nav.tabs"); if (nav2) nav2.scrollLeft = NAV_X;
+  if ((G.fwQ || []).length) setTimeout(fireworksNext, 300);  /* (1.2.555) */
   freezeCols();
   if (typeof floatHead === "function") floatHead(true);
   // (1.2.113) If the page got shorter (building work hides the stands list, say), land on a real position: iPhones
@@ -453,7 +454,7 @@ const fitText = f => f >= .35 ? `<span class="good">great</span>` : f >= .1 ? `<
 const posHead = p => p ? `<span class="pos">${p.pos}</span> ` : "";
 /* (1.2.490) The big reports (season review, development report, season preview) stay near the top of the inbox, after
    anything to decide, until dismissed or about ten weeks old: the summer's flood of news used to push them out of sight. */
-const REPORT_T = new Set(["review", "devReport", "preview", "lgReview"]);
+const REPORT_T = new Set(["review", "devReport", "preview", "lgReview", "forum"]);
 function inboxCard(urgent) {
   sweepBids();
   // Decisions first, then recent news items.
@@ -478,6 +479,7 @@ function inboxCard(urgent) {
       return `<div class="decision"><div><b>${posHead(x.who && x.who.pid != null && G.players[x.who.pid])}${escR(x.title)}</b></div><p class="small">${escR(x.body || "")}</p>${rows}${(x.praiseSay || []).map(t => `<p class="small good">${esc(t)}</p>`).join("")}<div class="row" style="margin-top:6px">${x.who && x.who.pid != null && G.players[x.who.pid] ? `<button class="btn sm" data-act="player" data-id="${x.who.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`; }
     if (x.type === "devReport") return devReportHTML(x);
     if (x.type === "preview") return previewHTML(x);
+    if (x.type === "forum") return forumHTML(x);
     if (x.type === "lgReview") return lgReviewHTML(x);
     if (x.type === "objectives" && !x.rows) oldObjRows(x);  // a report written before reports were laid out
     return `<div class="decision"><div><b>${posHead(x.pid && G.players[x.pid])}${escR(x.dm ? dmTitle(x) : x.title)}</b></div>${x.dm ? dmHTML(x) : x.rows ? msgRows(x) : `<p class="small">${escR(x.body || "")}</p>`}${x.acadNew && G.players[x.pid] && G.players[x.pid].club === G.club ? myPlayerLine(G.players[x.pid]) : ""}<div class="row" style="margin-top:6px">${x.recap && x.my === G.year && (G.myRes || [])[x.mrep] ? `<button class="btn sm" data-act="matchrep" data-i="${x.mrep}">Match report</button>` : ""}${x.go ? `<button class="btn sm" data-act="page" data-p="${x.go}"${x.goSk ? ` data-sk="${x.goSk}" data-sv="${x.goSv}"` : ""}>${esc(x.goL || "Go")}</button>` : ""}${/should move up your depth chart/.test(x.title || "") && !x.dm ? /* (1.2.517) a button to each position it names */ Object.keys(G.depth || {}).filter(r => (x.body || "").includes(roleName(r) + ":")).map(r => `<button class="btn sm" data-act="depthgo" data-role="${r}">${esc(roleName(r))} depth chart</button>`).join("") : ""}${/^Long-term injury/.test(x.title || "") ? `<button class="btn sm" data-act="page" data-p="tactics" data-sk="tactics" data-sv="depth">Depth chart</button>` : ""}${x.pid && G.players[x.pid] ? `<button class="btn sm" data-act="player" data-id="${x.pid}">View</button>` : ""}<button class="btn sm" data-act="msgseen" data-id="${x.id}">Dismiss</button></div></div>`;

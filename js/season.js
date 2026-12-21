@@ -152,6 +152,7 @@ function summerWeek() {
   friendlyWeek();
   marketWeek(); eliteCap();
   G.week++;
+  try { forumWeek(); } catch (e) { console.error("forum", e); }  /* (1.2.555) */
   if (G.sumOnce === G.year && G.week === 1) { G.sumOnce = 0; try { summerStories(true, 1); } catch (e) { console.error("summer stories", e); } }  // (1.2.220) the one-off: week 2 of pre-season
   if (G.sumRrY === G.year && G.week === 2) { G.sumRrY = 0; try { summerReroll(2); } catch (e) { console.error("summer reroll", e); } }
   if (G.sumDue === G.year && G.week === 1) { G.sumDue = 0; try { summerStories(false, 1); } catch (e) { console.error("summer stories", e); } }
@@ -308,7 +309,7 @@ function playoffWeek() {
   if (G.week === 0) { for (const [k, x] of Object.entries(G.po)) x.final = x.semis.map(([h, a]) => koMatch(h, a, false, k)); G.week = 1; return; }
   for (const [k, x] of Object.entries(G.po)) {
     x.win = koMatch(x.final[0], x.final[1], true, k);
-    if (x.win === G.club) (G.paradeX ||= []).push(`${LEAGUES[k].name} play-off final`);  // (1.2.414) a celebration card for it too
+    if (x.win === G.club) { (G.paradeX ||= []).push(`${LEAGUES[k].name} play-off final`); fwAdd("Promoted!", `${my().name} win the ${LEAGUES[k].name} play-off final`); }  // (1.2.414) a celebration card for it too
     if (x.final.includes(G.club)) news(x.win === G.club ? `Play-off winners! ${my().name} win the ${LEAGUES[k].name} play-off final.` : `Heartbreak: ${my().name} lose the ${LEAGUES[k].name} play-off final.`, true);
   }
   endSeason();
@@ -414,7 +415,7 @@ function endSeason() {
   const moves = [], mine = my(), report = { y: G.year };
   for (const k of LG_KEYS) {
     const L = LEAGUES[k], t = table(k), ids = t.map(r => r.id);
-    const champ = CL(ids[0]); champ.trophies.push([G.year, L.name]); seasonAwards(k);
+    const champ = CL(ids[0]); champ.trophies.push([G.year, L.name]); seasonAwards(k); if (ids[0] === G.club) fwAdd("Champions!", `${champ.name} win the ${L.name}${L.tier > 1 ? ", and they're going up" : ""}`);
     if (isMine(champ) && L.name === TIER_NAME[1]) acadMilestone(TIER_NAME[1]);
     for (const p of accSquad(champ, 10)) accAdd(p, "title", `${L.name} champions ${seasonLabel(G.year)}`);
     if (L.tier === 1) titleRivals(ids);
@@ -442,6 +443,7 @@ function endSeason() {
   { const tm = tvMerit(mine.tier, pos, size); if (tm) { earn("tv", tm); news(`TV merit payment for finishing ${ord(pos)}: ${money(tm)}.`, true); report.tvm = tm; } }
   const wentUp = moves.some(([id, to]) => id === G.club && to && to !== "OUT");
   const wentDown = moves.some(([id, to]) => id === G.club && to === null);
+  if (wentUp && report.pos !== 1 && !(G.po[report.lg] && G.po[report.lg].win === G.club)) fwAdd("Promoted!", `${mine.name} finish ${ord(pos)} and go up`);  /* (1.2.555) */
   if (wentUp) { const b = sum(mine.deals, d => d.bonus); if (b) { earn("spons", b); news(`Sponsors pay ${money(b)} in promotion bonuses.`); } }
   judgeObjectives({ ...report, up: wentUp, po: G.po[report.lg] && G.po[report.lg].semis.flat().includes(G.club) });
   seasonTax(mine);

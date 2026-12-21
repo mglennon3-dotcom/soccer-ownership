@@ -601,3 +601,16 @@ html.modal-open,html.modal-open body{overflow:hidden}  /* (1.2.328) the page und
 .runin .rti-o{font-weight:600;line-height:1.25;font-size:14px}
 .runin .rti.now{border:2px solid var(--accent);padding:7px 9px}
 .runin .rti.res-W{border-left:4px solid var(--win)}.runin .rti.res-L{border-left:4px solid var(--loss)}.runin .rti.res-D{border-left:4px solid var(--draw)}
+/* (1.2.555) fireworks and the fan forum */
+.fw{position:fixed;inset:0;z-index:9999;background:rgba(4,8,6,.9);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .35s}
+.fw.out{opacity:0}
+.fw canvas{position:absolute;inset:0;width:100%;height:100%}
+.fw-b{position:relative;text-align:center;color:#fff;padding:0 24px;max-width:520px;pointer-events:none}
+.fw-i{font-size:64px;line-height:1}
+.fw-t{font-family:var(--f-display);font-size:44px;font-weight:800;letter-spacing:.02em;color:#f1b52e;margin-top:8px;text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.fw-s{font-size:18px;margin-top:6px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.fw-h{font-size:13px;opacity:.7;margin-top:22px}
+@media (prefers-reduced-motion:no-preference){.fw-b{animation:fwin .6s cubic-bezier(.2,1.4,.4,1)}@keyframes fwin{from{transform:scale(.6);opacity:0}}}
+.forum{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.fpost{border-top:1px solid var(--line);padding-top:6px}
+.fpu{color:var(--accent-ink)}

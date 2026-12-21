@@ -57,7 +57,7 @@ function cupWeek(w) {
     }
     K.alive = K.alive.filter(id => !out.has(id)); K.round++;
     if (K.alive.length === 1) {
-      K.win = K.alive[0]; K.ties = null; const c = CL(K.win); c.trophies.push([G.year, D.name]);
+      K.win = K.alive[0]; K.ties = null; const c = CL(K.win); c.trophies.push([G.year, D.name]); if (K.win === G.club) fwAdd(`${D.name} winners!`, `${c.name} win the ${D.name}`);
       // (1.2.454) The biggest side they beat on the way, for the Special seasons card.
       { const beat = K.log.filter(x => x.w === c.id).map(x => CL(x.h === c.id ? x.a : x.h)).filter(Boolean).sort((a, b) => a.tier - b.tier)[0];
         if (beat) (c.cupBeat ||= []).push({ y: G.year, cup: D.name, tier: c.tier, name: beat.name, bt: beat.tier }); if (c.cupBeat && c.cupBeat.length > 30) c.cupBeat.shift(); } for (const p of accSquad(c, 5)) accAdd(p, "cup", `${D.name} winner ${seasonLabel(G.year)}`);

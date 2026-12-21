@@ -782,3 +782,69 @@ function cupWatchWeek() {
   addChoice("watch", `The ${f.name} final against ${opp.name}: a watch party back home?`, `Not everyone can get to the final. Do you want to put it on the big screens${smallClub(c) ? ", at the ground or down the pub" : " at the ground"}?`,
     [...opts.map(o => o[0]), "No watch party"], { price, crowd, sc, ks, pc: pubCost(c), opp: opp.id, tips: opts, final: f.name }, ks.length);
 }
+
+/* (1.2.555) Fireworks: a trophy or promotion for my club queues a celebration, shown over the next page drawn. */
+function fwAdd(t, s) { if (G.club == null) return; (G.fwQ ||= []).push({ t, s }); }
+
+/* (1.2.555) The fan forum: one pre-season thread a summer, the supporters talking about last season, the summer's
+   comings and goings, ticket prices, the manager, the owner and the season ahead. */
+function forumUser(c) { const t = (c.town || c.name.split(" ")[0]).replace(/[^A-Za-z]/g, ""), s = c.short || t.slice(0, 4), y = ri(58, 99);
+  return pick([`${t}Til${ri(1, 99) < 50 ? "IDie" : y}`, `Exiled_${t}`, `OldStand${ri(70, 99)}`, `${s}_Ultra`, `${t}Lad${y}`, `SeasonTicket${ri(2, 41)}yrs`, `${s}Mum${ri(1, 9)}`, `TerraceTalk_${s}`, `${t}Born`, `ProperFan${y}`,
+    `ArmchairGaffer`, `PieAndBovril`, `${s}Away${ri(1, 99)}`, `Block${pick("ABCDEFGH")}Row${ri(1, 30)}`, `Grandad_${t}`, `${t}Exile${y}`, `NoFoxGiven${ri(1, 9)}`, `TheGaffersCat`]); }
+function forumWeek() {
+  const c = my(); if (!c || G.phase !== "summer" || G.week !== 5 || G.forumY === G.year) return; G.forumY = G.year;
+  const h = G.history[0] && G.history[0].y === G.year - 1 ? G.history[0] : null, L = LEAGUES[c.lg], P0 = [], used = new Set();
+  const say = (t, tone = 0) => P0.push({ t, tone });
+  const m = c.mood ?? 50, mg = staffOf("manager"), mgN = mg ? mg.name.split(" ").pop() : "";
+  /* last season */
+  if (h) {
+    if (h.pos === 1) say(pick([`Champions. Read it again. CHAMPIONS. Still not sobered up.`, `Top of the league. I've framed the final table.`, `Champions! My kids will be sick of hearing about last season by the time they're forty.`]), 2);
+    else if (h.up) say(pick([`Still not over last season. Promoted! Never thought I'd see it.`, `Promotion. I cried. My wife cried. The dog was confused.`, `Up we go. Best season I can remember.`]), 2);
+    else if (h.down) say(pick([`Relegated. Remind me why I renewed my season ticket?`, `Last season was a disgrace. The players should be refunding us.`, `Down we go. At least the away trips will be shorter.`]), -2);
+    else if (h.po) say(pick([`That play-off still hurts. Next year.`, `So close last season. The play-offs were cruel.`]), 0);
+    else if (h.size && h.pos <= Math.ceil(h.size / 3)) say(pick([`Finished ${ord(h.pos)} last season. Not bad, but we should be pushing on.`, `${ord(h.pos)} last year. A good platform. Build on it.`]), 1);
+    else if (h.size && h.pos > h.size * .66) say(pick([`${ord(h.pos)} last season. Not good enough. Not good enough at all.`, `Too close to the bottom last year. Can't go through that again.`]), -1);
+    else say(pick([`${ord(h.pos)} last season. Mid-table. Again. Wake me up when something happens.`, `Another season of mid-table. At least nobody's heart gave out.`]), 0);
+    const won = (h.cups || []).filter(x => /winners/.test(x)); if (won.length) say(`Still can't believe we won the ${won[0].replace(": winners", "")}. Days like that are why you support a club like this.`, 2);
+    if (h.top) { const p = Object.values(G.players).find(q => q.name === h.top && (q.club === c.id || q.yAcad === c.id || (q.hist || []).some(x => x[1] === c.short)));
+      if (p && p.club === c.id) say(pick([`${h.top} was player of the season for me. Keep him at all costs.`, `If anyone bids for ${h.top}, the owner should hang up the phone.`]), 1);
+      else if (p) say(`Losing ${h.top}, our top scorer, is going to hurt. Who scores the goals now?`, -1); }
+  }
+  /* the summer's comings and goings */
+  const ws = (G.tlog || []).filter(x => x.y === G.year && x.ph === "summer");
+  const out = ws.filter(x => x.kind === "out" && c.squad.indexOf(x.id) < 0 && G.players[x.id] && G.players[x.id].club !== c.id).sort((a, b) => b.r - a.r),
+    inn = ws.filter(x => x.kind === "in" && c.squad.includes(x.id)).sort((a, b) => b.r - a.r);
+  if (out[0]) { const x = out[0]; used.add(x.id);
+    say(x.fee ? pick([`Can't believe we let ${x.name} go for ${money(x.fee)}. That's daylight robbery.`, `${money(x.fee)} for ${x.name}? Decent money. Spend it wisely.`, `Gutted ${x.name} has gone to ${x.club}. Good luck to him, I suppose.`])
+      : pick([`${x.name} gone for nothing. How does that happen?`, `${x.name} walked out on a free. Should have been tied down years ago.`]), x.fee ? 0 : -1); }
+  if (out.length >= 4) say(`${out.length} players out of the door this summer. Does anyone actually know who's playing?`, -1);
+  if (inn[0]) { const x = inn[0]; say(G.acadOnly ? pick([`${x.name} back home where he belongs. One of our own.`, `Great to have ${x.name} back. Came through the academy, knows the club.`])
+      : pick([`${x.name} looks a good bit of business. Watched some clips: he can play.`, `Not sure about ${x.name}. Time will tell.`, `${x.name}! Didn't see that coming. Get in.`]), 1); }
+  else if (G.acadOnly) say(pick([`Another summer, no signings. "Trust the academy", they say. I do, but still.`, `Academy only. Love it. Our kids, our club.`, `Watched the under-18s last week. If even two of them make it, we'll be fine.`]), 0);
+  else if (!out.length) say(pick([`Quiet summer. Too quiet. Is the owner asleep?`, `Nobody in, nobody out. Either it's a masterplan or nobody's in the office.`]), -1);
+  { const kids = c.squad.map(P).filter(p => p && p.acad && !used.has(p.id)).sort((a, b) => (b.pot || 0) - (a.pot || 0));
+    if (kids[0] && R() < .7) say(pick([`Hearing good things about ${kids[0].name} in the academy. Remember the name.`, `My neighbour's lad trains with ${kids[0].name}. Says he's the real deal.`]), 1); }
+  /* tickets */
+  { const r = c.prices.ticket / ticketRef(c);
+    if (r > 1.2) say(pick([`${money(c.prices.ticket)} for a ticket? In the ${L.name}? Have a word.`, `Tickets cost too much this year. Some of us have mortgages.`]), -2);
+    else if (r < .88) say(pick([`Fair play to the owner: tickets are cheap this year. Bring a mate.`, `Cheapest ticket in the league, I reckon. Good to see.`]), 1); }
+  /* the manager */
+  if (mg) { if (h && h.down) say(pick([`${mgN} out. Simple as that.`, `Give ${mgN} until October. If nothing's changed, that's it.`]), -2);
+    else if (h && (h.up || h.pos === 1)) say(pick([`In ${mgN} we trust.`, `Build a statue of ${mgN}. A small one. For now.`]), 2);
+    else say(pick([`Still not sure about ${mgN}. Big season for him.`, `${mgN} has done alright. Give him some time.`, `Anyone else think ${mgN} plays too many kids? Or is that just me.`]), 0); }
+  /* the owner, by the mood */
+  say(m >= 70 ? pick([`Best owner we've had in my lifetime. Not even close.`, `The owner actually answers emails. Unheard of.`]) : m >= 45 ? pick([`The owner's alright. Wish we'd hear from them a bit more.`, `Owner seems sound. Not throwing money around, which is fine by me.`])
+    : pick([`The owner needs to put their hand in their pocket or sell up.`, `Owner out? Too soon? No, not too soon.`]), m >= 70 ? 1 : m >= 45 ? 0 : -2);
+  /* the season ahead */
+  if (h && h.up) say(pick([`Survival is all that matters in the ${L.name}. Anything else is a bonus.`, `${L.name} football! Can't wait for the away days.`]), 1);
+  else if (h && h.down) say(pick([`We should walk the ${L.name}. Anything less than going straight back up is a failure.`, `Bounce back or bust.`]), 0);
+  else say(pick([`Prediction for this season: ${ord(ri(1, Math.max(3, Math.round((table(c.lg) || []).length / 2 || 8))))}. You heard it here first.`, `Top half. That's all I ask.`, `This is our year. (I say this every year.)`]), 0);
+  /* the odd one */
+  say(pick([`Anyone know if the pies are still ${money(4)}? Asking for a friend.`, `The new away kit is a crime. Who signed that off?`, `Who's driving to the first away game? I'll chip in for petrol.`, `Took my lad to his first friendly last week. He's hooked. Sorry, son.`,
+    `Has anyone fixed the leak above the ${pick(["main stand", "home end", "toilets", "tea bar"])} yet?`, `Reminder that the season-ticket queue starts at 7 on Saturday. Bring a flask.`]), 0);
+  const scale = Math.max(1, Math.sqrt((c.fans || 500) / 400));
+  const posts = shuffle(P0.slice(1)).slice(0, 7); posts.unshift(P0[0]);
+  const us = new Set(); for (const p of posts) { let u = forumUser(c); for (let k = 0; k < 9 && us.has(u); k++) u = forumUser(c); us.add(u); p.u = u; p.l = Math.round(ri(2, 40) * scale * (p.tone >= 2 || p.tone <= -2 ? 1.8 : 1)); }
+  const tone = posts.reduce((s, p) => s + p.tone, 0) / posts.length + (m - 50) / 40, [word, cls] = tone >= .7 ? ["buzzing", "good"] : tone >= .15 ? ["hopeful", "good"] : tone > -.4 ? ["mixed", ""] : tone > -.9 ? ["restless", "bad"] : ["angry", "bad"];
+  addMsg({ type: "forum", title: `The fan forum: pre-season thread, ${seasonLabel(G.year)}`, body: `The mood on the ${c.short || c.name} forum: ${word}.`, cls, posts });
+}
