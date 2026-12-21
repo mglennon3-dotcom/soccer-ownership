@@ -615,3 +615,8 @@ html.modal-open,html.modal-open body{overflow:hidden}  /* (1.2.328) the page und
 .fpost{border-top:1px solid var(--line);padding-top:6px}
 .fpu{color:var(--accent-ink)}
 .chip.cap{border:1px solid var(--accent);color:var(--accent-ink);background:transparent}
+/* (1.2.563) the unavailable or unsettled list, one row a player */
+.outlist{display:flex;flex-direction:column}
+.outrow{padding:8px 0;border-top:1px solid var(--line)}
+.outrow:first-child{border-top:0;padding-top:2px}
+.outrow .small.muted{margin-top:3px;line-height:1.35}
