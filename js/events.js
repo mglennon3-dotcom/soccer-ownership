@@ -807,6 +807,15 @@ function forumWeek() {
       if (!(G.tlog || []).some(x => x.kind === "out" && x.id === p.id && x.y === FP.y)) { moodHit(c, 1.5); notes.push(`You said ${p.name} was going nowhere, and he's still here.`); }
       else { moodHit(c, -3); notes.push(`You promised ${p.name} would stay. He's gone.`);
         ask(`You told us ${p.name} was going nowhere. Then he went. What happened?`, [["It was out of my hands, I'm sorry", 1, 1], ["The deal was right for the club", -.5, 0], ["No comment", -2, -2]], -2); } }
+    if (k.t === "ysc") { if ((c.budget.acad || 0) > k.b * 1.04) { moodHit(c, 1.5); notes.push(`You promised more money for youth scouting, and the academy budget went up.`); }
+      else { moodHit(c, -2.5); notes.push(`You promised more money for youth scouting. The academy budget hasn't moved.`); G.__acadQ = 1;
+        ask(`You promised more money for youth scouting last year. What happened?`, [["It's coming this year, I promise", 1, 0, { t: "ysc", b: c.budget.acad || 0 }], ["Money's tight, I'm sorry", .5, 1], ["No comment", -2, -2]], -2); } }
+    if (k.t === "acad") { const F = c.fac.acad; if (F.lvl > k.lvl || F.build) { moodHit(c, 1.5); notes.push(`You promised to invest in the academy, and you did.`); }
+      else { moodHit(c, -2.5); notes.push(`You promised to invest in the academy. Nothing happened.`); G.__acadQ = 1;
+        ask(`You promised us a better academy last year. Where is it?`, [["It's coming this year, I promise", 1, 0, { t: "acad", lvl: F.lvl }], ["Money's tight, I'm sorry", .5, 1], ["No comment", -2, -2]], -2); } }
+    if (k.t === "back") { const p = G.players[k.pid]; if (!p) continue;
+      if (p.club === c.id) { moodHit(c, 2); notes.push(`You said you'd try to bring ${p.name} home, and he's back.`); }
+      else notes.push(`You said you'd try to bring ${p.name} home. He's still away${p.club >= 0 && CL(p.club) ? ` at ${CL(p.club).name}` : ""}.`); }
     if (k.t === "price") { if (c.prices.ticket <= k.p * 1.001) { moodHit(c, 1.5); notes.push(`You kept ticket prices down, as you promised.`); }
       else { moodHit(c, -2.5); notes.push(`You promised ticket prices wouldn't go up. They have.`);
         ask(`You promised us ticket prices wouldn't go up. They have. Explain.`, [["I'll put them back down", 1, 2], ["Costs went up, I had no choice", -.5, 0], ["No comment", -2, -2]], -2); } }
@@ -831,14 +840,24 @@ function forumWeek() {
       r > 1.15 ? [["I'll look at it, and they won't go up again, I promise", 1.5, 2, { t: "price", p: c.prices.ticket }], ["They're fair for what you get", -1.5, -1], ["We need the money", -1, 0]]
         : [["They won't go up, I promise", 2, 2, { t: "price", p: c.prices.ticket }], ["They may have to", -1, 0], ["We'll see", 0, 0]], r > 1.15 ? -1 : 0); }
   /* signings */
-  if (G.acadOnly) ask(`Are we ever going to sign anyone from outside?`, [["Never. Our kids, our club", 1.5, 1], ["Only our own who want to come home", .5, 1], ["Never say never", -1, -1]], 0);
-  else ask(`Will you back ${mgN || "the manager"} in the transfer market?`, [["The money's there for the right players", 1.5, 0], ["Within reason", .5, 1], ["We have to live within our means", 0, 1]], 0);
+  const aq0 = Q.length; const brokeA = G.__acadQ; delete G.__acadQ;
+  if (G.acadOnly) {  /* (1.2.562) academy-only: questions about the academy and the lads who came through it and left, not signings */
+    { const y = staffOf("youth"), rv = G.clubs.find(x => !x.gone && !x.abroad && !isMine(x) && x.region === c.region && x.tier <= c.tier + 1) || null;
+      if (!brokeA) ask(`Are our scouts finding the best kids? ${rv ? `I heard ${rv.name} picked up a lad from round here last month.` : "There's talent all over the country."}`,
+        [["I'll put more money into youth scouting, I promise", 2, 1, { t: "ysc", b: c.budget.acad || 0 }], [y ? `I trust ${y.name.split(" ").pop()} and his scouts` : "We'll hire a youth manager who can find them", .5, 0], [y && y.focus === "wide" ? "We look nationally and abroad already" : "Local lads first, always", .5, 1]], 0); }
+    const gone = Object.values(G.players).filter(p => acadBack(p) && p.age <= 33).sort((a, b) => b.ovr - a.ovr)[0];
+    if (gone) ask(`Any chance of bringing ${gone.name} back home? He's one of ours${gone.club >= 0 && CL(gone.club) ? ` and he's doing well at ${CL(gone.club).name}` : ""}.`, [["I'll try to bring him home", 1.5, 1, { t: "back", pid: gone.id }], ["He's moved on, and so have we", -.5, 0], ["Never say never", .5, 0]], 0);
+    const kid = c.squad.map(P).filter(p => p && p.acad).sort((a, b) => (b.pot || 0) - (a.pot || 0))[0];
+    if (kid) ask(`Everyone's talking about ${kid.name} in the academy. Is he the real deal?`, [["He'll be a star", 1.5, 0], ["Let's not put pressure on him", .5, 1], ["Too early to say", 0, 0]], 0);
+  } else ask(`Will you back ${mgN || "the manager"} in the transfer market?`, [["The money's there for the right players", 1.5, 0], ["Within reason", .5, 1], ["We have to live within our means", 0, 1]], 0);
+  if (G.acadOnly) for (const x of Q.slice(aq0)) x.aca = 1;
   /* the manager */
   if (mg) ask(h && h.down ? `Is ${mgN} the right person to take us back up?` : `Is ${mgN}'s job safe?`, [["He has my full backing", 1, 0], ["He has to improve", 0, 1], ["No comment", -1, -1]], h && h.down ? -1 : 0);
   /* the fun one */
   ask(pick([`Will you come and stand with us at an away game this season?`, `Will you come for a pint with the supporters before a home game?`, `Can we have the old badge back on the away kit?`]),
     [["Count me in", 1.5, 3], ["Maybe once", .5, 1], ["I'll be in the directors' box", -.5, -1]], 1);
-  const first = Q.filter(x => x.tone <= -2), rest = shuffle(Q.filter(x => x.tone > -2)), qs = [...first, ...rest].slice(0, 4);
+  { const A = Q.filter(x => x.aca); if (A.length) pick(A).must = 1; }  /* academy-only: always one question about the academy */
+  const first = Q.filter(x => x.tone <= -2 || x.must), rest = shuffle(Q.filter(x => x.tone > -2 && !x.must)), qs = [...first, ...rest].slice(0, 4);
   const scale = Math.max(1, Math.sqrt((c.fans || 500) / 400)), us = new Set();
   for (const x of qs) { let u = forumUser(c); for (let k = 0; k < 9 && us.has(u); k++) u = forumUser(c); us.add(u); x.u = u; x.l = Math.round(ri(4, 40) * scale * (x.tone <= -2 ? 2 : 1)); }
   const [word, cls] = m >= 70 ? ["buzzing", "good"] : m >= 55 ? ["hopeful", "good"] : m >= 42 ? ["mixed", ""] : m >= 28 ? ["restless", "bad"] : ["angry", "bad"];
