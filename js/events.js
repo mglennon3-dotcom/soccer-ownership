@@ -635,9 +635,67 @@ DECIDE.runin = (m, i) => { const c = my(), d = m.data, k = (d.ks || [])[i]; if (
   if (k === "pack") { c.cash -= d.f; book("gate", -d.f); moodHit(c, 1); G.runin.picks[d.key] = { k, edge: .8 }; news(`Cheap tickets for ${opp.name} at home: the ground should be packed (${money(d.f)} in lost gate money).`, true); return; }
   const p = d.plans[k]; spend("travel", p.cost); moodHit(c, k === "big" ? 2 : 1); G.runin.picks[d.key] = { k, edge: p.edge, n: p.n };
   news(`${k === "big" ? "Free coaches and tickets" : "Half-price coaches"} for the trip to ${opp.name}: about ${p.n.toLocaleString("en-GB")} supporters will travel (${money(p.cost)}).`, true); };
+/* (1.2.553) The same for the play-offs and the finals (domestic cups and Europe): a card before each one. A play-off
+   semi-final is home or away, as in the run-in; a final is at a neutral ground, where you can fill your end (free coaches
+   and tickets for the whole allocation) or help with the coaches. */
+const bigOn = () => G.bigG && G.bigG.y === G.year;
+const bigKey = (ct, w, h, a) => `${ct}:${w}:${h}:${a}`;
+function neutralPlans(c, opp) {
+  const venue = Math.min(40000, Math.round((c.fans + opp.fans) * .8)), alloc = Math.max(20, Math.min(Math.round(venue / 2), Math.round(c.fans * 1.2))), base = Math.round(alloc * .55), mid = Math.round(base + (alloc - base) * .5);
+  const fare = Math.max(10, Math.round(14 * 1.8)), tk = Math.round(ticketRef(c) * 1.5);
+  return { base, big: { n: alloc, cost: Math.round(alloc * (fare + tk) / 100) * 100, edge: 1.2 }, coach: { n: mid, cost: Math.round(mid * fare * .5 / 100) * 100, edge: .6 } };
+}
+// This week's big game, if any: a play-off tie, or a final.
+function bigGameNow(c) {
+  if (G.phase === "playoffs") { const mp = myPlayoff(); if (!mp || mp.stage === "out" || (mp.stage === "semi") !== (G.week === 0)) return null;
+    return { ct: "PO", h: mp.h, a: mp.a, neutral: mp.stage === "final", name: `the ${LEAGUES[mp.k].name} play-off ${mp.stage === "final" ? "final" : "semi-final"}`, comp: "PO" }; }
+  if (G.phase !== "season") return null;
+  for (const { k, K, t } of myCupTie()) if (K.name === "Final" && CUP_DEF[k].weeks[K.round] === G.week && t.w == null) return { ct: "C", h: t.h, a: t.a, neutral: true, name: `the ${CUP_DEF[k].name} final`, comp: k };
+  for (const K of Object.values(G.cont || {})) { if (!K.teams || !K.teams.includes(G.club) || K.win != null) continue; const RD = K.ko && K.ko[K.round];
+    if (!RD || CONT_KO[K.round].n !== "Final" || CONT_KO[K.round].w[0] !== G.week) continue; const t = RD.ties.find(t => t.h === G.club || t.a === G.club);
+    if (t) return { ct: "E", h: t.h, a: t.a, neutral: true, name: `the ${CONT[K.key].name} final`, comp: K.key }; }
+  return null;
+}
+function bigGameWeek() {
+  const c = my(); if (!c) return; const g = bigGameNow(c); if (!g) return;
+  if (!bigOn()) G.bigG = { y: G.year, picks: {} }; const key = bigKey(g.ct, G.week, g.h, g.a);
+  if (G.bigG.picks[key] || G.inbox.some(m => m.key === "bigGame" && !m.done)) return;
+  const home = !g.neutral && g.h === c.id, opp = CL(g.h === c.id ? g.a : g.h), base = { key, opp: opp.id, comp: g.comp, ct: g.ct };
+  if (home) { const f = packCost(c), ok = c.cash >= f;
+    addChoice("bigGame", `${cap1(g.name)}: ${opp.name} at home`, ok ? "Do you want to pack the ground for this one?" : "The club can't afford cheap tickets right now.",
+      [...(ok ? [`Cheap tickets to pack the ground (${money(f)} in lost gate money)`] : []), "Normal prices"], { ...base, ks: ok ? ["pack"] : [], f,
+        tips: ok ? [["Cheap tickets", "A full, loud ground for this game: +0.8 for your side, and the fans love it."]] : [] }, ok ? 1 : 0); return; }
+  const P0 = g.neutral ? neutralPlans(c, opp) : awayPlans(c, opp), ks = ["big", "coach"].filter(k => c.cash >= P0[k].cost);
+  const L = { big: g.neutral ? `Free coaches and tickets for your whole end: about ${P0.big.n.toLocaleString("en-GB")} fans (${money(P0.big.cost)})` : `Free coaches and tickets for a huge away following: about ${P0.big.n.toLocaleString("en-GB")} fans (${money(P0.big.cost)})`,
+    coach: `Half-price coaches: about ${P0.coach.n.toLocaleString("en-GB")} fans (${money(P0.coach.cost)})` };
+  const where = g.neutral ? "your end of the ground" : `part of ${opp.name}${opp.name.endsWith("s") ? "'" : "'s"} ground`;
+  addChoice("bigGame", `${cap1(g.name)}${g.neutral ? `: against ${opp.name}` : `: away to ${opp.name}`}`,
+    `About ${P0.base.toLocaleString("en-GB")} of your supporters would go anyway. ${ks.length ? "Do you want to send more?" : "The club can't afford to send more right now (put money in from Finances)."}`,
+    [...ks.map(k => L[k]), g.neutral ? "Just the usual following" : "Just the usual away following"], { ...base, plans: P0, ks,
+      tips: ks.map(k => [k === "big" ? (g.neutral ? "Your whole end" : "A huge away following") : "Half-price coaches", `${k === "big" ? "Fills" : "Fills more of"} ${where}: ${g.neutral ? `+${P0[k].edge} for your side` : `their home advantage down by ${P0[k].edge}`}, and the supporters love it.`]) }, ks.length);
+}
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+// The road to it, scrolled sideways: the cup run (or the last league games and the play-offs), then this game.
+function bigTimeline(d) {
+  const c = my(), plan = k => ({ big: "🚌 Huge following", coach: "🚌 Half-price coaches", pack: "🎟 Packed ground" })[k] || "";
+  const tile = (cls, top, opp, ha, mid, low) => `<div class="rti ${cls}"><div class="small muted">${top}</div><div class="rti-o"><b>${ha}</b> ${esc(CL(opp).name)}</div><div class="small">${mid}</div>${low ? `<div class="small muted">${low}</div>` : ""}</div>`;
+  const res = r => `<b class="${r.res === "W" ? "good" : r.res === "L" ? "bad" : ""}">${r.res} ${r.gf}–${r.ga}</b>${Array.isArray(r.pens) ? ` <span class="small muted">(${r.pens[0]}–${r.pens[1]} pens)</span>` : ""}`;
+  const R0 = (G.myRes || []).filter(r => d.ct === "PO" ? (r.comp === c.lg || r.comp === "PO") : r.comp === d.comp), past = d.ct === "PO" ? [...R0.filter(r => r.comp === c.lg).slice(-5), ...R0.filter(r => r.comp === "PO")] : R0;
+  const T = past.map(r => { const x = bigOn() && G.bigG.picks[bigKey(d.ct, r.w - (G.phase === "playoffs" && r.comp === "PO" ? SEASON_WEEKS : 0), r.home ? c.id : r.opp, r.home ? r.opp : c.id)];
+    return tile(`res-${r.res}`, esc(r.comp === c.lg ? `Wk ${r.w + 1}` : r.label || "Cup"), r.opp, r.neutral ? "N" : r.home ? "H" : "A", res(r), x ? plan(x.k) : ""); });
+  const g = bigGameNow(c); if (g) T.push(tile("now", `${g.neutral && g.ct !== "PO" ? "Final" : g.ct === "PO" ? (g.neutral ? "Play-off final" : "Play-off semi") : ""} · this week`, g.h === c.id ? g.a : g.h, g.neutral ? "N" : g.h === c.id ? "H" : "A", "", ""));
+  return T.length ? `<div class="runin" role="list" aria-label="The road to it">${T.join("")}</div>` : "";
+}
+DECIDE.bigGame = (m, i) => { const c = my(), d = m.data, k = (d.ks || [])[i]; if (!bigOn()) G.bigG = { y: G.year, picks: {} }; const opp = CL(d.opp);
+  if (!k) { G.bigG.picks[d.key] = { k: "none" }; return; }
+  if (k === "pack") { c.cash -= d.f; book("gate", -d.f); moodHit(c, 1); G.bigG.picks[d.key] = { k, edge: .8 }; news(`Cheap tickets for ${opp.name}: the ground should be packed (${money(d.f)} in lost gate money).`, true); return; }
+  const p = d.plans[k]; spend("travel", p.cost); moodHit(c, k === "big" ? 2 : 1); G.bigG.picks[d.key] = { k, edge: p.edge, n: p.n };
+  news(`${k === "big" ? "Free coaches and tickets" : "Half-price coaches"} for the game against ${opp.name}: about ${p.n.toLocaleString("en-GB")} supporters will go (${money(p.cost)}).`, true); };
 // The edge in a league game from your run-in plans: added to the home side's advantage (negative for a big away end).
 function runinEdge(h, a) {
-  if (!runinOn() || MATCH_CT !== "L" || G.phase !== "season" || (h !== G.club && a !== G.club)) return 0;
+  if (h !== G.club && a !== G.club) return 0;
+  if (bigOn() && (G.phase === "playoffs" || MATCH_CT === "C" || MATCH_CT === "E")) { const x = G.bigG.picks[bigKey(G.phase === "playoffs" ? "PO" : MATCH_CT, G.week, h, a)]; if (x && x.edge) return h === G.club ? x.edge : -x.edge; }
+  if (!runinOn() || MATCH_CT !== "L" || G.phase !== "season") return 0;
   const x = G.runin.picks[fixKey(G.week, h, a)]; return !x || !x.edge ? 0 : h === G.club ? x.edge : -x.edge;
 }
 // The run-in as a timeline, scrolled sideways: what's been played since it began, this game, the rest.

@@ -95,6 +95,7 @@ function advance() {
   try { storiesWeek(); } catch (e) { console.error("stories", e); }  // (1.2.439)
   try { if (G.club != null) rallyWeek(); } catch (e) { console.error("rally", e); }
   try { if (G.club != null) runinWeek(); } catch (e) { console.error("run-in", e); }  // (1.2.548)
+  try { if (G.club != null) bigGameWeek(); } catch (e) { console.error("big game", e); }  // (1.2.553)
   try { if (G.club != null) { paradeWeek(); watchPartyWeek(); cupWatchWeek(); } } catch (e) { console.error("parade/watch", e); }
   buzzWeek(c); buildWeek(c); try { landWatch(c); } catch (e) { console.error("land", e); } aiBuildWeek(); pitchWeek(c, c._home); c._home = false; fansWeek(c); weeklyAccounts(c);
   for (const o of c.offers) o.exp--;
