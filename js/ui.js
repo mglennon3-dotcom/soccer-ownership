@@ -857,7 +857,7 @@ function staffCard(role) {
   if (!s) return `<section class="card"><div class="card-h"><h2>${R0.l}</h2><span class="warn">Vacant</span></div><p class="muted" style="margin-bottom:10px">${role === "manager" ? "Picks the team, sets the tactics, develops the players. Without one, the club captain does it badly." : role === "recruit" ? "Signs and sells players within your budgets, renews contracts, and advises you on bids." : role === "med" ? "Keeps the squad fit: fewer injuries, quicker recoveries, sharper players. With no signings, every fit player counts." : "Runs the academy: the size and quality of each year's intake, and how the youngsters develop."}</p><button class="btn primary" data-act="cands" data-r="${role}">Find candidates</button></section>`;
   const ph = R0.phil[s.phil], pop = role === "manager" ? mgrPop(my()) : 0;
   return `<section class="card"><div class="card-h"><h2>${R0.l}</h2><span>${word(trustWord(s.trust))} <span class="muted small">trust ${Math.round(s.trust)}</span></span></div>
-    <p class="lead"><b>${esc(s.name)}</b> ${staffBadge(s)}<span class="muted">, ${s.age}${partTimeClub(my()) ? " · part-time" : ""}</span></p>
+    <p class="lead"><b>${esc(s.name)}</b> ${staffStar(s)} ${staffBadge(s)}<span class="muted">, ${s.age}${partTimeClub(my()) ? " · part-time" : ""}</span></p>
     <p style="margin:6px 0"><span class="chip list">${esc(ph.l)}</span> ${esc(ph.d)}</p>${role === "manager" ? `<p class="small"><b>With the players:</b> ${pop >= .6 ? '<span class="good">adored</span>' : pop >= .4 ? '<span class="good">popular</span>' : pop >= .2 ? "getting to know them" : '<span class="muted">new to them</span>'} <span class="muted">(${Math.round(pop * 100)}%)${pop >= .4 ? `: losing ${pr(s, "him")} would upset the dressing room` : ""}</span></p>` : ""}<p class="small">${word(matchWord(visionMatch(s)))}</p>${exLine(s)}<p class="small"><b>Focus:</b> ${esc(R0.focus[s.focus])}${s.form ? ` · <b>Formation:</b> ${formHTML(s.form, s.phil)}` : ""}${role === "manager" ? ` · <b>Rotation:</b> ${rotWord(s)} ${rb(s20(rotOf(s)))}` : ""}</p>
     <div style="margin:10px 0">${staffGrid(s, true)}</div>
     ${role === "manager" ? `<p class="small">${pr(s, "His")} style with this squad: ${fitText(styleFit(pickXI(my()), s.phil))}.</p>${mgrXIHTML(s)}` : ""}
@@ -872,7 +872,13 @@ function pgStaff() {
   const tabs = `<div class="chips" style="margin-bottom:14px">${TABS.map(([k, l]) => `<button data-act="sub" data-k="staff" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   if (tab !== "all") return `${tabs}<div class="grid2"><div class="stack">${staffCard(tab)}</div><div class="stack">${staffTargetsCard(tab)}</div></div>`;
   return `${tabs}<p class="small muted" style="margin-bottom:12px">The job attracts staff of about reputation ${Math.round(attraction())} (division, facilities, and your fortune). Better people will come for more money; the very best won't drop this far at all. Trust falls when you overrule them or a season goes badly; below 20 they resign.</p>
-    <div class="grid3">${staffRoles().map(staffCard).join("")}</div>`;
+    <div class="grid3">${staffRoles().map(staffCard).join("")}</div>${favStaffCard()}`;
+}
+/* (1.2.573) Staff you've starred, and where they are now. */
+function favStaffCard() {
+  const F = G.favStaff || []; if (!F.length) return `<p class="small muted" style="margin-top:12px">Tap ☆ by a name (here or on the hiring list) to follow a member of staff.</p>`;
+  return `<section class="card" style="margin-top:14px"><div class="card-h"><h2>Favourite staff</h2><span class="small muted">${F.length}</span></div>${F.map(n => { const w = staffWhere(n), i = w.s ? candidates(w.r).indexOf(w.s) : -1;
+    return `<div class="row between small" style="padding:5px 0;gap:10px;flex-wrap:nowrap"><span>${i >= 0 ? `<button class="lnk" data-act="cand" data-r="${w.r}" data-n="${i}">${esc(n)}</button>` : `<b>${esc(n)}</b>`}<br><span class="${w.k}">${esc(w.t)}</span></span><button class="lnk" data-act="sfav" data-n="${esc(n)}" style="text-decoration:none">★</button></div>`; }).join("")}</section>`;
 }
 /* What a player or coach is weighing up: each factor's weight to him (his top two starred) and how you score on it. */
 function factorBars(a, factors, who) {
@@ -958,7 +964,7 @@ function candModal(role, n) {
   const s = candidates(role)[n]; if (!s) return;
   const R0 = ROLES_STAFF[role], ph = R0.phil[s.phil], ask = staffAsk(s), no = ask == null;
   CANDS = { role, list: [s] };
-  modal(`<div class="modal-h"><div><p class="eyebrow">${R0.l} · ${s.age} · reputation ${s.rep}${partTime(s.rep) ? " · part-time" : ""}</p><h2>${esc(s.name)} ${staffBadge(s)}</h2><p class="small">${no ? `<span class="muted">${staffDropOK(s) ? "Not interested at any price" : `Won't drop to the ${TIER_NAME[my().tier]}`}</span>` : "Wants about " + pw(ask)}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
+  modal(`<div class="modal-h"><div><p class="eyebrow">${R0.l} · ${s.age} · reputation ${s.rep}${partTime(s.rep) ? " · part-time" : ""}</p><h2>${esc(s.name)} ${staffStar(s)} ${staffBadge(s)}</h2><p class="small">${no ? `<span class="muted">${staffDropOK(s) ? "Not interested at any price" : `Won't drop to the ${TIER_NAME[my().tier]}`}</span>` : "Wants about " + pw(ask)}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
     <div class="modal-b">${role === "manager" ? `<div class="chips" style="margin-bottom:12px"><button data-act="ctab" data-v="offer" aria-pressed="true">Job offer</button><button data-act="ctab" data-v="xi" aria-pressed="false">Probable XI</button></div><div id="ctab-xi" hidden>${mgrXIHTML(s, true)}</div>` : ""}<div id="ctab-offer"><p class="small"><span class="chip list">${esc(ph.l)}</span> ${esc(R0.focus[s.focus])}${s.form ? ` · ${formHTML(s.form, s.phil)}` : ""} · ${word(matchWord(visionMatch(s)))}</p>
       <p class="small muted">${esc(ph.d || "")}</p>
       ${exLine(s)}
@@ -1614,7 +1620,7 @@ function pgHist() {
     ${G.history.map(h => `<tr><td>${seasonLabel(h.y)}</td><td style="text-align:left">${G.career && G.career.length ? `<b>${esc(h.club || "")}</b> · ` : ""}${LEAGUES[h.lg].name}</td><td class="num">${ord(h.pos)}${h.up ? ' <span class="good">▲</span>' : h.down ? ' <span class="bad">▼</span>' : ""}</td><td class="num">${h.pts}</td><td class="num">${h.att.toLocaleString("en-GB")}</td><td class="num">${h.st != null ? `${h.st.toLocaleString("en-GB")}${h.stp ? `<br><span class="small muted">at ${money(h.stp)}</span>` : ""}` : "—"}</td><td class="num">${money(h.inc)}</td><td class="num">${money(h.cost)}</td><td style="text-align:left" class="small">${esc(h.mgr)}</td></tr>${(h.cups || []).length || (h.obj || []).length ? `<tr class="hist-sub"><td colspan="9"><div class="small">${(h.cups || []).length ? `<span class="muted">Cups:</span> ${h.cups.map(esc).join(" · ")}` : ""}${(h.cups || []).length && (h.obj || []).length ? "<br>" : ""}${(h.obj || []).length ? `<span class="muted">Targets:</span> ${h.obj.map(esc).join(" · ")}` : ""}</div></td></tr>` : ""}`).join("")}</tbody></table></div>` : "<p class='muted'>Your first season is under way.</p>"}</section>`,
     honours: () => `${tradCard()}<section class="card"><div class="card-h"><h3>Honours</h3></div>${c.trophies.length ? c.trophies.map(t => `<p>🏆 ${t[0]} ${esc(t[1])}</p>`).join("") : "<p class='muted'>None yet.</p>"}${(G.ycupW || []).filter(x => x[1] === c.id).map(x => `<p>🏅 ${x[0]} Youth Cup</p>`).join("")}</section>`,
     stories: () => storylinesHTML(),
-    clubhof: () => clubRecordsHTML(c) + clubHofCard(c),
+    clubhof: () => clubRecordsHTML(c) + clubHofCard(c) + staffHofCard(c),
     records: () => worldRecordsHTML(),
     grads: () => gradsHTML(c),
     hof: () => hofCard(),
@@ -1693,6 +1699,13 @@ function clubRecordsHTML(c) {
       ${board("Goals per game <span class=\"muted\">(50+ games)</span>", top(gpg, 5, o => o.apps >= 50), o => gpg(o).toFixed(2))}
       ${board("Highest peak <span class=\"muted\">(20+ games)</span>", top(o => (o.peak || 0) * 1000 + o.apps, 5, o => o.apps >= 20 && o.peak != null), o => r20(o.peak))}
     </div></section>`;
+}
+function staffHofCard(c) {
+  const cur = Object.values(c.staff).filter(Boolean).map(s => ({ ...staffRec(s, "current"), cur: true })).filter(staffHofOK), L = [...cur, ...(c.staffHof || []).slice().reverse()];
+  if (!L.length) return "";
+  return `<section class="card"><div class="card-h"><h3>Staff hall of fame</h3><span class="small muted">five seasons or a trophy</span></div>${L.map(e => { const T = {}; for (const t of e.tr) T[t[1]] = (T[t[1]] || 0) + 1;
+    return `<div class="hof ours"><b>${esc(e.name)}</b> <span class="small muted">${ROLES_STAFF[e.role] ? ROLES_STAFF[e.role].l : ""}, ${e.from}–${e.cur ? "now" : e.y}</span>${e.cur ? ' <span class="chip acad">HERE</span>' : ""}
+      <div class="small muted">${e.seasons} season${e.seasons === 1 ? "" : "s"}${e.ups ? ` · ${e.ups} promotion${e.ups > 1 ? "s" : ""}` : ""}${e.tr.length ? ` · ${Object.entries(T).map(([n, k]) => `🏆 ${esc(n)}${k > 1 ? ` ×${k}` : ""}`).join(", ")}` : ""}${e.cur ? "" : ` · ${STAFF_MOVE[e.how] ? STAFF_MOVE[e.how][0].toLowerCase() : "left"}${e.to ? ` (${esc(e.to)})` : ""}`}</div></div>`; }).join("")}</section>`;
 }
 function clubHofCard(c) {
   const listed = new Set((c.legends || []).map(l => l.name));

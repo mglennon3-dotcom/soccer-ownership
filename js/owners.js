@@ -558,7 +558,7 @@ function staffGoneMsg(s, role, x, comp) {
   addMsg({ type: "info", title: `${s.name} has left for ${x.name}`, body: `Your ${ROLES_STAFF[role].l.toLowerCase()} has joined ${x.name}. ${comp} The job is vacant: hire a replacement from the Staff page.`, go: "staff", goL: "Go to Staff" });
 }
 // (1.2.444) Your manager leaves for another club: he becomes their manager, and your players will want to beat him.
-function mgrLeft(s, role, x) { if (role !== "manager" || !x) return; mgrGone("left"); aiMgrChange(x, "left", { ...x.coach, popR: undefined, name: s.name, g: sexOf(s), age: s.age, style: s.phil || x.coach.style, form: s.form || x.coach.form, tac: Math.max(x.coach.tac, s.at.tac || 50), dev: s.at.dev || x.coach.dev, ex: { k: "left", y: G.year } }, false); }
+function mgrLeft(s, role, x) { staffLeft(s, "poached", x && x.name); if (role !== "manager" || !x) return; mgrGone("left"); aiMgrChange(x, "left", { ...x.coach, popR: undefined, name: s.name, g: sexOf(s), age: s.age, style: s.phil || x.coach.style, form: s.form || x.coach.form, tac: Math.max(x.coach.tac, s.at.tac || 50), dev: s.at.dev || x.coach.dev, ex: { k: "left", y: G.year } }, false); }
 const poachDeal = (s, offer) => Math.round(Math.max(offer || 0, s.wage * 1.3) / 1000) * 1000;
 DECIDE.poach = (m, i) => {
   const s = staffOf(m.data.role), x = CL(m.data.club); if (!s) return;

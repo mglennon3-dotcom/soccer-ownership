@@ -908,6 +908,12 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.573) one-off: a manager who left you this year or last, and isn't in a job, goes back on the hiring list */
+  if (!G.exm573 && G.club != null) { G.exm573 = true; try { const busy = new Set(G.clubs.filter(x => x && x.coach).map(x => x.coach.name)), L = (candidates("manager"), G.pools.manager.list);
+    for (const e of (G.exMgr || []).filter(e => G.year - e.y <= 1 && !busy.has(e.name) && e.age + (G.year - e.y) < 68 && !L.some(x => x.name === e.name))) {
+      const s = genStaff("manager", Math.max(attraction(), 60)); Object.assign(s, { name: e.name, g: e.g || "m", age: e.age + (G.year - e.y), emp: null, coachOf: null, left: { how: e.how, y: e.y } });
+      if (e.style) s.phil = e.style; if (e.form) s.form = e.form; if (e.tac != null) s.at.tac = e.tac; if (e.dev != null) s.at.dev = e.dev; if (e.tac != null && e.dev != null) s.at.mot = Math.round((e.tac + e.dev) / 2);
+      s.demand = Math.round(staffMarket(s) * 1.1 / 1000) * 1000; L.push(s); } } catch (e) { console.error("exm573", e); } }
   /* (1.2.568) one-off: corporate seats now have a price of their own; a game that has them keeps what they were let for */
   if (!G.corp568 && G.club != null) { G.corp568 = true; const c = my(); if (c && c.prices && c.prices.corp == null && corpSeats(c)) c.prices.corp = REF_CORP[c.tier]; }
   /* (1.2.566) one-off: a game already on its last week, with the last game away, gets its watch party offer now */
@@ -1272,6 +1278,7 @@ const ACT = {
   signseen: () => { G.newSign = []; render(); saveGame(); },
   mend: el => { staffMend(el.dataset.r, el.dataset.k); render(); saveGame(); },
   mtab: el => { MARKET_F.tab = el.dataset.k; render(); },
+  sfav: el => { const n = el.dataset.n; G.favStaff ||= []; G.favStaff = G.favStaff.includes(n) ? G.favStaff.filter(x => x !== n) : [...G.favStaff, n]; toast(G.favStaff.includes(n) ? `${n} added to your favourite staff (Staff, Overview).` : `${n} removed from your favourite staff.`); if (document.querySelector(".modal") && CANDS && CANDS.list[0] && CANDS.list[0].name === n) { const r = CANDS.role; candModal(r, candidates(r).indexOf(CANDS.list[0])); } render(); saveGame(); },
   fav: el => { const id = +el.dataset.id; G.favs ||= []; G.favs = G.favs.includes(id) ? G.favs.filter(x => x !== id) : [...G.favs, id]; if (document.querySelector(".modal") && el.closest(".modal")) playerModal(id); render(); saveGame(); },
   loanredo: el => { const p = P(+el.dataset.id), r = redoLoan(p, +$("#rshare").value / 100); LOAN_SAY = r.ok ? null : { id: p.id, t: r.t }; toast(r.t); playerModal(p.id); render(); saveGame(); },
   loanask: async el => { const p = P(+el.dataset.id), share = +($("#lshare") ? $("#lshare").value : 50) / 100, short = wageShort(p.wage * share), r = askLoan(p, share);
@@ -1478,7 +1485,7 @@ const ACT = {
     const b = d.querySelector(`tr [data-act="player"][data-id="${el.dataset.id}"]`), tr = b && b.closest("tr"); if (tr) tr.style.background = "var(--hi, rgba(212,175,55,.18))"; },
   ctab: el => { const v = el.dataset.v; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); $("#ctab-offer").hidden = v !== "offer"; $("#ctab-xi").hidden = v !== "xi"; },  // (1.2.252) the tabs on a manager candidate's card
   acadback: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; acadBackAnswer(m, +el.dataset.k, +el.dataset.v); render(); saveGame(); },  // (1.2.254)
-  hire: el => {
+  hire: async el => {
     const s = CANDS.list[+el.dataset.i], wage = num($("#cw" + el.dataset.i)) * 52, yrs = +$("#cy" + el.dataset.i).value;
     if (!staffDropOK(s)) { toast(empDrop(s) >= 4 ? `${s.name} says no: ${pr(s, "he")} won't leave ${CL(s.emp).name} for a club ${empDrop(s)} divisions lower.` : `${s.name} says no: ${pr(s, "he")} won't drop to the ${TIER_NAME[my().tier]}, whatever the money.`); return; }
     const a = staffAppeal(s, wage);
@@ -1488,6 +1495,7 @@ const ACT = {
       if (comp < poachMin(s)) { const walked = s.compTries >= 3; toast(walked ? `${CL(s.emp).name} end the talks: ${s.name} stays put.` : `${CL(s.emp).name} turn down ${money(comp)}: they want more for ${s.name}.`); if (walked) { s.compBlocked = G.year; closeModal(); render(); } return; }
       s.compOffer = comp;
     }
+    { const cur = staffOf(s.role); if (cur && cur !== s && !await ask(`This replaces ${cur.name} as ${ROLES_STAFF[s.role].l.toLowerCase()}${cur.yrs <= 0 ? " (contract ended)" : payoff(cur) ? `, and costs ${money(payoff(cur))} in compensation` : ""}. Go ahead?`, "Hire")) return; }  /* (1.2.573) */
     hire(s, wage, yrs); closeModal(); if (PAGE === "hire") { PAGE = "staff"; scrollTo(0, 0); } render(); saveGame();
   },
   dismiss: async el => { const s = staffOf(el.dataset.r); if (await ask(`Dismiss ${s.name}? It costs ${money(payoff(s))}.`)) { dismiss(el.dataset.r); G.meddle = (G.meddle || 0) + .5; render(); saveGame(); } },

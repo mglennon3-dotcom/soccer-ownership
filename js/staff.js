@@ -117,7 +117,7 @@ function hire(s, wage, yrs) {
   s.poached = G.year * 100 + G.week;  // nobody comes for a new appointment in his first year
   s.wage = wage; s.yrs = yrs; s.expiring = false; s.trust = clamp(60 + Math.round((wage / ask - 1) * 40), 40, 80); s.since = G.year; s.tlog = [];
   { const r = wage / ask; s.tbase = { t: s.trust, y: G.year, k: `When you hired ${pr(s, "him")}: ${r >= 1.05 ? `you paid ${Math.round((r - 1) * 100)}% over ${pr(s, "his")} asking` : r <= .95 ? `you paid ${Math.round((1 - r) * 100)}% under ${pr(s, "his")} asking` : `you paid ${pr(s, "his")} asking`} (60 is the usual start)` }; }
-  c.staff[s.role] = s;
+  c.staff[s.role] = s; staffJoined(s, fee0); G.exMgr = (G.exMgr || []).filter(e => e.name !== s.name);
   hiredExPro(s);
   (G.filled ||= {})[s.role] = true; if (G.pools && G.pools[s.role]) G.pools[s.role].list = G.pools[s.role].list.filter(x => x !== s);
   news(`${s.name} is appointed ${ROLES_STAFF[s.role].l.toLowerCase()} on ${money(wage)} a year for ${yrs} year${yrs > 1 ? "s" : ""}.`, true);
@@ -129,7 +129,7 @@ function hire(s, wage, yrs) {
 // Releasing staff early costs half their remaining contract.
 const payoff = s => Math.round(s.wage * Math.max(0, s.yrs - (G.phase === "season" ? G.week / 46 : 0)) * .5);
 function dismiss(role, quiet) {
-  const c = my(), s = c.staff[role]; if (!s) return;
+  const c = my(), s = c.staff[role]; if (!s) return; staffLeft(s, s.yrs <= 0 ? "ended" : quiet ? "replaced" : "sacked");
   const pay = payoff(s); spend("staff", pay); if (role === "manager") { exMgrAdd(s, "sacked"); mgrGone("sacked"); }  // (1.2.439, 1.2.444)
   c.staff[role] = null;
   if (!quiet) news(`${s.name} leaves as ${ROLES_STAFF[role].l.toLowerCase()}${pay ? `, with ${money(pay)} compensation` : ""}.`, true);
@@ -174,7 +174,7 @@ function trust(role, d, why, k) {
   const s = staffOf(role); if (!s) return;
   const t0 = s.trust; s.trust = clamp(s.trust + d, 0, 100); trustNote(s, s.trust - t0, k);
   if (why && Math.abs(d) >= 5) news(`${s.name} (${ROLES_STAFF[role].l.toLowerCase()}): ${why}`, d <= -8);
-  if (s.trust < 20) { news(`${s.name} has resigned as ${ROLES_STAFF[role].l.toLowerCase()}, saying the club isn't run the way ${pr(s, "he")} was promised.`, true); my().staff[role] = null; if (role === "manager") { exMgrAdd(s, "walked"); mgrGone("walked"); } }
+  if (s.trust < 20) { news(`${s.name} has resigned as ${ROLES_STAFF[role].l.toLowerCase()}, saying the club isn't run the way ${pr(s, "he")} was promised.`, true); staffLeft(s, "resigned"); my().staff[role] = null; if (role === "manager") { exMgrAdd(s, "walked"); mgrGone("walked"); } }
 }
 // Grudges fade: a staff member's trust drifts back toward 60 a little each week.
 function staffTrustWeek() { for (const s of Object.values(my().staff).filter(Boolean)) if (s.trust < 60) { const t0 = s.trust; s.trust = Math.min(60, s.trust + .3); trustNote(s, s.trust - t0, "Time: grudges fading"); } }
@@ -207,7 +207,7 @@ function staffSummer() {
     const up = (7 - c.tier) * .04;
     // (1.2.261) Retirement is announced a season ahead: he decides now, works one more season, and goes at the end of it.
     const ready = ageStaff(s, clamp(env + up, 0, 1.2));
-    if (s.retireY != null && s.retireY <= G.year) { c.staff[role] = null; if (role === "manager") { if (G.mgrWas) G.mgrWas.retired = true; mgrGone("retired"); }  // (1.2.329) a send-off, not a walkout
+    if (s.retireY != null && s.retireY <= G.year) { staffLeft(s, "retired"); c.staff[role] = null; if (role === "manager") { if (G.mgrWas) G.mgrWas.retired = true; mgrGone("retired"); }  // (1.2.329) a send-off, not a walkout
     news(`${s.name} retires as ${ROLES_STAFF[role].l.toLowerCase()} at ${s.age}, as ${pr(s, "he")} announced a year ago. The job is vacant.`, true); continue; }
     if (ready && s.retireY == null) { s.retireY = G.year + 1; addMsg({ type: "info", title: `${s.name} will retire at the end of next season`, body: `Your ${ROLES_STAFF[role].l.toLowerCase()}, ${s.age}, has told you ${pr(s, "he")}'ll work one more season and then retire. Time to plan for ${pr(s, "his")} successor: ${pr(s, "he")} goes when that season ends.` }); news(`${s.name} (${ROLES_STAFF[role].l.toLowerCase()}) announces ${pr(s, "he")}'ll retire at the end of next season.`, true); }
     { const t0 = s.trust; s.trust = clamp(s.trust + (visionMatch(s) - .5) * 12, 0, 100); trustNote(s, s.trust - t0, visionMatch(s) >= .5 ? "How the club is run: a good fit" : "How the club is run: a poor fit"); }
@@ -327,3 +327,30 @@ function staffMend(role, how) {
     trust(role, n ? 5 : 1, null, "Handing team selection back"); news(`You leave team selection to ${s.name}${n ? ": your picks and your depth chart order are cleared" : ""}.`); }
   s.mend[how] = G.year;
 }
+
+/* (1.2.573) Staff moves: every appointment and departure is logged (the Activity page's Staff tab), long-serving or
+   trophy-winning staff go into the club's hall of fame when they leave, and anyone who leaves without another job
+   (sacked, replaced, out of contract, resigned) goes back on the hiring list, where you can find them again. */
+const STAFF_MOVE = { hired: ["Appointed", "good"], sacked: ["Dismissed", "bad"], replaced: ["Replaced", "warn"], ended: ["Contract ended, replaced", "muted"], resigned: ["Resigned", "bad"], retired: ["Retired", "muted"], poached: ["Left for another club", "warn"] };
+function staffRec(s, how, to) {
+  const c = my(), from = s.since ?? G.year, H = (G.history || []).filter(h => (h.club || c.name) === c.name && h.y >= from);
+  return { y: G.year, ph: G.phase, w: G.week, how, name: s.name, role: s.role, g: sexOf(s), age: s.age, r: staffAvg20(s), from, seasons: H.length,
+    tr: (c.trophies || []).filter(t => t[0] >= from).map(t => [t[0], t[1]]), ups: H.filter(h => h.up).length, to: to || null, wage: s.wage };
+}
+const staffHofOK = e => e.seasons >= 5 || e.tr.length > 0;
+function staffLeft(s, how, to) {
+  if (!s || G.club == null) return; const e = staffRec(s, how, to); (G.slog ||= []).push(e);
+  if (staffHofOK(e)) (my().staffHof ||= []).push(e);
+  if (how !== "retired" && how !== "poached") { const U = (G.pools || {})[s.role];
+    if (U && U.list && !U.list.includes(s)) { s.emp = null; s.coachOf = null; s.expiring = false; s.yrs = 0; s.left = { how, y: G.year }; U.list.push(s); } }
+}
+function staffJoined(s, fee) { if (G.club == null) return; (G.slog ||= []).push({ y: G.year, ph: G.phase, w: G.week, how: "hired", name: s.name, role: s.role, g: sexOf(s), age: s.age, r: staffAvg20(s), to: s.emp != null ? CL(s.emp).name : null, fee: fee || 0, wage: s.wage, yrs: s.yrs }); delete s.left; }
+// Where a member of staff is now: yours, at another club, on the hiring list, or gone from the game.
+function staffWhere(name) {
+  const c = my(); for (const [r, s] of Object.entries(c.staff)) if (s && s.name === name) return { t: `Your ${ROLES_STAFF[r].l.toLowerCase()}`, k: "good" };
+  for (const [r, U] of Object.entries(G.pools || {})) { const s = (U.list || []).find(x => x.name === name); if (s) return { t: s.emp != null ? `${ROLES_STAFF[r].l} at ${CL(s.emp).name} (you can approach)` : `Out of work: on the ${ROLES_STAFF[r].l.toLowerCase()} hiring list`, k: s.emp != null ? "" : "warn", s, r }; }
+  const x = G.clubs.find(x => x && !x.gone && x.coach && x.coach.name === name); if (x) return { t: `Manager of ${x.name}`, k: "" };
+  return { t: "No longer in the game (retired or moved on)", k: "muted" };
+}
+const isFavStaff = n => (G.favStaff || []).includes(n);
+const staffStar = s => `<button class="lnk" data-act="sfav" data-n="${esc(s.name)}" aria-label="Favourite" title="${isFavStaff(s.name) ? "Remove from favourites" : "Add to favourites"}" style="font-size:1.1em;text-decoration:none">${isFavStaff(s.name) ? "★" : "☆"}</button>`;

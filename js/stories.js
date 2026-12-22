@@ -277,7 +277,7 @@ function rivalCoach(c, co) {
   if (G.club == null || isMine(c) || c.abroad) return co; const me = my(), near = Math.abs(c.tier - me.tier) <= 1;
   const busy = new Set(G.clubs.filter(x => x.coach && x.coach.ex).map(x => x.coach.name));
   const sacked = (G.exMgr || []).filter(e => e.how !== "left" && !busy.has(e.name) && G.year - e.y <= 6 && e.age + (G.year - e.y) < 66 && Math.abs(e.tac - co.tac) < 22);
-  if (sacked.length && near && R() < .35) { const e = pick(sacked); G.exMgr = G.exMgr.filter(x => x !== e);
+  if (sacked.length && near && R() < .35) { const e = pick(sacked); G.exMgr = G.exMgr.filter(x => x !== e); for (const U of Object.values(G.pools || {})) if (U && U.list) U.list = U.list.filter(x => x.name !== e.name);
     news(`${e.name}, the manager ${e.how === "walked" ? "who walked out on you" : "you sacked"} in ${e.y}, takes charge at ${c.name}. ${pr(e, "He")}'ll want to prove you wrong.`, true);
     return { ...co, name: e.name, g: sexOf(e), age: e.age + (G.year - e.y), style: e.style || co.style, form: e.form || co.form, tac: e.tac, dev: e.dev, ex: { k: e.how === "walked" ? "walked" : "sacked", y: e.y } }; }
   const ps = ((G.alum || {})[me.id] || []).filter(r => r.apps >= 120 && G.year - r.y >= 2 && G.year - r.y <= 20 && !busy.has(r.name));

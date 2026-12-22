@@ -910,10 +910,10 @@ const MOVE_KIND = { in: ["Signed", "good"], out: ["Sold", "warn"], release: ["Re
 const MOVE_BY = { you: "You", recruit: "Head of recruitment", suggestion: "Your suggestion", "first refusal": "First refusal (feeder)", partner: "Partner club offer", emergency: "Emergency signing", administrators: "Administrators" };
 const moveWhen = m => m.ph === "summer" ? `Pre-season wk ${m.w + 1}` : m.ph === "playoffs" ? "End of season" : `${JAN.includes(m.w) ? "January" : "Week"} ${JAN.includes(m.w) ? "" : m.w + 1}`.trim();
 function pgMoves() {
-  const L = G.tlog || [], ys = [...new Set(L.map(m => m.y))].sort((a, b) => b - a), y = SUB.my ?? (ys[0] ?? G.year), t = SUB.mt || "all";
+  const L = G.tlog || [], SL = G.slog || [], ys = [...new Set([...L, ...SL].map(m => m.y))].sort((a, b) => b - a), y = SUB.my ?? (ys[0] ?? G.year), t = SUB.mt || "all";
   const inY = L.filter(m => y === "all" || m.y === +y);
   const groups = { all: () => true, in: m => m.kind === "in" || m.kind === "youth", out: m => m.kind === "out", loans: m => m.kind.startsWith("loan"), left: m => m.kind === "release" || m.kind === "expired" };
-  const rows = inY.filter(groups[t]);
+  const rows = t === "staff" ? [] : inY.filter(groups[t]), sRows = SL.filter(m => y === "all" || m.y === +y);
   const spent = sum(inY.filter(m => m.kind === "in" || m.kind === "youth"), m => m.fee || 0), got = sum(inY.filter(m => m.kind === "out"), m => m.fee || 0), payoffs = sum(inY.filter(m => m.kind === "release"), m => m.fee || 0);
   const nIn = inY.filter(m => m.kind === "in" || m.kind === "youth" || m.kind === "loanin").length, nOut = inY.filter(m => ["out", "release", "expired", "loanout"].includes(m.kind)).length;
   const ag = incoming();
@@ -931,8 +931,15 @@ function pgMoves() {
       <select data-act="msel">${["all", ...ys].map(v => `<option value="${v}" ${String(v) === String(y) ? "selected" : ""}>${v === "all" ? "All seasons" : seasonLabel(+v)}</option>`).join("")}</select></div>
     <dl class="ledger"><dt>In / out</dt><dd>${nIn} / ${nOut}</dd><dt>Spent on fees</dt><dd>${money(spent)}</dd><dt>Received</dt><dd>${money(got)}</dd>${payoffs ? `<dt>Paid to release players</dt><dd>${money(payoffs)}</dd>` : ""}
       <dt class="tot">Net</dt><dd class="tot ${got - spent - payoffs < 0 ? "bad" : "good"}">${money(got - spent - payoffs)}</dd></dl>
-    <div class="chips" style="margin:12px 0">${[["all", "All"], ["in", "Signings"], ["out", "Sales"], ["loans", "Loans"], ["left", "Released & expired"]].map(([k, l]) => `<button data-act="sub" data-k="mt" data-v="${k}" aria-pressed="${t === k}">${l}</button>`).join("")}</div>
-    ${rows.length ? sortTable("moves", [
+    <div class="chips" style="margin:12px 0">${[["all", "All"], ["in", "Signings"], ["out", "Sales"], ["loans", "Loans"], ["left", "Released & expired"], ["staff", `Staff${sRows.length ? ` (${sRows.length})` : ""}`]].map(([k, l]) => `<button data-act="sub" data-k="mt" data-v="${k}" aria-pressed="${t === k}">${l}</button>`).join("")}</div>
+    ${t === "staff" ? (sRows.length ? sortTable("smoves", [
+      { k: "when", l: "When", left: true, v: m => m.y * 1000 + (m.ph === "summer" ? 0 : m.ph === "playoffs" ? 900 : 100 + m.w), f: m => `<span class="small">${y === "all" ? seasonLabel(m.y) + "<br>" : ""}${moveWhen(m)}</span>` },
+      { k: "name", l: "Name", left: true, v: m => m.name, f: m => `${esc(m.name)}<br><span class="small muted">${ROLES_STAFF[m.role] ? ROLES_STAFF[m.role].l : ""} · ${m.age} · rated ${m.r}</span>` },
+      { k: "kind", l: "Move", left: true, v: m => (STAFF_MOVE[m.how] || [""])[0], f: m => `<span class="small ${(STAFF_MOVE[m.how] || ["", ""])[1]}">${(STAFF_MOVE[m.how] || [m.how])[0]}</span>${m.how !== "hired" && m.seasons != null ? `<br><span class="small muted">${m.seasons} season${m.seasons === 1 ? "" : "s"}${m.tr && m.tr.length ? `, ${m.tr.length} troph${m.tr.length === 1 ? "y" : "ies"}` : ""}</span>` : ""}` },
+      { k: "club", l: "From / to", left: true, v: m => m.to || "", f: m => `<span class="small">${esc(m.to || "—")}</span>` },
+      { k: "fee", l: "Fee", r: true, v: m => m.fee || 0, f: m => m.fee ? money(m.fee) : "—" },
+      { k: "wage", l: "Wage", r: true, v: m => m.wage || 0, f: m => m.wage ? `${money(m.wage)}/yr` : "—" },
+    ], sRows, { sort: { k: "when", d: -1 }, freeze: ["name"], quiet: true }) : `<p class="muted">Appointments and departures of your staff will be listed here from now on.</p>`) : rows.length ? sortTable("moves", [
       { k: "when", l: "When", left: true, v: m => m.y * 1000 + (m.ph === "summer" ? 0 : m.ph === "playoffs" ? 900 : 100 + m.w), f: m => `<span class="small">${y === "all" ? seasonLabel(m.y) + "<br>" : ""}${moveWhen(m)}</span>` },
       { k: "name", l: "Player", left: true, v: m => m.name, f: m => `${G.players[m.id] ? `<button class="lnk" data-act="player" data-id="${m.id}">${esc(m.name)}</button>` : esc(m.name)}<br><span class="small muted">${m.pos} · ${m.age} · rated ${m.r}</span>` },
       { k: "kind", l: "Move", left: true, v: m => MOVE_KIND[m.kind][0], f: m => `<span class="small ${MOVE_KIND[m.kind][1]}">${MOVE_KIND[m.kind][0]}</span>${m.share != null ? `<br><span class="small muted">you pay ${Math.round((m.kind === "loanout" ? 1 - m.share : m.share) * 100)}% of his wages</span>` : ""}` },
