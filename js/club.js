@@ -607,7 +607,7 @@ function bestPrice(c, k) {
     if (k === "st") { const f = matchdayForecast(c); return stDemand(c, p) * p + G0 * (f.gate + f.conc - f.ops); }
     if (k === "conc") return matchdayForecast(c, P.ticket, p).conc;
     if (k === "shirt") return merchFor(c, p);
-    if (k === "corp") return corpLet(c, p) * p;
+    if (k === "corp") return Math.min(corpSeats(c) || corpMax(c), Math.floor(suiteDemand(c) * 15 * priceFactor(p, corpRef(c), 1.5))) * p;
     return suitesLet(c, p) * p; };
   let best = null, bv = -Infinity;
   for (let i = 0; i <= 240; i++) { const p = Math.max(R[1], Math.round(R[0] * (.25 + (R[2] - .25) * i / 240) / R[1]) * R[1]); const v = val(p); if (v > bv) { bv = v; best = p; } }
