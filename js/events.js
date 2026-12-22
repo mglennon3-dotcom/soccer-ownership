@@ -922,3 +922,41 @@ function captEdge(c, xi) {
     else news(k >= .4 ? `🫡 ${nm} keeps the dressing room's feet on the ground: ${F.n} wins in a row, and nobody's getting carried away.` : k > 0 ? `${F.n} wins in a row: ${f} keeps the players focused.` : `${F.n} wins in a row, and the players are starting to believe their own press. ${f} isn't reining them in.`, k >= .4 || k <= -.3); }
   return e;
 }
+
+/* (1.2.575) A team meeting: when four or more players are unsettled, clear the air with the whole squad, at most once
+   every six weeks. The manager can lead it (his motivation decides how well it goes), the captain (his leadership), or
+   you can speak to them yourself (it goes fairly well, but the manager may feel undermined). A player unsettled over
+   something talk alone can't fix (a transfer request, his pay, a move you blocked) is only eased; the others can be
+   settled outright. It can go badly: a poor speaker can leave one or two more unsettled than before. */
+const MEET_MIN = 4, MEET_GAP = 6;
+const unsetList = (c = my()) => c.squad.map(P).filter(p => p && !p.acad && unsettledNow(p));
+const meetWait = () => G.meetW ? Math.max(0, G.meetW + MEET_GAP - absWeek()) : 0;
+const meetHard = p => !!(p.req || p.payGrudge || p.blocked);
+function meetPow(how) { const M = staffOf("manager"), cap = captains().cap;
+  return how === "mgr" ? (M ? (M.at.mot - 50) / 100 : -.25) : how === "cap" ? (cap ? (leadOf(cap) - 10) / 16 : -.3) : .12; }
+function teamMeeting(how) {
+  const c = my(), L = unsetList(c); if (L.length < MEET_MIN || meetWait()) return null; G.meetW = absWeek();
+  const M = staffOf("manager"), cap = captains(c).cap, pow = meetPow(how), out = { settled: [], eased: [], worse: [] };
+  for (const p of L) { const hard = meetHard(p), r = R(), ch = clamp(.45 + pow - (hard ? .2 : 0), .05, .9), bad = clamp(.1 - pow * .4, .02, .3);
+    if (r < ch) { if (hard) { p.unsettled = Math.max(1, Math.ceil(p.unsettled / 2)); out.eased.push(p); } else { p.unsettled = 0; delete p.unsW; out.settled.push(p); } }
+    else if (r > 1 - bad) { p.unsettled += 2; out.worse.push(p); }
+    else { p.unsettled = Math.max(1, Math.ceil(p.unsettled * .75)); out.eased.push(p); } }
+  if (how === "owner") { G.meddle = (G.meddle || 0) + .3; if (M) trust("manager", -(tolOf(M) < 40 ? 4 : 2), null, "You holding the team meeting yourself"); }
+  const who = how === "mgr" ? (M ? M.name : "The caretaker") : how === "cap" ? (cap ? `${cap.name}, the captain,` : "The senior players") : "You",
+    nm = a => a.map(p => p.name).join(", ");
+  const t = `${who} ${how === "owner" ? "hold" : "holds"} a team meeting with the ${L.length} unsettled players. ${out.settled.length ? `Settled: ${nm(out.settled)}. ` : ""}${out.eased.length ? `Feeling a little better: ${nm(out.eased)}. ` : ""}${out.worse.length ? `It went badly with ${nm(out.worse)}: more unsettled than before.` : ""}`.trim();
+  news(t, true); G.meetR = { y: G.year, w: G.week, ph: G.phase, how, n: L.length, s: out.settled.length, e: out.eased.length, b: out.worse.length, t };
+  return out;
+}
+function meetBox(c = my()) {
+  const L = unsetList(c); if (L.length < MEET_MIN) return G.meetR && G.meetR.y === G.year ? `<p class="small muted" style="margin-top:10px">Last team meeting: ${esc(G.meetR.t)}</p>` : "";
+  const why = {}; for (const p of L) { const w = (unsWhy(p) || "unrecorded reasons").replace(/^the [a-z ]+ he was close to, (.+?), (has gone|left)$/, "$1 leaving"); why[w] = (why[w] || 0) + 1; }
+  const M = staffOf("manager"), cap = captains(c).cap, wait = meetWait(), lw = cap ? leadWord(leadRead(cap)) : null, mw = M ? (M.at.mot >= 70 ? ["a strong motivator", "good"] : M.at.mot >= 50 ? ["a decent motivator", ""] : ["not much of a motivator", "warn"]) : ["no manager", "warn"];
+  return `<div class="sugg" style="margin-top:14px"><b>Hold a team meeting</b><p class="small" style="margin:4px 0">${L.length} players are unsettled: ${Object.entries(why).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} (${n})`).join(", ")}.</p>
+    <p class="small muted" style="margin:4px 0">Talking can settle most of them. A transfer request, a pay grievance or a move you blocked can only be eased. A poor speaker can make one or two worse.</p>
+    ${wait ? `<p class="small muted">The next team meeting is possible in ${wait} week${wait > 1 ? "s" : ""}.</p>` : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+      <button class="btn sm" data-act="meet" data-k="mgr">${M ? `${esc(M.name)} leads it` : "The caretaker leads it"} <span class="${mw[1]}">(${mw[0]})</span></button>
+      <button class="btn sm" data-act="meet" data-k="cap">${cap ? `${esc(cap.name)} (captain) leads it` : "The senior players lead it"} ${lw ? `<span class="${lw[1]}">(${lw[0].toLowerCase()})</span>` : ""}</button>
+      <button class="btn sm" data-act="meet" data-k="owner">Speak to them yourself <span class="muted">(the manager may feel undermined)</span></button></div>`}
+    ${G.meetR && G.meetR.y === G.year ? `<p class="small muted" style="margin-top:6px">Last time: ${esc(G.meetR.t)}</p>` : ""}</div>`;
+}

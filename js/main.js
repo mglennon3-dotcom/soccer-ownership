@@ -1280,6 +1280,7 @@ const ACT = {
   signseen: () => { G.newSign = []; render(); saveGame(); },
   mend: el => { staffMend(el.dataset.r, el.dataset.k); render(); saveGame(); },
   mtab: el => { MARKET_F.tab = el.dataset.k; render(); },
+  meet: el => { const o = teamMeeting(el.dataset.k); if (!o) return; toast(`Team meeting: ${o.settled.length} settled, ${o.eased.length} feeling a little better${o.worse.length ? `, ${o.worse.length} worse` : ""}.`); render(); saveGame(); },
   sfav: el => { const n = el.dataset.n; G.favStaff ||= []; G.favStaff = G.favStaff.includes(n) ? G.favStaff.filter(x => x !== n) : [...G.favStaff, n]; toast(G.favStaff.includes(n) ? `${n} added to your favourite staff (Staff, Overview).` : `${n} removed from your favourite staff.`); if (document.querySelector(".modal") && CANDS && CANDS.list[0] && CANDS.list[0].name === n) { const r = CANDS.role; candModal(r, candidates(r).indexOf(CANDS.list[0])); } render(); saveGame(); },
   fav: el => { const id = +el.dataset.id; G.favs ||= []; G.favs = G.favs.includes(id) ? G.favs.filter(x => x !== id) : [...G.favs, id]; if (document.querySelector(".modal") && el.closest(".modal")) playerModal(id); render(); saveGame(); },
   loanredo: el => { const p = P(+el.dataset.id), r = redoLoan(p, +$("#rshare").value / 100); LOAN_SAY = r.ok ? null : { id: p.id, t: r.t }; toast(r.t); playerModal(p.id); render(); saveGame(); },
