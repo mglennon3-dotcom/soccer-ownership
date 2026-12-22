@@ -908,6 +908,8 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.568) one-off: corporate seats now have a price of their own; a game that has them keeps what they were let for */
+  if (!G.corp568 && G.club != null) { G.corp568 = true; const c = my(); if (c && c.prices && c.prices.corp == null && corpSeats(c)) c.prices.corp = REF_CORP[c.tier]; }
   /* (1.2.566) one-off: a game already on its last week, with the last game away, gets its watch party offer now */
   if (!G.wp566 && G.club != null) { G.wp566 = true; try { if (G.phase === "season" && !G.inbox.some(m => m.key === "watch" && m.y === G.year)) watchPartyWeek(); } catch (e) { console.error("wp566", e); } }
   /* (1.2.560) one-off: in the Fenmere FC game, Sam Ashdown's ratings go up together until he's rated 9 */
@@ -1248,8 +1250,8 @@ const ACT = {
   ddel: async el => { const L = G.depthSaves || [], s = L[+el.dataset.i]; if (!s || !await ask(`Delete the saved depth chart "${s.n}"?`)) return; L.splice(+el.dataset.i, 1); G.depthSavesOpen = true; render(); saveGame(); },
   depthreset: el => { if (G.depth) delete G.depth[el.dataset.role]; render(); saveGame(); },
   praise: el => { praiseDo(+el.dataset.id, el.dataset.t, el.dataset.how); render(); saveGame(); },
-  optprice: el => { const c = my(), ks = el.dataset.k === "all" ? ["ticket", "st", "conc", "shirt", ...(c.fac.stadium.own && c.fac.stadium.suites ? ["suite"] : [])] : [el.dataset.k], done = [];
-    for (const k of ks) { if (k === "ticket" && priceFrozen()) { done.push("tickets frozen (your promise to the trust)"); continue; } const p = bestPrice(c, k); if (p != null) { c.prices[k] = p; done.push(`${{ ticket: "ticket", st: "season ticket", conc: "food & drink", shirt: "shirt", suite: "suites" }[k]} ${eur(p)}`); } }
+  optprice: el => { const c = my(), ks = el.dataset.k === "all" ? ["ticket", "st", "conc", "shirt", ...(c.fac.stadium.own && corpSeats(c) ? ["corp"] : []), ...(c.fac.stadium.own && c.fac.stadium.suites ? ["suite"] : [])] : [el.dataset.k], done = [];
+    for (const k of ks) { if (k === "ticket" && priceFrozen()) { done.push("tickets frozen (your promise to the trust)"); continue; } const p = bestPrice(c, k); if (p != null) { c.prices[k] = p; done.push(`${{ ticket: "ticket", st: "season ticket", conc: "food & drink", shirt: "shirt", corp: "corporate seats", suite: "suites" }[k]} ${eur(p)}`); } }
     if (G.tierPxDue && ks.some(k => k === "ticket" || k === "st")) G.tierPxDue.done = true; toast(`Most profitable: ${done.join(", ")}.`); render(); saveGame(); },
   dsnooze: el => { const r = el.dataset.r, p = +el.dataset.p, q = +el.dataset.q; if (el.dataset.u) (G.dszU ||= {})[dsKey(r, p, q)] = dSig(r, p, q); else (G.dsz ||= {})[dsKey(r, p, q)] = 4; render(); saveGame(); },
   dsnoozeall: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || !m.dm) return; const u = !!el.dataset.u; G.dsz ||= {}; G.dszU ||= {};

@@ -601,12 +601,13 @@ function suitesLet(c, price = c.prices.suite) { return Math.min(c.fac.stadium.su
    season ticket the match-day takings it gives up (holders don't pay on the day). */
 function bestPrice(c, k) {
   const P = c.prices, keep = { ...P }, G0 = homeGames(c);
-  const R = { ticket: [ticketRef(c), 1, 1.2], st: [stRef(c), 5, 1.3], conc: [REF_CONC[c.tier], .5, 2], shirt: [REF_SHIRT[c.tier], 1, 2], suite: [suiteRef(c), 500, 1.6] }[k];
+  const R = { ticket: [ticketRef(c), 1, 1.2], st: [stRef(c), 5, 1.3], conc: [REF_CONC[c.tier], .5, 2], shirt: [REF_SHIRT[c.tier], 1, 2], suite: [suiteRef(c), 500, 1.6], corp: [corpRef(c), 50, 1.6] }[k];
   const val = p => { P[k] = p;
     if (k === "ticket") { const f = matchdayForecast(c, p); return f.gate + f.conc - f.ops; }
     if (k === "st") { const f = matchdayForecast(c); return stDemand(c, p) * p + G0 * (f.gate + f.conc - f.ops); }
     if (k === "conc") return matchdayForecast(c, P.ticket, p).conc;
     if (k === "shirt") return merchFor(c, p);
+    if (k === "corp") return corpLet(c, p) * p;
     return suitesLet(c, p) * p; };
   let best = null, bv = -Infinity;
   for (let i = 0; i <= 240; i++) { const p = Math.max(R[1], Math.round(R[0] * (.25 + (R[2] - .25) * i / 240) / R[1]) * R[1]); const v = val(p); if (v > bv) { bv = v; best = p; } }
@@ -925,7 +926,11 @@ const REF_CORP = [0, 9000, 3500, 1800, 1100, 700, 400, 250];  // a corporate sea
    a tenth of its rent a season to run (catering staff, hosts). */
 const corpCost = c => Math.round(500 + REF_CORP[c.tier] * 4);
 const corpUpkeep = c => Math.round(REF_CORP[c.tier] / 10);
-const corpLet = c => Math.min(corpSeats(c), Math.floor(suiteDemand(c) * 15));
+/* (1.2.568) corporate seats have a price of their own (per season), like the boxes: the going rate moves with the club's
+   ticket going rate, and fewer sell above it (more below, up to the seats you have) */
+const corpRef = c => Math.round(REF_CORP[c.tier] * ticketRef(c) / REF_TICKET[c.tier] / 50) * 50;
+const corpPx = c => c.prices.corp ?? corpRef(c);
+const corpLet = (c, price = corpPx(c)) => Math.min(corpSeats(c), Math.floor(suiteDemand(c) * 15 * priceFactor(price, corpRef(c), 1.5)));
 // Quotes.
 /* (1.2.48) A new ground's facilities level (1-5) and undersoil heating are chosen in the designer and built with it, for
    15% less than adding them later: each level above 2 costs what that upgrade would at a ground this size. */
@@ -1194,7 +1199,7 @@ function setFamily(c, side) {
 }
 // A stand-by-stand plan for a new ground, from a total: a main stand, two sides and ends.
 function standPlan(tot) { const f = { W: .35, E: .25, N: .2, S: .2 }, d = { stands: {}, family: "", corp: 0 }; for (const k in SIDES) d.stands[k] = { cap: Math.round(tot * f[k] / 50) * 50, type: "seat", roof: true }; d.stands.W.cap += tot - sum(Object.values(d.stands), x => x.cap); return d; }
-function corpWeek(c) { if (G.phase === "season" && corpLet(c)) earn("suites", corpLet(c) * REF_CORP[c.tier] / SEASON_WEEKS); }
+function corpWeek(c) { if (G.phase === "season" && corpLet(c)) earn("suites", corpLet(c) * corpPx(c) / SEASON_WEEKS); }
 
 /* ---------- squad registration ----------
    No limit on how many players you hold, but only 25 registered seniors can play. Under-21s and academy players don't
