@@ -406,12 +406,25 @@ function loanOffersWeek(c) {
     /* (1.2.489) Three offers (or as many clubs as want him), each with its youth development rating (out of 20): you choose. */
     const shareOf = x => clamp(Math.round((.4 + (p.ovr - x.lvl + 4) * .05 + (x.abroad || x.tier <= 2 ? .2 : 0) + rf(-.1, .15)) * 10) / 10, .2, 1);
     const pool = want.slice(), offers = []; while (pool.length && offers.length < 3) { const x = pool.splice(Math.floor(R() * pool.length), 1)[0]; offers.push({ club: x.id, share: shareOf(x), yd: youthDev20(x) }); }
-    offers.sort((a, b) => b.yd - a.yd || b.share - a.share);
-    const line = o => { const x = CL(o.club); return `${x.name} (${x.abroad ? "abroad" : LEAGUES[x.lg].name}, standard about ${r20(x.lvl)}, youth development ${o.yd}/20): they'd pay ${Math.round(o.share * 100)}% of his wage, you'd pay ${pw(p.wage * (1 - o.share))}.`; };
-    addChoice("loanOffer", offers.length > 1 ? `${offers.length} clubs want ${p.name} on loan` : `${clubLabel(CL(offers[0].club))} want ${p.name} on loan`,
-      `Rated ${r20(p.ovr)}, on ${pw(p.wage)}. To the end of the season. ${offers.map(line).join(" ")}`,
-      [...offers.map(o => `Loan him to ${CL(o.club).name} (youth development ${o.yd}/20)`), "No thanks"], { pid: p.id, offers }, offers.length);
+    const m = addChoice("loanOffer", "", "", [], { pid: p.id, offers: [...offers, ...feederLoanOffers(p, offers)] }, 0); if (m) loanOfferText(m);
   }
+}
+/* (1.2.574) Your feeder clubs join a loan offer whenever they'd suit him: he'd get games there (their standard no more
+   than about his own plus 6) and it wouldn't hold him back (a standard high enough to test him). A feeder pays half his wage. */
+function feederLoanOffers(p, have = []) {
+  const hi = p.ovr + 6;
+  return net().feeders.map(f => CL(f.id)).filter(x => x && !x.gone && !have.some(o => o.club === x.id) && x.lvl <= hi && challengeF(p, x) >= .99)
+    .map(x => ({ club: x.id, share: .5, yd: youthDev20(x), feeder: true }));
+}
+function loanOfferText(m) {
+  const p = G.players[m.data.pid], offers = m.data.offers; for (const o of offers) if (isFeeder(o.club)) o.feeder = true; offers.sort((a, b) => (b.feeder ? 1 : 0) - (a.feeder ? 1 : 0) || b.yd - a.yd || b.share - a.share);
+  const where = x => x.abroad ? (COUNTRY[x.country] ? COUNTRY[x.country].name : "abroad") : LEAGUES[x.lg].name;
+  const line = o => { const x = CL(o.club); return `${x.name} (${o.feeder ? "your feeder club, " : ""}${where(x)}, standard about ${r20(x.lvl)}, youth development ${o.yd}/20): ${o.feeder ? "he'd play regularly; they" : "they"}'d pay ${Math.round(o.share * 100)}% of his wage, you'd pay ${pw(p.wage * (1 - o.share))}.`; };
+  const nf = offers.filter(o => !o.feeder).length, nF = offers.length - nf;
+  m.title = nf > 1 ? `${nf} clubs want ${p.name} on loan` : nf ? `${clubLabel(CL(offers.find(o => !o.feeder).club))} want ${p.name} on loan` : `${p.name}: a loan to your feeder club`;
+  if (nf && nF) m.title += ` (and ${nF === 1 ? "a feeder club" : `${nF} feeder clubs`} would suit him)`;
+  m.body = `Rated ${r20(p.ovr)}, on ${pw(p.wage)}. To the end of the season. ${offers.map(line).join(" ")}`;
+  m.opts = [...offers.map(o => `Loan him to ${CL(o.club).name}${o.feeder ? " (feeder" : " ("}${o.feeder ? ", " : ""}youth development ${o.yd}/20)`), "No thanks"]; m.dflt = offers.length; return m;
 }
 DECIDE.loanOffer = (m, i) => { const p = G.players[m.data.pid], o = m.data.offers ? m.data.offers[i] : i === 0 ? m.data : null, x = o && CL(o.club); if (!o || !p || p.club !== G.club || p.loan || !x) return; loanOut(p, x, o.share); };
 
@@ -471,11 +484,11 @@ function domesticLoanAsks() {
    go into one inbox item, each with the club's youth development rating (out of 20), and you pick one or keep him. */
 function loanAsk(p, x, share) {
   const m = G.inbox.find(m => m.key === "loanAsk" && !m.done && m.data.pid === p.id), o = { club: x.id, share, yd: youthDev20(x), abroad: !!x.abroad };
-  const offers = m ? [...m.data.offers.filter(q => q.club !== x.id), o] : [o]; offers.sort((a, b) => b.yd - a.yd || b.share - a.share);
-  const line = q => { const y = CL(q.club); return `${y.name} (${y.abroad ? COUNTRY[y.country].name : LEAGUES[y.lg].name}, standard about ${r20(y.lvl)}, youth development ${q.yd}/20): they'd play him regularly and pay ${q.share >= 1 ? "all" : Math.round(q.share * 100) + "%"} of his wage${q.share < 1 ? `, you'd pay ${pw(p.wage * (1 - q.share))}` : ""}.`; };
-  const title = offers.length > 1 ? `${offers.length} clubs want ${p.name} on loan` : `${x.name}${x.abroad ? ` (${COUNTRY[x.country].name})` : ""} want ${p.name} on loan`,
+  const offers0 = m ? [...m.data.offers.filter(q => q.club !== x.id && !q.feeder), o] : [o], offers = [...offers0, ...feederLoanOffers(p, offers0)]; for (const q of offers) if (isFeeder(q.club)) q.feeder = true; offers.sort((a, b) => (b.feeder ? 1 : 0) - (a.feeder ? 1 : 0) || b.yd - a.yd || b.share - a.share);
+  const line = q => { const y = CL(q.club); return `${y.name} (${q.feeder ? "your feeder club, " : ""}${y.abroad ? COUNTRY[y.country].name : LEAGUES[y.lg].name}, standard about ${r20(y.lvl)}, youth development ${q.yd}/20): they'd play him regularly and pay ${q.share >= 1 ? "all" : Math.round(q.share * 100) + "%"} of his wage${q.share < 1 ? `, you'd pay ${pw(p.wage * (1 - q.share))}` : ""}.`; };
+  const nf = offers.filter(q => !q.feeder).length, nF = offers.length - nf, title = (nf > 1 ? `${nf} clubs want ${p.name} on loan` : `${x.name}${x.abroad ? ` (${COUNTRY[x.country].name})` : ""} want ${p.name} on loan`) + (nF ? ` (and ${nF === 1 ? "a feeder club" : `${nF} feeder clubs`} would suit him)` : ""),
     body = `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}, on ${pw(p.wage)}. He isn't getting games here. Until the end of the season. ${offers.map(line).join(" ")}`,
-    opts = [...offers.map(q => `Loan him to ${CL(q.club).name} (youth development ${q.yd}/20)`), "Keep him"];
+    opts = [...offers.map(q => `Loan him to ${CL(q.club).name} (${q.feeder ? "feeder, " : ""}youth development ${q.yd}/20)`), "Keep him"];
   if (m) { Object.assign(m, { title, body, opts, dflt: opts.length - 1 }); m.data.offers = offers; m.seen = false; return m; }
   return addChoice("loanAsk", title, body, opts, { pid: p.id, offers }, opts.length - 1);
 }

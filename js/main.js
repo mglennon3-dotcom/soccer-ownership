@@ -908,6 +908,8 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.574) one-off: open loan offers get your feeder clubs, where they'd suit the player */
+  if (!G.fl574 && G.club != null) { G.fl574 = true; try { for (const m of G.inbox.filter(m => m.key === "loanOffer" && !m.done && m.data.offers && G.players[m.data.pid])) { const add = feederLoanOffers(G.players[m.data.pid], m.data.offers); if (add.length) { m.data.offers.push(...add); loanOfferText(m); } } } catch (e) { console.error("fl574", e); } }
   /* (1.2.573) one-off: a manager who left you this year or last, and isn't in a job, goes back on the hiring list */
   if (!G.exm573 && G.club != null) { G.exm573 = true; try { const busy = new Set(G.clubs.filter(x => x && x.coach).map(x => x.coach.name)), L = (candidates("manager"), G.pools.manager.list);
     for (const e of (G.exMgr || []).filter(e => G.year - e.y <= 1 && !busy.has(e.name) && e.age + (G.year - e.y) < 68 && !L.some(x => x.name === e.name))) {
