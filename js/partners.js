@@ -458,14 +458,26 @@ function recallLoan(p) {
    wages. The same players as the requests from abroad: not one who's only out injured or suspended, nor (early on) one
    who was a regular last season. */
 function domesticLoanAsks() {
-  const c = my(); if (!c || G.inbox.some(m => m.key === "dLoanOut" && !m.done) || R() > .5) return;
+  const c = my(); if (!c || G.inbox.some(m => (m.key === "dLoanOut" || (m.key === "loanAsk" && m.data.offers.some(o => !o.abroad))) && !m.done) || R() > .5) return;
   const xi = new Set(pickXI(c).map(o => o.p.id)), games = (G.leagues[c.lg].tab[c.id] || {}).p || 0;
   const mine = c.squad.map(P).filter(p => p && !p.acad && !p.loan && !p.loanList && p.age <= 22 && !xi.has(p.id) && !p.keep && !(p.inj > 0) && !(p.ban > 0) && !(games < 5 && p.last && (p.last.app || 0) >= 15) && (games < 5 || p.s.app < games * .3));
   const p = mine.sort((a, b) => b.pot - a.pot)[0]; if (!p) return;
   const x = shuffle(G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && !x.emb && !loanFull(x) && x.lvl >= p.ovr - 8 && x.lvl <= p.ovr + 2))
     .find(x => pickXI(x).some(o => o.slot === p.pos && roleRating(o.p, o.slot) < roleRating(p, p.pos) - 1)); if (!x) return;
   const share = clamp(Math.round((.5 + (p.ovr - x.lvl + 4) * .05 + (x.tier <= 2 ? .2 : 0) + rf(-.1, .15)) * 10) / 10, .3, 1);
-  addChoice("dLoanOut", `${x.name} want ${p.name} on loan`, `${LEAGUES[x.lg].name}, standard about ${r20(x.lvl)}. He isn't getting games here; they'd play him regularly until the end of the season and pay ${Math.round(share * 100)}% of his ${pw(p.wage)} wage.`,
-    ["Let him go on loan", "Keep him"], { pid: p.id, to: x.id, share }, 1);
+  loanAsk(p, x, share);
 }
+/* (1.2.565) A request to borrow one of your players (from an English club or one abroad). Requests for the same player
+   go into one inbox item, each with the club's youth development rating (out of 20), and you pick one or keep him. */
+function loanAsk(p, x, share) {
+  const m = G.inbox.find(m => m.key === "loanAsk" && !m.done && m.data.pid === p.id), o = { club: x.id, share, yd: youthDev20(x), abroad: !!x.abroad };
+  const offers = m ? [...m.data.offers.filter(q => q.club !== x.id), o] : [o]; offers.sort((a, b) => b.yd - a.yd || b.share - a.share);
+  const line = q => { const y = CL(q.club); return `${y.name} (${y.abroad ? COUNTRY[y.country].name : LEAGUES[y.lg].name}, standard about ${r20(y.lvl)}, youth development ${q.yd}/20): they'd play him regularly and pay ${q.share >= 1 ? "all" : Math.round(q.share * 100) + "%"} of his wage${q.share < 1 ? `, you'd pay ${pw(p.wage * (1 - q.share))}` : ""}.`; };
+  const title = offers.length > 1 ? `${offers.length} clubs want ${p.name} on loan` : `${x.name}${x.abroad ? ` (${COUNTRY[x.country].name})` : ""} want ${p.name} on loan`,
+    body = `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}, on ${pw(p.wage)}. He isn't getting games here. Until the end of the season. ${offers.map(line).join(" ")}`,
+    opts = [...offers.map(q => `Loan him to ${CL(q.club).name} (youth development ${q.yd}/20)`), "Keep him"];
+  if (m) { Object.assign(m, { title, body, opts, dflt: opts.length - 1 }); m.data.offers = offers; m.seen = false; return m; }
+  return addChoice("loanAsk", title, body, opts, { pid: p.id, offers }, opts.length - 1);
+}
+DECIDE.loanAsk = (m, i) => { const p = G.players[m.data.pid], o = m.data.offers[i], x = o && CL(o.club); if (!o || !p || !x || p.club !== G.club || p.loan) return; loanOut(p, x, o.share); };
 DECIDE.dLoanOut = (m, i) => { const p = G.players[m.data.pid], x = CL(m.data.to); if (i === 0 && p && x && p.club === G.club && !p.loan) loanOut(p, x, m.data.share); };

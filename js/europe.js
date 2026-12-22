@@ -446,14 +446,14 @@ function foreignLoans() {
     }
   }
   // Requests to borrow yours
-  if (open("fLoanOut") < 1 && R() < .5) {
+  if (open("fLoanOut") < 1 && !G.inbox.some(m => m.key === "loanAsk" && !m.done && m.data.offers.some(o => o.abroad)) && R() < .5) {
     const xi = new Set(myXI.map(o => o.p.id)), games = (G.leagues[c.lg].tab[c.id] || {}).p || 0;
     // (1.2.417) Not a regular who's only out injured or suspended, or (early in the season) one who was a regular last season.
     const mine = c.squad.map(P).filter(p => !p.acad && !p.loan && p.age <= 22 && !xi.has(p.id) && !p.keep && !(p.inj > 0) && !(p.ban > 0) && !(games < 5 && p.last && (p.last.app || 0) >= 15) && (games < 5 || p.s.app < games * .3));
     const p = mine.sort((a, b) => b.pot - a.pot)[0]; if (!p) return;
     // Only a club where he'd go straight into the side: better than one of its regulars in his position.
     const x = shuffle(G.foreign.map(CL).filter(x => x.lvl >= p.ovr - 8 && x.lvl <= p.ovr + 2)).find(x => pickXI(x).some(o => o.slot === p.pos && roleRating(o.p, o.slot) < roleRating(p, p.pos) - 1)); if (!x) return;
-    addChoice("fLoanOut", `${x.name} (${COUNTRY[x.country].name}) want ${p.name} on loan`, `He isn't getting games here. They'd play him regularly and pay all of his ${pw(p.wage)} wage until the end of the season.`, ["Let him go on loan", "Keep him"], { pid: p.id, to: x.id }, 1);
+    loanAsk(p, x, 1);  /* (1.2.565) they pay all of his wage */
   }
 }
 DECIDE.fLoanIn = (m, i) => { const p = G.players[m.data.pid], x = CL(m.data.from); if (i === 0 && p && p.club === x.id && !p.loan) loanIn(p, x); };
