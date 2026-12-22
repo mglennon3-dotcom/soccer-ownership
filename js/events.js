@@ -565,7 +565,7 @@ function favWatchWeek() {
 const RALLY_MAX = 3;
 function raceOf(c) {
   const L = LEAGUES[c.lg], t = table(c.lg), i = t.findIndex(r => r.id === c.id), me = t[i], n = t.length; if (!me || !me.p) return null;
-  const left = 2 * (n - 1) - me.p; if (left < 2 || left > 12) return null;
+  const left = 2 * (n - 1) - me.p; if (left < 1 || left > 12) return null;  /* (1.2.564) the last game counts too (it was left out, so the last-day watch party never came) */
   const pts = pos => (t[pos - 1] || me).pts, reach = Math.max(4, left * 1.5), pos = i + 1;
   if (L.tier === 1 && (pos === 1 ? me.pts - t[1].pts <= reach : pts(1) - me.pts <= reach)) return { k: "title", l: "the title", left };
   if (L.auto && L.tier > 1 && (pos <= L.auto ? me.pts - (t[L.auto] || me).pts <= reach : pts(L.auto) - me.pts <= reach)) return { k: "up", l: "automatic promotion", left };
@@ -773,11 +773,14 @@ DECIDE.watch = (m, i) => { const c = my(), d = m.data, k = (d.ks || ["ground", "
 
 /* (1.2.415) A cup final (or a continental final), at a neutral ground: a watch party back home, like the last day. */
 function cupWatchWeek() {
-  const c = my(); if (!c || G.phase !== "season") return; const seen = (c.watchF ||= []);
+  const c = my(); if (!c || (G.phase !== "season" && G.phase !== "playoffs")) return; const seen = (c.watchF ||= []);
   const finals = [];
+  /* (1.2.564) the play-off final, at a neutral ground, too */
+  if (G.phase === "playoffs") { const mp = myPlayoff(); if (mp && mp.stage === "final" && G.week === 1) finals.push({ key: `${G.year}:PO`, name: `${LEAGUES[mp.k].name} play-off`, opp: mp.h === G.club ? mp.a : mp.h }); }
+  else {
   for (const { k, K, t } of myCupTie()) if (K.name === "Final") finals.push({ key: `${G.year}:${k}`, name: CUP_DEF[k].name, opp: t.h === G.club ? t.a : t.h });
   for (const K of Object.values(G.cont || {})) { if (!K.teams || !K.teams.includes(G.club) || K.win != null) continue; const R = K.ko && K.ko[K.round]; if (!R || R.n !== "Final") continue;
-    const t = R.ties.find(t => (t.h === G.club || t.a === G.club) && t.w == null); if (t) finals.push({ key: `${G.year}:${K.key}`, name: CONT[K.key].name, opp: t.h === G.club ? t.a : t.h }); }
+    const t = R.ties.find(t => (t.h === G.club || t.a === G.club) && t.w == null); if (t) finals.push({ key: `${G.year}:${K.key}`, name: CONT[K.key].name, opp: t.h === G.club ? t.a : t.h }); } }
   const f = finals.find(x => !seen.includes(x.key)); if (!f || G.inbox.some(m => m.key === "watch" && !m.done)) return;
   seen.push(f.key); const opp = CL(f.opp), price = Math.max(5, Math.round((c.prices && c.prices.ticket || 20) / 4)), crowd = Math.round(Math.min(c.cap || c.fans, c.fans * .35)), sc = screensCost(crowd, price);
   const opts = [[`A watch party at the ground (€${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected, with the bars and kiosks open, for those who couldn't get to the final. It pays for itself.`],
