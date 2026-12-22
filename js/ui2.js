@@ -896,7 +896,7 @@ function pgOwner() {
       <dt>Seasons</dt><dd>${R.H.length}</dd><dt>Promotions</dt><dd>${R.ups}</dd><dt>Relegations</dt><dd>${R.downs}</dd><dt>Trophies</dt><dd>${R.trophies.length}</dd>
       <dt>Best finish</dt><dd style="font-family:inherit">${R.best ? `${ord(R.best.pos)}, ${LEAGUES[R.best.lg].name} (${seasonLabel(R.best.y)})` : "—"}</dd>
       <dt>Clubs owned</dt><dd style="font-family:inherit">${R.clubs.map(esc).join(", ")}</dd></dl>
-      ${R.trophies.length ? `<h3 style="margin:12px 0 6px">Honours</h3>${R.trophies.map(t => `<p class="small">🏆 ${seasonLabel(t[0])} · ${esc(t[1])}${R.clubs.length > 1 ? ` <span class="muted">(${esc(t[2])})</span>` : ""}</p>`).join("")}` : ""}</section>
+      ${R.trophies.length ? `<h3 style="margin:12px 0 6px">Honours</h3>${honoursByClub(R.trophies)}` : ""}</section>
     <section class="card"><div class="card-h"><h3>Milestones</h3></div>${R.ms.map(([y, t]) => `<div class="row small" style="padding:3px 0;gap:10px"><span class="num muted" style="min-width:4ch">${y}</span><span>${esc(t)}</span></div>`).join("")}
       ${R.H.length < 2 ? `<p class="small muted" style="margin-top:6px">Promotions, titles, cups, European football and club legends will appear here as they happen.</p>` : ""}</section>
   </div></div>`;
@@ -1286,4 +1286,15 @@ function captainsPage() {
     <p class="small">The captain leads the side when he plays, and the vice-captain when he doesn't. Leadership is hidden: this is ${M ? esc(M.name) + "'s" : "the caretaker's"} read of each player${M ? "" : ", and it's only a guess"}. A manager who's better with people reads them better.</p>
     ${who(cap, "Captain", autoC)}${who(vice, "Vice-captain", autoV)}${st}</section>
     <section class="card" style="margin-top:14px"><div class="card-h"><h2>The squad</h2><span class="small muted">best leaders first, as the manager sees them</span></div>${rows}</section>`;
+}
+
+/* (1.2.570) the owner's honours grouped by club (latest first), each trophy once with how many and the seasons:
+   cups and European trophies first, then the leagues from the top division down */
+function honoursByClub(T) {
+  const LT = Object.fromEntries(Object.values(LEAGUES).map(L => [L.name, L.tier])), clubs = [];
+  for (const t of T) { let g = clubs.find(x => x.n === t[2]); if (!g) clubs.push(g = { n: t[2], last: 0, w: {} }); g.last = Math.max(g.last, t[0]); (g.w[t[1]] ||= []).push(t[0]); }
+  clubs.sort((a, b) => b.last - a.last);
+  return clubs.map(g => { const rows = Object.entries(g.w).sort(([a, x], [b, y]) => (LT[a] || 0) - (LT[b] || 0) || Math.max(...y) - Math.max(...x));
+    return `<p class="small" style="margin:10px 0 4px"><b>${esc(g.n)}</b> <span class="muted">${sum(rows, r => r[1].length)} ${sum(rows, r => r[1].length) === 1 ? "trophy" : "trophies"}</span></p>`
+      + rows.map(([n, ys]) => `<div class="row between small" style="margin:3px 0;gap:10px;flex-wrap:nowrap"><span>🏆 ${esc(n)}${ys.length > 1 ? ` <b>×${ys.length}</b>` : ""}</span><span class="muted" style="text-align:right">${ys.sort((a, b) => a - b).map(seasonLabel).join(", ")}</span></div>`).join(""); }).join("");
 }
