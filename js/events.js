@@ -754,12 +754,17 @@ DECIDE.parade = (m, i) => { const c = my(), town = c.town || c.name.split(" ")[0
    at your ground, the game on the big screens. */
 function watchPartyWeek() {
   const c = my(); if (!c || G.phase !== "season" || c.watchY === G.year) return;
-  const r = raceOf(c), f = nextFixture(); if (!r || r.left !== 1 || !f || f.a !== c.id) return;
+  /* (1.2.566) every last-day away game, not only one with something at stake: anyone who can't travel watches at home */
+  const left = leagueLeft(c), f = nextFixture(); if (left.length !== 1 || !f || f.a !== c.id) return;
+  const r = raceOf(c), L = LEAGUES[c.lg], t = table(c.lg), pos = t.findIndex(x => x.id === c.id) + 1, me = t[pos - 1], clear = me && t[1] && pos === 1 && me.pts - t[1].pts > 3;
+  const up = !r && L.auto && L.tier > 1 && pos <= L.auto, first = up && !(G.history || []).some(h => h.tier === L.tier - 1 && h.club === c.name), next = up && ABOVE[c.lg] ? `the ${LEAGUES[ABOVE[c.lg]].name}` : "";
+  const tag = r ? `fighting for ${r.l}` : up && first ? `${clear ? "champions" : "promoted"}, and into ${next} for the first time` : clear ? "already champions, and the party's on" : up ? "promotion sealed, and the party's on" : "the last game of the season";
+  const why = up && first ? ` It's a historic day: ${c.name} have never played in ${next}.` : "";
   c.watchY = G.year; const opp = CL(f.h), price = Math.max(5, Math.round((c.prices && c.prices.ticket || 20) / 4)), crowd = Math.round(Math.min(c.cap || c.fans, c.fans * .35)), sc = screensCost(crowd, price);
   const opts = [[`A watch party at the ground (€${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected, with the bars and kiosks open. It pays for itself, and the fans love it.`],
     [`Open the doors for free (screens ${money(sc)})`, `A packed ground (the bars and kiosks still take money): more supporters, and the players hear about it.`]];
   const ks = ["ground", "free"]; if (smallClub(c)) { opts.unshift([`Watch it at ${pubOf(c)}, the club paying (${money(pubCost(c))})`, "The game on the pub's screens, the drinks on the club. The fans love it, and the players hear about it."]); ks.unshift("pub"); }
-  addChoice("watch", `The last day: away at ${opp.name}, fighting for ${r.l}`, `The final game is away. Do you want to put it on the big screens${smallClub(c) ? ", at the ground or down the pub" : " at the ground"}?`,
+  addChoice("watch", `The last day: away at ${opp.name}, ${tag}`, `The final game is away, and not everyone can travel.${why} Do you want to put it on the big screens for them${smallClub(c) ? ", at the ground or down the pub" : " at the ground"}?`,
     [...opts.map(o => o[0]), "No watch party"], { price, crowd, sc, ks, pc: pubCost(c), opp: opp.id, tips: opts }, ks.length);
 }
 const screensCost = (crowd, price) => Math.max(2e3, Math.round(crowd * price * .6 / 1e3) * 1e3);

@@ -908,6 +908,8 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.566) one-off: a game already on its last week, with the last game away, gets its watch party offer now */
+  if (!G.wp566 && G.club != null) { G.wp566 = true; try { if (G.phase === "season" && !G.inbox.some(m => m.key === "watch" && m.y === G.year)) watchPartyWeek(); } catch (e) { console.error("wp566", e); } }
   /* (1.2.560) one-off: in the Fenmere FC game, Sam Ashdown's ratings go up together until he's rated 9 */
   if (!G.ash560 && G.club != null) { G.ash560 = true; const c = my(), p = c && c.name === "Fenmere FC" && c.squad.map(P).find(q => q && q.name === "Sam Ashdown");
     if (p && r20(p.ovr) < 9) { for (let i = 0; i < 80 && r20(p.ovr) < 9; i++) { for (const k in p.at) p.at[k] = Math.min(99, p.at[k] + 1); setOvr(p); }
