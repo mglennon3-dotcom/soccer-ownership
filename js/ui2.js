@@ -852,18 +852,21 @@ function ownerRecord() {
   const trophies = [...c.trophies.filter(t => t[0] >= (ownFrom(c))).map(t => [t[0], t[1], c.name])];
   for (const h of H) for (const cup of h.cups || []) if (/winners/.test(cup) && !trophies.some(t => t[0] === h.y && cup.startsWith(t[1]))) trophies.push([h.y, cup.replace(": winners", ""), h.club || c.name]);
   for (const h of H) if (h.pos === 1 && !trophies.some(t => t[0] === h.y && t[1] === LEAGUES[h.lg].name)) trophies.push([h.y, LEAGUES[h.lg].name, h.club || c.name]);
-  // Milestones: the first time each thing happened.
-  const ms = [], first = (test, text) => { const h = H.find(test); if (h) ms.push([h.y, text(h)]); };
-  ms.push([ownFrom(c), (c.ownedFrom != null ? "Bought " : (c.founded || 0) < ownFrom(c) ? "Took over " : "Founded ") + (G.career && G.career.length ? (G.career[0].club) : c.name)]);
-  first(h => h.up, h => `First promotion, into the ${LEAGUES[ABOVE[h.lg] || h.lg].name}`);
-  first(h => h.pos === 1, h => `First title: the ${LEAGUES[h.lg].name}`);
-  first(h => (h.cups || []).some(x => /winners/.test(x)), h => `First cup: ${(h.cups.find(x => /winners/.test(x)) || "").replace(": winners", "")}`);
-  first(h => (h.cups || []).some(x => /Champions Cup|Continental Shield/.test(x)), h => "First season in Europe");
-  for (const t of [5, 3, 1]) first(h => h.tier <= t, h => t === 1 ? "Reached the Premier Division" : `Reached the ${TIER_NAME[t]}`);
-  const legends = (c.legends || []).slice().sort((a, b) => a.to - b.to); if (legends[0]) ms.push([legends[0].to, `First club legend retired: ${legends[0].name}`]);
-  for (const x of G.career || []) ms.push([x.to, x.lost ? `Lost ${x.club} in administration` : `Sold ${x.club} for ${money(x.sold)}`]);
-  ms.sort((a, b) => a[0] - b[0]);
-  return { H, clubs, trophies: trophies.sort((a, b) => a[0] - b[0]), ms,
+  /* Milestones: the first time each thing happened, (1.2.571) counted for each club you've owned, grouped by club (latest first) */
+  const msBy = [], mine = c.name;
+  for (const x of [...(G.career || []), { club: mine, from: ownFrom(c), cur: true }]) {
+    const ms = [], Hc = H.filter(h => (h.club || mine) === x.club), first = (test, text) => { const h = Hc.find(test); if (h) ms.push([h.y, text(h)]); };
+    ms.push([x.from, `${x.cur ? (c.ownedFrom != null ? "Bought" : (c.founded || 0) < ownFrom(c) ? "Took over" : "Founded") : x.how || "Took charge of"} ${x.club}`]);
+    first(h => h.up, h => `First promotion, into the ${LEAGUES[ABOVE[h.lg] || h.lg].name}`);
+    first(h => h.pos === 1, h => `First title: the ${LEAGUES[h.lg].name}`);
+    first(h => (h.cups || []).some(x => /winners/.test(x)), h => `First cup: ${(h.cups.find(x => /winners/.test(x)) || "").replace(": winners", "")}`);
+    first(h => (h.cups || []).some(x => /Champions Cup|Continental Shield/.test(x)), h => "First season in Europe");
+    for (const t of [5, 3, 1]) if (!Hc.length || Hc[0].tier > t) first(h => h.tier <= t, h => t === 1 ? "Reached the Premier Division" : `Reached the ${TIER_NAME[t]}`);
+    if (x.cur) { const legends = (c.legends || []).slice().sort((a, b) => a.to - b.to); if (legends[0]) ms.push([legends[0].to, `First club legend retired: ${legends[0].name}`]); }
+    else ms.push([x.to, x.lost ? `Lost ${x.club} in administration` : `Sold ${x.club} for ${money(x.sold)}`]);
+    ms.sort((a, b) => a[0] - b[0]); msBy.push({ club: x.club, ms, last: x.cur ? 1e9 : x.to }); }
+  msBy.sort((a, b) => b.last - a.last); const ms = msBy.flatMap(g => g.ms);
+  return { H, clubs, trophies: trophies.sort((a, b) => a[0] - b[0]), ms, msBy,
     ups: H.filter(h => h.up).length, downs: H.filter(h => h.down).length, best: H.length ? H.slice().sort((a, b) => a.tier - b.tier || a.pos - b.pos)[0] : null };
 }
 function pgOwner() {
@@ -897,7 +900,7 @@ function pgOwner() {
       <dt>Best finish</dt><dd style="font-family:inherit">${R.best ? `${ord(R.best.pos)}, ${LEAGUES[R.best.lg].name} (${seasonLabel(R.best.y)})` : "—"}</dd>
       <dt>Clubs owned</dt><dd style="font-family:inherit">${R.clubs.map(esc).join(", ")}</dd></dl>
       ${R.trophies.length ? `<h3 style="margin:12px 0 6px">Honours</h3>${honoursByClub(R.trophies)}` : ""}</section>
-    <section class="card"><div class="card-h"><h3>Milestones</h3></div>${R.ms.map(([y, t]) => `<div class="row small" style="padding:3px 0;gap:10px"><span class="num muted" style="min-width:4ch">${y}</span><span>${esc(t)}</span></div>`).join("")}
+    <section class="card"><div class="card-h"><h3>Milestones</h3></div>${R.msBy.map(g => `${R.msBy.length > 1 ? `<p class="small" style="margin:10px 0 4px"><b>${esc(g.club)}</b></p>` : ""}${g.ms.map(([y, t]) => `<div class="row small" style="padding:3px 0;gap:10px;flex-wrap:nowrap"><span class="num muted" style="min-width:4ch">${y}</span><span>${esc(t)}</span></div>`).join("")}`).join("")}
       ${R.H.length < 2 ? `<p class="small muted" style="margin-top:6px">Promotions, titles, cups, European football and club legends will appear here as they happen.</p>` : ""}</section>
   </div></div>`;
 }
