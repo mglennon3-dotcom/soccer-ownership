@@ -382,6 +382,8 @@ function pgHome() {
     || G.inbox.some(x => !x.done && !x.seen && x.age < 2);  // anything new in the inbox (a signing, a trophy, a record...) brings it to the top of the page too
   // Tabs keep the page short: today (what's next, the table, what needs you), the team, the club, and the news.
   // Anything waiting on your decision sits above the tabs whichever is open.
+  /* (1.2.578) In the off-season, what needs your attention goes at the top of the page, above the inbox. */
+  const todoCard = todo.length ? `<section class="card"><div class="card-h"><h2>Needs your attention</h2></div><ul class="todo">${todo.map(([t, p]) => `<li><button class="lnk" data-act="page" data-p="${p}">${esc(t)}</button></li>`).join("")}</ul></section>` : "";
   const tab = SUB.office || "today", TABS = [["today", "Today"], ["team", "Team"], ["club", "Club"], ["news", "News"]];
   const tabs = `<div class="chips" style="margin-bottom:14px">${TABS.map(([k, l]) => `<button data-act="sub" data-k="office" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const panes = {
@@ -396,7 +398,7 @@ function pgHome() {
     ${positionCard(c)}
     ${compCards(c, true)}
   </div><div class="stack">
-    ${todo.length ? `<section class="card"><div class="card-h"><h2>Needs your attention</h2></div><ul class="todo">${todo.map(([t, p]) => `<li><button class="lnk" data-act="page" data-p="${p}">${esc(t)}</button></li>`).join("")}</ul></section>` : ""}
+    ${G.phase === "summer" ? "" : todoCard}
     ${act ? "" : inboxCard()}
     ${G.phase === "summer" && !(G.obj && G.obj.y === G.year) ? objectivesCard() : ""}
   </div></div>`,
@@ -430,7 +432,7 @@ function pgHome() {
     <section class="card"><div class="card-h"><h2>News</h2></div><ul class="news">${G.news.slice(0, 25).map(n => `<li class="${n.hi ? "hi" : ""}">${escR(n.t)}<small>${n.y} · ${n.w}</small></li>`).join("")}</ul></section>
   </div>`,
   };
-  return `${newSignCard()}${act ? `<div style="margin-bottom:14px">${inboxCard(true)}</div>` : ""}${tabs}${(panes[tab] || panes.today)()}`;
+  return `${newSignCard()}${G.phase === "summer" && todoCard ? `<div style="margin-bottom:14px">${todoCard}</div>` : ""}${act ? `<div style="margin-bottom:14px">${inboxCard(true)}</div>` : ""}${tabs}${(panes[tab] || panes.today)()}`;
 }
 /* New signings made for you, at the top of the Office page until you've seen them: the deal and the player. */
 function newSignCard() {
