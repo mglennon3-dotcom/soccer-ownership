@@ -12,6 +12,8 @@ const stepFor = v => { const t = Math.max(1000, v / 10), m = Math.pow(10, Math.f
 const big = v => Math.abs(v) < 1000 ? eur(v) : money(v);
 const crest = (c, s = 22) => `<svg class="crest" width="${s}" height="${Math.round(s * 1.15)}" viewBox="0 0 20 23" aria-hidden="true"><path d="M1 1h18v9c0 6-4 10-9 12C5 20 1 16 1 10z" fill="${c.color}" stroke="${c.color2 || "var(--crest-edge)"}" stroke-width="${c.color2 ? 1.6 : 1}"/><text x="10" y="13" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" font-family="sans-serif">${esc(c.short)}</text></svg>`;
 const clubLink = c => `<button class="lnk" data-act="club" data-id="${c.id}">${esc(c.name)}</button>`;
+// (1.2.598) where a player is, as a link to that club's card when he has one
+const fromLink = p => p.club >= 0 && CL(p.club) ? `<button class="lnk" data-act="club" data-id="${p.club}">${esc(fromName(p))}</button>` : esc(fromName(p));
 const bar = (v, max = 100) => `<span class="bar"><i style="width:${clamp(v / max * 100, 0, 100)}%"></i></span>`;
 // (1.2.95) The colour goes by the number shown (out of 20), so the same number is always the same colour.
 // (1.2.116) Twelve steps by the number shown (out of 20): reds and ambers at the bottom, greens through the middle, then
@@ -1466,7 +1468,7 @@ function pgMarket() {
       { k: "ovr", l: "Rating", v: x => x.e[0] + x.e[1], f: x => range(x.e) },
       { k: "pot", l: "Potential", v: x => x.pe[0] + x.pe[1], f: x => range(x.pe) },
       { k: "int", l: "Interest", v: x => ({ keen: 3, open: 2, sign: 1, no: 0 })[x.i.k], f: x => `<span class="small ${x.i.cls}">${x.i.w}</span>` },
-      { k: "club", l: "Club", left: true, v: x => fromName(x.p), f: x => `<span class="small">${esc(fromName(x.p))}</span>` },
+      { k: "club", l: "Club", left: true, v: x => fromName(x.p), f: x => `<span class="small">${fromLink(x.p)}</span>` },  // (1.2.598) tap for the club's card
       { k: "yrs", l: "Contract", r: true, v: x => x.p.club >= 0 ? x.p.yrs : -1, f: x => x.p.club < 0 ? `<span class="small muted">Free</span>` : `<span class="${x.p.yrs <= 1 ? "warn" : ""}">${contractLeft(x.p)}</span>${preContractOK(x.p) ? `<br><span class="small good">pre-contract</span>` : ""}` },
       { k: "fee", l: F.tab === "loans" ? "Value" : "Fee", r: true, v: x => x.fee, f: x => F.tab === "loans" ? money(valueOf(x.p)) : x.fee ? money(x.fee) : "Free" },
       ...(F.tab === "loans" ? [] : [{ k: "wage", l: "Wage", r: true, v: x => x.p.wage, f: x => pw(x.p.wage) }]),

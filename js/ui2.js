@@ -930,7 +930,7 @@ function pgMoves() {
   const agreed = ag.length ? `<section class="card"><div class="card-h"><h2>Agreed: joining when the window opens</h2><span class="small muted">${ag.length}</span></div>
     ${sortTable("agreed", [
       { k: "name", l: "Player", left: true, v: p => p.name, f: p => `<button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button><br><span class="small muted">${p.pos} · ${p.age} · rated ${rb(r20(p.ovr))}</span>` },
-      { k: "club", l: "From", left: true, v: p => fromName(p), f: p => `<span class="small">${esc(fromName(p))}</span>` },
+      { k: "club", l: "From", left: true, v: p => fromName(p), f: p => `<span class="small">${fromLink(p)}</span>` },
       { k: "when", l: "Joins", left: true, v: p => toMeWhen(p) === "jan" ? 0 : 1, f: p => `<span class="small">${toMeWhen(p) === "jan" ? "January window<br><span class='muted'>this season's accounts</span>" : "Summer window<br><span class='muted'>next season's accounts</span>"}</span>` },
       { k: "fee", l: "Fee", r: true, v: p => p.toMe.fee, f: p => p.toMe.fee ? money(p.toMe.fee) : "Free" },
       { k: "wage", l: "Wage", r: true, v: p => p.toMe.wage, f: p => pw(p.toMe.wage) },
