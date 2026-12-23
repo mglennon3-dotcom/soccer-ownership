@@ -365,9 +365,12 @@ const AVG_RT = p => p.s && p.s.x && p.s.x[12] ? p.s.x[11] / p.s.x[12] : 0;
 const TOTS_SLOTS = [["GK", ["GK"]], ["FB", ["FB"]], ["CB", ["CB"]], ["CB", ["CB"]], ["FB", ["FB"]], ["DM", ["DM", "CM"]], ["CM", ["CM", "DM", "AM"]], ["AM", ["AM", "CM"]], ["W", ["W"]], ["ST", ["ST"]], ["W", ["W", "AM"]]];
 function ratingAwards(k) {
   const L = LEAGUES[k], lbl = seasonLabel(G.year), need = Math.round((G.leagues[k].clubs.length - 1) * 2 * .5);
-  const el = G.leagues[k].clubs.flatMap(id => CL(id).squad.map(P)).filter(p => p && !(p.loan && p.loan.from === p.club) && (p.s.x || [])[12] >= need).sort((a, b) => AVG_RT(b) - AVG_RT(a));
+  /* (1.2.577) Played enough: half the league season's minutes for the Team of the Season, 60% for Player and Young
+     Player of the Season (substitute appearances no longer count as full games). Rated games stand in where minutes weren't kept. */
+  const mins = (G.leagues[k].clubs.length - 1) * 2 * 90, played = (p, f) => p.s.min != null ? p.s.min >= mins * f : (p.s.x || [])[12] >= need * f / .5;
+  const el = G.leagues[k].clubs.flatMap(id => CL(id).squad.map(P)).filter(p => p && !(p.loan && p.loan.from === p.club) && (p.s.x || [])[12] >= need && played(p, .5)).sort((a, b) => AVG_RT(b) - AVG_RT(a));
   if (!el.length) return;
-  const r2 = p => Math.round(AVG_RT(p) * 100) / 100, pots = el[0], young = el.find(p => p.age <= 21), used = new Set(), tots = [];
+  const r2 = p => Math.round(AVG_RT(p) * 100) / 100, big = el.filter(p => played(p, .6)), pots = big[0] || el[0], young = big.find(p => p.age <= 21), used = new Set(), tots = [];
   for (const [slot, ok] of TOTS_SLOTS) { const p = el.find(p => !used.has(p.id) && ok.includes(p.pos)); if (p) { used.add(p.id); tots.push([p.id, p.pos, r2(p)]); } }
   accAdd(pots, "pots", `Player of the Season, ${L.name} ${lbl} (average rating ${r2(pots).toFixed(2)})`);
   if (young) accAdd(young, "ypots", `Young Player of the Season, ${L.name} ${lbl} (average rating ${r2(young).toFixed(2)})`);
