@@ -936,10 +936,10 @@ function upgradeSave() {
   /* (1.2.591) one-off: players far above a lower-league club's level who signed for it from the free agents (a bug in
      1.2.586 let a club short of players take anyone) go back to the free agents, for clubs at their level to sign. */
   if (!G.star591 && G.club != null) { G.star591 = true; try { const out = [];
-    for (const p of Object.values(G.players)) { const c = p && p.club >= 0 ? CL(p.club) : null; if (!c || c.abroad || c.gone || isMine(c) || p.acad || p.age > 34) continue;
-      if (r20(p.ovr) < (TIER_TOP[c.tier] || 20) + 3 || !(p.tx || []).some(x => x[0] >= G.year - 3 && x[3] === c.id && x[2] === -1)) continue;
+    for (const p of Object.values(G.players)) { const c = p && p.club >= 0 ? CL(p.club) : null; if (!c || c.abroad || c.gone || isMine(c) || p.acad) continue;
+      if (!hugeAsk(p, c) || p.wage >= hugeWage(p, c) * .5 || !(p.tx || []).some(x => x[0] >= G.year - 3 && x[3] === c.id && x[2] === -1)) continue;  // paid well under what it should have taken
       out.push(`${p.name} (${c.name})`); toFreeAgent(p); }
-    if (out.length) news(`${out.length} player${out.length > 1 ? "s" : ""} who dropped far below their level ${out.length > 1 ? "are" : "is"} back on the market: ${out.slice(0, 8).join(", ")}${out.length > 8 ? ` and ${out.length - 8} more` : ""}.`, true);
+    if (out.length) news(`${out.length} player${out.length > 1 ? "s" : ""} who signed for far less than ${out.length > 1 ? "they were" : "he was"} worth ${out.length > 1 ? "are" : "is"} back on the market: ${out.slice(0, 8).join(", ")}${out.length > 8 ? ` and ${out.length - 8} more` : ""}.`, true);
   } catch (e) { console.error("star591", e); } }
   /* (1.2.591) one-off: this pre-season too */
   if (!G.ofr591 && G.club != null) { G.ofr591 = true; try { if (G.phase === "summer") oldClubFriendlies(); } catch (e) { console.error("ofr591", e); } }

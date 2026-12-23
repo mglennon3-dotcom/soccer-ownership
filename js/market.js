@@ -1144,7 +1144,7 @@ function faPickup(k) {
   for (const p of G.fa.map(P).filter(p => p && !faFresh(p) && !p.toMe && p.ovr >= 55 && p.age <= 35)) {
     if (R() > clamp(.25 + (p.ovr - 60) * .015, .2, .6) * k * (faDiscount(p) < 1 ? 1.4 : 1)) continue;
     const b = buyerFor(p, 8); if (!b || isMine(b)) continue;
-    moveTo(p, b); p.wage = Math.round(aiWage(p, b) * faDiscount(p) / 100) * 100; p.yrs = p.age >= 31 ? 1 : aiYears(p, b); }
+    moveTo(p, b); p.wage = Math.round(aiWage(p, b) * faDiscount(p) / 100) * 100; p.yrs = p.age >= 31 ? 1 : aiYears(p, b); if (!b.abroad && hugeAsk(p, b)) p.wage = Math.max(p.wage, Math.round(hugeWage(p, b) / 100) * 100); }
 }
 function faDrain() {
   const now = absWeek();

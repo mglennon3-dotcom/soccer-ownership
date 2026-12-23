@@ -684,7 +684,7 @@ function turnoverTail() {
   // Good free agents don't stay unemployed: a club at their level takes them on.
   { const fresh = G.fa.map(P).filter(p => faFresh(p) && p.age < 32 && p.ovr >= TIER_LVL[Math.min(6, my().tier + 1)]).sort((a, b) => b.ovr - a.ovr);
     if (fresh.length) news(`Out of contract and looking for clubs: ${fresh.length} player${fresh.length > 1 ? "s" : ""} under 32 who could play at your level or near it${fresh.length ? `, among them ${fresh.slice(0, 4).map(p => `${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)})`).join(", ")}` : ""}. Clubs move in after three weeks: see Market → Free agents.`, true); }
-  for (const p of G.fa.map(P).filter(p => p && !faFresh(p) && p.ovr >= 55 && p.age <= 33)) { const b = buyerFor(p, 8); if (b) { moveTo(p, b); p.wage = aiWage(p, b); p.yrs = aiYears(p, b); } }
+  for (const p of G.fa.map(P).filter(p => p && !faFresh(p) && p.ovr >= 55 && p.age <= 33)) { const b = buyerFor(p, 8); if (b) { moveTo(p, b); p.wage = aiWage(p, b); p.yrs = aiYears(p, b); if (!b.abroad && hugeAsk(p, b)) p.wage = Math.max(p.wage, Math.round(hugeWage(p, b) / 100) * 100); } }
   for (const c of G.clubs) if (!c.gone && !isMine(c)) aiSquadCheck(c, false);
   freshFreeAgents();
   foreignSummer(); aiListings(); starMoves();  // (1.2.202) and anyone who has just asked to go gets his chance at once
@@ -749,7 +749,7 @@ function starMoves() {
 function buyerFor(p, belowTier, feeF = 1, reach = 0) {
   // Clubs in the divisions above (rivals of his club rarely deal with it); he chooses among those that want him.
   const seller = p.club >= 0 ? CL(p.club) : null;
-  return playerChooses(p, G.clubs.filter(c => !c.gone && !isMine(c) && c.tier < belowTier && !(seller && R() < [0, .7, .9][derbyLevel(seller, c)])), feeF, reach);
+  return playerChooses(p, G.clubs.filter(c => !c.gone && !isMine(c) && c.tier < belowTier && !(seller && R() < [0, .7, .9][derbyLevel(seller, c)]) && (c.abroad || starPays(p, c))), feeF, reach);  // (1.2.591) only a club that can pay what it takes
 }
 
 /* ---------- youth intakes ---------- */
@@ -1495,6 +1495,10 @@ function recPref(c, q, fee) {
   }
   return 0;
 }
+/* (1.2.591) Anyone can sign anywhere, at the wage it takes: his own level's rate, more for each division he drops
+   (hugeWage). A club short of players can take a free agent above its level only if that fits under its division's
+   top wage and its budget. */
+const starPays = (q, c) => { if (!hugeAsk(q, c)) return true; const need = hugeWage(q, c); return need <= wageCap(c) && aiBill(c) + need <= aiBudget(c) * 1.1; };
 function aiSign(c, pos, upgrade) {
   // c.lvl already carries the owner's spending; a big spender also aims a little higher and buys more readily.
   // At the salary cap (and not cooking the books) he can only add cheaper players.
@@ -1502,7 +1506,8 @@ function aiSign(c, pos, upgrade) {
   let p = null;
   // Players choose too: one who rates the club below what he wants (playing time, the system, standing, how it's
   // doing, home, on his own priorities) may turn it down, so a struggling club finds the better players harder to get.
-  const wont = q => { if (!c.abroad && wageCap(c) < marketWage(q.ovr, naturalTier(q)) * .6) return true;  // can't pay him near his worth
+  const wont = q => { if (!c.abroad && wageCap(c) < marketWage(q.ovr, naturalTier(q)) * .6) return true;
+    if (!c.abroad && !starPays(q, c)) return true;  // (1.2.591) dropping further than he'd like: only for the wage it takes  // can't pay him near his worth
     if (loyalStay(q, c)) return true;  // (1.2.227) an academy boy staying loyal to the club that brought him through
     const a = aiAppeal(q, c); return a <= -1 || a < 0 && R() < clamp(-a * 5, 0, .8); };
   // The rules (squad cost, UEFA, a non-league owner's limit): his wage plus a year's share of the fee must fit.
@@ -1541,10 +1546,11 @@ function aiSign(c, pos, upgrade) {
   /* Nobody at all: the best free agent who'll come, at any level, or the gap stays open until the next window (the
      academy and loans having been tried). No players are invented: they come from the world as it began, from
      academies and from youth scouting. */
-  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && (last || !deadWood(q, c)) && (!isMine(c) && (last || c.squad.map(P).filter(x => x && !x.acad && !x.loan).length < 18) ? r20(q.ovr) <= (TIER_TOP[c.tier] || 5) + 1 : !wont(q) && fits(q, 0))  /* (1.2.591) but not a star far above it */);  /* (1.2.586) down to his last one, or a squad under 18, a free agent takes what's offered: the new clubs at the bottom were left with half a team */ if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
+  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && (last || !deadWood(q, c)) && (!isMine(c) && (last || c.squad.map(P).filter(x => x && !x.acad && !x.loan).length < 18) ? starPays(q, c) : !wont(q) && fits(q, 0))  /* (1.2.591) as long as the club can pay what it takes to drop down */);  /* (1.2.586) down to his last one, or a squad under 18, a free agent takes what's offered: the new clubs at the bottom were left with half a team */ if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
   if (!p) return;
   else aiTransfer(p, c);
   p.wage = aiWage(p, c); p.yrs = aiYears(p, c);
+  if (!c.abroad && hugeAsk(p, c)) { const need = Math.round(hugeWage(p, c) / 100) * 100; if (need <= wageCap(c)) p.wage = Math.max(p.wage, need); }  /* (1.2.591) */
   if (!c.abroad && hugeAsk(p, c)) p.wage = Math.min(wageCap(c), Math.max(p.wage, Math.round(hugeWage(p, c) / 100) * 100));  // stepping down past his room: paid like it (within the division's top wage)
 }
 
