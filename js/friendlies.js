@@ -23,7 +23,13 @@ function friendlyInterest(x, c = my()) {
   return clamp(i, .03, 1.2);
 }
 const TOUR_FEE = [0, 400e3, 200e3, 100e3, 50e3, 25e3, 12e3, 6e3];
+/* (1.2.589) A club you used to own pays a quarter more for goodwill, and takes no share of the gate at yours. */
+const GOODWILL = 1.25;
 function awayFee(x, c = my()) {
+  if (!x.abroad && formerClub(x)) return Math.round(awayFee0(x, c) * GOODWILL / 50) * 50;
+  return awayFee0(x, c);
+}
+function awayFee0(x, c = my()) {
   const gate = Math.min(x.cap, x.fans * .6) * REF_TICKET[x.tier] * .5;  // a friendly crowd at friendly prices
   // A club abroad pays a tour fee that covers the trip, and pays it whoever you are: an English side sells tickets.
   // It's set by your standing: several times what an English club of any size would pay a side at your level.
@@ -33,7 +39,7 @@ function awayFee(x, c = my()) {
 function homeFriendly(x, c = my()) {
   const draw = clamp(.35 + (x.rep - c.rep) / 80 + (x.region === c.region ? .1 : 0), .25, 1.2);
   const crowd = Math.min(capacity(c), Math.round(c.fans * draw + x.fans * .02));
-  const gate = crowd * c.prices.ticket * .6, fee = x.tier < c.tier ? Math.round(gate / 3) : 0;
+  const gate = crowd * c.prices.ticket * .6, fee = x.tier < c.tier && !formerClub(x) ? Math.round(gate / 3) : 0;
   return { crowd, gate: Math.round(gate), fee };
 }
 /* Opponents worth asking: neighbours, plenty of clubs around your level, a few from every division above you (the
