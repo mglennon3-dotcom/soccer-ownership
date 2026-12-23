@@ -1541,7 +1541,7 @@ function aiSign(c, pos, upgrade) {
   /* Nobody at all: the best free agent who'll come, at any level, or the gap stays open until the next window (the
      academy and loans having been tried). No players are invented: they come from the world as it began, from
      academies and from youth scouting. */
-  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && (last || !deadWood(q, c)) && !wont(q) && fits(q, 0)); if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
+  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && (last || !deadWood(q, c)) && (!isMine(c) && (last || c.squad.map(P).filter(x => x && !x.acad && !x.loan).length < 18) ? true : !wont(q) && fits(q, 0)));  /* (1.2.586) down to his last one, or a squad under 18, a free agent takes what's offered: the new clubs at the bottom were left with half a team */ if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
   if (!p) return;
   else aiTransfer(p, c);
   p.wage = aiWage(p, c); p.yrs = aiYears(p, c);

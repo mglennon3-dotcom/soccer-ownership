@@ -46,6 +46,9 @@ const askPrice = c => SELL_MULT[c.own.style] ? Math.round(aiValue(c) * SELL_MULT
 /* The club you buy becomes yours, as it stands: its squad, its manager (and new recruitment and youth staff of its
    standard), its ground, facilities and sponsors. */
 function buyClub(c) {
+  /* (1.2.586) The old owner fills the squad first, as every club does in the summer: a club bought early in the window
+     (or one new to the pyramid, on short deals) could otherwise come with half a team. */
+  try { aiSquadCheck(c, false); } catch (e) { console.error("buy squad", e); }
   const price = askPrice(c); G.owner.wealth -= price;
   const rep = c.rep, old = c.own;
   Object.assign(c, {

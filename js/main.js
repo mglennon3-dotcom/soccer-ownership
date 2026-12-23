@@ -933,6 +933,18 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.586) one-off: a club you've just bought with too few players (bought before it could re-sign anyone this
+     summer) gets thirteen academy graduates, made like an academy-only club's founders, at the positions it's short of. */
+  if (!G.bq586 && G.club != null) { G.bq586 = true; try { const c = my(), first = () => c.squad.map(P).filter(p => p && !p.acad);
+    if (c.ownedFrom === G.year && G.phase === "summer" && first().length < 16) {
+      const need = [], mean = youthBase(c, c.fac.acad.lvl || 1) - 2, have = {}; for (const p of first()) have[p.pos] = (have[p.pos] || 0) + 1;
+      while (need.length < 13) { const pos = Object.keys(SQUAD_MIX).sort((a, b) => (have[a] || 0) / SQUAD_MIX[a] - (have[b] || 0) / SQUAD_MIX[b])[0]; need.push(pos); have[pos] = (have[pos] || 0) + 1; }
+      const added = need.map(pos => { const age = ri(16, 18), pot = Math.round(oldToNew(drawPotential(mean, 1, 1))), ovr = clamp(Math.round(pot * rf(.48, .6) + (age - 15) * 2 + normal() * 3), 12, pot);
+        const p = makePlayer({ pos, ovr, age, nat: "ENG", club: c.id, pot, wage: Math.max(1000, Math.round(wageAt(ovr, c.tier) / 100) * 100) });
+        p.yrs = 4; p.dealY = G.year; p.yAcad = c.id; acadLocal(p, c); growthType(p); c.squad.push(p.id); p.hist.push([G.year, c.short]); return p; });
+      c.budget.wages = Math.max(c.budget.wages, Math.round(wageBill(c) * 1.05));
+      addMsg({ type: "info", title: "13 academy graduates join the first team", body: `The academy has stepped up: ${added.map(p => `${p.name} (${p.pos}, ${p.age})`).join(", ")} sign four-year deals.` }); }
+  } catch (e) { console.error("bq586", e); } }
   /* (1.2.574) one-off: open loan offers get your feeder clubs, where they'd suit the player */
   if (!G.fl574 && G.club != null) { G.fl574 = true; try { for (const m of G.inbox.filter(m => m.key === "loanOffer" && !m.done && m.data.offers && G.players[m.data.pid])) { const add = feederLoanOffers(G.players[m.data.pid], m.data.offers); if (add.length) { m.data.offers.push(...add); loanOfferText(m); } } } catch (e) { console.error("fl574", e); } }
   /* (1.2.573) one-off: a manager who left you this year or last, and isn't in a job, goes back on the hiring list */
