@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.592";
+const VERSION = "1.2.593";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -624,10 +624,21 @@ let NEXT_FEE = null;
 function moveTo(p, c) { try { homesickCheck(p, c); } catch (e) { console.error("homesick", e); } if (p.rt) delete p.rt; if (isMine(c) && (p.club !== c.id || (p.loan && p.loan.to === c.id))) { delete p.restyled; delete p.retrained; }  // (1.2.111) you get your own retrain with a player you sign (AI clubs don't: 1.2.112) if ((G.favs || []).includes(p.id) && c.id !== G.club && p.club !== c.id) { const fr = p.club >= 0 ? CL(p.club) : null; news(`★ ${p.name} (one of your favourites) joins ${c.name}${c.abroad ? ` in ${COUNTRY[c.country].name}` : ""}${fr ? ` from ${fr.name}` : " as a free agent"}.`, true); }
   if (p.toMe && c.id !== G.club) { news(`${p.name}'s agreed move to you falls through: he joins ${c.name} instead.`, true); delete p.toMe; }
   // (1.2.154) A sell-on clause: you sold him with one, and now he's sold on for a fee: your share comes in.
-  if (p.sellOn && p.club !== c.id) { if (isMine(c)) delete p.sellOn; else if ((NEXT_FEE || 0) > 0 && p.sellOn.club === G.club && p.club !== G.club) {
-      const cut = Math.round(NEXT_FEE * p.sellOn.pct / 1000) * 1000; delete p.sellOn;
-      if (cut > 0) { earn("sellon", cut); news(`Sell-on clause: ${p.name} moves to ${c.name} for ${money(NEXT_FEE)}, and your ${Math.round(cut / NEXT_FEE * 100)}% share is ${money(cut)}.`, true);
-        addMsg({ type: "info", pid: p.id, title: `Sell-on: ${money(cut)} from ${p.name}'s move`, body: `${p.name} has moved to ${c.name} for ${money(NEXT_FEE)}. The sell-on clause you put in when you sold him pays you ${money(cut)}.` }); } } }
+  // (1.2.593) Any club's clause, paid out of the fee by whoever sells him; it ends if he goes back to that club.
+  if (p.sellOn && p.club !== c.id) { const so = p.sellOn, owed = CL(so.club), seller = p.club >= 0 ? CL(p.club) : null;
+    if (c.id === so.club || !owed || owed.gone) delete p.sellOn;
+    else if ((NEXT_FEE || 0) > 0 && p.club !== so.club) { const cut = Math.round(NEXT_FEE * so.pct / 1000) * 1000; delete p.sellOn;
+      if (cut > 0) { if (isMine(owed)) { earn("sellon", cut); news(`Sell-on clause: ${p.name} moves to ${c.name} for ${money(NEXT_FEE)}, and your ${Math.round(cut / NEXT_FEE * 100)}% share is ${money(cut)}.`, true);
+          addMsg({ type: "info", pid: p.id, title: `Sell-on: ${money(cut)} from ${p.name}'s move`, body: `${p.name} has moved to ${c.name} for ${money(NEXT_FEE)}. The sell-on clause ${so.auto ? `from when he left you for a professional contract` : "you put in when you sold him"} pays you ${money(cut)}.` }); }
+        else { if (owed.abroad) owed.tb = tbOf(owed) + cut * .5; else { owed.tb = tbOf(owed) + cut * SALE_SPEND; owed.tnet = (owed.tnet || 0) + cut; } }
+        if (seller && isMine(seller)) { earn("sales", -cut); news(`${owed.name} take ${Math.round(so.pct * 100)}% of ${p.name}'s fee (${money(cut)}): the sell-on clause from when he joined a professional club.`, true); }
+        else if (seller && seller.abroad) seller.tb = tbOf(seller) - cut * .5;
+        else if (seller) { seller.tb = tbOf(seller) - cut * SALE_SPEND; seller.tnet = (seller.tnet || 0) - cut; } } } }
+  // (1.2.593) A semi-pro or academy player who signs a professional contract elsewhere: the club he leaves gets 20% of his next fee.
+  { const from = p.club >= 0 ? CL(p.club) : null;
+    if (from && !from.gone && from.id !== c.id && !p.sellOn && (partTimeClub(from) || p.acad) && !partTimeClub(c)) { p.sellOn = { club: from.id, pct: SELL_ON.pct, y: G.year, auto: true };
+      if (isMine(from)) news(`${p.name} turns professional at ${c.name}: you'll get ${Math.round(SELL_ON.pct * 100)}% of whatever they sell him for.`, true);
+      else if (isMine(c)) news(`${from.name} will get ${Math.round(SELL_ON.pct * 100)}% of ${p.name}'s next transfer fee: he came to you from ${p.acad ? "their academy" : "the semi-professional game"}.`, true); } }
   // Transfer history (player card): season, window, from, to and fee. NEXT_FEE is set by whoever just paid for him.
   if (p.club !== c.id) { (p.tx ||= []).push([G.phase === "playoffs" ? G.year + 1 : G.year, G.phase === "summer" || G.phase === "playoffs" ? 0 : 1, p.club, c.id, NEXT_FEE ?? 0]); if (p.tx.length > 12) p.tx.shift(); }
   if (p.club !== c.id) { if (!isMine(c) && (NEXT_FEE || 0) > 0) p.buyW = absWeek(); else delete p.buyW; }

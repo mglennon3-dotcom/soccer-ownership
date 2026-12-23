@@ -555,7 +555,7 @@ function completeSale(p, buyer, amt, auto, sellOn) {
   logMove("out", p, { club: clubLabel(buyer), fee: amt, wage: p.wage, by: auto && auto !== "ask" ? "recruit" : "you" });
   favSoldFans(p, my(), buyer);
   leaveClub(p); payFee(buyer, null, amt); moveTo(p, buyer); p.wage = aiWage(p, buyer); p.yrs = boughtYears(p, buyer); earn("sales", amt);
-  if (sellOn) p.sellOn = { club: G.club, pct: sellOn, y: G.year };
+  if (sellOn) p.sellOn = { club: G.club, pct: Math.max(sellOn, p.sellOn && p.sellOn.club === G.club ? p.sellOn.pct : 0), y: G.year };
   news(`${p.name} joins ${clubLabel(buyer)} for ${money(amt)}${sellOn ? ` (with a ${Math.round(sellOn * 100)}% sell-on clause)` : ""}${auto === "ask" ? ", meeting your asking price" : auto ? ` (${staffOf("recruit") ? staffOf("recruit").name : "the club"} accepted)` : ""}.`, true);
 }
 

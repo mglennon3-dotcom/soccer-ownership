@@ -933,6 +933,9 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.593) one-off: Cameron Lawrence turned professional at Lanminster United from your club: your 20% sell-on */
+  if (!G.so593) { G.so593 = true; try { const p = Object.values(G.players).find(q => q && q.name === "Cameron Lawrence" && q.club >= 0 && CL(q.club).name === "Lanminster United");
+      if (p && !p.sellOn) { p.sellOn = { club: G.club, pct: SELL_ON.pct, y: G.year, auto: true }; news(`Cameron Lawrence turned professional at Lanminster United: you'll get 20% of whatever they sell him for.`, true); } } catch (e) { console.error("so593", e); } }
   /* (1.2.592) one-off: the money is in pounds now: old news and inbox text too */
   if (!G.gbp592) { G.gbp592 = true; try { const fix = v => typeof v === "string" ? v.replace(/\u20ac/g, "\u00a3") : Array.isArray(v) ? v.map(fix) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
     G.news = fix(G.news || []); G.inbox = fix(G.inbox || []); } catch (e) { console.error("gbp592", e); } }
