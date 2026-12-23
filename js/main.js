@@ -933,6 +933,14 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.590) one-off: friendlies at home to your old clubs in the last two weeks of pre-season, in place of what was there. */
+  if (!G.ofr590 && G.club != null) { G.ofr590 = true; try { if (G.phase === "summer" && G.week <= SUMMER_WEEKS - 2) {
+    const old = (G.career || []).map(e => G.clubs.find(x => x && !x.gone && !isMine(x) && (e.id != null ? x.id === e.id : x.name === e.club))).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).reverse().slice(0, 2);
+    const ws = [SUMMER_WEEKS - 2, SUMMER_WEEKS - 1];
+    if (old.length) { G.friendlies = (G.friendlies || []).filter(f => !ws.slice(0, old.length).includes(f.w));
+      old.forEach((x, i) => { G.friendlies.push({ w: ws[i], opp: x.id, home: true, fee: 0 }); (G.fAsked ||= []).includes(x.id) || G.fAsked.push(x.id); });
+      news(`Friendlies arranged with your old clubs: ${old.map((x, i) => `${x.name} visit in pre-season week ${ws[i] + 1}`).join("; ")}.`, true); } }
+  } catch (e) { console.error("ofr590", e); } }
   /* (1.2.586) one-off: a club you've just bought with too few players (bought before it could re-sign anyone this
      summer) gets thirteen academy graduates, made like an academy-only club's founders, at the positions it's short of. */
   if (!G.bq586 && G.club != null) { G.bq586 = true; try { const c = my(), first = () => c.squad.map(P).filter(p => p && !p.acad);
