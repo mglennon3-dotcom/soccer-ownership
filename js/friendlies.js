@@ -25,8 +25,12 @@ function friendlyInterest(x, c = my()) {
 const TOUR_FEE = [0, 400e3, 200e3, 100e3, 50e3, 25e3, 12e3, 6e3];
 /* (1.2.589) A club you used to own pays a quarter more for goodwill, and takes no share of the gate at yours. */
 const GOODWILL = 1.25;
+// (1.2.596) The most an ordinary English club on your friendly list would pay you to visit (worked out once a week).
+let TOP_AF = null;
+function topAwayFee(c = my()) { const k = `${G.year}:${G.phase}:${G.week}:${c.id}`; if (TOP_AF && TOP_AF.k === k) return TOP_AF.v;
+  TOP_AF = { k, v: 0 }; let v = 0; try { for (const x of friendlyOptions()) if (x && !x.abroad && !formerClub(x)) v = Math.max(v, awayFee0(x, c)); } catch (e) {} TOP_AF.v = v; return v; }
 function awayFee(x, c = my()) {
-  if (!x.abroad && formerClub(x)) return Math.round(awayFee0(x, c) * GOODWILL / 50) * 50;
+  if (!x.abroad && formerClub(x)) return Math.round(Math.max(awayFee0(x, c), topAwayFee(c)) * GOODWILL / 50) * 50;  // (1.2.596) at least what the best-paying club would, plus goodwill
   return awayFee0(x, c);
 }
 function awayFee0(x, c = my()) {
@@ -79,6 +83,9 @@ function askFriendly(x, home, week, quiet) {
    club's answer for the summer as usual, but don't each make a news line. */
 /* (1.2.591) Every pre-season your old clubs come to visit: booked at home in the last weeks of pre-season (the most
    recent club last), in place of anything already in those weeks. */
+/* (1.2.596) An old club's friendly is played wherever pays you more: your gate at home, or their fee away. */
+const friendlyNet = x => { const h = homeFriendly(x); return h.gate - h.fee; };
+const oldBest = x => { const h = friendlyNet(x), a = awayFee(x); return h >= a ? { home: true, fee: 0 } : { home: false, fee: a }; };
 function oldClubFriendlies() {
   if (G.club == null) return [];
   const old = (G.career || []).map(e => G.clubs.find(x => x && !x.gone && !x.abroad && !isMine(x) && (e.id != null ? x.id === e.id : x.name === e.club))).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(-3);
@@ -86,8 +93,8 @@ function oldClubFriendlies() {
   old.forEach((x, i) => { const w = SUMMER_WEEKS - old.length + i; if (w < from) return;
     if (F.some(f => f.opp === x.id)) return;  // already booked this summer
     for (let j = F.length - 1; j >= 0; j--) if (F[j].w === w) F.splice(j, 1);
-    F.push({ w, opp: x.id, home: true, fee: 0, old: true }); (G.fAsked ||= []).includes(x.id) || G.fAsked.push(x.id); done.push([x, w]); });
-  if (done.length) news(`Your old club${done.length > 1 ? "s" : ""} will visit in pre-season: ${done.map(([x, w]) => `${x.name} in week ${w + 1}`).join(", ")}.`);
+    F.push({ w, opp: x.id, ...oldBest(x), old: true }); (G.fAsked ||= []).includes(x.id) || G.fAsked.push(x.id); done.push([x, w]); });
+  if (done.length) news(`Friendlies with your old club${done.length > 1 ? "s" : ""}, wherever pays more: ${done.map(([x, w]) => { const f = F.find(f => f.opp === x.id); return `${x.name} in week ${w + 1} (${f.home ? `at home, about ${money(friendlyNet(x))} on the gate` : `away, they pay you ${money(f.fee)}`})`; }).join(", ")}.`);
   return done;
 }
 function autoFriendlies() {

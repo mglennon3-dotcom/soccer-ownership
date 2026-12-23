@@ -933,6 +933,8 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.596) one-off: this pre-season's old-club friendlies still to come go wherever pays more */
+  if (!G.of596) { G.of596 = true; try { if (G.phase === "summer") for (const f of G.friendlies || []) { const x = CL(f.opp); if (!x || f.w < G.week || !(f.old || formerClub(x))) continue; Object.assign(f, oldBest(x), { old: true }); } } catch (e) { console.error("of596", e); } }
   /* (1.2.594) one-off: the sell-on for your other academy graduates who left you for a professional club and haven't been sold on since */
   if (!G.so594) { G.so594 = true; try { const got = [];
       for (const p of Object.values(G.players)) { if (!oldBoy(p) || p.retired || p.sellOn || p.club < 0) continue; const c = CL(p.club); if (!c || c.gone || partTimeClub(c)) continue;
