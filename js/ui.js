@@ -81,7 +81,7 @@ function sortTable(id, cols, rows, opt = {}) {
     ${rows.map(r => `<tr${opt.row ? " " + opt.row(r) : ""}>${cols.map(c => `<td class="${c.r ? "num" : ""}${opt.freeze && opt.freeze.includes(c.k) ? " frz" : ""}"${c.left ? ' style="text-align:left"' : ""}>${c.f(r)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cols.length}" class="muted">${opt.empty || "Nothing to show."}</td></tr>`}</tbody></table></div>${opt.limit && total > opt.limit && !opt.quiet ? `<p class="small muted" style="margin-top:6px">Showing ${opt.limit} of ${total.toLocaleString("en-GB")}. Narrow the filters or sort to see others.</p>` : ""}`;
 }
 addEventListener("resize", () => { if (typeof freezeCols === "function") freezeCols(); });
-const SORT_UP = ["name", "pos", "club", "nat", "ask"];  // columns that start A-Z (or by position)
+const SORT_UP = ["name", "pos", "club", "nat", "ask", "div", "place", "owner"];  // columns that start A-Z (or by position)
 const archChip = p => { const a = archRead(p); return a ? `<span class="chip hg" title="${esc(a[0] + ": " + a[2])}">${a[3]}</span>` : ""; };
 const staff20 = v => `${bar(v)}${rb(s20(v))}`;  // directors and preferences: straight 1-20
 const staffR20 = v => `${bar(staffEq(v))}${rb(sr20(v))}`;  // staff abilities: on the players' scale

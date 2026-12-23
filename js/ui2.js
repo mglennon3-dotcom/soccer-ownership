@@ -405,14 +405,24 @@ function endScreen() {
 /* ---------- between clubs: buy one ---------- */
 let BUYF = { tier: 0, afford: true };
 function buyScreen() {
-  const w = G.owner.wealth, list = G.clubs.filter(c => !c.gone && c.own && (!BUYF.tier || c.tier === BUYF.tier)).map(c => ({ c, p: askPrice(c) })).filter(x => x.p && (!BUYF.afford || x.p <= w)).sort((a, b) => a.c.tier - b.c.tier || b.p - a.p).slice(0, 80);
+  const w = G.owner.wealth, list = G.clubs.filter(c => !c.gone && c.own && (!BUYF.tier || c.tier === BUYF.tier)).map(c => ({ c, p: askPrice(c) })).filter(x => x.p && (!BUYF.afford || x.p <= w)).sort((a, b) => a.c.tier - b.c.tier || b.p - a.p);
   const last = (G.career || []).slice(-1)[0];
   return `<div class="wrap gut page"><div class="hero"><p class="eyebrow">${seasonLabel(G.year)} · between clubs</p><h1>Buy <span>a club</span></h1>
     <p>${last ? `You sold ${esc(last.club)} for ${money(last.sold)}. ` : ""}Your fortune: <b>${money(w)}</b>. You get the club as it stands: squad, manager, ground, facilities and sponsors. Supporter-owned clubs and hostile owners won't sell.</p></div>
     <section class="card"><div class="row filters" style="margin-bottom:10px"><select data-act="buyf" data-k="tier"><option value="0">All divisions</option>${[1, 2, 3, 4, 5, 6, 7].map(t => `<option value="${t}" ${BUYF.tier === t ? "selected" : ""}>${TIER_NAME[t]}</option>`).join("")}</select>
       <label class="small"><input type="checkbox" data-act="buyf" data-k="afford" ${BUYF.afford ? "checked" : ""}> Only clubs I can afford</label></div>
-    <div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left">Club</th><th style="text-align:left">Division</th><th>Place</th><th>Prestige</th><th>Ground</th><th>Fans</th><th>Team</th><th style="text-align:left">Owner</th><th>Price</th><th></th></tr></thead><tbody>
-    ${list.map(({ c, p }) => `<tr><td style="text-align:left">${crest(c, 14)} <button class="lnk" data-act="club" data-id="${c.id}">${esc(c.name)}</button></td><td style="text-align:left" class="small">${LEAGUES[c.lg].name}</td><td class="num">${(() => { try { const n = posOf(c.lg, c.id); return n ? ord(n) : "—"; } catch (e) { return "—"; } })()}</td><td class="num">${Math.round(c.rep)}</td><td class="num">${c.cap.toLocaleString("en-GB")}</td><td class="num">${c.fans.toLocaleString("en-GB")}</td><td>${rating(avg(pickXI(c).map(o => o.p.ovr)))}</td><td style="text-align:left" class="small">${OWNER_STYLES[c.own.style].l}</td><td class="num">${money(p)}</td><td><button class="btn sm primary" data-act="buyclub" data-id="${c.id}" ${p > w ? "disabled" : ""}>Buy</button></td></tr>`).join("") || `<tr><td colspan="8" class="muted">No clubs for sale at this price.</td></tr>`}</tbody></table></div></section></div>`;
+    ${sortTable("buy", [
+      { k: "name", l: "Club", left: true, v: x => x.c.name, f: x => `${crest(x.c, 14)} <button class="lnk" data-act="club" data-id="${x.c.id}">${esc(x.c.name)}</button>` },
+      { k: "div", l: "Division", left: true, v: x => x.c.tier, f: x => `<span class="small">${LEAGUES[x.c.lg].name}</span>` },
+      { k: "place", l: "Place", r: true, v: x => x.pl || 99, f: x => x.pl ? ord(x.pl) : "—" },
+      { k: "rep", l: "Prestige", r: true, v: x => x.c.rep, f: x => Math.round(x.c.rep) },
+      { k: "cap", l: "Ground", r: true, v: x => x.c.cap, f: x => x.c.cap.toLocaleString("en-GB") },
+      { k: "fans", l: "Fans", r: true, v: x => x.c.fans, f: x => x.c.fans.toLocaleString("en-GB") },
+      { k: "team", l: "Team", v: x => x.t, f: x => rating(x.t) },
+      { k: "owner", l: "Owner", left: true, v: x => OWNER_STYLES[x.c.own.style].l, f: x => `<span class="small">${OWNER_STYLES[x.c.own.style].l}</span>` },
+      { k: "price", l: "Price", r: true, v: x => x.p, f: x => money(x.p) },
+      { k: "buy", l: "", f: x => `<button class="btn sm primary" data-act="buyclub" data-id="${x.c.id}" ${x.p > w ? "disabled" : ""}>Buy</button>` },
+    ], list.map(x => Object.assign(x, { pl: (() => { try { return posOf(x.c.lg, x.c.id); } catch (e) { return 0; } })(), t: avg(pickXI(x.c).map(o => o.p.ovr)) })), { limit: 80, empty: "No clubs for sale at this price." })}</section></div>`;
 }
 
 /* ---------- your vision ---------- */
