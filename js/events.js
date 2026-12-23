@@ -966,8 +966,8 @@ function meetBox(c = my()) {
 }
 
 /* (1.2.582) The rare silly retirement: any player, any week, at any club (yours too), walks away from football to try
-   something else entirely. About three or four a season across the whole game. */
-const SILLY_K = 1.4e-5;  // a week, a player
+   something else entirely. About one every five seasons across the whole game. */
+const SILLY_K = 7e-7;  // a week, a player: about one every five seasons across the whole game (1.2.588; it was about five a season)
 const SILLY_JOBS = [
   s => `open a hot dog stand outside a rival's ground`,
   s => `become a competitive eater. He wants to be the first man to eat 80 pies in an hour`,
