@@ -422,6 +422,7 @@ function summerStories(mineOnly = false, off = 0, k = 1) {
     if (!c.abroad && langOf(p.nat) !== "en" && !p.lang && at(.12)) {  // 11: language lessons
       p.lang = true; p.unsettled = 0; p.loy = Math.min(1, loyBase(p) + .05); if (mine) p.bond = Math.min(6, (p.bond || 0) + 1);
       note("Spent the summer learning English: settling in well."); he(`${p.name} has spent the summer having English lessons and is settling in well; his team-mates have noticed.`); continue; }
+    if (mine && !p.acad && p.age >= 21 && at(.025)) { note(charityAsk(p, my())); continue; }  // 13: a charity (1.2.582)
     if (at(.01 * (p.age <= 27 ? 2 : 1))) {  // 12: a social media gaffe
       if (mine) { moodHit(my(), -1); bumpMedia(1); note("A social media gaffe over the summer annoyed the supporters.");
         he(`${p.name} has annoyed the supporters with ${pick(["a post mocking a rival club", "a careless post about the club's kit", "liking a post criticising the manager", "a video from a holiday party"])}. He's deleted it and apologised.`, false, `${p.name}'s social media gaffe`); }
@@ -963,3 +964,68 @@ function meetBox(c = my()) {
       <button class="btn sm" data-act="meet" data-k="owner">Speak to them yourself <span class="muted">(the manager may feel undermined)</span></button></div>`}
     ${G.meetR && G.meetR.y === G.year ? `<p class="small muted" style="margin-top:6px">Last time: ${esc(G.meetR.t)}</p>` : ""}</div>`;
 }
+
+/* (1.2.582) The rare silly retirement: any player, any week, at any club (yours too), walks away from football to try
+   something else entirely. About three or four a season across the whole game. */
+const SILLY_K = 1.4e-5;  // a week, a player
+const SILLY_JOBS = [
+  s => `open a hot dog stand outside a rival's ground`,
+  s => `become a competitive eater. He wants to be the first man to eat 80 pies in an hour`,
+  s => `go full-time on his cheese-rolling career`,
+  s => `open a cereal café that only serves one cereal`,
+  s => `become a professional ice cream taster`,
+  s => `join the circus as a clown on stilts`,
+  s => `become a mime. He hasn't said a word since`,
+  s => `join a touring Elvis tribute act`,
+  s => `become the mascot at another club`,
+  s => `join a boy band`,
+  s => `become a children's party magician, "The Great ${s}"`,
+  s => `turn professional at Rock Paper Scissors`,
+  s => `join the world bog-snorkelling circuit`,
+  s => `become a professional hide-and-seek player`,
+  s => `take up competitive dog grooming`,
+  s => `try out for the national curling team. He has never curled`,
+  s => `take up extreme ironing. His first board is going up a mountain`,
+  s => `become a lighthouse keeper on a remote island`,
+  s => `become a professional queuer, paid to stand in line for people`,
+  s => `become a full-time Santa, all year round`,
+  s => `become a hot-air balloon pilot`,
+  s => `become a professional sleeper for a mattress company`,
+  s => `teach goat yoga`,
+  s => `become a cowboy in Texas`,
+  s => `find the Loch Ness Monster`,
+  s => `live as a hermit on a remote island. He's taking only a guitar`,
+  s => `write his autobiography`,
+  s => `break the world record for the longest kickabout`,
+  s => `"sort things out" as a wizard. He says he has always been one`,
+  s => `row the Atlantic in a bathtub`,
+  s => `hunt UFOs in Nevada`,
+];
+function sillyRetireWeek() {
+  const k = (G.sillyK || SILLY_K) * (G.phase === "summer" ? SEASON_WEEKS / SUMMER_WEEKS / 4 : 1);  // summer weeks count for less
+  for (const p of Object.values(G.players)) {
+    if (!p || p.retired || p.club < 0 || p.acad || p.toMe || R() >= k) continue; const c = CL(p.club); if (!c || c.gone) continue;
+    const s = p.name.split(" ").slice(-1)[0], what = pick(SILLY_JOBS)(s), mine = p.club === G.club || (p.loan && p.loan.from === G.club);
+    (G.silly ||= []).push([G.year, p.name, c.name, p.age, what, mine ? 1 : 0, r20(p.ovr)]);
+    const t = `${p.name} (${c.name}, ${p.age}) has retired from football with immediate effect, to ${what}.`;
+    if (mine) { addMsg({ type: "info", title: `${p.name} retires to ${what.split(".")[0]}`, body: `${p.name} has walked into the office and retired from football with immediate effect. He's leaving to ${what}. There's no talking him round: he's already gone.` }); news(`🤡 ${t}`, true); }
+    else { addMsg({ type: "info", title: `${p.name} retires to ${what.split(".")[0]}`, body: `${t} ${c.name} say they're as surprised as anyone.` }); news(`🤡 ${t}`, false); }
+    retire(p); }
+}
+
+/* (1.2.582) A summer story at your club: a player starts a charity and asks the club to help get it off the ground. */
+const CHARITY_FOR = ["the children's hospital", "food banks", "grassroots football", "a hospice", "mental health support for young men", "a homeless shelter", "kids' sport in poorer areas", "a cancer charity", "a dementia charity"];
+function charityAsk(p, c) {
+  const what = pick(CHARITY_FOR), where = typeof homeTown === "function" && homeTown(p) ? ` in ${homeTown(p).split(",")[0]}` : "";
+  const big = ([0, 250000, 100000, 50000, 25000, 12000, 6000, 4000][c.tier] || 3000), small = Math.round(big * .3 / 1000) * 1000;  // by division
+  addChoice("charity", `${p.name} starts a charity`, `${p.name} has set up a charity for ${what}${where}, and has asked the club to help get it off the ground.`,
+    [`Back it properly: a donation and a fundraising match (${money(big)})`, `Lend the club's name and the ground for one event (${money(small)})`, "Wish him well, but stay out of it"],
+    { pid: p.id, what, big, small }, 0);
+  return `Started a charity for ${what}${where}.`;
+}
+DECIDE.charity = (m, i) => { const p = G.players[m.data.pid], c = my(); if (!p) return;
+  if (i === 0) { spend("comm", m.data.big); moodHit(c, 3); bumpMedia(1); p.loy = Math.min(1, loyBase(p) + .12); p.unsettled = 0; p.bond = Math.min(6, (p.bond || 0) + 2);
+    news(`The club backs ${p.name}'s charity for ${m.data.what} with a donation and a fundraising match. The supporters turn out in numbers.`, true); }
+  else if (i === 1) { spend("comm", m.data.small); moodHit(c, 1); p.loy = Math.min(1, loyBase(p) + .05); p.bond = Math.min(6, (p.bond || 0) + 1);
+    news(`The club hosts a fundraising event at the ground for ${p.name}'s charity for ${m.data.what}.`); }
+  else { p.unsettled = Math.max(p.unsettled || 0, 1); p.unsW = "you wouldn't help his charity"; news(`${p.name}'s charity for ${m.data.what} gets going without the club's help.`); } };
