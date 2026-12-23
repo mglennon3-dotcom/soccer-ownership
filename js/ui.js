@@ -268,7 +268,7 @@ function mast() {
 }
 function render() {
   if (!G) return;
-  if (G.club == null) { $("#app").innerHTML = buyScreen(); return; }
+  if (G.club == null) { $("#app").innerHTML = buyScreen(); autoSort(); return; }
   const body = { home: pgHome, squad: pgSquadPage, stats: pgSquadPage, staff: pgStaff, fin: pgFin, comm: pgComm, fac: pgFac, league: pgComps, market: pgMarket, hist: pgHist, board: pgBoard, net: pgNet, rivals: pgRivals, tactics: pgTactics, owner: pgOwner, hire: pgHire, moves: pgMoves }[PAGE]();
   if (G.ended) { $("#app").innerHTML = endScreen(); return; }
   // The section tabs keep their sideways scroll across redraws, so tapping a tab doesn't snap the bar back to the start.
@@ -279,7 +279,7 @@ function render() {
   for (const t of document.querySelectorAll(".runin")) { const n = t.querySelector(".now") || t.lastElementChild; if (n) t.scrollLeft = Math.max(0, n.offsetLeft - t.offsetLeft - 8); }
   const nav2 = document.querySelector("nav.tabs"); if (nav2) nav2.scrollLeft = NAV_X;
   if ((G.fwQ || []).length) setTimeout(fireworksNext, 300);  /* (1.2.555) */
-  freezeCols();
+  autoSort(); freezeCols();
   if (typeof floatHead === "function") floatHead(true);
   // (1.2.113) If the page got shorter (building work hides the stands list, say), land on a real position: iPhones
   // otherwise misplace taps until you scroll. A nudge on the next frame makes Safari line its taps up again.
@@ -1768,7 +1768,7 @@ function hofCard() {
 const repaint = s => { const t = s.scrollTop; s.scrollTop = t + 1; s.scrollTop = t; s.style.transform = "translateZ(0) scale(1.0001)"; void s.offsetHeight; s.style.transform = ""; };
 let MODAL_KEEP = false;  // (1.2.379) the next modal() redraws the same card: keep its scroll
 function modal(html) { const m = $("#modal"), fresh = m.innerHTML === "", keep = MODAL_KEEP, top = keep && m.firstElementChild ? m.firstElementChild.scrollTop : 0; MODAL_KEEP = false; m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`;
-  document.documentElement.classList.add("modal-open");
+  document.documentElement.classList.add("modal-open"); autoSort(m);
   // (1.2.328) iPhone: a pop-up opened from far down a long page could be painted only in part, over the wrong spot,
   // until the page moved. Start it at its top and nudge the page so it's drawn where it should be.
   // (1.2.385) The page can't move while a pop-up is open, so the nudge alone didn't always take: the pop-up's own layer is
@@ -2075,3 +2075,41 @@ function homeTown(p) {
     if (h % 2 === 0) return where(a); const near = L.filter(c => c.region === a.region); if (near.length) return where(near[(h >>> 3) % near.length]); }
   return where(L[h % L.length]);
 }
+
+/* (1.2.585) Every table sorts with a click on its heading, not only the ones built with sortTable: tap once to sort,
+   again to turn it round. Numbers (money, ratings, "12th", "1,200") sort as numbers, highest first (places lowest first);
+   words A-Z. A table stays sorted the way you left it when the page redraws. Tables with group rows aren't touched. */
+const AUTOSORT = {};
+function asVal(t) {
+  t = (t || "").replace(/\s+/g, " ").trim(); if (!t || t === "—" || t === "-") return null;
+  let m = t.match(/^(\d+)(st|nd|rd|th)\b/); if (m) return { n: +m[1], ord: true };
+  m = t.replace(/,/g, "").match(/^[^\d−-]{0,3}([−-]?\d+(?:\.\d+)?)\s*(bn|m|k)?/i);
+  if (m) { const k = { bn: 1e9, m: 1e6, k: 1e3 }[(m[2] || "").toLowerCase()] || 1; return { n: parseFloat(m[1].replace("−", "-")) * k }; }
+  return { s: t.toLowerCase() };
+}
+function asKey(t, i) { return `${t.closest("#modal") ? "modal" : typeof PAGE !== "undefined" ? PAGE : ""}|${i}|${[...t.tHead.rows[0].cells].map(c => c.textContent.replace(/[▲▼]/g, "").trim()).join("/")}`; }
+function asApply(t, col, d) {
+  const b = t.tBodies[0], rows = [...b.rows], vals = rows.map(r => asVal(r.cells[col] ? r.cells[col].textContent : ""));
+  const idx = rows.map((r, i) => i).sort((x, y) => { const a = vals[x], c = vals[y]; if (!a && !c) return x - y; if (!a) return 1; if (!c) return -1;
+    if (a.n != null && c.n != null) return (a.n - c.n) * d || x - y; if (a.s != null && c.s != null) return a.s.localeCompare(c.s) * d || x - y; return a.n != null ? -1 : 1; });
+  for (const i of idx) b.appendChild(rows[i]);
+  [...t.tHead.rows[0].cells].forEach((th, i) => { const ar = th.querySelector(".as-ar"); if (ar) ar.textContent = i === col ? (d > 0 ? " ▲" : " ▼") : ""; th.setAttribute("aria-sort", i === col ? (d > 0 ? "ascending" : "descending") : "none"); });
+}
+function autoSort(root = document) {
+  [...root.querySelectorAll("table")].forEach((t, i) => {
+    if (!t.tHead || !t.tHead.rows.length || t.tBodies.length !== 1 || t.dataset.asort || t.tHead.querySelector('[data-act="sort"]')) return;
+    const hs = [...t.tHead.rows[0].cells], rows = [...t.tBodies[0].rows]; if (rows.length < 2 || t.tHead.rows.length > 1) return;
+    if (rows.some(r => r.cells.length !== hs.length || [...r.cells].some(c => c.colSpan > 1))) return;
+    t.dataset.asort = "1";
+    hs.forEach((th, col) => { if (!th.textContent.trim() || th.querySelector("button, input, select")) return; th.classList.add("asort"); th.dataset.col = col; th.insertAdjacentHTML("beforeend", '<span class="as-ar"></span>'); });
+    const st = AUTOSORT[asKey(t, i)]; if (st) asApply(t, st.col, st.d);
+  });
+}
+document.addEventListener("click", e => {
+  const th = e.target.closest("th.asort"); if (!th || e.target.closest("a, button")) return; const t = th.closest("table"), col = +th.dataset.col;
+  const i = [...(t.closest("#modal") || document).querySelectorAll("table")].indexOf(t), key = asKey(t, i), cur = AUTOSORT[key];
+  const v = [...t.tBodies[0].rows].map(r => asVal(r.cells[col] ? r.cells[col].textContent : "")).find(x => x);
+  const up = /^(#|pos|rank|place|no\.?)$/i.test(th.textContent.replace(/[▲▼]/g, "").trim());  // positions start at the top
+  const d = cur && cur.col === col ? -cur.d : v && v.n != null && !v.ord && !up ? -1 : 1;
+  AUTOSORT[key] = { col, d }; asApply(t, col, d); if (typeof freezeCols === "function") freezeCols();
+});
