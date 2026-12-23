@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.591";
+const VERSION = "1.2.592";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -49,7 +49,7 @@ const sr20 = v => r20(staffEq(v));
 const snap20 = v => clamp(from20(r20(v)), 1, 100);  // the internal value at the middle of a shown point
 const s20 = v => clamp(Math.round(v / 5), 1, 20);  // staff and directors keep a straight 1-20 scale: about 10 is average
 /* Player wages are shown by the week. */
-function pw(annual) { const w = annual / 52; return (w >= 1e6 ? money(w) : "€" + (w < 1000 ? Math.round(w / 10) * 10 : Math.round(w / 50) * 50).toLocaleString("en-GB")) + "/wk"; }
+function pw(annual) { const w = annual / 52; return (w >= 1e6 ? money(w) : "£" + (w < 1000 ? Math.round(w / 10) * 10 : Math.round(w / 50) * 50).toLocaleString("en-GB")) + "/wk"; }
 const est20 = ([a, b]) => r20(a) === r20(b) ? `${r20(a)}` : `${r20(a)}–${r20(b)}`;
 
 /* ---------- the pyramid: six English tiers, plus a regional seventh tier where new clubs start ---------- */
@@ -198,15 +198,15 @@ function drawPotential(mean, excMult = 1, gemMult = 1) {
 }
 
 /* ---------- money ----------
-   Real-world euros. A regional-league player earns a few thousand a year; a Premier Division star several million. */
+   Real-world pounds. A regional-league player earns a few thousand a year; a Premier Division star several million. */
 /* Full-time pay for a player of a given standard (a year). Up to Second Division level it rises 12% a point; above that
-   pay climbs steeply: an average First Division starter about €75k a week, an average Premier starter about €160k,
-   the Premier's best €250-300k, and a generational talent €500k a week. */
+   pay climbs steeply: an average First Division starter about £75k a week, an average Premier starter about £160k,
+   the Premier's best £250-300k, and a generational talent £500k a week. */
 const WAGE_TOP = [[68, 222e3], [70.5, 1.3e6], [73.5, 3.9e6], [78, 6e6], [83, 8.3e6], [88, 11.5e6], [91, 14.3e6], [95, 19e6], [100, 26e6]];
 // Transfer values follow their own curve (the pay scale from before First Division wages rose), so higher wages in the
 // First Division don't make its players worth five times more.
-// (1.2.202) The top of the scale flattened: a 25-year-old 15 is worth about €50M, a 17 €67M, a 19 €90M and a 20 €110M
-// (it was €68M, €118M, €173M and €225M), so even with a selling club's full mark-up a 20 costs about €200M.
+// (1.2.202) The top of the scale flattened: a 25-year-old 15 is worth about £50M, a 17 £67M, a 19 £90M and a 20 £110M
+// (it was £68M, £118M, £173M and £225M), so even with a selling club's full mark-up a 20 costs about £200M.
 const VALUE_TOP = [[72, 350e3], [78, 2.2e6], [83, 5.2e6], [87, 6.7e6], [91, 8.1e6], [95, 9.9e6], [97.5, 11.3e6], [100, 11.6e6]];
 function valueBase(ovr) {
   if (ovr <= 72) return 3000 * Math.pow(1.12, ovr - 30);
@@ -224,9 +224,9 @@ const partTimeF = ovr => clamp(.15 + (ovr - 40) * .05, .15, 1);
 // (The pay scale before 0.49.1, kept only to move existing contracts across.)
 function wageForV1(ovr) { const o = oldEq(ovr); return Math.max(1000, Math.round(wageBase(o) * partTimeF(o) / 100) * 100); }
 /* Pay by rating, on the 200-point scale (shown rating x 10), per week: part-time money in the lower leagues, an even
-   climb from 50 (a National Division average starter, about €1,000) to 100 (a First Division average starter, about
-   €40,000) and 130 (a Premier average starter, about €75,000), then the Premier's best (170-180) on €250-300,000 and
-   €500,000 for a 200. */
+   climb from 50 (a National Division average starter, about £1,000) to 100 (a First Division average starter, about
+   £40,000) and 130 (a Premier average starter, about £75,000), then the Premier's best (170-180) on £250-300,000 and
+   £500,000 for a 200. */
 const PAY200 = [[0, 19], [10, 19], [20, 133], [30, 254], [40, 437], [50, 1015], [60, 2110], [70, 4390], [80, 9130], [90, 19000], [100, 40000], [110, 49300], [120, 60800], [130, 75000], [140, 101000], [150, 137000], [160, 185000], [170, 250000], [180, 300000], [190, 380000], [200, 500000]];
 // (The pay scale from 0.49.1-0.49.4, kept to move contracts across.)
 const PAY200_V2 = [[0, 19], [10, 19], [20, 133], [30, 254], [40, 437], [50, 1015], [60, 2395], [70, 5650], [80, 13330], [90, 31450], [100, 74200], [120, 131377], [140, 181854], [170, 255733], [190, 365385], [200, 500000]];
@@ -563,7 +563,7 @@ const lgKey = c => !c ? null : c.abroad ? "@" + c.country : c.lg || null;
 // The league a club played the season just ended in (before promotions and relegations moved it).
 const lgKeyWas = c => !c ? null : c.abroad ? "@" + c.country : (G.lgWas && G.lgWas.y === G.year && G.lgWas.m[c.id]) || c.lg || null;
 const lgName = k => !k ? "" : k[0] === "@" ? (COUNTRY[k.slice(1)] ? COUNTRY[k.slice(1)].name : k.slice(1)) : LEAGUES[k] ? LEAGUES[k].name : "";
-// (1.2.141) Academy only: a first professional contract pays €20 a week (w is what it would otherwise be).
+// (1.2.141) Academy only: a first professional contract pays £20 a week (w is what it would otherwise be).
 // (1.2.166) Cheap first contracts are a new-game toggle for academy-only careers (older saves keep them).
 const cheapPro = c => !!G.acadOnly && isMine(c) && G.cheapPro !== false;
 // (1.2.260) Otherwise a first professional deal out of the academy is half his going rate: a lad who's never had a pro

@@ -83,7 +83,7 @@ function ycupCard(c) {
   const status = K.win === c.id ? `<b class="good">Winners!</b>` : inIt ? (nextT ? `Next: ${esc(K.name)} v ${esc(CL(nextT.h === c.id ? nextT.a : nextT.h).name)}` : `Through to the ${esc(K.name.toLowerCase())}: the draw is still to come`) : K.alive.includes(c.id) ? "" : mine.length ? "Knocked out" : "Not entered: you need an academy";
   return `<section class="card" style="margin-bottom:12px"><div class="card-h"><h3>Youth Cup${last ? ` ${seasonLabel(K.y)}` : ""}</h3><span class="small muted">${K.win != null ? `won by ${esc(CL(K.win).name)}` : `${K.alive.length} left`}</span></div>
     <p class="small">${status}${wins.length ? ` · Won ${wins.length}× (${wins.join(", ")})` : ""}</p>${mine.map(row).join("")}
-    <p class="small muted" style="margin-top:6px">The academy sides of the top four divisions, and yours: academy players and first-teamers aged 19 or under. €${(YCUP_PRIZE / 1000).toFixed(0)}k a round won and €${(YCUP_WIN / 1000).toFixed(0)}k for the cup; a good run lifts the supporters.</p></section>`;
+    <p class="small muted" style="margin-top:6px">The academy sides of the top four divisions, and yours: academy players and first-teamers aged 19 or under. £${(YCUP_PRIZE / 1000).toFixed(0)}k a round won and £${(YCUP_WIN / 1000).toFixed(0)}k for the cup; a good run lifts the supporters.</p></section>`;
 }
 
 /* ---------- sons of legends ---------- */

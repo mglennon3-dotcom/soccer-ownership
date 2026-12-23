@@ -721,7 +721,7 @@ function runinTimeline() {
 // Smaller clubs and towns: the party's down the local pub, the club paying (the same pub each time).
 const smallClub = c => c.tier >= 5 || c.fans < 5000;
 const pubOf = c => `${c.pub ||= pick(PUBS)}, ${c.town || c.name.split(" ")[0]}`;
-const pubCost = c => Math.max(2e3, Math.round(Math.min(400, Math.max(60, c.fans * .08)) * 25 / 500) * 500);  // a few hundred in, at about €25 a head
+const pubCost = c => Math.max(2e3, Math.round(Math.min(400, Math.max(60, c.fans * .08)) * 25 / 500) * 500);  // a few hundred in, at about £25 a head
 const paradeCost = (c, k) => Math.max(1e4 * k, Math.round(c.fans * 15 * k / 1e3) * 1e3);  // the bus, the stewards and the police, by the size of the crowd
 function paradeWeek() {
   const c = my(); if (!c) return; const T = c.trophies || [];
@@ -762,7 +762,7 @@ function watchPartyWeek() {
   const tag = r ? `fighting for ${r.l}` : up && first ? `${clear ? "champions" : "promoted"}, and into ${next} for the first time` : clear ? "already champions, and the party's on" : up ? "promotion sealed, and the party's on" : "the last game of the season";
   const why = up && first ? ` It's a historic day: ${c.name} have never played in ${next}.` : "";
   c.watchY = G.year; const opp = CL(f.h), price = Math.max(5, Math.round((c.prices && c.prices.ticket || 20) / 4)), crowd = Math.round(Math.min(c.cap || c.fans, c.fans * .35)), sc = screensCost(crowd, price);
-  const opts = [[`A watch party at the ground (€${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected, with the bars and kiosks open. It pays for itself, and the fans love it.`],
+  const opts = [[`A watch party at the ground (£${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected, with the bars and kiosks open. It pays for itself, and the fans love it.`],
     [`Open the doors for free (screens ${money(sc)})`, `A packed ground (the bars and kiosks still take money): more supporters, and the players hear about it.`]];
   const ks = ["ground", "free"]; if (smallClub(c)) { opts.unshift([`Watch it at ${pubOf(c)}, the club paying (${money(pubCost(c))})`, "The game on the pub's screens, the drinks on the club. The fans love it, and the players hear about it."]); ks.unshift("pub"); }
   addChoice("watch", `The last day: away at ${opp.name}, ${tag}`, `The final game is away, and not everyone can travel.${why} Do you want to put it on the big screens for them${smallClub(c) ? ", at the ground or down the pub" : " at the ground"}?`,
@@ -789,7 +789,7 @@ function cupWatchWeek() {
     const t = R.ties.find(t => (t.h === G.club || t.a === G.club) && t.w == null); if (t) finals.push({ key: `${G.year}:${K.key}`, name: CONT[K.key].name, opp: t.h === G.club ? t.a : t.h }); } }
   const f = finals.find(x => !seen.includes(x.key)); if (!f || G.inbox.some(m => m.key === "watch" && !m.done)) return;
   seen.push(f.key); const opp = CL(f.opp), price = Math.max(5, Math.round((c.prices && c.prices.ticket || 20) / 4)), crowd = Math.round(Math.min(c.cap || c.fans, c.fans * .35)), sc = screensCost(crowd, price);
-  const opts = [[`A watch party at the ground (€${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected, with the bars and kiosks open, for those who couldn't get to the final. It pays for itself.`],
+  const opts = [[`A watch party at the ground (£${price} a ticket, screens ${money(sc)})`, `About ${crowd.toLocaleString("en-GB")} expected, with the bars and kiosks open, for those who couldn't get to the final. It pays for itself.`],
     [`Open the doors for free (screens ${money(sc)})`, `A packed ground (the bars and kiosks still take money): more supporters, and the players hear about it.`]];
   const ks = ["ground", "free"]; if (smallClub(c)) { opts.unshift([`Watch it at ${pubOf(c)}, the club paying (${money(pubCost(c))})`, "The final on the pub's screens, the drinks on the club."]); ks.unshift("pub"); }
   addChoice("watch", `The ${f.name} final against ${opp.name}: a watch party back home?`, `Not everyone can get to the final. Do you want to put it on the big screens${smallClub(c) ? ", at the ground or down the pub" : " at the ground"}?`,

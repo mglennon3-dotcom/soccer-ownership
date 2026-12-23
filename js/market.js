@@ -15,7 +15,7 @@ function faDiscount(p) {
 function demandWage(p, c) {
   const from = p.club >= 0 ? CL(p.club).tier : p.club === -2 ? Math.max(1, Math.min(7, Math.round((90 - p.ovr) / 6))) : 7;
   // Dropping divisions is weighed as prestige in appeal.js; this is just his going rate.
-  return Math.min(500e3 * 52, Math.round((c ? (c.abroad ? wageAt(p.ovr, 1) : marketWage(p.ovr, c.tier)) : wageFor(p.ovr)) * (p.club === -2 ? 1.15 : 1) * (c ? wageMult(p, c) : 1) * faDiscount(p) / 100) * 100);  // nobody earns more than €500k a week  // his values: greed, home; a free agent still unsigned takes less
+  return Math.min(500e3 * 52, Math.round((c ? (c.abroad ? wageAt(p.ovr, 1) : marketWage(p.ovr, c.tier)) : wageFor(p.ovr)) * (p.club === -2 ? 1.15 : 1) * (c ? wageMult(p, c) : 1) * faDiscount(p) / 100) * 100);  // nobody earns more than £500k a week  // his values: greed, home; a free agent still unsigned takes less
 }
 // Will he come at all? Players rarely drop more than two divisions.
 /* Would he even consider a club in this division? Every player has a natural level: the division whose typical starter
@@ -89,7 +89,7 @@ function askingFee(p, xi, buyer = my()) {
     // costs another part-time club a fee; a club offering him a professional contract (the National Division and up)
     // can take him at any time, paying his club compensation.
     // (1.2.36) The fee or compensation is what he's worth: his value (rating, potential, age and contract), no discount,
-    // at least €1,000. A raw 19-year-old with real potential costs far more than a journeyman of the same rating.
+    // at least £1,000. A raw 19-year-old with real potential costs far more than a journeyman of the same rating.
     if (!c.abroad && partTimeClub(c) && buyer && !buyer.abroad) f = Math.max(f, 1000, feeRound(valueOf(p)));
     // A release clause: a bigger club (standing well above his club's) can take him for the set fee.
     if (p.clause && !mine && buyer && (buyer.rep || 0) >= p.clause.rep) f = Math.min(f, p.clause.fee);
@@ -1134,7 +1134,7 @@ function aiSellExpiring() {
     for (const p of c.squad.map(P)) { if (!p) continue; const wc = r20(p.ovr) >= 17; if (p.acad || p.loan || p.yrs > 1 || p.toMe || (p.age > 26 && p.ovr < c.lvl + 3 && !wc) || renewsAI(p) || R() > (wc ? .95 : .6)) continue;
       const b = playerChooses(p, G.clubs.filter(x => !x.gone && !isMine(x) && x !== c && (x.abroad ? !homeBound(p) : x.tier <= c.tier)), .8);
       // Nobody can afford him: a young star usually signs a new deal after all (a big rise, a release clause); only now and then does one run it down.
-      if (!b) { if ((p.age <= 24 && p.ovr >= c.lvl && R() < .8) || (wc && R() < .95)) { p.renew = { y: G.year, ok: true }; if (p.age <= 24) giveClause(p, c); p.wage = Math.min(wageCap(c), Math.max(p.wage, Math.round(aiWage(p, c) * 1.3 / 100) * 100)); } continue; }  // (nobody earns more than €500k a week)
+      if (!b) { if ((p.age <= 24 && p.ovr >= c.lvl && R() < .8) || (wc && R() < .95)) { p.renew = { y: G.year, ok: true }; if (p.age <= 24) giveClause(p, c); p.wage = Math.min(wageCap(c), Math.max(p.wage, Math.round(aiWage(p, c) * 1.3 / 100) * 100)); } continue; }  // (nobody earns more than £500k a week)
       aiTransfer(p, b, Math.round(aiFee(p, b) * .8 / 1e3) * 1e3); p.wage = offerWage(p, b); p.yrs = aiYears(p, b); } }
 }
 /* Free agents can sign at any time, not only in the windows. Each week a club at (or a little below) a good free agent's

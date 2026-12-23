@@ -363,7 +363,7 @@ function apOfferHTML(x) {
   const p = G.players[x.data.pid]; if (!p || x.done) return "";
   const w0 = Math.round(x.data.ours / 52 / 50) * 50, steps = [1, 1.25, 1.5, 2].map(f => Math.round(x.data.theirs * f / 52 / 50) * 50);
   return `<div class="sugg" style="margin-top:6px"><b class="small">Offer him a professional contract (3 years)</b>
-    <div class="row" style="margin-top:6px;gap:8px"><label class="small">Wage €/week <input type="text" inputmode="decimal" class="num-in" id="ap-w-${x.id}" data-act="apw" data-id="${x.id}" value="${fmtNum(w0)}"></label><button class="btn sm" data-act="apoffer" data-id="${x.id}">Offer it</button></div>
+    <div class="row" style="margin-top:6px;gap:8px"><label class="small">Wage £/week <input type="text" inputmode="decimal" class="num-in" id="ap-w-${x.id}" data-act="apw" data-id="${x.id}" value="${fmtNum(w0)}"></label><button class="btn sm" data-act="apoffer" data-id="${x.id}">Offer it</button></div>
     <p class="small" id="ap-p-${x.id}" style="margin-top:4px">${apChanceText(x, w0)}</p>
     <p class="small muted">${steps.map((w, i) => `${["Matching", "25% more", "50% more", "Double"][i]} (${pw(w * 52)}): ${Math.round(poachChance(p, w * 52, x.data.theirs) * 100)}%`).join(" · ")}</p></div>`;
 }
@@ -388,7 +388,7 @@ function loansCard() {
   return `<section class="card"><div class="card-h"><h2>Borrowing</h2><span class="small muted">Debt ${money(debtOf())}</span></div>
     ${(G.loans || []).length ? `<div class="stack" style="gap:6px">${G.loans.map(l => `<div class="row between offer"><span><b>${esc(l.lender)}</b>: ${money(l.amt)} at ${(l.rate * 100).toFixed(1)}% from ${l.y}<br><span class="small muted">${money(l.left)} left · ${money(l.weekly)} a week</span></span><button class="btn sm" data-act="repayloan" data-id="${l.id}">Pay off (${money(l.left * 1.02)})</button></div>`).join("")}</div>` : `<p class="muted small">No bank loans.</p>`}
     <p class="small muted" style="margin:10px 0">The bank will lend up to ${money(t.max)} more, against what the club is worth${c.fac.stadium.own ? " (more with your own ground)" : ""}. Rates rise with your debt. An overdraft beyond the bank's limit for eight weeks means administration: ten points docked and your best players sold.</p>
-    <div class="row"><label class="small">Borrow € <input type="text" inputmode="decimal" class="num-in" id="ln-amt" value="${fmtNum(Math.min(t.max, 100000))}"></label><label class="small">over <select id="ln-yrs">${[3, 5, 10, 20].map(y => `<option ${y === 5 ? "selected" : ""}>${y}</option>`).join("")}</select> years</label><button class="btn sm" data-act="loanq">See terms</button></div>
+    <div class="row"><label class="small">Borrow £ <input type="text" inputmode="decimal" class="num-in" id="ln-amt" value="${fmtNum(Math.min(t.max, 100000))}"></label><label class="small">over <select id="ln-yrs">${[3, 5, 10, 20].map(y => `<option ${y === 5 ? "selected" : ""}>${y}</option>`).join("")}</select> years</label><button class="btn sm" data-act="loanq">See terms</button></div>
     <h3 style="margin:14px 0 6px">Your own loans to the club</h3><p class="small">Lent so far: ${money(G.owner.lent || 0)} (interest-free; take it back when the club can afford it).</p>
     <div class="row" style="margin-top:6px"><input type="text" inputmode="decimal" class="num-in" id="ol-amt" placeholder="Amount"><button class="btn sm" data-act="olend">Lend</button><button class="btn sm" data-act="orecall">Take back</button></div></section>`;
 }
@@ -453,7 +453,7 @@ function abroadHTML(chips) {
     ${T.map((r, i) => { const x = CL(r.id); return `<tr class="${cc.has(r.id) ? "z-cc" : cs.has(r.id) ? "z-cs" : ""}"><td class="num">${i + 1}</td><td style="text-align:left">${crest(x, 14)} ${clubLink(x)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num"><b>${r.pts}</b>${r.ded ? `<span class="small bad" title="Points deducted"> −${r.ded}</span>` : ""}</td></tr>`; }).join("")}
     </tbody></table></div>
     <p class="small muted" style="margin-top:6px"><span style="box-shadow:inset 3px 0 var(--zone-cc);padding-left:8px">${esc(CONT.CC.name)}</span> · <span style="box-shadow:inset 3px 0 var(--zone-cs);padding-left:8px">${esc(CONT.CS.name)}</span> this season</p>
-    ${(F.ev && F.ev[sel] || []).length ? `<div style="margin-top:8px">${F.ev[sel].map(([id, k, t]) => `<p class="small"><span class="${["money", "fix", "ban", "exodus"].includes(k) ? "bad" : "good"}">${{ money: "€", ban: "✕", rich: "★", fix: "⚠", exodus: "↓", gold: "↑", coach: "↑" }[k]}</span> <b>${esc(CL(id).name)}</b>: ${esc(t)}</p>`).join("")}</div>` : ""}
+    ${(F.ev && F.ev[sel] || []).length ? `<div style="margin-top:8px">${F.ev[sel].map(([id, k, t]) => `<p class="small"><span class="${["money", "fix", "ban", "exodus"].includes(k) ? "bad" : "good"}">${{ money: "£", ban: "✕", rich: "★", fix: "⚠", exodus: "↓", gold: "↑", coach: "↑" }[k]}</span> <b>${esc(CL(id).name)}</b>: ${esc(t)}</p>`).join("")}</div>` : ""}
     <p class="small muted" style="margin-top:4px"><b>Champions:</b> ${champs.slice(0, 8).map(([y, id]) => `${seasonLabel(y)} ${esc(CL(id).name)}`).join(" · ")}${Object.keys(counts).length ? ` · <b>most titles:</b> ${Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => `${esc(CL(+id).name)} ${n}`).join(", ")}` : ""}</p></section>`;
 }
 function preseasonHTML() {
@@ -1310,6 +1310,16 @@ function captainsPage() {
 
 /* (1.2.570) the owner's honours grouped by club (latest first), each trophy once with how many and the seasons:
    cups and European trophies first, then the leagues from the top division down */
+/* (1.2.592) A club's honours on its page: each trophy once, with how many and the seasons; cups first, then leagues
+   from the top division down. */
+function clubHonoursHTML(c) {
+  const T = c.trophies || []; if (!T.length) return `<p class="small muted" style="margin-top:10px"><b>Honours</b>: none yet</p>`;
+  const LT = Object.fromEntries(Object.values(LEAGUES).map(L => [L.name, L.tier])), w = {};
+  for (const [y, n] of T) (w[n] ||= []).push(y);
+  const rows = Object.entries(w).sort(([a, x], [b, y]) => (LT[a] || 0) - (LT[b] || 0) || y.length - x.length || Math.max(...y) - Math.max(...x));
+  return `<h3 style="margin:14px 0 6px">Honours <span class="small muted">${T.length} ${T.length === 1 ? "trophy" : "trophies"}</span></h3>`
+    + rows.map(([n, ys]) => `<div class="row between small" style="margin:3px 0;gap:10px;flex-wrap:nowrap;align-items:flex-start"><span style="flex:none">🏆 ${esc(n)}${ys.length > 1 ? ` <b>×${ys.length}</b>` : ""}</span><span class="muted" style="text-align:right">${ys.sort((a, b) => a - b).map(seasonLabel).join(", ")}</span></div>`).join("");
+}
 function honoursByClub(T) {
   const LT = Object.fromEntries(Object.values(LEAGUES).map(L => [L.name, L.tier])), clubs = [];
   for (const t of T) { let g = clubs.find(x => x.n === t[2]); if (!g) clubs.push(g = { n: t[2], last: 0, w: {} }); g.last = Math.max(g.last, t[0]); (g.w[t[1]] ||= []).push(t[0]); }

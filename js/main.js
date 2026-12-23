@@ -65,7 +65,7 @@ function upgradeSave() {
   if (!G.ask2 && G.club != null) { G.ask2 = true; const n = Object.values(net().askedIds || {}).filter(y => y === G.year).length; net().askedIds = {}; if (n) news(`You can approach again the ${n} club${n > 1 ? "s" : ""} you asked to be a partner this year.`); }
   if (!G.reg1 && G.club != null) { G.reg1 = true; if (/kensington/i.test(my().name) && my().region !== "London") { my().region = "London"; my().half = "S"; } }  // 0.77.8: South Kensington is in London
   // 0.79.0: a one-off you asked for: the Rosborg FF midfielder your head of recruitment agreed to bring in next summer
-  // joins now, for the fee his club was asking (€20.7M) on the wage he asked you for (€62,400 a week).
+  // joins now, for the fee his club was asking (£20.7M) on the wage he asked you for (£62,400 a week).
   if (!G.fix1 && G.club != null) { const p = Object.values(G.players).find(p => p.club >= 0 && p.club !== G.club && CL(p.club) && /Rosborg/i.test(CL(p.club).name) && (p.toMe || sugg().some(x => x.id === p.id)));
     if (p) { G.fix1 = true; delete p.toMe; G.sugg = sugg().filter(x => x.id !== p.id); signPlayer(p, 20.7e6, 62400 * 52, false, "suggestion"); } }
   if (G.club != null && G.phase === "summer" && G.week === 0 && typeof summerRelay === "function") summerRelay();
@@ -214,7 +214,7 @@ function upgradeSave() {
       if (p.keen && p.keen.club === c.id && G.year - (p.keen.y || 0) < 2) { G.inbox = G.inbox.filter(x => x !== m); news(`${p.name} withdraws his demand for a new deal: he took less to join and he's happy to honour it for now.`, true); continue; }
       const cap = Math.round(Math.max(p.wage * 1.15, demandWage(p, c) * 1.25) / 100) * 100; if (m.data.worth <= cap) { m.dflt = 1; continue; }
       m.data.worth = cap; m.data.half = Math.round((p.wage + cap) / 2 / 100) * 100; m.opts = [`Give him ${pw(cap)}`, `Offer ${pw(m.data.half)}`, "Refuse"]; m.dflt = 1;
-      m.body = m.body.replace(/wants €[\d,]+\/wk/, `wants ${pw(cap)}`); } }
+      m.body = m.body.replace(/wants £[\d,]+\/wk/, `wants ${pw(cap)}`); } }
   // 1.0.58: transfer requests made before the Premier Division ambition fix lose "ambition" as a reason (a request
   // that had no other reason is withdrawn).
   if (!G.amb58 && G.club != null) { G.amb58 = true; const c = my();
@@ -397,30 +397,30 @@ function upgradeSave() {
   // (1.2.139) Porthgwarra United: the manager appointed by mistake this pre-season leaves at no cost (any compensation paid for him comes back).
   if (G.club != null && !G.fixPUmgr) { const c = my(), s = c.staff.manager;
     if (c.name === "Porthgwarra United" && s && s.since === G.year && G.phase === "summer" && !(G.history || []).length) { G.fixPUmgr = true;
-      const n = (G.news || []).find(x => x.y === G.year && x.t.includes(`in compensation to bring ${s.name} in`)), m = n && n.t.match(/€([\d.,]+)(k|M)?/);
+      const n = (G.news || []).find(x => x.y === G.year && x.t.includes(`in compensation to bring ${s.name} in`)), m = n && n.t.match(/£([\d.,]+)(k|M)?/);
       const fee = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
       if (fee) spend("staff", -fee);
       c.staff.manager = null; news(`Correction: ${s.name}'s appointment as manager is cancelled at no cost to the club${fee ? ` (the ${money(fee)} compensation is refunded)` : ""}. The job is vacant.`, true); } }
   if (G.club != null && G.acadOnly) { my().budget.transfer = 0; my().budget.scout = 0; }  // (1.2.140) academy only: always zero
   // (1.2.140) Porthgwarra United: the founding lads asked for pay rises straight away. Any granted are undone, everyone is on
-  // €20 a week, and nobody asks for a rise for two years.
+  // £20 a week, and nobody asks for a rise for two years.
   if (G.club != null && !G.fixPUpay) { const c = my();
     if (c.name === "Porthgwarra United" && G.acadOnly && G.year === 2026) { G.fixPUpay = true;
       for (const p of c.squad.map(P).filter(p => p && !p.acad)) { const was = p.wage; p.wage = 20 * 52; if (was !== p.wage) logPay(p, was, "contract reset"); p.payFreeze = G.year + 2; p.dealY = G.year; p.unsettled = 0; p.payGrudge = 0; delete p.payY; }
       const ids = new Set(c.squad); G.inbox = G.inbox.filter(m => !(m.key === "raise" && !m.done && m.data && ids.has(m.data.pid)));
-      news("Correction: every player is back on €20 a week (any pay rises undone), and nobody will ask for a rise for two years.", true); } }
-  // (1.2.140) Porthgwarra United: €20k put back into the club (what the mistaken pay rises and appointment cost).
-  if (G.club != null && !G.fixPUcash) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly && G.year === 2026) { G.fixPUcash = true; c.cash += 20000; news("Correction: €20k is put back into the club's account.", true); } }
+      news("Correction: every player is back on £20 a week (any pay rises undone), and nobody will ask for a rise for two years.", true); } }
+  // (1.2.140) Porthgwarra United: £20k put back into the club (what the mistaken pay rises and appointment cost).
+  if (G.club != null && !G.fixPUcash) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly && G.year === 2026) { G.fixPUcash = true; c.cash += 20000; news("Correction: £20k is put back into the club's account.", true); } }
   // (1.2.141) Porthgwarra United: nobody unhappy about wages (grudges cleared, requests to leave over pay withdrawn).
   if (G.club != null && !G.fixPUhappy) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly && G.year <= 2027) { G.fixPUhappy = true; const ids = new Set(c.squad);
       for (const p of c.squad.map(P).filter(Boolean)) { p.payGrudge = 0; p.unsettled = 0; p.blocked = 0; if (p.req) { p.req = 0; if (p.list && listWho(p) !== "you") p.list = false; } if (!p.acad) p.payFreeze = Math.max(p.payFreeze || 0, 2028); }
       G.inbox = G.inbox.filter(m => !(!m.done && ["treq", "keepTerms", "raise"].includes(m.key) && m.data && ids.has(m.data.pid)));
       news("Correction: the squad's wage grievances are cleared; nobody is unhappy about pay.", true); } }
-  // (1.2.141) Porthgwarra United: everyone promoted on a first professional contract goes onto €20 a week (no rise asked for until 2028).
+  // (1.2.141) Porthgwarra United: everyone promoted on a first professional contract goes onto £20 a week (no rise asked for until 2028).
   if (G.club != null && !G.fixPUpro) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly) { G.fixPUpro = true; const fixed = [];
       for (const p of c.squad.map(P).filter(p => p && !p.acad && (p.payLog || []).some(x => x.why === "first professional contract"))) { const was = p.wage; if (was > 20 * 52) { p.wage = 20 * 52; logPay(p, was, "contract reset"); fixed.push(p.name); } p.payFreeze = Math.max(p.payFreeze || 0, 2028); p.payGrudge = 0; }
-      if (fixed.length) news(`Correction: first professional contracts are €20 a week: ${fixed.join(", ")} move onto it.`, true); } }
-  // (1.2.141) Porthgwarra United: everyone on €20 a week keeps it until his contract ends (then renews at the going rate).
+      if (fixed.length) news(`Correction: first professional contracts are £20 a week: ${fixed.join(", ")} move onto it.`, true); } }
+  // (1.2.141) Porthgwarra United: everyone on £20 a week keeps it until his contract ends (then renews at the going rate).
   if (G.club != null && !G.fixPUfreeze) { const c = my(); if (c.name === "Porthgwarra United" && G.acadOnly) { G.fixPUfreeze = true;
       for (const p of c.squad.map(P).filter(p => p && !p.acad && p.wage <= 20 * 52)) { if (p.yrs > 3 && (p.payLog || []).some(x => x.why === "first professional contract" && x.y === G.year)) p.yrs = 3; p.payFreeze = G.year + Math.max(1, p.yrs || 1); } } }  // this summer's first contracts: three years, as from now on
   // (1.2.142) No club comes for a head of medical (AI clubs don't have one): any such approach is withdrawn.
@@ -428,22 +428,22 @@ function upgradeSave() {
   // (1.2.143) A documentary agreed under 1.2.142 already brought its supporters at once: it doesn't bring them again when it airs.
   if (G.docu && G.docuAired == null && (G.news || []).some(n => /and the series brings about/.test(n.t))) G.docuAired = G.docu;
   // (1.2.143) A documentary fee booked under ventures & events (1.2.142) moves to its own line, media deals.
-  if (G.club != null && !G.docuFin1) { G.docuFin1 = true; const c = my(), n = (G.news || []).find(x => x.y === G.year && /The streaming service pays €([\d.,]+)(k|M)?/.test(x.t));
-    if (n && G.docu === G.year && c.fin) { const m = n.t.match(/pays €([\d.,]+)(k|M)?/), fee = Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1));
+  if (G.club != null && !G.docuFin1) { G.docuFin1 = true; const c = my(), n = (G.news || []).find(x => x.y === G.year && /The streaming service pays £([\d.,]+)(k|M)?/.test(x.t));
+    if (n && G.docu === G.year && c.fin) { const m = n.t.match(/pays £([\d.,]+)(k|M)?/), fee = Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1));
       if ((c.fin.events || 0) >= fee && !(c.fin.media > 0)) { c.fin.events -= fee; c.fin.media = (c.fin.media || 0) + fee; } } }
-  // (1.2.145) Porthgwarra United: Lewis Denton back from AFC Aldton (if he went), on €20 a week for three years; the compensation goes back.
+  // (1.2.145) Porthgwarra United: Lewis Denton back from AFC Aldton (if he went), on £20 a week for three years; the compensation goes back.
   if (G.club != null && !G.fixDenton) { const c = my(), p = c && c.name === "Porthgwarra United" && Object.values(G.players).find(q => q && q.name === "Lewis Denton");
     if (p) { G.fixDenton = true;
-      if (p.club !== c.id && p.club >= 0) { const x = CL(p.club), n = (G.news || []).find(t => /Lewis Denton/.test(t.t) && /compensation/.test(t.t) && x && t.t.includes(x.name)), m = n && n.t.match(/€([\d.,]+)(k|M)?/);
+      if (p.club !== c.id && p.club >= 0) { const x = CL(p.club), n = (G.news || []).find(t => /Lewis Denton/.test(t.t) && /compensation/.test(t.t) && x && t.t.includes(x.name)), m = n && n.t.match(/£([\d.,]+)(k|M)?/);
         const comp = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
         leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && x.cash != null) x.cash += comp; }
         news(`Correction: Lewis Denton returns from ${x ? x.name : "his new club"}${comp ? ` and the ${money(comp)} compensation goes back` : ""}.`, true); }
       if (p.club === c.id) { const was = p.wage; p.acad = false; p.wage = 20 * 52; p.yrs = 3; p.dealY = G.year; p.payFreeze = G.year + 3; if (was !== p.wage) logPay(p, was, "contract reset"); } } }
   // (1.2.146) Porthgwarra United: Liam Brook back from AFC Elmdale (the talk failed with no chance to offer better terms):
-  // €20 a week for three years, and the compensation goes back.
+  // £20 a week for three years, and the compensation goes back.
   if (G.club != null && !G.fixBrook) { const c = my(), p = c && c.name === "Porthgwarra United" && Object.values(G.players).find(q => q && q.name === "Liam Brook");
     if (p) { G.fixBrook = true;
-      if (p.club !== c.id && p.club >= 0) { const x = CL(p.club), n = (G.news || []).find(t => /Liam Brook/.test(t.t) && /compensation/.test(t.t) && x && t.t.includes(x.name)), m = n && n.t.match(/€([\d.,]+)(k|M)?/);
+      if (p.club !== c.id && p.club >= 0) { const x = CL(p.club), n = (G.news || []).find(t => /Liam Brook/.test(t.t) && /compensation/.test(t.t) && x && t.t.includes(x.name)), m = n && n.t.match(/£([\d.,]+)(k|M)?/);
         const comp = m ? Math.round(parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1)) : 0;
         leaveClub(p); moveTo(p, c); registerNew(p, c, true); if (comp) { earn("sales", -comp); if (x && !x.abroad) { x.tb = tbOf(x) + comp; x.tnet = (x.tnet || 0) + comp; x.tsold = (x.tsold || 0) + comp; } }
         news(`Correction: Liam Brook returns from ${x ? x.name : "his new club"}${comp ? `, and the ${money(comp)} compensation goes back` : ""}.`, true); }
@@ -496,11 +496,11 @@ function upgradeSave() {
   if (G.club != null && !G.fixLundyRelay) { G.fixLundyRelay = true; const c = my(), f = c.fin || {}, S = c.fac.stadium;
     if (c.name === "Lundy FC" && G.year === 2031) { c.cash += 283000; f.pitch = Math.max(0, (f.pitch || 0) - 283000);
       if (S.relay) { delete S.relay; S.pitch = Math.max(S.pitch, 77); }
-      news("The summer pitch re-lay is cancelled and its €283k refunded: the pitch didn't need it.", true); } }
+      news("The summer pitch re-lay is cancelled and its £283k refunded: the pitch didn't need it.", true); } }
   /* (1.2.190) Everyone back in his own position: the players you'd added to other positions' depth charts come out. */
   if (G.club != null && !G.depthOwn) { G.depthOwn = true; delete G.depthX; }
   /* (1.2.194) One-off you asked for: Lucas Bramwell's deadline-day sale to Slovan Ostky (nobody answered the bid) is
-     undone. He's back on the €24,900 a week he asked for, off the transfer list, and the €23.6M goes back. */
+     undone. He's back on the £24,900 a week he asked for, off the transfer list, and the £23.6M goes back. */
   if (G.club != null && !G.fixBramwell) { G.fixBramwell = true; const c = my(), p = G.players[21023], amt = 23650000;
     if (c.name === "Lundy FC" && p && /Bramwell/.test(p.name) && p.club === 287) {
       const h0 = (p.hist || []).filter(h => !(h[0] === G.year && h[1] !== "LFC")); leaveClub(p); moveTo(p, c); p.hist = h0; p.wage = 1295300; p.dealY = G.year; p.list = false; p.listBy = undefined; delete p.askP; p.req = 0; p.payGrudge = 0; p.unsettled = 0; p.yrs = Math.max(p.yrs || 0, 3);
@@ -508,7 +508,7 @@ function upgradeSave() {
       G.tlog = (G.tlog || []).filter(m => !(m.id === p.id && m.kind === "out" && m.fee === amt));
       G.inbox = G.inbox.filter(m => !(m.type === "ach" && /Club-record sale/.test(m.title) && /Bramwell/.test(m.body)));
       if (G.achRec && G.achRec.feeOut === amt) delete G.achRec.feeOut;
-      news(`Lucas Bramwell's move to Slovan Ostky is called off: he stays, on a new deal of €24,900 a week. The €23.6M goes back.`, true); } }
+      news(`Lucas Bramwell's move to Slovan Ostky is called off: he stays, on a new deal of £24,900 a week. The £23.6M goes back.`, true); } }
   if (!G.payStart) { G.payStart = true; if (G.club != null) logStart(); }  // (1.2.210) deals players were already on go into contract history
   // (1.2.215) Division pay rates: from what clubs can pay for their squads, not from the starting contracts (which left the
   // First Division's going rate a third too low). New contracts only; existing wages stand.
@@ -691,7 +691,7 @@ function upgradeSave() {
       if (/overweight|did nothing|short of fitness/i.test(p.sum.t)) { p.unfit = 0; p.fit = 100; }
       for (const m of G.inbox) if (m.pid === p.id && m.type === "info" && m.y === G.year && /summer|overweight/i.test(m.title || "")) m.done = m.seen = true;
       delete p.sum; } }
-  // 1.2.325: Lundy FC, a one-off: this season's season tickets at €580 and executive suites at €213k, as if set before
+  // 1.2.325: Lundy FC, a one-off: this season's season tickets at £580 and executive suites at £213k, as if set before
   // the season. Season tickets are resold at the new price (the number sold follows the price) and the difference paid
   // in; the suites' takings so far this season are worked out again at the new price.
   if (G.club != null && !G.tix325 && my().name === "Lundy FC") { G.tix325 = true; const c = my(), yld = ticketYield(c), out = [];
@@ -799,12 +799,12 @@ function upgradeSave() {
       news(`The youth coaches have re-assessed all ${ps.length} academy players. ${best.name} (${best.pos}, ${best.age}) now looks the pick of them, potential ${est20(potEstimate(best))}.`, true); } } }
   // 0.47.6: feeders ask a set amount; your current feeders move onto what they ask.
   if (G.club != null && G.net) for (const f of G.net.feeders || []) { const x = CL(f.id); if (x) f.fund = feederAsk(x); }
-  // 0.48.0: top-flight pay re-scaled (a Messi-level player €500k a week, the Premier's best €250-300k): contracts above
+  // 0.48.0: top-flight pay re-scaled (a Messi-level player £500k a week, the Premier's best £250-300k): contracts above
   // First Division level move onto the new scale, and your wage budget moves with your wage bill.
   if (!G.pay9) { G.pay9 = true; const before = G.club != null ? wageBill(my()) : 0, oldBase = o => 3000 * Math.pow(1.12, o - 30) * Math.pow(1.12, Math.max(0, o - 72));
     for (const p of Object.values(G.players)) if (p.ovr > 72 && p.wage > 0) p.wage = Math.max(1000, Math.round(p.wage * valueBase(p.ovr) / oldBase(p.ovr) / 100) * 100);
     G.tierW = null; if (G.club != null && before > 0) { const now = wageBill(my()); if (now < before) my().budget.wages = Math.round(my().budget.wages * now / before / 1000) * 1000; } }
-  // 0.48.1: First Division pay rises (its average starter €50-100k a week; the Premier above it): contracts from just
+  // 0.48.1: First Division pay rises (its average starter £50-100k a week; the Premier above it): contracts from just
   // above Second Division level move onto the new scale, and your wage budget rises with your wage bill.
   if (!G.pay10) { G.pay10 = true; const before = G.club != null ? wageBill(my()) : 0;
     for (const p of Object.values(G.players)) if (p.ovr > 68 && p.wage > 0) p.wage = Math.max(1000, Math.round(p.wage * wageBase(p.ovr) / valueBase(p.ovr) / 100) * 100);
@@ -823,7 +823,7 @@ function upgradeSave() {
   if (!G.pay11) { G.pay11 = true; const before = G.club != null ? wageBill(my()) : 0;
     for (const p of Object.values(G.players)) if (p.wage > 1000) { const r = wageFor(p.ovr) / Math.max(1, wageForV1(p.ovr)); if (Math.abs(r - 1) > .01) p.wage = Math.max(1000, Math.round(p.wage * r / 100) * 100); }
     G.tierW = null; if (G.club != null && before > 0) my().budget.wages = Math.round(my().budget.wages * wageBill(my()) / before / 1000) * 1000; }
-  // 0.50.0: First Division average starter about €40k a week, Premier about €75k: contracts move by the ratio of the
+  // 0.50.0: First Division average starter about £40k a week, Premier about £75k: contracts move by the ratio of the
   // new going rate to the old, and your wage budget moves with your bill.
   if (!G.pay12) { G.pay12 = true; const before = G.club != null ? wageBill(my()) : 0;
     for (const p of Object.values(G.players)) if (p.wage > 1000) { const r = wageFor(p.ovr) / Math.max(1, payOn(PAY200_V2, p.ovr)); if (Math.abs(r - 1) > .01) p.wage = Math.max(1000, Math.round(p.wage * r / 100) * 100); }
@@ -850,7 +850,7 @@ function upgradeSave() {
   { const a = G.sobj && G.sobj.manager && G.sobj.manager.assists; if (a && a.v && a.v[0] > 25) { a.v = [6, 10, 14, 20]; a.label = "Top assister's assists"; } }
   // One-off: Max Cutler's pay rise at South Kensington should have come with a new contract.
   if (!G.cutler4 && G.club != null) { G.cutler4 = true; const c = my(); if (/South Kensington/.test(c.name)) { const p = c.squad.map(id => G.players[id]).find(p => p && p.name === "Max Cutler"); if (p && p.yrs < 4) { p.yrs = 4; p.dealY = G.year; p.expiring = false; } } }
-  // Statement signings' wages were uncapped: anyone above €500k a week comes down to it (once).
+  // Statement signings' wages were uncapped: anyone above £500k a week comes down to it (once).
   if (!G.stunCap) { G.stunCap = true; for (const p of Object.values(G.players)) if (p.stunC != null && p.wage > 500e3 * 52) p.wage = 500e3 * 52; }
   if (G.club != null) syncReg();  // auto-registration: the best 25 while a window is open
   if (!G.brk1) { G.brk1 = true; if (G.club != null) for (const id of my().squad.slice()) { const p = G.players[id]; if (p) breakSlump(p); } }  // one-off: the summer roll this squad missed
@@ -933,6 +933,9 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.592) one-off: the money is in pounds now: old news and inbox text too */
+  if (!G.gbp592) { G.gbp592 = true; try { const fix = v => typeof v === "string" ? v.replace(/\u20ac/g, "\u00a3") : Array.isArray(v) ? v.map(fix) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+    G.news = fix(G.news || []); G.inbox = fix(G.inbox || []); } catch (e) { console.error("gbp592", e); } }
   /* (1.2.591) one-off: players far above a lower-league club's level who signed for it from the free agents (a bug in
      1.2.586 let a club short of players take anyone) go back to the free agents, for clubs at their level to sign. */
   if (!G.star591 && G.club != null) { G.star591 = true; try { const out = [];
@@ -1101,7 +1104,7 @@ function upgradeSave() {
   // (1.2.443) The new-manager effect is always a lift now: any club in a dip from it gets the lift instead.
   if (!G.bounce443 && G.club != null) { G.bounce443 = true; for (const c of G.clubs) if (c.bounceS < 0) c.bounceS = 1; }
   // (1.2.436/437) one-off, asked for: the academy-only save (2028, manager vacant) gets a manager like Rob Massey (high press 4-2-3-1; 7/10/11,
-  // hands-on 12, rotation 11, potential 11-13) on €20/wk for three years. The one he replaces goes with no payoff.
+  // hands-on 12, rotation 11, potential 11-13) on £20/wk for three years. The one he replaces goes with no payoff.
   if (!G.mgr437 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year <= 2028 && !c.staff.manager) { G.mgr437 = G.mgr436 = G.mgr433 = true;
     const s = genStaff("manager", 14); Object.assign(s, { phil: "press", form: "4-2-3-1", focus: "balanced", age: 39, at: { tac: 49.5, mot: 63.5, dev: 68.5 }, ceil: 84, pn: -1, tol: 60, rot: 55, demand: 1040 });
     c.staff.manager = null; hire(s, 1040, 3); s.trust = 65; s.tbase = { t: 65, y: G.year, k: `When you hired ${pr(s, "him")}` }; } }
@@ -1113,7 +1116,7 @@ function upgradeSave() {
     G.inbox = G.inbox.filter(m => !(m.key === "acadBacks" && !m.done));
     const sq = c.squad.map(P).filter(Boolean); if (G.build && STYLES[G.build] && sq.every(p => !(p.tot || [])[0] && !(p.s && p.s.app))) moldSquad(c, G.build);
     if (n) news(`Sorted: the ${n} boys from the first trial day never played for the club, so they aren't academy graduates. The squad is built for ${STYLES[G.build] ? STYLES[G.build].l.toLowerCase() : "your style"} again.`, true); } }
-  // (1.2.433) one-off, asked for: Porthgwarra's 2026 save gets a high-press 4-2-3-1 manager on €20 a week, rated for the bottom division.
+  // (1.2.433) one-off, asked for: Porthgwarra's 2026 save gets a high-press 4-2-3-1 manager on £20 a week, rated for the bottom division.
   if (!G.mgr433 && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly && G.year === 2026 && c.tier === 7) { G.mgr433 = true;
     const s = genStaff("manager", 14); Object.assign(s, { phil: "press", form: "4-2-3-1", focus: "balanced", age: 38, at: { tac: 48, mot: 38, dev: 36 }, ceil: 56, demand: 1040 });
     hire(s, 1040, 3); s.trust = 65; if (s.tbase) s.tbase = { t: 65, y: G.year, k: "When you hired him" }; } }
@@ -1176,7 +1179,7 @@ function upgradeSave() {
       h.squad = h.squad.filter(id => id !== p.id); c.squad.push(p.id); p.club = c.id; p.loan = { from: h.id, to: c.id, share: 0, neg: true }; p.unsettled = 0;
       (G.loanList ||= []).includes(p.id) || G.loanList.push(p.id); if (typeof registerNew === "function") registerNew(p, c, true);
       news(`${p.name} is back with you on loan from ${h.name} until the end of the season; they pay all of his wages.`, true); } } }
-  // (1.2.391) Porthgwarra FC: Nigel Budd's sale to Jönken IF (€1M, a wrong button) undone: he comes back on the terms he had.
+  // (1.2.391) Porthgwarra FC: Nigel Budd's sale to Jönken IF (£1M, a wrong button) undone: he comes back on the terms he had.
   if (!G.buddBack && G.club != null) { const c = my(); if (c.name === "Porthgwarra FC" && G.acadOnly) {
     const p = Object.values(G.players).find(x => x && x.name === "Nigel Budd" && x.club >= 0 && CL(x.club) && /^J.nken/.test(CL(x.club).name));
     const L = p && (G.tlog || []).find(m => m.kind === "out" && m.id === p.id); if (p && L) { G.buddBack = true; const b = CL(p.club), fee = L.fee || 0;
@@ -1197,7 +1200,7 @@ function upgradeSave() {
         else if (n !== G.news[ji]) break; }  // only the run of news the sale itself made
       G.news = G.news.filter(n => !drop.has(n));
       news(`${p.name}'s move to ${b.name} is called off: he stays at Porthgwarra FC, and the ${money(fee)} fee goes back.`, true); } } }
-  // (1.2.383) Porthgwarra FC: Myles Harrop to Oakdale County for €95M with a 20% sell-on (the bid was turned down by mistake).
+  // (1.2.383) Porthgwarra FC: Myles Harrop to Oakdale County for £95M with a 20% sell-on (the bid was turned down by mistake).
   if (!G.harropSold && G.club != null) { const c = my(), b = G.clubs.find(x => x && x.name === "Oakdale County"); if (c.name === "Porthgwarra FC" && G.acadOnly && b) {
     const p = c.squad.map(P).find(x => x && x.name === "Myles Harrop"); if (p) { G.harropSold = true;
       const m = G.inbox.filter(x => x.type === "bid" && x.pid === p.id && x.club === b.id).pop();
@@ -1928,8 +1931,8 @@ function fixDouble2028e(c) {
     if (o) o.lost = Math.max(0, (o.lost || 0) - Math.max(0, -f.net)); n++; }
   if (n) done.push(`${n} other clubs' accounts count 2028 once (their owners' money is back where it was)`);
   // The second UEFA fine: the newer of two 2028 fines on the same club goes back to its owner.
-  { const fines = G.news.filter(m => m && m.y === Y && m.w === "Play-offs" && /^UEFA fine /.test(m.t)), seen = new Set(), val = t => { const m = t.match(/€([\d.,]+)(k|M)?/); return m ? parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1) : 0; };
-    for (const m of fines.slice().reverse()) { const nm = m.t.slice(10, m.t.indexOf(" €")); if (!seen.has(nm)) { seen.add(nm); continue; }
+  { const fines = G.news.filter(m => m && m.y === Y && m.w === "Play-offs" && /^UEFA fine /.test(m.t)), seen = new Set(), val = t => { const m = t.match(/£([\d.,]+)(k|M)?/); return m ? parseFloat(m[1].replace(/,/g, "")) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1) : 0; };
+    for (const m of fines.slice().reverse()) { const nm = m.t.slice(10, m.t.indexOf(" £")); if (!seen.has(nm)) { seen.add(nm); continue; }
       const x = G.clubs.find(y => y && y.name === nm && !y.abroad); if (x && x.own) { x.own.wealth += val(m.t); G.news = G.news.filter(z => z !== m); done.push(`${nm}'s second UEFA fine (${money(val(m.t))}) is refunded`); } } }
   // Points deductions: the first run's stand; the repeat's go.
   { const ch = (G.charges || []).filter(x => x.y === Y && x.why === "breaking the squad cost rule"), fix = [];

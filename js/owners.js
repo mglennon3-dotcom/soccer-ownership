@@ -50,7 +50,7 @@ function newOwner(c, style) {
   style = style || wpick(Object.keys(OWNER_STYLES), k => OWNER_STYLES[k].w * (k === "sugar" || k === "celebrity" ? (c.tier <= 3 ? 2 : .7) : 1));
   const corp = ["multiclub", "stripper", "moneyball", "developer"].includes(style) && R() < .6;
   let wealth = style === "fanowned" ? 0 : Math.round(Math.pow(10, rf(5.5, 7.5) + (8 - c.tier) * .22 + (style === "sugar" ? 1.6 : style === "celebrity" ? .7 : 0)));
-  // (1.2.208) Real billionaires (€2-15bn) buy clubs near the top: most benefactors there, and some celebrities and groups.
+  // (1.2.208) Real billionaires (£2-15bn) buy clubs near the top: most benefactors there, and some celebrities and groups.
   if (c.tier <= 2 && R() < ({ sugar: .6, celebrity: .25, multiclub: .3 }[style] || 0)) wealth = Math.max(wealth, Math.round(Math.pow(10, rf(9.3, 10.2))));
   const name = corp ? companyName(c) : style === "fanowned" ? `${c.town} Supporters' Society` : style === "dynasty" ? `The ${pick(NAMES.ENG[1])} family`
     : style === "crypto" ? cryptoName() : nameFor("ENG");
@@ -159,12 +159,12 @@ function standardWages() {
 }
 // And the most an AI club pays in a transfer fee, by division (about the real record fees there).
 const DIV_FEE_TOP = [0, Infinity, 35e6, 6e6, 2e6, 5e5, 2e5, 5e4];
-// Abroad: €500k a week scaled by the league's strength (Spain about €310k, the smaller leagues about €100k).
+// Abroad: £500k a week scaled by the league's strength (Spain about £310k, the smaller leagues about £100k).
 const wageCap = c => !c || isMine(c) ? 500e3 * 52 : c.abroad ? Math.round(500e3 * 52 * fStr(c)) : DIV_WAGE_TOP[c.tier] * 52;
 // Each league abroad's typical (median) weekly wage.
 const FWAGE_MED = { ESP: 44e3, GER: 42e3, ITA: 40e3, FRA: 30e3, POR: 19e3, NED: 19e3, TUR: 18e3, BEL: 17e3, GRE: 6e3, DEN: 5e3, CZE: 4e3, POL: 4e3, SCA: 4e3, CYP: 4e3, SUI: 2.5e3, AUT: 2.5e3, SCO: 2.5e3, CRO: 2e3, HUN: 1.5e3, SWE: 1.5e3, ROU: 1.5e3, UKR: 1.5e3 };
 const feeCap = c => !c || c.abroad || isMine(c) || reckless(c) ? Infinity : DIV_FEE_TOP[c.tier];  // a reckless owner's splash is the exception
-const aiWage = (p, c) => Math.min(wageCap(c), Math.round(wageAt(p.ovr, c.abroad ? 1 : c.tier) * (c.abroad ? clamp(1 + ownStyle(c).spend * .05, .78, 1.3) * fStr(c) : (c.pay ?? 1) * ((G.wInf || [])[c.tier] || 1)) / 100) * 100);  // nobody earns more than €500k a week
+const aiWage = (p, c) => Math.min(wageCap(c), Math.round(wageAt(p.ovr, c.abroad ? 1 : c.tier) * (c.abroad ? clamp(1 + ownStyle(c).spend * .05, .78, 1.3) * fStr(c) : (c.pay ?? 1) * ((G.wInf || [])[c.tier] || 1)) / 100) * 100);  // nobody earns more than £500k a week
 /* ---------- AI club money ----------
    Every AI club has a wage budget: on average what a club like yours spends in that division, less under a tight owner,
    more under a spender, and more again while promotion is in reach. The owner covers any loss from his own fortune, up to
@@ -375,8 +375,8 @@ function levelSample() { G.xiMid = [0]; for (let t = 1; t <= 7; t++) { const cs 
    profit; transfer sales kept far more than that in the black, so pay rose every year while income stood still.) */
 const WAGE_SHARE = [0, .65, .75, .7, .7, .7, .65, .55];
 // (1.2.262-263) A ceiling on each division's pay level against the pay scale: a typical Premier Division starter earns
-// about €60-70,000 a week and a First Division one about €20-25,000, however rich the clubs get (the Premier had
-// drifted to 4.5 times the scale, nearly €190,000 a week).
+// about £60-70,000 a week and a First Division one about £20-25,000, however rich the clubs get (the Premier had
+// drifted to 4.5 times the scale, nearly £190,000 a week).
 const WINF_MAX_T = [1, .65, .7, 1.3, 1.3, 1.3, 1.3, 1.3], winfMax = t => WINF_MAX_T[t] ?? 1.3;
 /* (1.2.214) A new game starts balanced: each division's AI pay is set so the typical club's wage bill is the division's
    level (WAGE_SHARE) of its normal income. The starting squads' contracts otherwise ran from a quarter of income in the
@@ -652,7 +652,7 @@ function diversitySummer() {
     if (!pool.length) continue;
     // There are far more stars abroad than at home: draw from England 60% of the time when both have one.
     { const home = pool.filter(p => !CL(p.club).abroad), away = pool.filter(p => CL(p.club).abroad); if (home.length && away.length) pool = R() < .6 ? home : away; }
-    const p = pool.sort((a, b) => b.ovr - a.ovr)[ri(0, Math.min(4, pool.length - 1))], from = CL(p.club), wage = Math.min(reckless(c) ? 500e3 * 52 : wageCap(c), Math.round(hugeWage(p, c) / 100) * 100)  /* statement wages: a reckless owner's top out at €500k a week, anyone else's at the division's top wage */, why = affinity(p, c);
+    const p = pool.sort((a, b) => b.ovr - a.ovr)[ri(0, Math.min(4, pool.length - 1))], from = CL(p.club), wage = Math.min(reckless(c) ? 500e3 * 52 : wageCap(c), Math.round(hugeWage(p, c) / 100) * 100)  /* statement wages: a reckless owner's top out at £500k a week, anyone else's at the division's top wage */, why = affinity(p, c);
     if (!c.cook && aiBill(c) + wage > salaryCap(c.tier) && !startCooking(c, true)) continue;  // past the cap only by cooking the books
     if (!fitsRules(c, wage, aiFee(p, c), 3)) continue;  // the squad cost rule (or, below the leagues, what the owner will carry)
     aiTransfer(p, c); p.wage = wage; p.yrs = aiYears(p, c); p.stunY = G.year; p.stunC = c.id; c.splash = true; if (from.abroad) { if (!foreignSign(from, p.pos)) foreignSquad(from); } else aiSquadCheck(from, true);  // the seller replaces him with whoever it can afford at its own level: bought (with the fee in hand) or free  // the fee comes out of the budget, however far below zero
@@ -765,12 +765,12 @@ function scrJudgeMine(c, f) {
    transfer fees spread over contracts) against football revenue (agreed in the summer, so a bad run doesn't move the
    line) plus net income from player sales.
    - Green threshold 85%. Red threshold 85% plus the club's allowance, which starts at 30% (so 115%).
-   - Tested in March, after the January window. Above Red: 6 points off at once, and one more for every €7.5M over.
+   - Tested in March, after the January window. Above Red: 6 points off at once, and one more for every £7.5M over.
    - Between Green and Red: checked again on the season's accounts; still above 85% and the club pays a levy (the
      overspend times the percentage over 85%), less any relief earned by two seasons under 85% (once every three
      seasons), and its allowance shrinks by the size of the breach. A compliant season wins back 10%, up to 30%.
-   SSR, each July: enough cash to see a season through (about €14.5M), enough liquidity to absorb a relegation-sized
-   shock (about €100M, counting 40% of the squad's value), and debts no more than 80% of assets (squad and ground). A
+   SSR, each July: enough cash to see a season through (about £14.5M), enough liquidity to absorb a relegation-sized
+   shock (about £100M, counting 40% of the squad's value), and debts no more than 80% of assets (squad and ground). A
    club that fails is put on a spending limit: no fee it can't cover from sales until it passes again.
    A relegated club is judged on its Premier Division season under these rules, then moves to the First Division's. */
 const PL_GREEN = .85, PL_ALLOW = .30;
@@ -946,11 +946,11 @@ const TB_SHARE = c => c.tier === 1 ? .2 : .12;
 function aiTransferBudget(c) {
   if (c.abroad || !c.own) return 0;
   const S = ownStyle(c), inc = aiIncome(c), lt = Math.max(0, spendTarget(c));
-  // (1.2.208) A big spender puts in real money: up to 8% of his fortune a year at the top of the scale (a €2bn owner who
-  // says money is no object, about €160M), never more than twice the club's income.
+  // (1.2.208) A big spender puts in real money: up to 8% of his fortune a year at the top of the scale (a £2bn owner who
+  // says money is no object, about £160M), never more than twice the club's income.
   const own = S.spend > 0 ? Math.min(c.own.wealth * .08 * S.spend / 6, inc * 2) : 0;
   // (1.2.206) A Premier club puts a fifth of its income into transfers (others an eighth). Standing isn't counted again:
-  // it already swells a big club's commercial income, so the biggest spend €150M or so a summer before any owner money.
+  // it already swells a big club's commercial income, so the biggest spend £150M or so a summer before any owner money.
   return Math.round((inc * (TB_SHARE(c) + lt * .6) + own) * squeeze(c) * (c.cut ? .5 : 1) * (c.splash ? 2 : 1) / 1e4) * 1e4;
 }
 /* ---------- real transfer budgets ----------

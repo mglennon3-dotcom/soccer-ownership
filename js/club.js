@@ -27,7 +27,7 @@ const REF_TICKET = [0, 55, 32, 25, 21, 17, 12, 8];
 const REF_CONC = [0, 6, 5, 4.5, 4, 3.5, 3, 2.5];
 const REF_SHIRT = [0, 80, 65, 58, 52, 48, 44, 40];
 // Central and merit money are pitched so a typical club, paying typical wages, roughly breaks even.
-const TV = [0, 45e6, 10e6, 2e6, 150e3, 84e3, 45e3, 8e3];  // central money per season (1.2.198: the Premier's was €120M a club; 1.2.263: scaled down to €45M, the First's to €10M, so wages there stay sensible)
+const TV = [0, 45e6, 10e6, 2e6, 150e3, 84e3, 45e3, 8e3];  // central money per season (1.2.198: the Premier's was £120M a club; 1.2.263: scaled down to £45M, the First's to £10M, so wages there stay sensible)
 const PRIZE_TOP = [0, 5e6, 500e3, 100e3, 50e3, 42e3, 20e3, 6e3];  // merit money for finishing top; scales down the table
 /* Match-day operations: stewards, policing, turnstiles, cleaning and ground staff. Every home game costs about 30% of
    the going ticket price per person through the gate, whatever you charge. */
@@ -54,9 +54,9 @@ function setGround(c, i) {
 const ground = c => atHome(c) ? { name: c.fac.stadium.name || `${c.town} Park`, cap: groundCap(c), amen: c.fac.stadium.amen, rent: 0 } : HOSTS[c.fac.stadium.own ? c.fac.stadium.away : c.fac.stadium.host];
 const capacity = c => ground(c).cap;
 // New stadium: cost per seat rises with size (bigger stands, more seats, more cover).
-/* Real-world money, dearer per seat the bigger the ground: about €3,500 a seat for 10,000 (AFC Wimbledon's 9,000 cost
-   ~€35M), ~€7,000 for 30,000 (~€210M), ~€15,000 for 52,000 (Everton's cost ~€900M), ~€20,000 for 62,000 (Tottenham's
-   cost £1bn, ~€1.2bn), capped at €26,000 a seat (a 90,000 national stadium, ~€2.3bn). */
+/* Real-world money, dearer per seat the bigger the ground: about £3,500 a seat for 10,000 (AFC Wimbledon's 9,000 cost
+   ~£35M), ~£7,000 for 30,000 (~£210M), ~£15,000 for 52,000 (Everton's cost ~£900M), ~£20,000 for 62,000 (Tottenham's
+   cost £1bn, ~£1.2bn), capped at £26,000 a seat (a 90,000 national stadium, ~£2.3bn). */
 const perSeat = cap => Math.min(26000, 3000 + 4.4e-6 * cap * cap);
 // What a ground is worth on the books, for club valuations (the replacement cost, written down).
 const valSeat = cap => 650 + cap * .055;
@@ -77,8 +77,8 @@ const stadiumUpkeep = c => { const S = c.fac.stadium; return S.own ? Math.round(
 /* Training ground and academy: levels 0-10. Level 0 means hired council pitches / no academy at all. */
 const facCost = (kind, lvl) => Math.round((kind === "acad" ? 100000 : 80000) * Math.pow(1.85, lvl - 1) / 1e4) * 1e4;
 const facWeeks = lvl => 8 + lvl * 5;
-/* (1.2.359) Hiring council pitches (training level 0) costs what the division can afford: about €3k a year in the
-   Regional League, rising to €20k from the Football League up. */
+/* (1.2.359) Hiring council pitches (training level 0) costs what the division can afford: about £3k a year in the
+   Regional League, rising to £20k from the Football League up. */
 const PITCH_HIRE = { 7: 3000, 6: 6000, 5: 10000 };
 const facUpkeep = (kind, lvl, tier) => lvl === 0 ? (kind === "train" ? PITCH_HIRE[tier] ?? 20000 : 0) : Math.round((kind === "acad" ? 25000 : 18000) * Math.pow(1.55, lvl - 1));
 const FAC_NAME = { train: "Training ground", acad: "Academy" };
@@ -614,8 +614,8 @@ function bestPrice(c, k) {
   Object.assign(P, keep); return best;
 }
 /* Building a box: real-world money, about six seasons' rent at the going rate plus the structure (a top-division box
-   runs to €1-2M; one at a non-league ground a few tens of thousands). Built with a new ground they cost 15% less.
-   Running one (cleaning, catering staff, heating) costs about a twelfth of its rent, at least €1,000 a season. */
+   runs to £1-2M; one at a non-league ground a few tens of thousands). Built with a new ground they cost 15% less.
+   Running one (cleaning, catering staff, heating) costs about a twelfth of its rent, at least £1,000 a season. */
 const boxCost = (c, cap) => Math.round((20000 + suiteRef(c) * 6 + cap * 2) / 1e3) * 1e3;
 const boxUpkeep = c => Math.round(clamp(suiteRef(c) / 12, 1000, 20000));
 function suiteQuote(c, n = 4) { const room = suiteMax(c) - (c.fac.stadium.suites || 0); if (room <= 0) return null; n = Math.min(n, room); return { add: n, cost: Math.round(n * boxCost(c, c.fac.stadium.cap) / 1e4) * 1e4, weeks: 10 + Math.round(Math.sqrt(n) * 4) }; }  // (1.2.163) a bigger batch takes longer, but not in proportion
@@ -922,7 +922,7 @@ const hospShare = c => atHome(c) && c.fac.stadium.own ? Math.min(.5, (corpSeats(
 const corpMax = c => Math.floor(((standsOf(c.fac.stadium).W || {}).cap || 0) * .15);
 const REF_CORP = [0, 9000, 3500, 1800, 1100, 700, 400, 250];  // a corporate seat for the season
 /* Fitting a corporate seat: a padded seat plus its share of the lounge, bar and kitchen behind it, real-world money of
-   about four seasons' rent (some €36,000 a seat in the top division); 15% less built with a new ground. Each costs about
+   about four seasons' rent (some £36,000 a seat in the top division); 15% less built with a new ground. Each costs about
    a tenth of its rent a season to run (catering staff, hosts). */
 const corpCost = c => Math.round(500 + REF_CORP[c.tier] * 4);
 const corpUpkeep = c => Math.round(REF_CORP[c.tier] / 10);

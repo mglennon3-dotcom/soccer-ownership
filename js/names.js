@@ -11,15 +11,15 @@ function wpick(arr, w) { let t = 0; const ws = arr.map(x => { const v = Math.max
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function money(v) {
   const a = Math.abs(v), s = v < 0 ? "−" : "";
-  if (a < 10000) return s + "€" + Math.round(a).toLocaleString("en-GB");  // small sums in full: at the bottom of the pyramid every euro shows
-  if (a >= 1e9) return s + "€" + (a / 1e9).toFixed(2) + "bn";
-  if (a >= 1e7) return s + "€" + (a / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
-  if (a >= 1e6) return s + "€" + (a / 1e6).toFixed(2).replace(/0$/, "").replace(/\.0$/, "") + "M";
-  return s + "€" + Math.round(a / 1000) + "k";
+  if (a < 10000) return s + "£" + Math.round(a).toLocaleString("en-GB");  // small sums in full: at the bottom of the pyramid every pound shows
+  if (a >= 1e9) return s + "£" + (a / 1e9).toFixed(2) + "bn";
+  if (a >= 1e7) return s + "£" + (a / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+  if (a >= 1e6) return s + "£" + (a / 1e6).toFixed(2).replace(/0$/, "").replace(/\.0$/, "") + "M";
+  return s + "£" + Math.round(a / 1000) + "k";
 }
-// Weekly wages to the nearest hundred below €10k (money() rounds to whole thousands, so €1,250 and
-// €1,700 a week both read "€1k"), and to the nearest ten below €1k.
-const perWeek = annual => { const w = annual / 52; return (w >= 1e4 ? money(w) : w >= 1000 ? "€" + (w / 1000).toFixed(1).replace(/\.0$/, "") + "k" : "€" + Math.round(w / 10) * 10) + "/wk"; };
+// Weekly wages to the nearest hundred below £10k (money() rounds to whole thousands, so £1,250 and
+// £1,700 a week both read "£1k"), and to the nearest ten below £1k.
+const perWeek = annual => { const w = annual / 52; return (w >= 1e4 ? money(w) : w >= 1000 ? "£" + (w / 1000).toFixed(1).replace(/\.0$/, "") + "k" : "£" + Math.round(w / 10) * 10) + "/wk"; };
 const ord = n => n + (["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : (n % 10 < 4 ? n % 10 : 0)]);
 const pct = x => Math.round(x * 100) + "%";
 function km(a, b) {
