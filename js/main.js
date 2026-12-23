@@ -908,6 +908,31 @@ function upgradeSave() {
   if (!G.rtl492 && G.club != null) { G.rtl492 = true; for (const p of Object.values(G.players)) { if (!p || !p.restyled || !p.restyled.ai || !(p.club === G.club || (p.loan && p.loan.from === G.club))) continue;
     if (p.joinR && p.joinR.y > p.restyled.y) continue; delete p.restyled;
     news(`${p.name} has his one retrain back (the club he was on loan to used it).`, true); } }
+  /* (1.2.579) one-off: last season's awards (Player, Young Player and Team of the Season, every division) redone under the
+     new rule. Minutes and starts aren't kept once a season ends, so a player needs three-quarters of the league games
+     instead; the average rating is the one kept from that season. Anyone who no longer qualifies loses the award. */
+  if (!G.aw579 && G.club != null) { G.aw579 = true; try { const y = G.year - 1, A = G.awards;
+    if (G.phase === "summer" && A && A.y === y && A.by) { const lbl = seasonLabel(y), pool = {}, changed = [];
+      for (const p of Object.values(G.players)) { if (!p || !p.last || p.last.rt == null) continue;
+        const e = (p.prog || []).filter(r => r[0] === y).sort((a, b) => b[4] - a[4])[0]; if (!e || !e[10] || !A.by[e[10]]) continue;
+        const la = p.ss && p.ss.y === y && p.ss.L ? p.ss.L[0] : e[4]; (pool[e[10]] ||= []).push({ p, la, rt: p.last.rt, age: e[1] }); }
+      for (const [k, W] of Object.entries(A.by)) { const L = LEAGUES[k]; if (!L || !pool[k]) continue; const need = Math.ceil((L.size - 1) * 2 * .75);
+        const el = pool[k].filter(x => x.la >= need).sort((a, b) => b.rt - a.rt); if (!el.length) continue;
+        const pots = el[0], young = el.find(x => x.age <= 21), used = new Set(), tots = [];
+        for (const [slot, ok] of TOTS_SLOTS) { const x = el.find(x => !used.has(x.p.id) && ok.includes(x.p.pos)); if (x) { used.add(x.p.id); tots.push(x); } }
+        const strip = (id, kind) => { const p = G.players[id]; if (p && p.acc) p.acc = p.acc.filter(a => !(a[0] === y && a[1] === kind && a[2].includes(L.name))); };
+        if (W.pots) strip(W.pots[0], "pots"); if (W.young) strip(W.young[0], "ypots"); for (const t of W.tots || []) strip(t[0], "tots");
+        const add = (p, kind, t) => (p.acc ||= []).push([y, kind, t]);
+        add(pots.p, "pots", `Player of the Season, ${L.name} ${lbl} (average rating ${pots.rt.toFixed(2)})`);
+        if (young) add(young.p, "ypots", `Young Player of the Season, ${L.name} ${lbl} (average rating ${young.rt.toFixed(2)})`);
+        for (const x of tots) add(x.p, "tots", `Team of the Season, ${L.name} ${lbl}`);
+        const was = W.pots ? W.pots[3] : null, wasY = W.young ? W.young[3] : null;
+        A.by[k] = { pots: [pots.p.id, pots.rt, pots.p.club, pots.p.name], young: young ? [young.p.id, young.rt, young.p.club, young.p.name] : null, tots: tots.map(x => [x.p.id, x.p.pos, x.rt, x.p.club, x.p.name]) };
+        Object.assign(awardsOf(y, k), A.by[k]);
+        if (was !== pots.p.name) changed.push(`${L.name} Player of the Season: ${pots.p.name} (was ${was || "nobody"})`);
+        if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
+      if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
+    } } catch (e) { console.error("aw579", e); } }
   /* (1.2.574) one-off: open loan offers get your feeder clubs, where they'd suit the player */
   if (!G.fl574 && G.club != null) { G.fl574 = true; try { for (const m of G.inbox.filter(m => m.key === "loanOffer" && !m.done && m.data.offers && G.players[m.data.pid])) { const add = feederLoanOffers(G.players[m.data.pid], m.data.offers); if (add.length) { m.data.offers.push(...add); loanOfferText(m); } } } catch (e) { console.error("fl574", e); } }
   /* (1.2.573) one-off: a manager who left you this year or last, and isn't in a job, goes back on the hiring list */
