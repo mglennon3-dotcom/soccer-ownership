@@ -945,6 +945,9 @@ function teamMeeting(how) {
   const who = how === "mgr" ? (M ? M.name : "The caretaker") : how === "cap" ? (cap ? `${cap.name}, the captain,` : "The senior players") : "You",
     nm = a => a.map(p => p.name).join(", ");
   const t = `${who} ${how === "owner" ? "hold" : "holds"} a team meeting with the ${L.length} unsettled players. ${out.settled.length ? `Settled: ${nm(out.settled)}. ` : ""}${out.eased.length ? `Feeling a little better: ${nm(out.eased)}. ` : ""}${out.worse.length ? `It went badly with ${nm(out.worse)}: more unsettled than before.` : ""}`.trim();
+  /* (1.2.576) the results on the Office page too, as an inbox item */
+  addMsg({ type: "info", title: `Team meeting: ${out.settled.length} settled, ${out.eased.length} feeling a little better${out.worse.length ? `, ${out.worse.length} worse` : ""}`,
+    body: `${who} ${how === "owner" ? "spoke" : "spoke"} to the ${L.length} unsettled players.${out.settled.length ? ` Settled, and back to their best: ${nm(out.settled)}.` : ""}${out.eased.length ? ` Feeling a little better, but not settled yet: ${nm(out.eased)}.` : ""}${out.worse.length ? ` It went badly with ${nm(out.worse)}: they're more unsettled than before.` : ""}${how === "owner" && M ? ` ${M.name} didn't love you taking it.` : ""} The next meeting is possible in ${MEET_GAP} weeks.` });
   news(t, true); G.meetR = { y: G.year, w: G.week, ph: G.phase, how, n: L.length, s: out.settled.length, e: out.eased.length, b: out.worse.length, t };
   return out;
 }
