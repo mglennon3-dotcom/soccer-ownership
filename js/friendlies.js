@@ -11,6 +11,8 @@ const MAX_FRIENDLIES = 8;  // one per pre-season week (SUMMER_WEEKS, defined lat
 // Your side's level (cached for a moment: the friendlies page asks it for every club in the game).
 let ML_ = { t: 0 };
 const myLevel = c => { const k = c.id + ":" + c.squad.length + ":" + G.week; if (ML_.k === k && Date.now() - ML_.t < 2000) return ML_.v; const v = avg(pickXI(c).map(o => o.p.ovr)); ML_ = { k, v, t: Date.now() }; return v; };
+/* (1.2.587) A club you used to own always takes a friendly with you. */
+const formerClub = x => !!x && !isMine(x) && (G.career || []).some(e => e.id != null ? e.id === x.id : e.club === x.name);
 // How keen club x is to play you: 0.1-1.2.
 function friendlyInterest(x, c = my()) {
   const gap = x.lvl - myLevel(c);  // how much stronger they are
@@ -38,9 +40,10 @@ function homeFriendly(x, c = my()) {
    nearest first), and a couple of clubs abroad for a pre-season tour. The list is fixed for the pre-season (G.fOpts)
    so it doesn't reshuffle while you work through it. */
 function friendlyOptions() {
-  if (G.fOpts && G.fOpts.y === G.year && G.fOpts.v === 2) return G.fOpts.ids.map(CL).filter(x => x && (!x.gone || x.abroad));
+  if (G.fOpts && G.fOpts.y === G.year && G.fOpts.v === 3) return G.fOpts.ids.map(CL).filter(x => x && (!x.gone || x.abroad));
   const c = my(), lv = myLevel(c), all = G.clubs.filter(x => !x.gone && !isMine(x)), taken = new Set();
   const take = l => l.filter(x => !taken.has(x.id)).map(x => (taken.add(x.id), x));
+  const old = take(all.filter(formerClub));  // (1.2.587) your old clubs first
   const near = take(all.filter(x => x.region === c.region).sort((a, b) => Math.abs(a.lvl - lv) - Math.abs(b.lvl - lv)).slice(0, 6));
   const level = take(all.filter(x => !taken.has(x.id)).sort((a, b) => Math.abs(a.lvl - lv) - Math.abs(b.lvl - lv)).slice(0, 12));  // the closest to your level, however weak you are
   // Every division above: three from each, those nearest you (same region, then same half) first.
@@ -48,8 +51,8 @@ function friendlyOptions() {
   for (let t = c.tier - 1; t >= 1; t--) above.push(...take(shuffle(all.filter(x => x.tier === t && !taken.has(x.id)))
     .sort((a, b) => (b.region === c.region) - (a.region === c.region) || (b.half === c.half) - (a.half === c.half)).slice(0, 3)));
   const tour = take(shuffle((G.foreign || []).map(CL).filter(Boolean)).slice(0, 3));
-  const list = [...near, ...level, ...above, ...tour];
-  G.fOpts = { y: G.year, v: 2, ids: list.map(x => x.id) };
+  const list = [...old, ...near, ...level, ...above, ...tour];
+  G.fOpts = { y: G.year, v: 3, ids: list.map(x => x.id) };
   return list;
 }
 // Every club you could ask: all of England's (except yours) and every club abroad. Most won't be keen; you can still ask.
@@ -60,7 +63,7 @@ function askFriendly(x, home, week, quiet) {
   const w = free.includes(week) ? week : free[0]; if (w == null) return "Every pre-season week already has a friendly.";
   if ((G.fAsked ||= []).includes(x.id)) return `${x.name} have already given you an answer this summer.`;
   G.fAsked.push(x.id);
-  if (R() > Math.min(.95, friendlyInterest(x))) { if (!quiet) news(`${x.name} turn down a pre-season friendly.`); return `${x.name} said no.`; }
+  if (!formerClub(x) && R() > Math.min(.95, friendlyInterest(x))) { if (!quiet) news(`${x.name} turn down a pre-season friendly.`); return `${x.name} said no.`; }
   F.push({ w, opp: x.id, home, fee: home ? 0 : awayFee(x) });
   news(`Friendly arranged: ${home ? `${x.name} visit` : `away to ${x.name}`} in pre-season week ${w + 1}${home ? "" : ` (they'll pay ${money(awayFee(x))})`}.`);
   return null;
