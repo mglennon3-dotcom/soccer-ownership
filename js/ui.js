@@ -1749,8 +1749,12 @@ function hofCard() {
   const clubsOf = h => h.cs ? h.cs.map(([n, a, g, id]) => `<span class="${id === G.club ? "good" : ""}">${esc(n)}</span> <span class="muted">${a}${a ? ` · ${g} gl` : ""}</span>`)
     : (h.clubs || []).map(s => { const x = G.clubs.find(x => x.short === s && !x.abroad) || G.clubs.find(x => x.short === s); return `<span class="${x && x.id === G.club ? "good" : ""}">${esc(x ? x.name : s)}</span>`; });
   const mineOf = h => h.mine ?? (h.clubs || []).includes(me.short);
-  const L = H.map((h, i) => ({ h, i })).filter(({ h }) => HOF_SORT !== "ours" || mineOf(h)).sort((a, b) => HOF_SORT === "best" ? b.h.peak - a.h.peak || b.h.apps - a.h.apps : HOF_SORT === "goals" ? b.h.goals - a.h.goals : HOF_SORT === "apps" ? b.h.apps - a.h.apps : HOF_SORT === "ast" ? (b.h.ast || 0) - (a.h.ast || 0) : b.i - a.i).map(x => x.h);
-  const tabs = [["recent", "Most recent"], ["best", "Best"], ["goals", "Most goals"], ["apps", "Most games"], ["ast", "Most assists"], ["ours", `Played for ${esc(me.short)}`]].map(([k, l]) => `<button data-act="hofsort" data-v="${k}" aria-pressed="${HOF_SORT === k}">${l}</button>`).join("");
+  /* (1.2.591) a button for each club you've owned, too */
+  const olds = (G.career || []).map(e => G.clubs.find(x => x && !x.abroad && (e.id != null ? x.id === e.id : x.name === e.club))).filter((x, i, a) => x && x.id !== G.club && a.indexOf(x) === i);
+  const playedFor = (h, x) => h.cs ? h.cs.some(r => r[3] === x.id) : (h.clubs || []).includes(x.short);
+  const oldSel = HOF_SORT.startsWith("c:") ? olds.find(x => x.id === +HOF_SORT.slice(2)) : null;
+  const L = H.map((h, i) => ({ h, i })).filter(({ h }) => (HOF_SORT !== "ours" || mineOf(h)) && (!HOF_SORT.startsWith("c:") || (oldSel && playedFor(h, oldSel)))).sort((a, b) => HOF_SORT === "best" ? b.h.peak - a.h.peak || b.h.apps - a.h.apps : HOF_SORT === "goals" ? b.h.goals - a.h.goals : HOF_SORT === "apps" ? b.h.apps - a.h.apps : HOF_SORT === "ast" ? (b.h.ast || 0) - (a.h.ast || 0) : b.i - a.i).map(x => x.h);
+  const tabs = [["recent", "Most recent"], ["best", "Best"], ["goals", "Most goals"], ["apps", "Most games"], ["ast", "Most assists"], ["ours", `Played for ${esc(me.short)}`], ...olds.map(x => [`c:${x.id}`, `Played for ${esc(x.short)}`])].map(([k, l]) => `<button data-act="hofsort" data-v="${k}" aria-pressed="${HOF_SORT === k}">${l}</button>`).join("");
   const row = h => `<div class="hof${mineOf(h) ? " ours" : ""}"><div class="row between" style="gap:10px;align-items:flex-start">
       <div style="min-width:0"><b>${esc(h.name)}</b> <span class="pos">${h.pos}</span>${h.leg ? ' <span class="chip rival r3">LEGEND</span>' : mineOf(h) ? ' <span class="chip acad">ONE OF OURS</span>' : ""}
         <div class="small muted">${esc(NAT_NAME[h.nat] || h.nat || "")} · retired ${seasonLabel(h.y)}${h.age ? ` at ${h.age}` : ""}</div></div>

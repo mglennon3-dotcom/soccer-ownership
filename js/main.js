@@ -933,6 +933,16 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.591) one-off: players far above a lower-league club's level who signed for it from the free agents (a bug in
+     1.2.586 let a club short of players take anyone) go back to the free agents, for clubs at their level to sign. */
+  if (!G.star591 && G.club != null) { G.star591 = true; try { const out = [];
+    for (const p of Object.values(G.players)) { const c = p && p.club >= 0 ? CL(p.club) : null; if (!c || c.abroad || c.gone || isMine(c) || p.acad || p.age > 34) continue;
+      if (r20(p.ovr) < (TIER_TOP[c.tier] || 20) + 3 || !(p.tx || []).some(x => x[0] >= G.year - 3 && x[3] === c.id && x[2] === -1)) continue;
+      out.push(`${p.name} (${c.name})`); toFreeAgent(p); }
+    if (out.length) news(`${out.length} player${out.length > 1 ? "s" : ""} who dropped far below their level ${out.length > 1 ? "are" : "is"} back on the market: ${out.slice(0, 8).join(", ")}${out.length > 8 ? ` and ${out.length - 8} more` : ""}.`, true);
+  } catch (e) { console.error("star591", e); } }
+  /* (1.2.591) one-off: this pre-season too */
+  if (!G.ofr591 && G.club != null) { G.ofr591 = true; try { if (G.phase === "summer") oldClubFriendlies(); } catch (e) { console.error("ofr591", e); } }
   /* (1.2.590) one-off: friendlies at home to your old clubs in the last two weeks of pre-season, in place of what was there. */
   if (!G.ofr590 && G.club != null) { G.ofr590 = true; try { if (G.phase === "summer" && G.week <= SUMMER_WEEKS - 2) {
     const old = (G.career || []).map(e => G.clubs.find(x => x && !x.gone && !isMine(x) && (e.id != null ? x.id === e.id : x.name === e.club))).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).reverse().slice(0, 2);

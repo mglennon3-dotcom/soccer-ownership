@@ -77,6 +77,19 @@ function askFriendly(x, home, week, quiet) {
 /* (1.2.274) One tap: fill every free pre-season week with the best-paying friendly that will have you. Clubs are asked
    in order of what you'd make (home or away, whichever pays more) until each week has a game. Refusals use up that
    club's answer for the summer as usual, but don't each make a news line. */
+/* (1.2.591) Every pre-season your old clubs come to visit: booked at home in the last weeks of pre-season (the most
+   recent club last), in place of anything already in those weeks. */
+function oldClubFriendlies() {
+  if (G.club == null) return [];
+  const old = (G.career || []).map(e => G.clubs.find(x => x && !x.gone && !x.abroad && !isMine(x) && (e.id != null ? x.id === e.id : x.name === e.club))).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(-3);
+  const from = G.phase === "summer" ? G.week : 0, F = (G.friendlies ||= []), done = [];
+  old.forEach((x, i) => { const w = SUMMER_WEEKS - old.length + i; if (w < from) return;
+    if (F.some(f => f.opp === x.id)) return;  // already booked this summer
+    for (let j = F.length - 1; j >= 0; j--) if (F[j].w === w) F.splice(j, 1);
+    F.push({ w, opp: x.id, home: true, fee: 0, old: true }); (G.fAsked ||= []).includes(x.id) || G.fAsked.push(x.id); done.push([x, w]); });
+  if (done.length) news(`Your old club${done.length > 1 ? "s" : ""} will visit in pre-season: ${done.map(([x, w]) => `${x.name} in week ${w + 1}`).join(", ")}.`);
+  return done;
+}
 function autoFriendlies() {
   const asked = new Set(G.fAsked || []), val = x => { const h = homeFriendly(x); return Math.max(awayFee(x), h.gate - h.fee); };
   const cands = friendlyAll().filter(x => !asked.has(x.id)).map(x => [x, val(x)]).sort((a, b) => b[1] - a[1]);

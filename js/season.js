@@ -537,7 +537,7 @@ function endSeason() {
   if (G.turnY !== G.year) { G.turnY = G.year; yearTurnover(); }
   for (const [k, f] of [["academy dropouts", () => acadDropouts(mine)], ["feeders", feedersSummer], ["staff", staffSummer]]) try { f(); } catch (e) { console.error(k, e); }
   if (G.sTrust && G.sTrust.freeze === G.year) { G.sTrust.freeze = 0; delete G.sTrust.fp; }
-  G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; mine.prep = 0;
+  G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; mine.prep = 0; try { oldClubFriendlies(); } catch (e) { console.error("old friendlies", e); }
   G.poLast = G.po; G.year++; G.phase = "summer"; G.week = 0; G.po = null;
   for (const p of mine.squad.map(P)) if (p && p.sellNext === G.year) { p.list = true; p.nfs = false; p.keep = false; news(`${p.name} goes on the transfer list, as you promised him.`, true); }  // (1.2.290)
   startSeason();
@@ -1541,7 +1541,7 @@ function aiSign(c, pos, upgrade) {
   /* Nobody at all: the best free agent who'll come, at any level, or the gap stays open until the next window (the
      academy and loans having been tried). No players are invented: they come from the world as it began, from
      academies and from youth scouting. */
-  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && (last || !deadWood(q, c)) && (!isMine(c) && (last || c.squad.map(P).filter(x => x && !x.acad && !x.loan).length < 18) ? true : !wont(q) && fits(q, 0)));  /* (1.2.586) down to his last one, or a squad under 18, a free agent takes what's offered: the new clubs at the bottom were left with half a team */ if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
+  if (!p) { const any = G.fa.map(P).filter(q => q && !faFresh(q) && q.pos === pos && q.age <= 34 && (last || !deadWood(q, c)) && (!isMine(c) && (last || c.squad.map(P).filter(x => x && !x.acad && !x.loan).length < 18) ? r20(q.ovr) <= (TIER_TOP[c.tier] || 5) + 1 : !wont(q) && fits(q, 0))  /* (1.2.591) but not a star far above it */);  /* (1.2.586) down to his last one, or a squad under 18, a free agent takes what's offered: the new clubs at the bottom were left with half a team */ if (any.length) p = any.sort((a, b) => b.ovr + tf(b) - a.ovr - tf(a))[0]; }
   if (!p) return;
   else aiTransfer(p, c);
   p.wage = aiWage(p, c); p.yrs = aiYears(p, c);

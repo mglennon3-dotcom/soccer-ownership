@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.590";
+const VERSION = "1.2.591";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -72,6 +72,8 @@ const TIER_NAME = ["", "Premier Division", "First Division", "Second Division", 
 /* Typical starter's rating (out of 100) at a mid-table club in each tier. A top-flight starter is about 79;
    the regional seventh tier sits in the mid-40s. */
 const TIER_LVL = [0, 79, 71, 65, 60, 48, 38, 28];
+// (1.2.591) The top of each division's usual range of ratings (1-20), as the squad page describes it.
+const TIER_TOP = [0, 20, 13, 10, 9, 7, 5, 5];
 /* The lower leagues sit lower on the scale (on the 200 scale: Regional average starter about 60, North/South 80,
    National 100). Pay, values and youth were tuned on the old scale, so those still work from the old-scale
    equivalent: oldEq turns a rating into it, oldToNew goes back. Identical from 60 (120 on the 200 scale) up. */
