@@ -933,6 +933,12 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.594) one-off: the sell-on for your other academy graduates who left you for a professional club and haven't been sold on since */
+  if (!G.so594) { G.so594 = true; try { const got = [];
+      for (const p of Object.values(G.players)) { if (!oldBoy(p) || p.retired || p.sellOn || p.club < 0) continue; const c = CL(p.club); if (!c || c.gone || partTimeClub(c)) continue;
+        const t = (p.tx || [])[(p.tx || []).length - 1]; if (!t || t[2] !== G.club || t[3] !== c.id) continue;
+        p.sellOn = { club: G.club, pct: SELL_ON.pct, y: G.year, auto: true }; got.push(`${p.name} (${c.name})`); }
+      if (got.length) news(`Sell-on clauses for ${got.length} of your academy graduates now at professional clubs: you'll get 20% of whatever they're next sold for. ${got.slice(0, 10).join(", ")}${got.length > 10 ? ` and ${got.length - 10} more` : ""}.`, true); } catch (e) { console.error("so594", e); } }
   /* (1.2.593) one-off: Cameron Lawrence turned professional at Lanminster United from your club: your 20% sell-on */
   if (!G.so593) { G.so593 = true; try { const p = Object.values(G.players).find(q => q && q.name === "Cameron Lawrence" && q.club >= 0 && CL(q.club).name === "Lanminster United");
       if (p && !p.sellOn) { p.sellOn = { club: G.club, pct: SELL_ON.pct, y: G.year, auto: true }; news(`Cameron Lawrence turned professional at Lanminster United: you'll get 20% of whatever they sell him for.`, true); } } catch (e) { console.error("so593", e); } }
