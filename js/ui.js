@@ -1660,9 +1660,17 @@ function worldRecordsHTML() {
   const W = wrec(), flag = e => e.nat && e.nat !== "ENG" ? ` <span class="small muted">${esc(e.nat)}</span>` : "";
   const who = e => `${e.id != null && G.players[e.id] ? `<button class="lnk" data-act="player" data-id="${e.id}">${esc(e.n)}</button>` : e.id != null && G.arch && G.arch[e.id] ? `<button class="lnk" data-act="retired" data-id="${e.id}">${esc(e.n)}</button>` : esc(e.n)} <span class="pos">${e.pos}</span>${flag(e)}${e.now ? ' <span class="small good">active</span>' : ""}`;
   // (1.2.267) Your club's players stand out in yellow: still with you, or (for a retired player or a past season) played for you.
+  // (1.2.595) a player still going who was at one of your clubs while you owned it (his club history: when he joined each one)
+  const playedUnderYou = (p, sp) => { const h = p.hist || []; return h.some((x, i) => { const end = i + 1 < h.length ? h[i + 1][0] : G.year; return sp.some(([sh, f, t]) => x[1] === sh && x[0] < t && end > f); }); };
   // (1.2.594) highlighted: playing for you now, or a record set at one of your clubs (this one or one you owned before) while you owned it
-  const spans = [[my().short, ownFrom(my()), 1e4], ...(G.career || []).map(x => { const c = x.id != null ? CL(x.id) : G.clubs.find(k => k && k.name === x.club); return c ? [c.short, x.from, x.to] : null; }).filter(Boolean)];
-  const ours = (e, season) => { const p = e.now && e.id != null && G.players[e.id]; if (p) return p.club === G.club; if (!e.club || !e.y) return false; const cs = String(e.club).split(", "); return spans.some(([sh, f, t]) => cs.includes(sh) && e.y >= f && (!season || e.y <= t)); };
+  const spans = [[my().short, ownFrom(my()), 1e4, my().name], ...(G.career || []).map(x => { const c = x.id != null ? CL(x.id) : G.clubs.find(k => k && k.name === x.club); return c ? [c.short, x.from, x.to, c.name] : null; }).filter(Boolean)];
+  // (1.2.595) a retired player with a kept card: his time at each club from his transfers (joined, left), against when you owned it
+  const archUnderYou = (A, sp) => { const tx = A.tx || [], end = A.y || G.year;
+    return sp.some(([, f, t, nm]) => { const ins = tx.filter(x => x[3] === nm).map(x => x[0]), outs = tx.filter(x => x[2] === nm).map(x => x[0]);
+      if (!ins.length && !outs.length) { if (!(A.clubs || []).some(c => c[0] === nm)) return false; const first = tx.length ? tx[0][0] : end; return first > f; }  // there before his recorded moves
+      const stints = ins.map(y => [y, Math.min(...outs.filter(o => o >= y).concat(end))]); if (outs.length && (!ins.length || Math.min(...outs) < Math.min(...ins))) stints.push([-1e4, Math.min(...outs)]);
+      return stints.some(([a, b]) => a < t && b > f); }); };
+  const ours = (e, season) => { const p = e.now && e.id != null && G.players[e.id]; if (p) return p.club === G.club || playedUnderYou(p, spans); if (!season && e.id != null && G.arch && G.arch[e.id]) return archUnderYou(G.arch[e.id], spans); if (!e.club || !e.y) return false; const cs = String(e.club).split(", "); return spans.some(([sh, f, t]) => cs.includes(sh) && e.y >= f && (!season || e.y < t)); };
   const board = (title, list, k, sub) => `<div><p class="small" style="margin:0 0 4px"><b>${title}</b></p>${list.length ? list.slice(0, 10).map((e, i) => `<div class="row between small${ours(e, sub === sea) ? " rec-me" : ""}" style="gap:8px;padding:2px 0"><span>${i + 1}. ${who(e)}<br><span class="muted">${sub(e)}</span></span><span class="num"><b>${e[k].toLocaleString("en-GB")}</b></span></div>`).join("") : `<p class="small muted">None yet.</p>`}</div>`;
   const car = e => `${e.club ? esc(e.club) : ""}${e.now ? "" : e.y ? ` · retired ${seasonLabel(e.y)}` : ""}`, sea = e => `${seasonLabel(e.y)}${e.club ? ` · ${esc(e.club)}` : ""}`;
   return `<section class="card"><div class="card-h"><h3>All-time records</h3><span class="small muted">every player in the game</span></div>
