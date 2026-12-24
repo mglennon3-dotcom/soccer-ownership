@@ -281,7 +281,7 @@ function render() {
   for (const t of document.querySelectorAll(".runin")) { const n = t.querySelector(".now") || t.lastElementChild; if (n) t.scrollLeft = Math.max(0, n.offsetLeft - t.offsetLeft - 8); }
   const nav2 = document.querySelector("nav.tabs"); if (nav2) nav2.scrollLeft = NAV_X;
   if ((G.fwQ || []).length) setTimeout(fireworksNext, 300);  /* (1.2.555) */
-  autoSort(); freezeCols();
+  try { autoLink($("#app")); } catch (e) { console.error("autoLink", e); } autoSort(); freezeCols();
   if (typeof floatHead === "function") floatHead(true);
   // (1.2.113) If the page got shorter (building work hides the stands list, say), land on a real position: iPhones
   // otherwise misplace taps until you scroll. A nudge on the next frame makes Safari line its taps up again.
@@ -1808,7 +1808,7 @@ function hofCard() {
 const repaint = s => { const t = s.scrollTop; s.scrollTop = t + 1; s.scrollTop = t; s.style.transform = "translateZ(0) scale(1.0001)"; void s.offsetHeight; s.style.transform = ""; };
 let MODAL_KEEP = false;  // (1.2.379) the next modal() redraws the same card: keep its scroll
 function modal(html) { const m = $("#modal"), fresh = m.innerHTML === "", keep = MODAL_KEEP, top = keep && m.firstElementChild ? m.firstElementChild.scrollTop : 0; MODAL_KEEP = false; m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`;
-  document.documentElement.classList.add("modal-open"); autoSort(m);
+  document.documentElement.classList.add("modal-open"); try { autoLink(m); } catch (e) { console.error("autoLink", e); } autoSort(m);
   // (1.2.328) iPhone: a pop-up opened from far down a long page could be painted only in part, over the wrong spot,
   // until the page moved. Start it at its top and nudge the page so it's drawn where it should be.
   // (1.2.385) The page can't move while a pop-up is open, so the nudge alone didn't always take: the pop-up's own layer is
@@ -2134,6 +2134,38 @@ function asApply(t, col, d) {
     if (a.n != null && c.n != null) return (a.n - c.n) * d || x - y; if (a.s != null && c.s != null) return a.s.localeCompare(c.s) * d || x - y; return a.n != null ? -1 : 1; });
   for (const i of idx) b.appendChild(rows[i]);
   [...t.tHead.rows[0].cells].forEach((th, i) => { const ar = th.querySelector(".as-ar"); if (ar) ar.textContent = i === col ? (d > 0 ? " ▲" : " ▼") : ""; th.setAttribute("aria-sort", i === col ? (d > 0 ? "ascending" : "descending") : "none"); });
+}
+/* (1.2.599) Every club and player named anywhere opens its card: after a page or a pop-up is drawn, names in its text
+   (news, tables, stories, cards) become links. Only names that point to one club or one player are linked (two
+   players with the same name stay plain), and never inside a button, a link, a form control or a heading. */
+let AL_IDX = null;
+function alIndex() {
+  const k = `${G.year}:${G.phase}:${G.week}:${Object.keys(G.players).length}:${G.clubs.length}:${Object.keys(G.arch || {}).length}`;
+  if (AL_IDX && AL_IDX.k === k) return AL_IDX.m;
+  const m = new Map(), put = (n, v) => { if (!n || n.length < 3) return; if (!m.has(n)) m.set(n, v); else { const w = m.get(n); if (w && (w[0] !== v[0] || w[1] !== v[1])) m.set(n, null); } };
+  for (const c of G.clubs) if (c && c.name && (!c.gone || c.abroad)) put(c.name, ["club", c.id]);
+  for (const p of Object.values(G.players)) if (p && p.name) put(p.name, ["player", p.id]);
+  for (const a of Object.values(G.arch || {})) if (a && a.n && !G.players[a.id]) put(a.n, ["retired", a.id]);
+  AL_IDX = { k, m }; return m;
+}
+const AL_SKIP = /^(BUTTON|A|SELECT|OPTION|TEXTAREA|INPUT|SCRIPT|STYLE|H1|H2|LABEL|SVG|CANVAS|TH)$/i, AL_TOK = /[\p{L}\p{M}][\p{L}\p{M}'’.\-]*/gu;
+function autoLink(root) {
+  if (!root || !G || !G.players || G.club == null) return; const m = alIndex(); if (!m.size) return;
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => { if (!/[A-ZÀ-Þ]/.test(n.data)) return NodeFilter.FILTER_REJECT;
+    for (let e = n.parentElement; e && e !== root; e = e.parentElement) if (AL_SKIP.test(e.tagName) || e.hasAttribute("data-nolink") || e.classList.contains("lnk") || e.classList.contains("mast")) return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT; } });
+  const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+  for (const n of nodes) { const s = n.data, T = [...s.matchAll(AL_TOK)].map(x => [x.index, x.index + x[0].length]); if (!T.length) continue;
+    const hits = [];
+    for (let i = 0; i < T.length; i++) { const c0 = s[T[i][0]]; if (c0 === c0.toLowerCase()) continue;
+      let last = i; while (last + 1 < T.length && last < i + 4 && s.slice(T[last][1], T[last + 1][0]) === " ") last++;
+      for (let j = last; j >= i; j--) { const ph = s.slice(T[i][0], T[j][1]); let v = m.get(ph), end = T[j][1];
+        for (const st of [ph.replace(/['’]s$/, ""), ph.replace(/[.\-'’]+$/, "")]) if (!v && st !== ph) { v = m.get(st); end = T[i][0] + st.length; }
+        if (v) { hits.push([T[i][0], end, v]); i = j; break; } } }
+    if (!hits.length) continue;
+    const f = document.createDocumentFragment(); let at = 0;
+    for (const [a, b, [act, id]] of hits) { if (a > at) f.append(s.slice(at, a)); const btn = document.createElement("button"); btn.className = "lnk"; btn.dataset.act = act; btn.dataset.id = id; btn.textContent = s.slice(a, b); f.append(btn); at = b; }
+    if (at < s.length) f.append(s.slice(at)); n.replaceWith(f); }
 }
 function autoSort(root = document) {
   [...root.querySelectorAll("table")].forEach((t, i) => {
