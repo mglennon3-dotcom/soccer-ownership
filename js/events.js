@@ -857,7 +857,7 @@ function forumWeek() {
   if (G.acadOnly) {  /* (1.2.562) academy-only: questions about the academy and the lads who came through it and left, not signings */
     { const y = staffOf("youth"), rv = G.clubs.find(x => !x.gone && !x.abroad && !isMine(x) && x.region === c.region && x.tier <= c.tier + 1) || null;
       if (!brokeA) ask(`Are our scouts finding the best kids? ${rv ? `I heard ${rv.name} picked up a lad from round here last month.` : "There's talent all over the country."}`,
-        [["I'll put more money into youth scouting, I promise", 2, 1, { t: "ysc", b: c.budget.acad || 0 }], [y ? `I trust ${y.name.split(" ").pop()} and his scouts` : "We'll hire a youth manager who can find them", .5, 0], [y && y.focus === "wide" ? "We look nationally and abroad already" : "Local lads first, always", .5, 1]], 0); }
+        [["I'll put more money into youth scouting, I promise", 2, 1, { t: "ysc", b: c.budget.acad || 0 }], [y ? `I trust ${y.name.split(" ").pop()} and ${pr(y, "his")} scouts` : "We'll hire a youth manager who can find them", .5, 0], [y && y.focus === "wide" ? "We look nationally and abroad already" : "Local lads first, always", .5, 1]], 0); }
     const gone = Object.values(G.players).filter(p => acadBack(p) && p.age <= 33).sort((a, b) => b.ovr - a.ovr)[0];
     if (gone) ask(`Any chance of bringing ${gone.name} back home? He's one of ours${gone.club >= 0 && CL(gone.club) ? ` and he's doing well at ${CL(gone.club).name}` : ""}.`, [["I'll try to bring him home", 1.5, 1, { t: "back", pid: gone.id }], ["He's moved on, and so have we", -.5, 0], ["Never say never", .5, 0]], 0);
     const kid = c.squad.map(P).filter(p => p && p.acad).sort((a, b) => (b.pot || 0) - (a.pot || 0))[0];
@@ -865,7 +865,7 @@ function forumWeek() {
   } else ask(`Will you back ${mgN || "the manager"} in the transfer market?`, [["The money's there for the right players", 1.5, 0], ["Within reason", .5, 1], ["We have to live within our means", 0, 1]], 0);
   if (G.acadOnly) for (const x of Q.slice(aq0)) x.aca = 1;
   /* the manager */
-  if (mg) ask(h && h.down ? `Is ${mgN} the right person to take us back up?` : `Is ${mgN}'s job safe?`, [["He has my full backing", 1, 0], ["He has to improve", 0, 1], ["No comment", -1, -1]], h && h.down ? -1 : 0);
+  if (mg) ask(h && h.down ? `Is ${mgN} the right person to take us back up?` : `Is ${mgN}'s job safe?`, [[`${pr(mg, "He")} has my full backing`, 1, 0], [`${pr(mg, "He")} has to improve`, 0, 1], ["No comment", -1, -1]], h && h.down ? -1 : 0);
   /* the fun one */
   ask(pick([`Will you come and stand with us at an away game this season?`, `Will you come for a pint with the supporters before a home game?`, `Can we have the old badge back on the away kit?`]),
     [["Count me in", 1.5, 3], ["Maybe once", .5, 1], ["I'll be in the directors' box", -.5, -1]], 1);
