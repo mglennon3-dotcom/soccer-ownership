@@ -1392,7 +1392,7 @@ function interestOf(p) {
     const ch = yAppChance(p); return ch >= .6 ? { w: "Likely to come", k: "keen", cls: "good", ask: null } : ch >= .35 ? { w: "Could go either way", k: "open", cls: "", ask: null } : ch >= .15 ? { w: "Unlikely to come", k: "sign", cls: "warn", ask: null } : { w: "Very unlikely to come", k: "no", cls: "bad", ask: null }; }
   const ask = playerAsk(p); if (ask == null || !willJoin(p, my())) return { w: "Not interested", k: "no", cls: "bad", ask: null };
   const sc = playerAppeal(p, demandWage(p, my())), m = sc.score - sc.pr.thr, down = my().tier > naturalTier(p);  // stepping down: never "keen"
-  if (hugeAsk(p)) { const a = affinity(p, my()); return { w: `Only for a huge wage (${a ? "he " + a : "money talks"})`, k: "sign", cls: "warn", ask }; }
+  if (hugeAsk(p)) { const a = affinity(p, my()); return { w: "Huge wage only", why: a ? { "grew up supporting the club": "boyhood fan", "came through the club's academy": "our graduate", "was a favourite here": "old favourite" }[a] || "" : "", k: "sign", cls: "warn", ask }; }  // (1.2.603) short, so the column stays narrow
   return m >= .08 && !down ? { w: "Keen", k: "keen", cls: "good", ask } : m >= 0 ? { w: "Open", k: "open", cls: "", ask } : { w: "For more money", k: "sign", cls: "warn", ask };
 }
 // Where a player plays (or, for a free agent, where he's from): the country chips on the market filter.
@@ -1473,7 +1473,7 @@ function pgMarket() {
       { k: "age", l: "Age", r: true, v: x => x.p.age, f: x => x.p.age },
       { k: "ovr", l: "Rating", v: x => x.e[0] + x.e[1], f: x => range(x.e) },
       { k: "pot", l: "Potential", v: x => x.pe[0] + x.pe[1], f: x => range(x.pe) },
-      { k: "int", l: "Interest", v: x => ({ keen: 3, open: 2, sign: 1, no: 0 })[x.i.k], f: x => `<span class="small ${x.i.cls}">${x.i.w}</span>` },
+      { k: "int", l: "Interest", v: x => ({ keen: 3, open: 2, sign: 1, no: 0 })[x.i.k], f: x => `<span class="small ${x.i.cls}" style="white-space:nowrap">${x.i.w}</span>${x.i.why ? `<br><span class="small muted" style="white-space:nowrap">${x.i.why}</span>` : ""}` },
       { k: "club", l: "Club", left: true, v: x => fromName(x.p), f: x => `<span class="small">${fromLink(x.p)}</span>` },  // (1.2.598) tap for the club's card
       { k: "yrs", l: "Contract", r: true, v: x => x.p.club >= 0 ? x.p.yrs : -1, f: x => x.p.club < 0 ? `<span class="small muted">Free</span>` : `<span class="${x.p.yrs <= 1 ? "warn" : ""}">${contractLeft(x.p)}</span>${preContractOK(x.p) ? `<br><span class="small good">pre-contract</span>` : ""}` },
       { k: "fee", l: F.tab === "loans" ? "Value" : "Fee", r: true, v: x => x.fee, f: x => F.tab === "loans" ? money(valueOf(x.p)) : x.fee ? money(x.fee) : "Free" },
