@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.600";
+const VERSION = "1.2.601";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -680,6 +680,12 @@ function alumAdd(cid, o) {
     top(x => x.apps); top(x => x.g); top(x => x.a); top(x => x.apps >= 50 ? x.g / x.apps : -1); top(x => x.apps >= 20 ? x.peak : -1);
     G.alum[cid] = L.filter(x => keep.has(x)); }
 }
+/* (1.2.601) The academies you've run: this club and the ones you owned before, each with when you had it. A graduate
+   counts as one of yours if he joined that academy while you owned the club (or up to three years before, so the boys
+   already there when you arrived count too). */
+function myAcadSpans() { if (G.club == null) return [];
+  return [{ id: G.club, from: ownFrom(my()), to: 1e4 }, ...(G.career || []).map(x => { const c = x.id != null ? CL(x.id) : G.clubs.find(k => k && k.name === x.club); return c ? { id: c.id, from: x.from, to: x.to } : null; }).filter(Boolean)].filter((s, i, a) => a.findIndex(t => t.id === s.id) === i); }
+function gradOfSpan(p, sp) { if (!p || p.yAcad !== sp.id) return false; const c = CL(sp.id), h = c && (p.hist || []).find(h => h[1] === c.short); const y = h ? h[0] : null; return y == null || (y < sp.to && y >= sp.from - 3); }
 function retire(p, cull) {
   if (p.toMe && p.age < 40) return;  // he's agreed to join you: he isn't hanging up his boots yet
   if (!cull) newcomerFor(p);
@@ -694,10 +700,11 @@ function retire(p, cull) {
   if (p.cs) for (const [cid, v] of Object.entries(p.cs)) if (v && v[0] > 0) alumAdd(+cid, { name: p.name, pos: p.pos, apps: v[0], g: v[1], a: v[2] || 0, peak: p.peak, y: G.year });
   if (typeof wrecArchive === "function") wrecArchive(p);  // (1.2.160) record-holders keep a slim card
   // (1.2.438) your academy's graduates are remembered when they retire, wherever they finished
-  if (G.club != null && p.yAcad === G.club && !p.acad && (p.tot || [])[0]) { const last = (p.hist || []).slice(-1)[0], here = ((p.cs || {})[G.club] || [0])[0];
+  const gsp = G.club != null && !p.acad && (p.tot || [])[0] && typeof myAcadSpans === "function" ? myAcadSpans().find(sp => gradOfSpan(p, sp)) : null;  // (1.2.601) any of your clubs, from your time there
+  if (gsp) { const last = (p.hist || []).slice(-1)[0], here = ((p.cs || {})[gsp.id] || [0])[0];
     const lastN = p.club >= 0 && CL(p.club) ? CL(p.club).name : last ? last[1] : "";
-    (G.oldBoys ||= []).push({ name: p.name, pos: p.pos, peak: p.peak, apps: p.tot[0], g: p.tot[1], y: G.year, age: p.age, here, last: lastN, hon: obHon(p) });
-    if (p.club !== G.club && (p.tot[0] >= 150 || r20(p.peak) >= 12)) news(`🎓 Academy old boy ${p.name} retires at ${p.age}${lastN ? `, last at ${lastN}` : ""}: ${p.tot[0]} games and ${p.tot[1]} goals in his career${here ? `, ${here} of them for us` : ""}.`, true); }
+    (G.oldBoys ||= []).push({ name: p.name, pos: p.pos, peak: p.peak, apps: p.tot[0], g: p.tot[1], y: G.year, age: p.age, here, last: lastN, hon: obHon(p), ac: gsp.id });
+    if (gsp.id === G.club && p.club !== G.club && (p.tot[0] >= 150 || r20(p.peak) >= 12)) news(`🎓 Academy old boy ${p.name} retires at ${p.age}${lastN ? `, last at ${lastN}` : ""}: ${p.tot[0]} games and ${p.tot[1]} goals in his career${here ? `, ${here} of them for us` : ""}.`, true); }
   leaveClub(p); G.fa = G.fa.filter(id => id !== p.id); delete G.players[p.id];
 }
 

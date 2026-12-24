@@ -220,7 +220,7 @@ function wrecArchive(p) {
     clubs: Object.entries(p.cs || {}).filter(([, v]) => v && v[0]).sort((a, b) => b[1][0] - a[1][0]).map(([id, v]) => [nm(+id), v[0], v[1], v[2] || 0]),
     tx: (p.tx || []).map(t => [t[0], t[1], nm(t[2]), nm(t[3]), t[4] || 0]),
     prog: (p.prog || []).map(r => [r[0], r[3], r[4], r[5], r[6]]),
-    acc: (p.acc || []).map(a => [a[0], a[2]]) };
+    acc: (p.acc || []).map(a => [a[0], a[2], a[1]]) };  // (1.2.601) and the kind, so the card can group them
   // Let go of cards no list points to (the Hall of Fame's stay).
   const ids = new Set(lists.flatMap(L => L.map(e => e.id)));
   for (const k of Object.keys(A)) if (!ids.has(+k) && !A[k].hof) delete A[k];

@@ -933,6 +933,11 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.601) one-off: retired graduates were kept without their academy: each goes to the club you owned when he retired
+     (in a year you changed clubs, the one he was last at, or else the newer) */
+  if (!G.ob601) { G.ob601 = true; try { const SP = myAcadSpans();
+      for (const o of G.oldBoys || []) { if (o.ac != null) continue; const fits = SP.filter(sp => o.y >= sp.from && o.y <= sp.to);
+        const pickSp = fits.find(sp => CL(sp.id) && CL(sp.id).name === o.last) || fits.sort((a, b) => b.from - a.from)[0]; if (pickSp) o.ac = pickSp.id; } } catch (e) { console.error("ob601", e); } }
   /* (1.2.596) one-off: this pre-season's old-club friendlies still to come go wherever pays more */
   if (!G.of596) { G.of596 = true; try { if (G.phase === "summer") for (const f of G.friendlies || []) { const x = CL(f.opp); if (!x || f.w < G.week || !(f.old || formerClub(x))) continue; Object.assign(f, oldBest(x), { old: true }); } } catch (e) { console.error("of596", e); } }
   /* (1.2.594) one-off: the sell-on for your other academy graduates who left you for a professional club and haven't been sold on since */

@@ -656,6 +656,12 @@ function matchStatsHTML(p, only) {
 const HON_T = [["title", "League titles", "League title"], ["promo", "Promotions", "Promotion"], ["cup", "Cups", "Cup"], ["euro", "European trophies", "European trophy"], ["ycup", "Youth Cups", "Youth Cup"]];
 const HON_P = [["pots", "Player of the Season", "Player of the Season"], ["ypots", "Young Player of the Season", "Young Player of the Season"], ["boot", "Golden Boots", "Golden Boot"], ["assist", "Most assists awards", "Most assists award"], ["glove", "Golden Gloves", "Golden Glove"], ["tots", "Team of the Season places", "Team of the Season place"],
   ["eupots", "Player of the Tournament", "Player of the Tournament"], ["euypots", "Young Player of the Tournament", "Young Player of the Tournament"], ["euboot", "European top scorer awards", "European top scorer award"], ["euassist", "European assists awards", "European assists award"], ["eutots", "Team of the Tournament places", "Team of the Tournament place"]];
+// (1.2.601) What kind of honour a line is, for retired cards kept before the kind was saved with it.
+function accKindOf(t) { t = String(t || "");
+  for (const [re, k] of [[/^Promoted from/, "promo"], [/^Youth Cup winner/, "ycup"], [/^(National Cup|League Cup) winner/, "cup"], [/ winner \d{4}/, "euro"], [/ champions \d{4}/, "title"],
+    [/^Team of the Tournament/, "eutots"], [/^Team of the Season/, "tots"], [/^Young Player of the Tournament/, "euypots"], [/^Player of the Tournament/, "eupots"], [/^Young Player of the Season/, "ypots"], [/^Player of the Season/, "pots"],
+    [/^Golden Boot/, "boot"], [/^Golden Glove/, "glove"], [/^Top scorer,/, "euboot"], [/^Most assists,/, "assist"]]) if (re.test(t)) return k;
+  return "other"; }
 function honoursHTML(p) {
   const A = (p.acc || []).slice().reverse(); if (!A.length) return "";
   const known = new Set([...HON_T, ...HON_P].map(x => x[0])), other = A.filter(x => !known.has(x[1]));
@@ -1680,7 +1686,7 @@ function retiredModal(id) {
       <h4 style="margin-top:10px">Clubs</h4>${tbl(["Club", "Games", "Goals", "Assists"], r.clubs.map(c => [esc(c[0]), c[1], c[2], c[3]]))}
       ${r.tx.length ? `<h4 style="margin-top:10px">Transfers</h4>${tbl(["Season", "From", "To", "Fee"], r.tx.map(t => [`${seasonLabel(t[0])}${t[1] ? " (Jan)" : ""}`, esc(t[2]), esc(t[3]), t[4] ? money(t[4]) : "free"]))}` : ""}
       ${r.prog.length ? `<h4 style="margin-top:10px">Season by season</h4>${tbl(["Season", "Club", "Games", "Goals", "Assists"], r.prog.map(s => [seasonLabel(s[0]), esc(s[1] || ""), s[2] || 0, s[3] || 0, s[4] || 0]))}` : ""}
-      ${r.acc.length ? `<h4 style="margin-top:10px">Honours</h4><ul class="small" style="margin:4px 0 0 18px">${r.acc.map(a => `<li>${esc(a[1])}</li>`).join("")}</ul>` : ""}</div>`);
+      ${r.acc.length ? `<div style="margin-top:10px">${honoursHTML({ acc: r.acc.map(a => [a[0], a[2] || accKindOf(a[1]), a[1]]) })}</div>` : ""}</div>`);
 }
 function worldRecordsHTML() {
   const W = wrec(), flag = e => e.nat && e.nat !== "ENG" ? ` <span class="small muted">${esc(e.nat)}</span>` : "";
@@ -1705,9 +1711,12 @@ function worldRecordsHTML() {
     <h4 style="margin:12px 0 6px">Best seasons</h4><div class="grid2" style="gap:12px">${board("Most goals", W.sea.g, "g", sea)}${board("Most assists", W.sea.a, "a", sea)}${board("Most appearances", W.sea.app || [], "app", sea)}${board("Most clean sheets <span class=\"muted\">(league)</span>", W.sea.cs || [], "cs", sea)}</div></section>`;
 }
 // (1.2.438) Every player who came through your academy: those in your squad, those out in the game, and the retired.
-function gradsHTML(c) {
-  const all = Object.values(G.players).filter(p => p && p.yAcad === c.id && !p.acad), here = all.filter(p => p.club === c.id);
-  const out = all.filter(p => p.club !== c.id).sort((a, b) => b.ovr - a.ovr || b.pot - a.pot), gone = (G.oldBoys || []).slice().sort((a, b) => b.apps - a.apps);
+function gradsHTML(c0) {
+  // (1.2.601) a tab for each academy you've run
+  const SP = myAcadSpans(), sel = SP.find(sp => String(sp.id) === String(SUB.grads)) || SP[0], c = CL(sel.id), cur = isMine(c);
+  const tabs = SP.length > 1 ? `<div class="chips" style="margin-bottom:12px">${SP.map(sp => `<button data-act="sub" data-k="grads" data-v="${sp.id}" aria-pressed="${sp === sel}">${esc(CL(sp.id).name)}</button>`).join("")}</div>` : "";
+  const all = Object.values(G.players).filter(p => p && !p.acad && gradOfSpan(p, sel)), here = all.filter(p => p.club === c.id);
+  const out = all.filter(p => p.club !== c.id).sort((a, b) => b.ovr - a.ovr || b.pot - a.pot), gone = (G.oldBoys || []).filter(o => o.ac === c.id).sort((a, b) => b.apps - a.apps);
   const clubOf = p => p.club >= 0 ? CL(p.club) : null, abroad = out.filter(p => clubOf(p) && clubOf(p).abroad).length, higher = out.filter(p => clubOf(p) && !clubOf(p).abroad && clubOf(p).tier < c.tier).length;
   const hon = sum(out, obHon) + sum(gone.filter(o => !o.here), o => o.hon || 0);
   const where = p => { const k = clubOf(p); return !k ? (p.club === -1 ? "Free agent" : "Without a club") : `${esc(k.name)}, ${esc(k.abroad ? COUNTRY[k.country].name : lgName(k.lg))}`; };
@@ -1717,8 +1726,8 @@ function gradsHTML(c) {
     `${where(p)}<br>${gg((p.tot || [0])[0], (p.tot || [0, 0])[1], obHon(p))}`, rb(r20(p.ovr)))).join("");
   const grows = gone.slice(0, N).map(o => line(`<b>${esc(o.name)}</b> <span class="pos">${o.pos}</span>`,
     `Retired ${o.y} at ${o.age}${o.last ? `, last at ${esc(o.last)}` : ""}<br>${gg(o.apps, o.g, o.hon)}${o.here ? ` · ${o.here} for us` : ""}`, `<span class="small muted">peak</span> ${rb(r20(o.peak))}`)).join("");
-  return `<section class="card"><div class="card-h"><h3>Our graduates</h3><span class="small muted">${all.length + gone.length} in all</span></div>
-    <p class="small">${here.length} in your squad · ${out.length} playing elsewhere${out.length ? ` (${abroad} abroad, ${higher} in a higher division than yours)` : ""} · ${gone.length} retired${hon ? ` · <b>${hon}</b> big honours won away from us` : ""}.</p>
+  return `${tabs}<section class="card"><div class="card-h"><h3>${cur ? "Our graduates" : `${esc(c.name)} graduates`}</h3><span class="small muted">${all.length + gone.length} in all${cur ? "" : `, ${sel.from}–${sel.to}`}</span></div>
+    <p class="small">${here.length} ${cur ? "in your squad" : `at ${esc(c.name)}`} · ${out.length} playing elsewhere${out.length ? ` (${abroad} abroad, ${higher} in a higher division than ${cur ? "yours" : esc(c.short) + "'s"})` : ""} · ${gone.length} retired${hon ? ` · <b>${hon}</b> big honours won away from us` : ""}.</p>
     <p class="small muted" style="margin-top:4px">The big moments of the ones who've left (titles, major cups, top awards, moves up and retirements) come up in your news with 🎓. Games and goals are for the whole career.</p></section>
     ${out.length ? `<section class="card"><div class="card-h"><h3>Out in the game</h3><span class="small muted">best first${out.length > N ? `, top ${N}` : ""}</span></div>${rows}</section>` : ""}
     <section class="card"><div class="card-h"><h3>Retired</h3></div>${gone.length ? grows : `<p class="small muted">None yet. Graduates who retire from now on are kept here.</p>`}</section>`;
