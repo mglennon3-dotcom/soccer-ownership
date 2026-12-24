@@ -2139,6 +2139,33 @@ function asApply(t, col, d) {
    (news, tables, stories, cards) become links. Only names that point to one club or one player are linked (two
    players with the same name stay plain), and never inside a button, a link, a form control or a heading. */
 let AL_IDX = null;
+/* (1.2.600) Staff cards: anyone who works (or worked) in the game, by name: yours, at other clubs, out of work, or gone. */
+function staffNames() { const out = new Set(), c = my();
+  for (const s of Object.values(c.staff || {})) if (s && s.name) out.add(s.name);
+  for (const U of Object.values(G.pools || {})) for (const s of U.list || []) if (s && s.name) out.add(s.name);
+  for (const x of G.clubs) if (x && !x.gone && x.coach && x.coach.name) out.add(x.coach.name);
+  for (const e of G.slog || []) if (e && e.name) out.add(e.name);
+  return out; }
+function findStaff(name) { const c = my();
+  for (const s of Object.values(c.staff || {})) if (s && s.name === name) return { s, c };
+  for (const U of Object.values(G.pools || {})) { const s = (U.list || []).find(x => x && x.name === name); if (s) return { s, c: s.emp != null ? CL(s.emp) : null }; }
+  const x = G.clubs.find(x => x && !x.gone && x.coach && x.coach.name === name); if (x) return { coach: x.coach, c: x };
+  return null; }
+function staffModal(name) {
+  const f = findStaff(name), s = f && f.s, w = staffWhere(name), log = (G.slog || []).filter(e => e.name === name), last = log[log.length - 1] || {};
+  const role = s ? s.role : f && f.coach ? "manager" : last.role, R0 = role && ROLES_STAFF[role], mine = s && f.c && isMine(f.c);
+  const hof = [my(), ...(G.career || []).map(x => x.id != null ? CL(x.id) : null)].filter(Boolean).flatMap(c => (c.staffHof || []).filter(e => e.name === name).map(e => [c, e]));
+  modal(`<div class="modal-h"><div><p class="eyebrow">${R0 ? esc(R0.l) : "Staff"}${s && s.age ? ` · ${s.age}` : last.age ? ` · ${last.age}` : ""}</p><h2>${esc(name)} ${s ? staffStar(s) : ""}</h2><p class="small ${w.k}">${esc(w.t)}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
+    <div class="modal-b">
+      ${s && R0 && R0.phil && R0.phil[s.phil] ? `<p style="margin:0 0 8px"><span class="chip list">${esc(R0.phil[s.phil].l)}</span> <span class="small">${esc(R0.phil[s.phil].d)}</span></p>` : ""}
+      ${f && f.coach ? `<p class="small" style="margin:0 0 8px"><b>Style:</b> ${STYLES[f.coach.style] ? STYLES[f.coach.style].l : ""}${f.coach.form != null ? `, ${formHTML(f.coach.form, f.coach.style)}` : ""}</p>` : ""}
+      ${s && s.at ? `<div style="margin:6px 0 10px">${staffGrid(s, false)}</div>` : ""}
+      ${mine ? `<p class="small muted">${pw(s.wage)} · ${s.yrs} year${s.yrs === 1 ? "" : "s"} left</p>` : ""}
+      ${hof.length ? `<h3 style="margin:12px 0 6px">Your staff hall of fame</h3>${hof.map(([c, e]) => `<p class="small">${esc(c.name)}: ${e.from}–${e.cur ? "now" : e.y} · ${e.seasons} season${e.seasons === 1 ? "" : "s"}${e.ups ? ` · ${e.ups} promotion${e.ups > 1 ? "s" : ""}` : ""}${e.tr && e.tr.length ? ` · ${e.tr.length} troph${e.tr.length > 1 ? "ies" : "y"}` : ""}</p>`).join("")}` : ""}
+      ${log.length ? `<h3 style="margin:12px 0 6px">With you</h3>${log.map(e => `<div class="row between small" style="gap:8px;padding:2px 0;flex-wrap:nowrap"><span>${seasonLabel(e.y)} · ${e.how === "hired" ? `Appointed${e.to ? ` at ${esc(e.to)}` : ""}` : `${STAFF_MOVE[e.how] ? STAFF_MOVE[e.how][0] : esc(e.how)}${e.to ? ` (${esc(e.to)})` : ""}`}</span><span class="muted">${e.r != null ? `rated ${e.r}` : ""}</span></div>`).join("")}` : ""}
+      ${!s && !(f && f.coach) && !log.length ? `<p class="small muted">Nothing more is known about ${esc(name)}.</p>` : ""}
+    </div>`);
+}
 function alIndex() {
   const k = `${G.year}:${G.phase}:${G.week}:${Object.keys(G.players).length}:${G.clubs.length}:${Object.keys(G.arch || {}).length}`;
   if (AL_IDX && AL_IDX.k === k) return AL_IDX.m;
@@ -2146,6 +2173,10 @@ function alIndex() {
   for (const c of G.clubs) if (c && c.name && (!c.gone || c.abroad)) put(c.name, ["club", c.id]);
   for (const p of Object.values(G.players)) if (p && p.name) put(p.name, ["player", p.id]);
   for (const a of Object.values(G.arch || {})) if (a && a.n && !G.players[a.id]) put(a.n, ["retired", a.id]);
+  // (1.2.600) three-letter club codes (not ones that are also a nationality or a position), and staff
+  const NATS = new Set(Object.keys(NAT_NAME || {})), POSS = new Set(POS || []);
+  for (const c of G.clubs) if (c && c.short && /^[A-Z]{3}$/.test(c.short) && !NATS.has(c.short) && !POSS.has(c.short) && (!c.gone || c.abroad)) put(c.short, ["club", c.id]);
+  for (const n of staffNames()) put(n, ["staff", n]);
   AL_IDX = { k, m }; return m;
 }
 const AL_SKIP = /^(BUTTON|A|SELECT|OPTION|TEXTAREA|INPUT|SCRIPT|STYLE|H1|H2|LABEL|SVG|CANVAS|TH)$/i, AL_TOK = /[\p{L}\p{M}][\p{L}\p{M}'’.\-]*/gu;
@@ -2164,7 +2195,7 @@ function autoLink(root) {
         if (v) { hits.push([T[i][0], end, v]); i = j; break; } } }
     if (!hits.length) continue;
     const f = document.createDocumentFragment(); let at = 0;
-    for (const [a, b, [act, id]] of hits) { if (a > at) f.append(s.slice(at, a)); const btn = document.createElement("button"); btn.className = "lnk"; btn.dataset.act = act; btn.dataset.id = id; btn.textContent = s.slice(a, b); f.append(btn); at = b; }
+    for (const [a, b, [act, id]] of hits) { if (a > at) f.append(s.slice(at, a)); const btn = document.createElement("button"); btn.className = "lnk"; btn.dataset.act = act; if (act === "staff") btn.dataset.n = id; else btn.dataset.id = id; btn.textContent = s.slice(a, b); f.append(btn); at = b; }
     if (at < s.length) f.append(s.slice(at)); n.replaceWith(f); }
 }
 function autoSort(root = document) {

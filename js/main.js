@@ -1413,7 +1413,7 @@ const ACT = {
   close: () => { if (ASKING) return ACT.askno(); closeModal(); }, closebg: (el, e) => { if (e.target === el) ACT.close(); },
   matchrep: el => { MREP_TAB = "sum"; matchReport(+el.dataset.i); },
   mreptab: el => { MREP_TAB = el.dataset.k; matchReport(+el.dataset.i); const b = document.querySelector(".scrim"); if (b) b.scrollTop = 0; },
-  club: el => { CCARD = null; clubModal(+el.dataset.id); }, player: el => playerModal(+el.dataset.id), retired: el => retiredModal(+el.dataset.id),
+  club: el => { CCARD = null; clubModal(+el.dataset.id); }, staff: el => staffModal(el.dataset.n), player: el => playerModal(+el.dataset.id), retired: el => retiredModal(+el.dataset.id),
   bidctr: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; const t = counterBid(m, num($("#ctr" + m.id)), el.dataset.so === "1"); BID_SAY = t ? { id: m.id, t } : null; if (t) toast(t); render(); saveGame(); },
   race: async el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m || m.done) return; const v = el.dataset.v, p = G.players[m.pid];
     if (v === "out") { m.done = true; m.answer = "you pulled out"; news(`You pull out of the race for ${p.name}.`); }
