@@ -40,7 +40,26 @@ function ycupDraw() {
   K.name = roundName(pow === n ? n : pow * 2);
   const t = K.ties.find(t => t.h === G.club || t.a === G.club);
   if (t) news(`Youth Cup ${K.name.toLowerCase()} draw: ${CL(t.h).name} v ${CL(t.a).name}.`);
+  if (t && K.ties.length === 1) ycHostOffer(CL(t.h === G.club ? t.a : t.h));
 }
+/* (1.2.604) Your academy reaches the final: a coin toss decides who hosts it. Win it and you stage it at your own ground
+   and fill it: cheap tickets bring in a gate; free entry packs every seat. Lose it and you play at theirs. A full house lifts the supporters (more if the kids win) and the young players feel at home. */
+function ycHostPlan(c, opp, free) {
+  const cap = capacity(c), price = Math.max(2, Math.round(ticketRef(c) * .25)), love = G.acadOnly ? 1.1 : .8;
+  const crowd = Math.min(cap, Math.round(c.fans * love * (free ? 1.3 : 1) + (opp ? opp.fans * .03 : 0) + 500));
+  return { crowd, price: free ? 0 : price, gate: free ? 0 : crowd * price, cost: Math.round(crowd * 1.5), full: crowd >= cap };
+}
+function ycHostOffer(opp) {
+  const c = my(), g = ground(c).name, K = G.ycup;
+  if (R() >= .5) { const crowd = Math.min(opp.cap || 5000, Math.round((opp.fans || 2000) * .4 + c.fans * .15 + 500)); K.host = { away: opp.id, crowd };
+    news(`Coin toss for the Youth Cup final: ${opp.name} win it, so the academy play the final at their ground (about ${crowd.toLocaleString("en-GB")} expected).`, true); return; }
+  const a = ycHostPlan(c, opp, false), b = ycHostPlan(c, opp, true);
+  addChoice("ycHost", `Youth Cup final: you won the coin toss to host it at ${g}`, `The academy play ${opp.name} in the Youth Cup final, and it's at ${g} (${capacity(c).toLocaleString("en-GB")} seats): a home crowd behind the kids, and a big day for the supporters. Stewards and staff cost about ${money(a.cost)}. How do you fill it?`,
+    [`Pack it out: £${a.price} tickets (about ${a.crowd.toLocaleString("en-GB")}${a.full ? ", a full house" : ""}, a gate of about ${money(a.gate)})`, `Throw the doors open: free entry (about ${b.crowd.toLocaleString("en-GB")}${b.full ? ", every seat taken" : ""})`], { opp: opp.id }, 0);
+}
+DECIDE.ycHost = (m, i) => { const K = G.ycup; if (!K || K.win != null) return;
+  const c = my(), pl = ycHostPlan(c, CL(m.data.opp), i === 1); K.host = { free: i === 1, price: pl.price, crowd: pl.crowd };
+  news(`The Youth Cup final will be played at ${ground(c).name}: ${i === 1 ? "free entry, and every seat is expected to be taken" : `£${pl.price} tickets, and about ${pl.crowd.toLocaleString("en-GB")} are expected`}.`, true); };
 function ycupScorers(c, n) {
   const xi = ycupSide(c), w = p => ({ ST: 5, AM: 3, W: 3, CM: 1.5, DM: .6, FB: .5, CB: .4, GK: 0 })[p.pos] || 1, out = [];
   for (let i = 0; i < n; i++) { const p = wpick(xi, w); if (p) { out.push(p); p.ycg = (p.ycg || 0) + 1; } }
@@ -51,16 +70,18 @@ function ycupWeek(w) {
   const out = new Set(), final = K.alive.length === 2;
   for (const t of K.ties) {
     // A mismatch is a heavy defeat, not a cricket score: the expected goals level off as the main game's do.
-    const H = CL(t.h), A = CL(t.a), adv = final ? 0 : 1.5, d = clamp(ycupPower(H) - ycupPower(A), -25, 25), soft = l => l <= 2.2 ? l : 2.2 + 1.1 * (1 - Math.exp(-(l - 2.2) / 1.1));
+    const inMe = final && K.host && (t.h === G.club || t.a === G.club), hostMe = inMe && !K.host.away, hostThem = inMe && !!K.host.away, H = CL(t.h), A = CL(t.a), adv = final ? (inMe ? ((t.h === G.club) === hostMe ? 1.2 : -1.2) : 0) : 1.5, d = clamp(ycupPower(H) - ycupPower(A), -25, 25), soft = l => l <= 2.2 ? l : 2.2 + 1.1 * (1 - Math.exp(-(l - 2.2) / 1.1));
     const hg = poisson(soft(1.35 * Math.exp(.07 * (d + adv)))), ag = poisson(soft(1.35 * Math.exp(.07 * (-d - adv))));
     let win = hg > ag ? t.h : ag > hg ? t.a : null, pens = null;
     if (win == null) { const ph = clamp(.5 + d * .01, .3, .7), s = [ri(2, 5), ri(2, 5)]; win = R() < ph ? t.h : t.a; if (win === t.h && s[0] <= s[1]) s[0] = s[1] + 1; if (win === t.a && s[1] <= s[0]) s[1] = s[0] + 1; pens = s; }
-    out.add(win === t.h ? t.a : t.h); K.log.push({ r: K.name, h: t.h, a: t.a, hg, ag, pens, w: win });
+    out.add(win === t.h ? t.a : t.h); K.log.push({ r: K.name, h: t.h, a: t.a, hg, ag, pens, w: win, ...(final ? { fin: 1 } : {}), ...(inMe ? { at: hostMe ? G.club : K.host.away, crowd: K.host.crowd } : {}) });
     if (t.h === G.club || t.a === G.club) {
       const c = my(), home = t.h === G.club, gf = home ? hg : ag, ga = home ? ag : hg, opp = home ? A : H, won = win === G.club;
       const sc = ycupScorers(c, gf), names = [...new Set(sc.map(p => p.name))].map(n => { const k = sc.filter(p => p.name === n).length; return k > 1 ? `${n} ${k}` : n; });
       const score = `${gf}–${ga}${pens ? ` (${home ? pens[0] : pens[1]}–${home ? pens[1] : pens[0]} on penalties)` : ""}`;
       if (won && !final) earn("prize", YCUP_PRIZE);
+      if (hostMe) { const hs = K.host, gn = ground(c).name; if (hs.price) earn("gate", hs.crowd * hs.price); spend("rent", Math.round(hs.crowd * 1.5)); moodHit(c, (hs.free ? 3 : 2) + (won ? 3 : 0));
+        news(`${hs.crowd.toLocaleString("en-GB")} pack ${gn} for the Youth Cup final${hs.free ? " (free entry)" : `: a gate of ${money(hs.crowd * hs.price)}`}. ${won ? "They see the next generation lift the cup in front of them." : "The kids fall short, but the noise never stops: the supporters stay to applaud them off."}`, true); }
       if (!final) news(`Youth Cup ${K.name.toLowerCase()}: ${won ? "through" : "out"} after ${score} against ${opp.name}${opp.tier < c.tier ? ` (${TIER_NAME[opp.tier]})` : ""}.${names.length ? ` Scorers: ${names.join(", ")}.` : ""}`, won && K.alive.length <= 8);
       else if (won) { earn("prize", YCUP_WIN); moodHit(c, 3); news(`YOUTH CUP WINNERS! The academy beat ${opp.name} ${score} in the final.${names.length ? ` Scorers: ${names.join(", ")}.` : ""} The supporters turn out in numbers to see the next generation.`, true); }
       else { moodHit(c, 1); news(`Youth Cup final: beaten ${score} by ${opp.name}, but a run to the final has the supporters excited about the academy.`, true); }
@@ -78,7 +99,7 @@ function ycupCard(c) {
   const K = G.ycup; if (!K || K.y < G.year - 1 || (K.y < G.year && G.phase !== "summer")) return ""; const last = K.y < G.year;
   const mine = K.log.filter(t => t.h === c.id || t.a === c.id), inIt = K.alive.includes(c.id) && K.win == null, wins = (G.ycupW || []).filter(x => x[1] === c.id).map(x => seasonLabel(x[0]));
   const row = t => { const home = t.h === c.id, opp = CL(home ? t.a : t.h), gf = home ? t.hg : t.ag, ga = home ? t.ag : t.hg, won = t.w === c.id;
-    return `<div class="row between small" style="padding:2px 0"><span>${esc(t.r)}: ${esc(opp.name)} ${home ? "(h)" : "(a)"}</span><span class="num ${won ? "good" : "bad"}">${won ? "W" : "L"} ${gf}–${ga}${t.pens ? " pens" : ""}</span></div>`; };
+    return `<div class="row between small" style="padding:2px 0"><span>${esc(t.r)}: ${esc(opp.name)} ${t.at === c.id ? `(at ${esc(ground(c).name)}, ${(t.crowd || 0).toLocaleString("en-GB")})` : t.at != null ? `(a, ${(t.crowd || 0).toLocaleString("en-GB")})` : t.fin || t.r === "Final" ? "(neutral)" : home ? "(h)" : "(a)"}</span><span class="num ${won ? "good" : "bad"}">${won ? "W" : "L"} ${gf}–${ga}${t.pens ? " pens" : ""}</span></div>`; };
   const nextT = inIt && K.ties && K.ties.find(t => t.h === c.id || t.a === c.id);
   const status = K.win === c.id ? `<b class="good">Winners!</b>` : inIt ? (nextT ? `Next: ${esc(K.name)} v ${esc(CL(nextT.h === c.id ? nextT.a : nextT.h).name)}` : `Through to the ${esc(K.name.toLowerCase())}: the draw is still to come`) : K.alive.includes(c.id) ? "" : mine.length ? "Knocked out" : "Not entered: you need an academy";
   return `<section class="card" style="margin-bottom:12px"><div class="card-h"><h3>Youth Cup${last ? ` ${seasonLabel(K.y)}` : ""}</h3><span class="small muted">${K.win != null ? `won by ${esc(CL(K.win).name)}` : `${K.alive.length} left`}</span></div>
