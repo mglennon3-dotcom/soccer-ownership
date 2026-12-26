@@ -569,6 +569,11 @@ function raceOf(c) {
   const left = 2 * (n - 1) - me.p; if (left < 1 || left > 12) return null;  /* (1.2.564) the last game counts too (it was left out, so the last-day watch party never came) */
   const pts = pos => (t[pos - 1] || me).pts, reach = Math.max(4, left * 1.5), pos = i + 1;
   if (L.tier === 1 && (pos === 1 ? me.pts - t[1].pts <= reach : pts(1) - me.pts <= reach)) return { k: "title", l: "the title", left };
+  /* (1.2.606) Europe: the Champions Cup (top four) and the Continental Shield (fifth and sixth; seventh too unless the
+     National Cup winner already finishes in the top six) */
+  if (L.tier === 1 && !L.abroad && c.lg === "L1") { const nc = G.cups && G.cups.NC && G.cups.NC.win, eu = nc != null && t.slice(0, 6).some(r => r.id === nc) ? 7 : 6, near = (line, d) => pos <= line ? me.pts - (t[line] || me).pts <= d : pts(line) - me.pts <= d;
+    if (near(4, reach)) return { k: "cc", l: "the Champions Cup", left };
+    if (near(eu, reach)) return { k: "eu", l: "a European place", left }; }
   if (L.auto && L.tier > 1 && (pos <= L.auto ? me.pts - (t[L.auto] || me).pts <= reach : pts(L.auto) - me.pts <= reach)) return { k: "up", l: "automatic promotion", left };
   if (L.po && (pos >= L.po[0] && pos <= L.po[1] ? me.pts - (t[L.po[1]] || me).pts <= reach : pos > L.po[1] && pts(L.po[1]) - me.pts <= reach)) return { k: "po", l: "a play-off place", left };
   if (L.down) { const safe = n - L.down; if (pos > safe ? pts(safe) - me.pts <= reach + 3 : me.pts - (t[safe] || me).pts <= Math.min(reach, 5)) return { k: "down", l: "survival", left }; }
