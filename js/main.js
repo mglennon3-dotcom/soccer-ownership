@@ -933,6 +933,8 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.609) one-off: old-club friendlies booked for your last club, re-picked home or away for this one */
+  if (!G.of609 && G.club != null) { G.of609 = true; try { if (G.phase === "summer") oldRebook(); } catch (e) { console.error("of609", e); } }
   /* (1.2.608) one-off: a club bought in the summer never booked the club you'd just left */
   if (!G.of608 && G.club != null) { G.of608 = true; try { if (G.phase === "summer") oldClubFriendlies(); } catch (e) { console.error("of608", e); } }
   /* (1.2.605) one-off: your manager Thomas Cole goes to a high press, rated 16 across the board, with a known potential of 20 */

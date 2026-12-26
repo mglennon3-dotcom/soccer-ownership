@@ -86,6 +86,9 @@ function askFriendly(x, home, week, quiet) {
 /* (1.2.596) An old club's friendly is played wherever pays you more: your gate at home, or their fee away. */
 const friendlyNet = x => { const h = homeFriendly(x); return h.gate - h.fee; };
 const oldBest = x => { const h = friendlyNet(x), a = awayFee(x); return h >= a ? { home: true, fee: 0 } : { home: false, fee: a }; };
+// (1.2.609) Old-club friendlies still to come, booked home or away again for the club you have now (after a move).
+function oldRebook() { const from = G.phase === "summer" ? G.week : SUMMER_WEEKS;
+  for (const f of G.friendlies || []) if (f.old && f.w >= from && CL(f.opp)) Object.assign(f, oldBest(CL(f.opp))); }
 function oldClubFriendlies() {
   if (G.club == null) return [];
   const old = (G.career || []).map(e => G.clubs.find(x => x && !x.gone && !x.abroad && !isMine(x) && (e.id != null ? x.id === e.id : x.name === e.club))).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(-3);
