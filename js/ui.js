@@ -526,7 +526,55 @@ function tableHTML(k, rows, off = 0, compact) {
 /* ---------- Squad ---------- */
 function pgStats() {  // the squad's season (your club's games only): its own page in the top bar
   const c = my(), xi = new Set(pickXI(c).map(o => o.p.id)), ps = c.squad.map(P).filter(p => p && (!p.acad || myS(p).app > 0));
-  return `<section class="card"><div class="card-h"><h2>Season stats</h2><span class="small muted">${esc(c.name)} games only</span></div>${ps.length ? squadStats(c, ps, xi) : `<p class="muted">No games yet.</p>`}</section>`;
+  // (1.2.607) a chip for each past season: this club's games that year, from the players' season-by-season rows
+  const yrs = sqYears(c), live = G.phase !== "summer" || ps.some(p => myS(p).app > 0), cur = live ? "now" : null;
+  let y = SUB.sqyear; if (y !== "now" && !yrs.includes(+y)) y = cur || (yrs[0] != null ? String(yrs[0]) : "now");
+  const chips = yrs.length ? `<div class="chips" style="margin:0 0 10px;flex-wrap:wrap">${[...(live ? [["now", `${seasonLabel(G.year)} (now)`]] : []), ...yrs.map(v => [String(v), seasonLabel(v)])].map(([k, l]) => `<button data-act="sub" data-k="sqyear" data-v="${k}" aria-pressed="${String(y) === k}">${l}</button>`).join("")}</div>` : "";
+  const body = y === "now" ? (ps.length ? squadStats(c, ps, xi) : `<p class="muted">No games yet.</p>`) : pastStats(c, +y);
+  return `<section class="card"><div class="card-h"><h2>Season stats</h2><span class="small muted">${esc(c.name)} games only</span></div>${chips}${body}</section>`;
+}
+// (1.2.607) Past seasons for a club: the full table saved at each season's end (from 1.2.607), else rebuilt from the
+// players' season rows (appearances, goals and assists; the card's Progression tab), retired players' included.
+function sqRowsPast(c, y) {
+  const S = G.sqH && G.sqH[c.id] && G.sqH[c.id][y]; if (S) return S.map(([id, n, pos, age, app, sub, g, a, rt]) => ({ id, n, pos, age, app, sub, g, a, rt, full: 1 }));
+  const out = new Map(), mine = sh => sh === c.short || sh === `${c.short} (loan)`;
+  for (const p of Object.values(G.players)) { if (!p || !p.prog) continue; for (const r of p.prog) if (r[0] === y && mine(r[3]) && r[4] > 0) {
+    const o = out.get(p.id); if (o) { o.app += r[4]; o.g += r[5]; o.a += r[6]; } else out.set(p.id, { id: p.id, n: p.name, pos: p.pos, age: r[1], app: r[4], g: r[5], a: r[6], loan: /loan/.test(r[3]) }); } }
+  for (const x of Object.values(G.arch || {})) { if (!x || !x.prog || out.has(x.id)) continue; for (const r of x.prog) if (r[0] === y && mine(r[1]) && r[2] > 0) {
+    const o = out.get(x.id); if (o) { o.app += r[2]; o.g += r[3]; o.a += r[4]; } else out.set(x.id, { id: x.id, n: x.n, pos: x.pos, age: x.age - (x.y - y), app: r[2], g: r[3], a: r[4], ret: 1, loan: /loan/.test(r[1]) }); } }
+  return [...out.values()];
+}
+function sqYears(c) {
+  const ys = new Set(Object.keys((G.sqH && G.sqH[c.id]) || {}).map(Number)), mine = sh => sh === c.short || sh === `${c.short} (loan)`;
+  for (const p of Object.values(G.players)) for (const r of (p && p.prog) || []) if (mine(r[3]) && r[4] > 0) ys.add(r[0]);
+  for (const x of Object.values(G.arch || {})) for (const r of (x && x.prog) || []) if (mine(r[1]) && r[2] > 0) ys.add(r[0]);
+  const from = c.id === G.club ? ownFrom(c) : -1e4;  // only the seasons you have owned the club
+  return [...ys].filter(v => v < G.year && v >= from).sort((a, b) => b - a);
+}
+function sqStatsSave(c) {
+  if (!c) return; const ps = [...c.squad.map(P).filter(Boolean), ...goneFrom(c)], rows = [];
+  for (const p of ps) { const s = clubS(p, c.id); if (!s.app) continue; const rt = avgRt(p); rows.push([p.id, p.name, p.pos, p.age, s.app, s.sub || 0, s.g || 0, s.a || 0, rt == null ? null : Math.round(rt * 100) / 100]); }
+  ((G.sqH ||= {})[c.id] ||= {})[G.year] = rows;
+}
+function pastStats(c, y) {
+  const rows = sqRowsPast(c, y); if (!rows.length) return `<p class="muted">No games recorded for ${seasonLabel(y)}.</p>`;
+  const full = rows.some(r => r.full), ga = r => r.g + r.a, st = r => r.app - (r.sub || 0), mn = r => st(r) * 90 + (r.sub || 0) * 25, p90 = r => full && mn(r) >= 270 ? ga(r) / mn(r) * 90 : null;
+  const tg = Math.max(0, ...rows.map(r => r.g)), ta = Math.max(0, ...rows.map(r => r.a)), dash = `<span class="muted">—</span>`;
+  const nm = r => { const p = G.players[r.id], here = p && !p.retired && p.club === c.id;
+    return `<button class="lnk" data-act="${p && !p.retired ? "player" : "retired"}" data-id="${r.id}">${esc(r.n)}</button>${r.loan ? ' <span class="small muted">(loan)</span>' : ""}${!here ? ` <span class="small muted">(${r.ret || (p && p.retired) ? "retired" : p ? (p.club >= 0 && CL(p.club) ? `now ${esc(CL(p.club).short)}` : "left") : "left"})</span>` : ""}`; };
+  return `<p class="small" style="margin-bottom:8px">${seasonLabel(y)}: <b>${sum(rows, r => r.g)}</b> goals and <b>${sum(rows, r => r.a)}</b> assists${tg ? ` · top scorer ${esc(rows.find(r => r.g === tg).n)} (${tg})` : ""}${ta ? ` · most assists ${esc(rows.find(r => r.a === ta).n)} (${ta})` : ""}.</p>
+  ${sortTable("squad-stats-past", [
+    { k: "name", l: "Player", left: true, v: r => r.n, f: nm },
+    { k: "pos", l: "Pos", v: r => POS.indexOf(r.pos), f: r => `<span class="pos">${r.pos}</span>` },
+    { k: "age", l: "Age", r: true, v: r => r.age, f: r => r.age },
+    { k: "app", l: "Apps", r: true, v: r => r.app, f: r => r.app },
+    ...(full ? [{ k: "st", l: "Starts", r: true, v: st, f: st }, { k: "sub", l: "Sub", r: true, v: r => r.sub || 0, f: r => r.sub || 0 }, { k: "min", l: "Mins", r: true, v: mn, f: r => mn(r).toLocaleString("en-GB") }] : []),
+    { k: "g", l: "Gls", r: true, v: r => r.g, f: r => r.g ? `<b>${r.g}</b>` : 0 },
+    { k: "a", l: "Ast", r: true, v: r => r.a, f: r => r.a },
+    { k: "ga", l: "G+A", r: true, v: ga, f: ga },
+    ...(full ? [{ k: "avr", l: "Avg rtg", r: true, v: r => r.rt ?? -1, f: r => r.rt == null ? dash : r.rt.toFixed(2) }, { k: "p90", l: "G+A /90", r: true, v: r => p90(r) ?? -1, f: r => p90(r) == null ? dash : p90(r).toFixed(2) }] : []),
+  ], rows, { freeze: ["name", "pos"], sort: { k: "app", d: -1 } })}
+  <p class="small muted" style="margin-top:8px">${full ? "All competitions that season, games for your club only. Minutes: 90 a start, about 25 off the bench." : "All competitions that season, games for this club only, from each player's season-by-season record. Starts, minutes and ratings are kept for every season from this one on."}</p>`;
 }
 // The Squad page: two views, like the Office's tabs: the players (with their lists) and the season's stats.
 // The youth coach's promotion picks (Squad > Academy): what he said when you asked.

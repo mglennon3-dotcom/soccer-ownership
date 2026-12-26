@@ -600,6 +600,7 @@ function aiYears(p, c) {
 }
 /* Each summer: everyone a year older, retirements, contracts, youth intakes, squads rebuilt. */
 function yearTurnover() {
+  try { sqStatsSave(my()); } catch (e) { console.error("sqH", e); }  // (1.2.607) the squad's season, for the Stats tab's year picker
   loveSeason();
   for (const p of Object.values(G.players)) { p.last = { app: p.s.app, g: p.s.g, a: p.s.a }; if (p.s.x && p.s.x[12]) p.last.rt = Math.round(p.s.x[11] / p.s.x[12] * 100) / 100; if (p.req && !p.list) p.req = 0; }  // a refused request can come again next season  // remembered for next season's market
   const mine = my();
