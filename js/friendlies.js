@@ -90,8 +90,13 @@ function oldClubFriendlies() {
   if (G.club == null) return [];
   const old = (G.career || []).map(e => G.clubs.find(x => x && !x.gone && !x.abroad && !isMine(x) && (e.id != null ? x.id === e.id : x.name === e.club))).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(-3);
   const from = G.phase === "summer" ? G.week : 0, F = (G.friendlies ||= []), done = [];
-  old.forEach((x, i) => { const w = SUMMER_WEEKS - old.length + i; if (w < from) return;
+  old.forEach((x, i) => { let w = SUMMER_WEEKS - old.length + i;
     if (F.some(f => f.opp === x.id)) return;  // already booked this summer
+    /* (1.2.608) its usual slot is gone or holds another old club (a club bought mid-summer): the latest week that's free,
+       else the latest week that isn't another old club's */
+    const at = k => F.find(f => f.w === k);
+    if (w < from || (at(w) && at(w).old)) { w = null; for (let k = SUMMER_WEEKS - 1; k >= from; k--) if (!at(k)) { w = k; break; }
+      if (w == null) for (let k = SUMMER_WEEKS - 1; k >= from; k--) if (!at(k).old) { w = k; break; } if (w == null) return; }
     for (let j = F.length - 1; j >= 0; j--) if (F[j].w === w) F.splice(j, 1);
     F.push({ w, opp: x.id, ...oldBest(x), old: true }); (G.fAsked ||= []).includes(x.id) || G.fAsked.push(x.id); done.push([x, w]); });
   if (done.length) news(`Friendlies with your old club${done.length > 1 ? "s" : ""}, wherever pays more: ${done.map(([x, w]) => { const f = F.find(f => f.opp === x.id); return `${x.name} in week ${w + 1} (${f.home ? `at home, about ${money(friendlyNet(x))} on the gate` : `away, they pay you ${money(f.fee)}`})`; }).join(", ")}.`);
