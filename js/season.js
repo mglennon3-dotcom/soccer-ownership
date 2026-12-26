@@ -961,6 +961,10 @@ const GRAD_STORIES = [
 ];
 function gradStory(p) { if (p.origin) return; const used = new Set(my().squad.map(id => G.players[id] && G.players[id].origin && G.players[id].origin.t).filter(Boolean));
   const opts = GRAD_STORIES.map(f => f(p)).filter(t => !used.has(t)), t = opts.length ? pick(opts) : pick(GRAD_STORIES)(p);  /* no two in the squad with the same story */ p.origin = { y: G.year, w: whenLabel(), t, grad: true }; return t; }
+/* (1.2.610) A club bought in the summer had its intake under the old owner (or none, with no academy): you get your own,
+   straight away if it has an academy, else as soon as the first level is built (in place of a first season's mid-season one). */
+function owedIntake(c) { const O = G.intakeOwed; if (O && (O.y !== G.year || !isMine(CL(O.id)))) delete G.intakeOwed; if (!O || O.y !== G.year || O.id !== c.id || !c.fac.acad.lvl) return; delete G.intakeOwed; G.midIntY = G.year;
+  news(`Your first youth intake at ${c.name}: the academy's doors open and the first boys arrive.`, true); youthIntake(c); }
 function youthIntake(c, nMid) {
   const s0 = intakeSpec(c); if (!s0) return; const s = nMid ? { ...s0, n: nMid } : s0, when = nMid ? "mid-season" : "summer";
   const got = [];

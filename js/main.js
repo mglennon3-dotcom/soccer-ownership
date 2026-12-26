@@ -933,6 +933,8 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.610) one-off: a club you bought this summer is owed its youth intake (when its academy is built, if it has none yet) */
+  if (!G.yi610 && G.club != null) { G.yi610 = true; try { const c = my(); if (G.phase === "summer" && c.ownedFrom === G.year) { G.intakeOwed = { id: c.id, y: G.year }; owedIntake(c); } } catch (e) { console.error("yi610", e); } }
   /* (1.2.609) one-off: old-club friendlies booked for your last club, re-picked home or away for this one */
   if (!G.of609 && G.club != null) { G.of609 = true; try { if (G.phase === "summer") oldRebook(); } catch (e) { console.error("of609", e); } }
   /* (1.2.608) one-off: a club bought in the summer never booked the club you'd just left */

@@ -117,7 +117,8 @@ function buildWeek(c) {
     c.cap = capacity(c);
     if (isMine(c)) buildCard(b.type === "new" || b.type === "move" || b.type === "reground" ? "Your new ground is open" : "Building work finished", top);
   }
-  for (const k of ["train", "acad"]) { const F = c.fac[k]; if (F.build && --F.build.left <= 0) { const top = G.news[0]; F.lvl = F.build.lvl; F.build = null; news(`${FAC_NAME[k]} upgraded to level ${F.lvl}: ${(k === "train" ? TRAIN_DESC : ACAD_DESC)[F.lvl].toLowerCase()}.`, true); if (isMine(c)) buildCard(`${FAC_NAME[k]} upgrade finished`, top); } }
+  for (const k of ["train", "acad"]) { const F = c.fac[k]; if (F.build && --F.build.left <= 0) { const top = G.news[0]; F.lvl = F.build.lvl; F.build = null; news(`${FAC_NAME[k]} upgraded to level ${F.lvl}: ${(k === "train" ? TRAIN_DESC : ACAD_DESC)[F.lvl].toLowerCase()}.`, true); if (isMine(c)) buildCard(`${FAC_NAME[k]} upgrade finished`, top);
+    if (k === "acad" && isMine(c)) try { owedIntake(c); } catch (e) { console.error("owed intake", e); } } }
 }
 
 /* ---------- supporters ---------- */

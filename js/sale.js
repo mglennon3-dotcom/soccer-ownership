@@ -70,5 +70,6 @@ function buyClub(c) {
   G.board = { own: 100, inv: [], offers: [] }; G.sTrust = { rel: 50, members: 0, seat: false }; G.net = { partner: null, feeders: [] };
   G.loans = []; G.wary = 0; G.broken = []; G.obj = null; G.hype = 0; G.meddle = 0; G.myRes = []; G.redWeeks = 0;
   news(`You buy ${c.name} from ${old.name} for ${money(price)}. A new chapter begins in the ${LEAGUES[c.lg].name}.`, true);
+  if (G.phase === "summer") { G.intakeOwed = { id: c.id, y: G.year }; try { owedIntake(c); } catch (e) { console.error("owed intake", e); } }
   if (G.phase === "summer") try { oldRebook(); oldClubFriendlies(); } catch (e) { console.error("old friendlies", e); }  // (1.2.608) the club you just left is an old club now
 }
