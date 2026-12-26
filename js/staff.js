@@ -153,6 +153,7 @@ function staffPot(s) { const avgNow = staffAvg(s), room = Math.max(0, staffCeil(
    once he works for you. Each person's error is fixed (s.pn) so the range holds still. Returns [low, high] on 0-100. */
 function staffPotRange(s) {
   const avgNow = staffAvg(s), pot = staffPot(s); if (pot <= avgNow) return [avgNow, avgNow];
+  if (s.pfix) return [pot, pot];  // (1.2.605) a potential set outright: known exactly
   s.pn ??= clamp(Math.round(normal() * 100) / 100, -2, 2);
   const mine = Object.values(my().staff || {}).includes(s), sd = Math.max(3, (pot - avgNow) * .4) * (mine ? .6 : 1);
   const est = clamp(pot + s.pn * sd * .6, avgNow, 99);

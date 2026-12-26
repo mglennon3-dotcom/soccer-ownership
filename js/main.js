@@ -933,6 +933,10 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.605) one-off: your manager Thomas Cole goes to a high press, rated 16 across the board, with a known potential of 20 */
+  if (!G.tc605) { G.tc605 = true; try { const s = staffOf("manager");
+      if (s && s.name === "Thomas Cole") { const want = from20(16); let lo = 0, hi = 100; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (staffEq(m) < want) lo = m; else hi = m; }
+        const v = Math.round(hi * 10) / 10; for (const k of Object.keys(s.at)) s.at[k] = v; s.phil = "press"; s.ceil = 99; s.pfix = 1; } } catch (e) { console.error("tc605", e); } }
   /* (1.2.601) one-off: retired graduates were kept without their academy: each goes to the club you owned when he retired
      (in a year you changed clubs, the one he was last at, or else the newer) */
   if (!G.ob601) { G.ob601 = true; try { const SP = myAcadSpans();
