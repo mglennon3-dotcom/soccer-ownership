@@ -797,13 +797,15 @@ function mgrFallout(c, last) {
   /* (1.2.617) Walking out mid-season for another job: the players he was close to feel abandoned (a bigger blow, and
      resentment rather than grief). Nobody asks to go straight away; the closest may want to follow him in the summer. */
   if (dest && G.phase === "season") { const fol = [], hurt = [];
-    c.morale = clamp((c.morale || 55) - Math.round(pop * 26), 15, 95);
+    /* (1.2.622) The abandoned are angry with him, not low: they play on, and want to beat him. Only the few still loyal
+       to him (who may follow him in the summer) are torn, and unsettled for a few weeks. */
+    c.morale = clamp((c.morale || 55) - Math.round(pop * 6), 20, 95);
     for (const p of close) { if (R() > p.cb.v * pop * 1.6) continue; hurt.push(p);
-      p.unsettled = Math.max(p.unsettled || 0, Math.round(5 + p.cb.v * 12)); p.unsW = `${last.name} walked out on the team mid-season`;
-      p.mgrGrief = { t: G.year * 100 + G.week, v: p.cb.v, name: last.name, to: last.to };
-      if (fol.length < 3 && p.age <= 32 && R() < p.cb.v * pop * 1.2) { fol.push(p); p.follow = { to: dest.id, name: last.name, y: G.year }; } }
-    (G.grudges ||= []).push({ n: last.name, y: G.year, from: c.id, him: last.him || "him" }); moodHit(c, -3);  // the fans won't forgive him
-    news(`${last.name} walks out mid-season for ${dest.name}, and the dressing room feels abandoned${hurt.length ? `: ${hurt.length} player${hurt.length > 1 ? "s are" : " is"} unsettled` : ""}. The supporters won't forgive ${last.him || "him"}.${fol.length ? ` ${fol.map(p => p.name).join(", ")} ${fol.length > 1 ? "are" : "is"} still close to ${last.him || "him"} and may want to follow in the summer.` : ""}`, true);
+      p.mgrGrief = { t: G.year * 100 + G.week, v: p.cb.v, name: last.name, to: last.to, angry: true };
+      if (fol.length < 3 && p.age <= 32 && R() < p.cb.v * pop * .8) { fol.push(p); p.follow = { to: dest.id, name: last.name, y: G.year };
+        p.unsettled = Math.max(p.unsettled || 0, 3 + Math.round(p.cb.v * 3)); p.unsW = `torn: still loyal to ${last.name}, who walked out mid-season`; } }
+    (G.grudges ||= []).push({ n: last.name, y: G.year, from: c.id, him: last.him || "him", walk: true }); moodHit(c, -3);  // the fans won't forgive him
+    news(`${last.name} walks out mid-season for ${dest.name}. ${hurt.length > 1 ? `The dressing room is furious: ${hurt.length} players feel abandoned` : "The dressing room feels let down"}, and they want to beat ${last.him || "him"}. The supporters won't forgive ${last.him || "him"} either.${fol.length ? ` Only ${fol.map(p => p.name).join(", ")} ${fol.length > 1 ? "are" : "is"} still loyal to ${last.him || "him"}, and may want to follow in the summer.` : ""}`, true);
     return; }
   if (dest && derbyLevel(c, dest) > 0) { (G.grudges ||= []).push({ n: last.name, y: G.year, from: c.id, him: last.him || "him", rival: true }); moodHit(c, -3); news(`${last.name} takes over at ${dest.name}, our rivals. The supporters won't forgive ${last.him || "him"}.`, true); }  // (1.2.618)
   c.morale = clamp((c.morale || 55) - Math.round(pop * 18), 20, 95);
@@ -833,12 +835,12 @@ function villainMove(p, c) {
   moodHit(me, -2); news(`${p.name} ${rival ? `joins ${c.name}, of all clubs` : `gets his move to ${c.name} in the middle of the season`}. The supporters won't forget it.`, true);
 }
 const villainsAt = opp => opp ? (G.villains || []).filter(v => v.from === G.club && G.players[v.id] && !G.players[v.id].retired && G.players[v.id].club === opp.id) : [];
-const hungerEdge = opp => Math.min(1.5, (grudgeOf(opp) ? 1 : 0) + villainsAt(opp).length * .5);
+const hungerEdge = opp => { const g = grudgeOf(opp); return Math.min(2, (g ? (g.walk || (!g.rival && !g.why) ? 1.5 : 1) : 0) + villainsAt(opp).length * .5); };  // (1.2.622) the manager who abandoned them: 1.5
 function grudgeWeek(c) {
   const f = nextFixture(); if (!f || f.w !== G.week) return; const opp = CL(f.h === c.id ? f.a : f.h), g = grudgeOf(opp), vs = villainsAt(opp); if (!g && !vs.length) return;
   const k = `${G.year}:${G.week}:${opp.id}`, K = (G.grudgeSaid ||= {}); if (K.k === k) return; K.k = k;
   const who = [...(g ? [`${g.n}, who walked out on us mid-season`] : []), ...vs.map(v => `${v.n}, who ${v.why}`)];
-  news(`Grudge match: ${opp.name} ${f.h === c.id ? "come to town" : "at home"}, with ${who.join(" and ")}. The fans haven't forgotten, and the players are hungry for this one.`, true);
+  news(`Grudge match: ${opp.name} ${f.h === c.id ? "come to town" : "at home"}, with ${who.join(" and ")}. ${g && (g.walk || (!g.rival && !g.why)) ? "The players he abandoned are desperate to beat him" : "The fans haven't forgotten, and the players are hungry for this one"}.`, true);
 }
 /* (1.2.619) Former players and staff talk about the club after they've gone, now and then: warmly or bitterly, more
    often in line with how they left (a legend speaks well of it, a villain badly). The fans' feelings follow: a player's

@@ -151,7 +151,7 @@ function unhappiness(p, c) {
   // (1.2.141) Not while his pay is frozen.
   if (!(p.payFreeze && G.year < p.payFreeze) && ((p.wage < marketWage(p.ovr, my().tier) * .6 && settledPay(p)) || p.payGrudge)) { s += 1 + (p.payGrudge || 0) * .5; why.push("wages"); }
   if (p.blocked) { s += p.blocked * 1.2; why.push("a blocked move"); }
-  if (p.mgrGrief && G.year * 100 + G.week - p.mgrGrief.t < 24 && !(p.cb && p.cb.v >= .4)) { s += 1 + p.mgrGrief.v * 2; why.push(p.mgrGrief.to != null ? "wanting to follow his old manager" : "the manager leaving"); }
+  if (p.mgrGrief && !(p.mgrGrief.angry && !p.follow) && G.year * 100 + G.week - p.mgrGrief.t < 24 && !(p.cb && p.cb.v >= .4)) { s += 1 + p.mgrGrief.v * 2; why.push(p.mgrGrief.to != null ? "wanting to follow his old manager" : "the manager leaving"); }
   if (p.nfs && nfsGrudge(p, c)) { s += 1; why.push("being made not for sale"); }
   // The manager's system: no place for his position, or a style that doesn't suit him, matters to those who care.
   const pr = prefsOf(p, P_FACTORS), fit = systemFit(p), cares = 1 + (pr.pri.form + pr.pri.time) * 3;
