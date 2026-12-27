@@ -933,6 +933,9 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.621) one-off: the manager you just hired in-season (Nigel Pizarro) is judged from now on, not on the old man's games */
+  if (!G.nm621) { G.nm621 = true; const s = G.club != null && staffOf("manager"); if (s && s.since === G.year && s.sinceW == null && G.phase === "season") s.sinceW = G.week;
+    if (s) for (const m of G.inbox) if (!m.done && m.key === "pressSack") m.done = true; }
   /* (1.2.616) one-off: an injury-cover question for a position the depth chart already covers */
   if (!G.cv616 && G.club != null) { G.cv616 = true; try { coverAsk(my()); } catch (e) { console.error("cv616", e); } }
   /* (1.2.610) one-off: a club you bought this summer is owed its youth intake (when its academy is built, if it has none yet) */

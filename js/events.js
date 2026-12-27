@@ -87,7 +87,9 @@ DECIDE.pressInjLong = (m, i) => { const p = G.players[m.data.pid]; if (!p) retur
 function form5() { return (G.myRes || []).filter(r => r.comp === my().lg).slice(-5); }
 const teamAvg20 = c => r20(avg(pickXI(c).map(o => o.p.ovr)));
 function pickQuestion(c) {
-  const f = form5(), pts = sum(f, r => r.res === "W" ? 3 : r.res === "D" ? 1 : 0), m = staffOf("manager"), qs = [];
+  // (1.2.621) a new manager is judged only on his own games: his last five, once he's had five
+  const m0 = staffOf("manager"), new0 = m0 && m0.since === G.year && m0.sinceW != null && m0.sinceW >= 0;
+  const f = new0 ? form5().filter(r => r.w >= m0.sinceW) : form5(), pts = sum(f, r => r.res === "W" ? 3 : r.res === "D" ? 1 : 0), m = staffOf("manager"), qs = [];
   if (f.length === 5 && pts <= 4 && m) qs.push({ key: "pressSack", q: `Is ${m.name}'s job safe?`, body: `${pts} points from the last five games.`, opts: ["Full backing", "Results must improve", "No comment"] });
   if (f.length === 5 && pts >= 12) qs.push({ key: "pressUp", q: c.tier === 1 ? "Is this a title-winning side?" : "Can you go up this season?", body: `${pts} points from the last five.`, opts: ["Yes, that's the aim", "One game at a time", "No comment"] });
   if (c.prices.ticket > ticketRef(c) * 1.2) qs.push({ key: "pressPrice", q: "Supporters say tickets are too expensive", opts: ["Cut prices to the going rate", "Prices reflect our ambition", "No comment"] });
