@@ -1646,12 +1646,12 @@ DECIDE.turn18 = (m, i) => {
 // asked about injury cover, and the academy pick then took the place of better players in your depth chart.
 const depthRolesOf = pos => pos === "FB" ? ["LB", "RB"] : pos === "W" ? ["LW", "RW"] : [pos];
 const naturalFit = (c, pos) => c.squad.map(P).filter(p => p && avail(p) && isReg(p, c) && !(p.loan && p.loan.from === c.id) &&
-  (!p.acad && p.pos === pos || (isMine(c) && G.depth && depthRolesOf(pos).some(r => (G.depth[r] || []).includes(p.id) && depthOK(p, c, r)))));
+  (!p.acad && p.pos === pos || (isMine(c) && depthRolesOf(pos).some(r => (G.depth && G.depth[r] ? G.depth[r].includes(p.id) : p.pos === pos) && depthOK(p, c, r)))));  // (1.2.616) an academy player in the depth chart there counts, your order or the default one
 function coverAsk(c) {
   if (G.phase === "summer" && G.week < SUMMER_WEEKS - 2) return;
   const slots = FORMS[clubForm(c)] || [], need = {}; for (const s of slots) need[s] = (need[s] || 0) + 1;
   const C = (G.cover ||= {});
-  for (const pos of Object.keys(C)) if (!need[pos] || naturalFit(c, pos).length >= need[pos]) { if (C[pos].ans) news(`Enough ${POS_NAME[pos].toLowerCase()}s are fit again: the injury cover ends.`); delete C[pos]; }
+  for (const pos of Object.keys(C)) if (!need[pos] || naturalFit(c, pos).length >= need[pos]) { if (C[pos].ans) news(`Enough ${POS_NAME[pos].toLowerCase()}s are fit again: the injury cover ends.`); delete C[pos]; for (const m of G.inbox) if (m.key === "cover" && !m.done && m.data && m.data.pos === pos) m.done = true; }
   for (const [pos, n] of Object.entries(need)) {
     const have = naturalFit(c, pos).length; if (have >= n || C[pos]) continue;
     const acs = c.squad.map(P).filter(p => p && p.acad && p.age >= minPlayAge(c) && avail(p) && p.pos === pos).sort((a, b) => b.ovr - a.ovr).slice(0, n - have), ac = acs[0];
