@@ -1703,7 +1703,7 @@ function pgHist() {
     ${G.history.map(h => `<tr><td>${seasonLabel(h.y)}</td><td style="text-align:left">${G.career && G.career.length ? `<b>${esc(h.club || "")}</b> · ` : ""}${LEAGUES[h.lg].name}</td><td class="num">${ord(h.pos)}${h.up ? ' <span class="good">▲</span>' : h.down ? ' <span class="bad">▼</span>' : ""}</td><td class="num">${h.pts}</td><td class="num">${h.att.toLocaleString("en-GB")}</td><td class="num">${h.st != null ? `${h.st.toLocaleString("en-GB")}${h.stp ? `<br><span class="small muted">at ${money(h.stp)}</span>` : ""}` : "—"}</td><td class="num">${money(h.inc)}</td><td class="num">${money(h.cost)}</td><td style="text-align:left" class="small">${esc(h.mgr)}</td></tr>${(h.cups || []).length || (h.obj || []).length ? `<tr class="hist-sub"><td colspan="9"><div class="small">${(h.cups || []).length ? `<span class="muted">Cups:</span> ${h.cups.map(esc).join(" · ")}` : ""}${(h.cups || []).length && (h.obj || []).length ? "<br>" : ""}${(h.obj || []).length ? `<span class="muted">Targets:</span> ${h.obj.map(esc).join(" · ")}` : ""}</div></td></tr>` : ""}`).join("")}</tbody></table></div>` : "<p class='muted'>Your first season is under way.</p>"}</section>`,
     honours: () => `${tradCard()}<section class="card"><div class="card-h"><h3>Honours</h3></div>${c.trophies.length ? c.trophies.map(t => `<p>🏆 ${t[0]} ${esc(t[1])}</p>`).join("") : "<p class='muted'>None yet.</p>"}${(G.ycupW || []).filter(x => x[1] === c.id).map(x => `<p>🏅 ${x[0]} Youth Cup</p>`).join("")}</section>`,
     stories: () => storylinesHTML(),
-    clubhof: () => clubRecordsHTML(c) + clubHofCard(c) + staffHofCard(c),
+    clubhof: () => clubRecordsHTML(c) + clubHofCard(c) + staffHofCard(c) + villainsCard(c),
     records: () => worldRecordsHTML(),
     grads: () => gradsHTML(c),
     hof: () => hofCard(),
@@ -1795,6 +1795,17 @@ function clubRecordsHTML(c) {
       ${board("Goals per game <span class=\"muted\">(50+ games)</span>", top(gpg, 5, o => o.apps >= 50), o => gpg(o).toFixed(2))}
       ${board("Highest peak <span class=\"muted\">(20+ games)</span>", top(o => (o.peak || 0) * 1000 + o.apps, 5, o => o.apps >= 20 && o.peak != null), o => r20(o.peak))}
     </div></section>`;
+}
+// (1.2.618) The ones the fans never forgave: managers who walked out mid-season or for a rival, players who left for a
+// rival or forced a move mid-season. Games against their clubs give the team an edge.
+function villainsCard(c) {
+  const S = (G.grudges || []).filter(g => g.from === c.id), P0 = (G.villains || []).filter(v => v.from === c.id); if (!S.length && !P0.length) return "";
+  const now = n => { const x = G.clubs.find(k => k && !k.gone && k.coach && k.coach.name === n); return x ? `now manages <button class="lnk" data-act="club" data-id="${x.id}">${esc(x.name)}</button>` : "out of the game"; };
+  const pNow = v => { const p = G.players[v.id]; return !p || p.retired ? "retired" : p.club >= 0 && CL(p.club) ? `now at <button class="lnk" data-act="club" data-id="${p.club}">${esc(CL(p.club).name)}</button>` : "without a club"; };
+  return `<section class="card"><div class="card-h"><h3>Villains</h3><span class="small muted">never forgiven</span></div>
+    ${S.map(g => `<div class="hof"><b>${esc(g.n)}</b> <span class="small muted">Manager, ${g.y}</span><div class="small muted">${g.rival ? "Left for a rival" : "Walked out mid-season"} · ${now(g.n)}</div></div>`).join("")}
+    ${P0.map(v => `<div class="hof"><button class="lnk" data-act="${G.players[v.id] && !G.players[v.id].retired ? "player" : "retired"}" data-id="${v.id}"><b>${esc(v.n)}</b></button> <span class="small muted">Player, ${v.y}</span><div class="small muted">${esc(v.why[0].toUpperCase() + v.why.slice(1))} · ${pNow(v)}</div></div>`).join("")}
+    <p class="small muted" style="margin-top:6px">Playing a club with one of them makes the team hungrier: a bigger edge the more of them there are.</p></section>`;
 }
 function staffHofCard(c) {
   const cur = Object.values(c.staff).filter(Boolean).map(s => ({ ...staffRec(s, "current"), cur: true })).filter(staffHofOK), L = [...cur, ...(c.staffHof || []).slice().reverse()];

@@ -805,6 +805,7 @@ function mgrFallout(c, last) {
     (G.grudges ||= []).push({ n: last.name, y: G.year, from: c.id, him: last.him || "him" }); moodHit(c, -3);  // the fans won't forgive him
     news(`${last.name} walks out mid-season for ${dest.name}, and the dressing room feels abandoned${hurt.length ? `: ${hurt.length} player${hurt.length > 1 ? "s are" : " is"} unsettled` : ""}. The supporters won't forgive ${last.him || "him"}.${fol.length ? ` ${fol.map(p => p.name).join(", ")} ${fol.length > 1 ? "are" : "is"} still close to ${last.him || "him"} and may want to follow in the summer.` : ""}`, true);
     return; }
+  if (dest && derbyLevel(c, dest) > 0) { (G.grudges ||= []).push({ n: last.name, y: G.year, from: c.id, him: last.him || "him", rival: true }); moodHit(c, -3); news(`${last.name} takes over at ${dest.name}, our rivals. The supporters won't forgive ${last.him || "him"}.`, true); }  // (1.2.618)
   c.morale = clamp((c.morale || 55) - Math.round(pop * 18), 20, 95);
   for (const p of close) {
     if (R() > p.cb.v * pop * 1.4) continue;  // close to him, but takes it in his stride
@@ -820,10 +821,24 @@ function mgrFallout(c, last) {
 /* (1.2.617) A manager who walked out on you mid-season is never forgiven: whenever you play a side he manages, the fans
    let him have it and the players are fired up (an edge of 1 on the home advantage, either way round). */
 const grudgeOf = opp => opp && opp.coach && (G.grudges || []).find(g => g.from === G.club && g.n === opp.coach.name);
+/* (1.2.618) The club's villains: players who left for a rival, or forced a move mid-season (after 15+ games for you).
+   A side with any of them in its squad meets a hungrier team: half a point each on the edge, the manager a full one,
+   1.5 at most. */
+function villainMove(p, c) {
+  const me = G.club != null ? my() : null; if (!me || p.club !== me.id || isMine(c) || p.acad || (p.loan && p.loan.from === me.id)) return;
+  const apps = ((p.cs || {})[me.id] || [0])[0] + (p.club === me.id ? (p.s.app || 0) : 0); if (apps < 15) return;
+  const rival = derbyLevel(me, c) > 0;
+  if (!rival && !(G.phase === "season" && p.req)) return;
+  (G.villains ||= []).push({ id: p.id, n: p.name, from: me.id, y: G.year, to: c.id, why: rival ? `left for ${c.name}, our rivals` : `forced a move to ${c.name} mid-season` });
+  moodHit(me, -2); news(`${p.name} ${rival ? `joins ${c.name}, of all clubs` : `gets his move to ${c.name} in the middle of the season`}. The supporters won't forget it.`, true);
+}
+const villainsAt = opp => opp ? (G.villains || []).filter(v => v.from === G.club && G.players[v.id] && !G.players[v.id].retired && G.players[v.id].club === opp.id) : [];
+const hungerEdge = opp => Math.min(1.5, (grudgeOf(opp) ? 1 : 0) + villainsAt(opp).length * .5);
 function grudgeWeek(c) {
-  const f = nextFixture(); if (!f || f.w !== G.week) return; const opp = CL(f.h === c.id ? f.a : f.h), g = grudgeOf(opp); if (!g) return;
-  const k = `${G.year}:${G.week}:${opp.id}`; if (g.last === k) return; g.last = k;
-  news(`Grudge match: ${g.n} brings ${opp.name} ${f.h === c.id ? "to town" : "out to face us at home"}. The fans haven't forgiven ${g.him} for walking out mid-season, and the players are fired up.`, true);
+  const f = nextFixture(); if (!f || f.w !== G.week) return; const opp = CL(f.h === c.id ? f.a : f.h), g = grudgeOf(opp), vs = villainsAt(opp); if (!g && !vs.length) return;
+  const k = `${G.year}:${G.week}:${opp.id}`, K = (G.grudgeSaid ||= {}); if (K.k === k) return; K.k = k;
+  const who = [...(g ? [`${g.n}, who walked out on us mid-season`] : []), ...vs.map(v => `${v.n}, who ${v.why}`)];
+  news(`Grudge match: ${opp.name} ${f.h === c.id ? "come to town" : "at home"}, with ${who.join(" and ")}. The fans haven't forgotten, and the players are hungry for this one.`, true);
 }
 // (1.2.617) The summer after a manager walked out: those still close to him ask to join him, and his club bids.
 function followWeek(c) {

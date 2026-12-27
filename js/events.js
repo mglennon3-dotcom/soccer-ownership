@@ -704,7 +704,7 @@ DECIDE.bigGame = (m, i) => { const c = my(), d = m.data, k = (d.ks || [])[i]; if
 // The edge in a league game from your run-in plans: added to the home side's advantage (negative for a big away end).
 function runinEdge(h, a) {
   if (h !== G.club && a !== G.club) return 0;
-  const gr = grudgeOf(CL(h === G.club ? a : h)) ? (h === G.club ? 1 : -1) : 0;  // (1.2.617) a grudge match against the manager who walked out
+  const e0 = hungerEdge(CL(h === G.club ? a : h)), gr = h === G.club ? e0 : -e0;  // (1.2.617/618) a grudge match: the manager who walked out, the players who left for a rival or mid-season
   return gr + runinEdge0(h, a);
 }
 function runinEdge0(h, a) {
