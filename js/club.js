@@ -874,6 +874,7 @@ function exTalkWeek(c) {
     else if (!good && gi < 0 && t.neg >= 2) { S.push({ n: x.n, y: G.year, from: c.id, him: "them", role: x.role, why: "Spoke out against the club" }); after = " The supporters won't forgive this."; }
     else after = good ? " The supporters appreciate it." : " It goes down badly with the supporters."; }
   const who = x.p ? `${x.p.name}${x.p.retired ? " (retired)" : x.p.club >= 0 && CL(x.p.club) ? ` (now at ${CL(x.p.club).name})` : ""}` : `${x.n}, our former ${ROLES_STAFF[x.role] ? ROLES_STAFF[x.role].l.toLowerCase() : "coach"}`;
+  addMsg({ type: "info", ...(x.p ? { pid: x.p.id } : {}), title: `${good ? "Kind words" : "A parting shot"} from ${x.p ? x.p.name : x.n}`, body: `${who} on ${c.name}: ${q}${after}` });  // (1.2.620) an inbox item
   news(`${who} on ${c.name}: ${q}${after}`, true); story(`${who} on ${c.name}: ${q}${after}`, "talk", good ? 1 : 2);
 }
 // (1.2.617) The summer after a manager walked out: those still close to him ask to join him, and his club bids.
