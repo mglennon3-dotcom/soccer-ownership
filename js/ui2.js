@@ -611,7 +611,7 @@ function depthChart() {
     // the best of everyone not starting anywhere (players starting in other positions aren't cover).
     const mineL = depthSync(c, role), byId = new Map(all.map(x => [x.p.id, x]));
     const ranked = mineL ? mineL.map(id => byId.get(id)).filter(Boolean)
-      : [...all.filter(x => !startsAt.has(x.p.id) || startsAt.get(x.p.id) === role).map((x, i) => [x, i]).sort(([a, i], [b, j]) => r20(b.r) - r20(a.r) || (startsAt.get(b.p.id) === role) - (startsAt.get(a.p.id) === role) || i - j).map(([x]) => x), ...all.filter(x => startsAt.has(x.p.id) && startsAt.get(x.p.id) !== role)];  // (1.2.611) best first, starting or not: a tired first choice stays on top, marked rested
+      : [...all.filter(x => !startsAt.has(x.p.id) || startsAt.get(x.p.id) === role), ...all.filter(x => startsAt.has(x.p.id) && startsAt.get(x.p.id) !== role)];  // (1.2.611) as you'd rank them: shown rating, then potential, starting or not (a tired first choice stays on top, marked rested)  // (1.2.611) best first, starting or not: a tired first choice stays on top, marked rested
     for (const x of all) if (!ranked.includes(x)) ranked.push(x);  // anyone your order doesn't have yet goes at the foot
     DEPTH_VIEW[role] = mineL ? mineL.slice() : [...ranked.map(x => x.p.id), ...all.filter(x => !ranked.includes(x)).map(x => x.p.id)];
     const coverR = (ranked.find(x => !startsAt.has(x.p.id) && !x.p.inj) || { r: 0 }).r;
