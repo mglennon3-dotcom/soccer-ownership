@@ -840,6 +840,42 @@ function grudgeWeek(c) {
   const who = [...(g ? [`${g.n}, who walked out on us mid-season`] : []), ...vs.map(v => `${v.n}, who ${v.why}`)];
   news(`Grudge match: ${opp.name} ${f.h === c.id ? "come to town" : "at home"}, with ${who.join(" and ")}. The fans haven't forgotten, and the players are hungry for this one.`, true);
 }
+/* (1.2.619) Former players and staff talk about the club after they've gone, now and then: warmly or bitterly, more
+   often in line with how they left (a legend speaks well of it, a villain badly). The fans' feelings follow: a player's
+   affection rises or falls, and two bitter interviews make a villain of anyone, while two warm ones win a villain back. */
+const TALK_POS = [
+  (n, c) => `"${c} made me the ${n} I am. I still look out for their results every Saturday."`,
+  (n, c) => `"The supporters at ${c} were something special. I'd go back tomorrow."`,
+  (n, c) => `"Best years of my career. Everyone at ${c}, from the kit room up, treated me like family."`,
+  (n, c) => `"I'll always be grateful to ${c}. Whatever happens, part of me stays there."`];
+const TALK_NEG = [
+  (n, c) => `"Nobody at ${c} ever really believed in me. Leaving was the best thing I did."`,
+  (n, c) => `"The way ${c} is run, it was only a matter of time before I went."`,
+  (n, c) => `"I gave ${c} everything and got nothing back. I don't miss it."`,
+  (n, c) => `"Small club, small thinking. ${c} will never go anywhere like that."`];
+function exTalkWeek(c) {
+  if (G.phase !== "season" || R() > .07) return; const T = (G.exTalk ||= {}), cands = [];
+  for (const p of Object.values(G.players)) { if (!p || p.club === c.id || p.acad) continue; const apps = ((p.cs || {})[c.id] || [0])[0]; if (apps < 20) continue;
+    const h = p.hist || [], i = h.map(x => x[1]).lastIndexOf(c.short), left = i >= 0 && h[i + 1] ? h[i + 1][0] : p.retired ? p.retY || G.year : null; if (left == null || left < G.year - 5) continue;
+    const vil = (G.villains || []).some(v => v.id === p.id && v.from === c.id), fav = favLevel(p, c.id);
+    cands.push({ k: `p:${p.id}`, n: p.name, p, pos: vil ? .25 : fav ? .85 : p.req ? .35 : .55, vil }); }
+  for (const e of (c.staffHof || [])) if (e.y >= G.year - 5) cands.push({ k: `s:${e.name}`, n: e.name, role: e.role, pos: (G.grudges || []).some(g => g.n === e.name && g.from === c.id) ? .25 : .75 });
+  for (const g of (G.grudges || []).filter(g => g.from === c.id && g.y >= G.year - 5)) if (!cands.some(x => x.k === `s:${g.n}`)) cands.push({ k: `s:${g.n}`, n: g.n, role: "manager", pos: .25, g });
+  const x = cands.length ? pick(cands) : null; if (!x) return; const t = (T[x.k] ||= { pos: 0, neg: 0, y: 0 }); if (t.y === G.year) return; t.y = G.year;
+  const good = R() < x.pos, q = pick(good ? TALK_POS : TALK_NEG)(x.p ? "player" : ROLES_STAFF[x.role] ? ROLES_STAFF[x.role].l.toLowerCase() : "coach", c.name);
+  good ? t.pos++ : t.neg++; moodHit(c, good ? 1 : -1); let after = "";
+  if (x.p) { const p = x.p; p.love ||= {}; p.love[c.id] = Math.max(0, Math.round(((p.love[c.id] || 0) + (good ? 8 : -15)) * 10) / 10);
+    const V = (G.villains ||= []), vi = V.findIndex(v => v.id === p.id && v.from === c.id);
+    if (good && vi >= 0 && t.pos >= 2) { V.splice(vi, 1); after = " The supporters have forgiven him."; }
+    else if (!good && vi < 0 && t.neg >= 2) { V.push({ id: p.id, n: p.name, from: c.id, y: G.year, to: p.club, why: "spoke out against the club" }); after = " The supporters have turned on him for good."; }
+    else after = good ? " The supporters warm to him." : " The supporters don't take it well."; }
+  else { const S = (G.grudges ||= []), gi = S.findIndex(g => g.n === x.n && g.from === c.id);
+    if (good && gi >= 0 && t.pos >= 2) { S.splice(gi, 1); after = " The supporters have forgiven them."; }
+    else if (!good && gi < 0 && t.neg >= 2) { S.push({ n: x.n, y: G.year, from: c.id, him: "them", role: x.role, why: "Spoke out against the club" }); after = " The supporters won't forgive this."; }
+    else after = good ? " The supporters appreciate it." : " It goes down badly with the supporters."; }
+  const who = x.p ? `${x.p.name}${x.p.retired ? " (retired)" : x.p.club >= 0 && CL(x.p.club) ? ` (now at ${CL(x.p.club).name})` : ""}` : `${x.n}, our former ${ROLES_STAFF[x.role] ? ROLES_STAFF[x.role].l.toLowerCase() : "coach"}`;
+  news(`${who} on ${c.name}: ${q}${after}`, true); story(`${who} on ${c.name}: ${q}${after}`, "talk", good ? 1 : 2);
+}
 // (1.2.617) The summer after a manager walked out: those still close to him ask to join him, and his club bids.
 function followWeek(c) {
   if (G.phase !== "summer" || G.week < 1) return;

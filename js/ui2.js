@@ -1165,6 +1165,8 @@ function tlBackfill() {
 const MAJOR = () => [TIER_NAME[1], "National Cup", "League Cup", "Champions Cup", "Continental Shield"];
 function storylines() {
   const out = { giants: [], scandals: [], climbs: [], dyn: [], firsts: [], falls: [], yoyo: [], shocks: [], turmoil: [] };
+  // (1.2.619) former players and staff on the club, newest first
+  out.talk = Object.entries(G.stories || {}).flatMap(([y, L]) => L.filter(s => s.k === "talk").map(s => ({ y: +y, t: s.t }))).reverse();
   /* (1.2.410) Clubs thrown down for cheating (an owner caught cooking the books): their own story, Scandals, not Fallen
      giants or From nowhere. Read from the season stories. */
   const scan = {};
@@ -1249,7 +1251,8 @@ function storylinesHTML() {
     + sec("Free falls", "relegation after relegation", S.falls)
     + sec("Yo-yo clubs", "never staying put", S.yoyo, 4)
     + sec("The biggest shocks", "from the season stories", S.shocks, 8)
-    + sec("Turmoil", "administrations, bans and sackings", S.turmoil, 8);
+    + sec("Turmoil", "administrations, bans and sackings", S.turmoil, 8)
+    + sec("Old faces speak", "former players and staff on the club", S.talk || [], 10);
   return body || `<section class="card"><p class="muted">No storylines yet: give it a few seasons.</p></section>`;
 }
 

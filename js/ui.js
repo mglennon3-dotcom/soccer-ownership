@@ -1803,7 +1803,7 @@ function villainsCard(c) {
   const now = n => { const x = G.clubs.find(k => k && !k.gone && k.coach && k.coach.name === n); return x ? `now manages <button class="lnk" data-act="club" data-id="${x.id}">${esc(x.name)}</button>` : "out of the game"; };
   const pNow = v => { const p = G.players[v.id]; return !p || p.retired ? "retired" : p.club >= 0 && CL(p.club) ? `now at <button class="lnk" data-act="club" data-id="${p.club}">${esc(CL(p.club).name)}</button>` : "without a club"; };
   return `<section class="card"><div class="card-h"><h3>Villains</h3><span class="small muted">never forgiven</span></div>
-    ${S.map(g => `<div class="hof"><b>${esc(g.n)}</b> <span class="small muted">Manager, ${g.y}</span><div class="small muted">${g.rival ? "Left for a rival" : "Walked out mid-season"} · ${now(g.n)}</div></div>`).join("")}
+    ${S.map(g => `<div class="hof"><b>${esc(g.n)}</b> <span class="small muted">${g.role && ROLES_STAFF[g.role] ? ROLES_STAFF[g.role].l : "Manager"}, ${g.y}</span><div class="small muted">${g.why || (g.rival ? "Left for a rival" : "Walked out mid-season")} · ${now(g.n)}</div></div>`).join("")}
     ${P0.map(v => `<div class="hof"><button class="lnk" data-act="${G.players[v.id] && !G.players[v.id].retired ? "player" : "retired"}" data-id="${v.id}"><b>${esc(v.n)}</b></button> <span class="small muted">Player, ${v.y}</span><div class="small muted">${esc(v.why[0].toUpperCase() + v.why.slice(1))} · ${pNow(v)}</div></div>`).join("")}
     <p class="small muted" style="margin-top:6px">Playing a club with one of them makes the team hungrier: a bigger edge the more of them there are.</p></section>`;
 }
