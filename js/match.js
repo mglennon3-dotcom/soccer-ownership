@@ -147,7 +147,7 @@ function pickXI(c, noForce, ctx) {
   const rr = isMine(c) ? (p, s, pen = 0) => { const r = roleRating(p, s) - pen; return from20(r20(r)) + pot(p) * .08 + r / 1000; } : roleRating;  /* (1.2.502) what you can see decides: shown rating, then shown potential (enough to outweigh a few points of sharpness) */
   const score = youth
     ? (p, s, pen = 0) => r20((roleRating(p, s) - pen)) * 10 + (isMine(c) ? pot(p) * .08 + (roleRating(p, s) - pen) / 5000 : (roleRating(p, s) - pen) / 50) + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
-    : (p, s, pen = 0) => rr(p, s, pen) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
+    : (p, s, pen = 0) => rr(p, s, pen) + (p.pos === s && !isMine(c) ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
   // (1.2.190) Yours play in their own positions (or where you've added them to the depth chart): someone else only when
   // there's no one of that position to play.
