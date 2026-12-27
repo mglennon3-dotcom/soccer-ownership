@@ -126,7 +126,10 @@ function pickXI(c, noForce, ctx) {
   // Your pick: a player you insist on starts (in his own position if there's a place, otherwise in the same area).
   const forced = isMine(c) && !noForce ? (p, s) => p.force ? (p.pos === s ? 300 : (s === "GK") === (p.pos === "GK") ? (POS_LINE[p.pos] === POS_LINE[s] ? 250 : 0) : 0) : 0 : () => 0;
   // Your depth chart: the higher you've put a player for a position, the stronger his claim to it (below "insist he starts").
-  const dl = isMine(c) && !noForce && G.depth ? Object.fromEntries(Object.keys(G.depth).map(r => [r, depthSync(c, r)])) : {};
+  /* (1.2.614) ...and where you haven't set one, the depth chart's own order (shown rating, then potential) counts the
+     same: the top of the list starts. */
+  const autoL = r => c.squad.map(P).filter(p => p && depthOK(p, c, r) && !(p.loan && p.loan.from === c.id)).sort(depthCmp(r)).map(p => p.id);
+  const dl = isMine(c) && !noForce ? Object.fromEntries([...new Set(slots.map((s, i) => depthKey(slots, i)))].map(r => [r, G.depth && G.depth[r] ? depthSync(c, r) : autoL(r)])) : {};
   // (1.2.144) The top places in your order (as many as the formation has there) start when fit and registered: a clear
   // margin over everyone below, so a slightly better-rated or fresher player further down doesn't jump in. Still below
   // "insist he starts", a minutes target, a cup-start instruction and the youngsters in the lesser cups. A tired one
