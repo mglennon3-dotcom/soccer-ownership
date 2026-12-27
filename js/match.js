@@ -97,7 +97,10 @@ function pickXI(c, noForce, ctx) {
   // their rating) the games: academy lads included.
   const yc = isMine(c) && ctx && !ctx.noYc && ((G.youthCups && ctx.lesser) || (G.ytie && ctx.opp && G.ytie.opp === ctx.opp.id && G.ytie.w === G.week && G.ytie.y === G.year));
   // (1.2.216) Only while still short there: once your depth chart has enough fit players, the cover no longer applies.
-  const cov = isMine(c) && !(ctx && ctx.coverOff) && G.cover ? Object.fromEntries(Object.entries(G.cover).filter(([pos]) => naturalFit(c, pos).length < slots.filter(s => s === pos).length)) : {}, covId = new Set(Object.values(cov).filter(v => v.ans === "acad").flatMap(v => v.pids || [v.pid]));  // injury cover: your academy pick
+  const cov = isMine(c) && !(ctx && ctx.coverOff) && G.cover ? Object.fromEntries(Object.entries(G.cover).filter(([pos]) => naturalFit(c, pos).length < slots.filter(s => s === pos).length)) : {};
+  /* (1.2.613) the academy cover is whoever is best there now (rating, then potential), not the lad named when it was asked */
+  for (const [pos, v] of Object.entries(cov)) if (v.ans === "acad") { const k = (v.pids || [v.pid]).length, best = c.squad.map(P).filter(p => p && p.acad && p.pos === pos && p.age >= minPlayAge(c) && avail(p) && !(p.loan && p.loan.from === c.id)).sort(depthCmp(pos)).slice(0, k).map(p => p.id); if (best.length) { v.pids = best; v.pid = best[0]; } }
+  const covId = new Set(Object.values(cov).filter(v => v.ans === "acad").flatMap(v => v.pids || [v.pid]));  // injury cover: your academy pick
   // (1.2.198) At an AI club, a player on strike for a move is left out.
   const pool = c.squad.map(P).filter(p => avail(p) && (isMine(c) || !p.strike) && (!p.acad || p.emerg === absWeek() || (p.age >= minPlayAge(c) && (p.ovr >= acadMin || (yc && p.age <= 21) || covId.has(p.id) || (isMine(c) && p.minT))) || (isMine(c) && (acadDepth(p, c) || p.age >= minPlayAge(c)))) && (!isMine(c) || isReg(p, c)));
   // In an easy game the nudge for academy players goes to the two best of them only (the ones he thinks are nearly ready),
@@ -141,17 +144,19 @@ function pickXI(c, noForce, ctx) {
   const cupB = isMine(c) && !noForce && (MATCH_CT === "C" || MATCH_CT === "E") ? (p, s) => (MATCH_CT === "C" ? p.cupStart : p.euroStart) ? (p.pos === s ? 5000 : (s === "GK") === (p.pos === "GK") && POS_LINE[p.pos] === POS_LINE[s] ? 4000 : 0) : 0 : () => 0;
   /* (1.2.485) Yours: two on the same shown rating, the one with more potential (your staff's estimate) plays. */
   const pm = new Map(), pot = p => { if (!pm.has(p.id)) pm.set(p.id, potMid(p)); return pm.get(p.id); };
-  const rr = isMine(c) ? (p, s) => { const r = roleRating(p, s); return from20(r20(r)) + pot(p) * .08 + r / 1000; } : roleRating;  /* (1.2.502) what you can see decides: shown rating, then shown potential (enough to outweigh a few points of sharpness) */
+  const rr = isMine(c) ? (p, s, pen = 0) => { const r = roleRating(p, s) - pen; return from20(r20(r)) + pot(p) * .08 + r / 1000; } : roleRating;  /* (1.2.502) what you can see decides: shown rating, then shown potential (enough to outweigh a few points of sharpness) */
   const score = youth
-    ? (p, s) => r20(roleRating(p, s)) * 10 + (isMine(c) ? pot(p) * .08 + roleRating(p, s) / 5000 : roleRating(p, s) / 50) + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
-    : (p, s) => rr(p, s) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
+    ? (p, s, pen = 0) => r20((roleRating(p, s) - pen)) * 10 + (isMine(c) ? pot(p) * .08 + (roleRating(p, s) - pen) / 5000 : (roleRating(p, s) - pen) / 50) + (p.pos === s ? 2 + youngFav(p) : 0) - tired(p) * 2.5 + forced(p, s) * 10 + cupB(p, s) * 10  + minB(p, s) * 10 + (acadPick.has(p.id) && p.pos === s ? acadB * 2 : 0) + (p.pos === s ? ycB(p) * 10 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 2600 : 0) + (p.id % 7) * .0001
+    : (p, s, pen = 0) => rr(p, s, pen) + (p.pos === s ? 1 : 0) + lent(p, s) + cupB(p, s)  + minB(p, s) - tired(p) + (acadPick.has(p.id) && p.pos === s ? acadB : 0) + (p.pos === s ? ycB(p) * 5 : 0) + (covId.has(p.id) && cov[s] && (cov[s].pids || [cov[s].pid]).includes(p.id) ? 1300 : 0) + (p.id % 7) * .0001;
   // (1.2.178) ...less a little for a full-back or winger on his wrong side
   // (1.2.190) Yours play in their own positions (or where you've added them to the depth chart): someone else only when
   // there's no one of that position to play.
   // (1.2.192) Yours are picked for a position only from its depth chart (his own position, or where you've added him):
   // anyone else only if no one in it can play.
   const ownB = isMine(c) ? (p, i) => depthOK(p, c, depthKey(slots, i)) ? 0 : -1e6 : () => 0;
-  const sc = (p, i) => score(p, slots[i]) + ownB(p, i) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - sidePen(p, slotSideAt(slots, i)) * (youth ? 2 : 1);  // (1.2.181) your depth chart for this side
+  /* (1.2.613) yours: the wrong-side penalty comes off before the rating is rounded, as the depth chart shows it */
+  const sc = isMine(c) ? (p, i) => { const pen = sidePen(p, slotSideAt(slots, i)); return score(p, slots[i], pen) + ownB(p, i) + depthB(p, depthKey(slots, i)) * (youth ? 10 : 1) - pen * .001; }
+    : (p, i) => score(p, slots[i]) + ownB(p, i) + depthB(p, depthKey(slots, i)) - sidePen(p, slotSideAt(slots, i));  // (1.2.181) your depth chart for this side
   // The strongest player-position pairs first, across the whole formation (not slot by slot)...
   const pairs = [];
   for (let i = 0; i < slots.length; i++) for (const p of pool) pairs.push([sc(p, i), i, p]);
