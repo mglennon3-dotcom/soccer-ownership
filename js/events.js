@@ -704,6 +704,10 @@ DECIDE.bigGame = (m, i) => { const c = my(), d = m.data, k = (d.ks || [])[i]; if
 // The edge in a league game from your run-in plans: added to the home side's advantage (negative for a big away end).
 function runinEdge(h, a) {
   if (h !== G.club && a !== G.club) return 0;
+  const gr = grudgeOf(CL(h === G.club ? a : h)) ? (h === G.club ? 1 : -1) : 0;  // (1.2.617) a grudge match against the manager who walked out
+  return gr + runinEdge0(h, a);
+}
+function runinEdge0(h, a) {
   if (bigOn() && (G.phase === "playoffs" || MATCH_CT === "C" || MATCH_CT === "E")) { const x = G.bigG.picks[bigKey(G.phase === "playoffs" ? "PO" : MATCH_CT, G.week, h, a)]; if (x && x.edge) return h === G.club ? x.edge : -x.edge; }
   if (!runinOn() || MATCH_CT !== "L" || G.phase !== "season") return 0;
   const x = G.runin.picks[fixKey(G.week, h, a)]; return !x || !x.edge ? 0 : h === G.club ? x.edge : -x.edge;

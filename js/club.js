@@ -794,6 +794,17 @@ function mgrFallout(c, last) {
   // transfer requests, no hit to morale.
   if (last.retired) { news(`${last.name} retires, and the dressing room gives ${last.him || "him"} a fond send-off: ${close.length} player${close.length > 1 ? "s were" : " was"} close to ${last.him || "him"}.`, true); return; }
   const pop = last.pop, dest = last.to != null ? CL(last.to) : null, asked = [];
+  /* (1.2.617) Walking out mid-season for another job: the players he was close to feel abandoned (a bigger blow, and
+     resentment rather than grief). Nobody asks to go straight away; the closest may want to follow him in the summer. */
+  if (dest && G.phase === "season") { const fol = [], hurt = [];
+    c.morale = clamp((c.morale || 55) - Math.round(pop * 26), 15, 95);
+    for (const p of close) { if (R() > p.cb.v * pop * 1.6) continue; hurt.push(p);
+      p.unsettled = Math.max(p.unsettled || 0, Math.round(5 + p.cb.v * 12)); p.unsW = `${last.name} walked out on the team mid-season`;
+      p.mgrGrief = { t: G.year * 100 + G.week, v: p.cb.v, name: last.name, to: last.to };
+      if (fol.length < 3 && p.age <= 32 && R() < p.cb.v * pop * 1.2) { fol.push(p); p.follow = { to: dest.id, name: last.name, y: G.year }; } }
+    (G.grudges ||= []).push({ n: last.name, y: G.year, from: c.id, him: last.him || "him" }); moodHit(c, -3);  // the fans won't forgive him
+    news(`${last.name} walks out mid-season for ${dest.name}, and the dressing room feels abandoned${hurt.length ? `: ${hurt.length} player${hurt.length > 1 ? "s are" : " is"} unsettled` : ""}. The supporters won't forgive ${last.him || "him"}.${fol.length ? ` ${fol.map(p => p.name).join(", ")} ${fol.length > 1 ? "are" : "is"} still close to ${last.him || "him"} and may want to follow in the summer.` : ""}`, true);
+    return; }
   c.morale = clamp((c.morale || 55) - Math.round(pop * 18), 20, 95);
   for (const p of close) {
     if (R() > p.cb.v * pop * 1.4) continue;  // close to him, but takes it in his stride
@@ -805,6 +816,26 @@ function mgrFallout(c, last) {
       addChoice("treq", `${p.name} hands in a transfer request`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He's unhappy about ${why}.`,
         ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: ["the manager leaving"] }, 0); } }
   news(`${last.name}'s departure shakes the dressing room: ${close.length} player${close.length > 1 ? "s were" : " was"} close to ${last.him || "him"}${asked.length ? `, and ${asked.map(p => p.name).join(", ")} ${asked.length > 1 ? "want" : "wants"} to leave` : ""}.${dest ? ` Some would follow ${last.him || "him"} to ${dest.name}.` : ""}`, true);
+}
+/* (1.2.617) A manager who walked out on you mid-season is never forgiven: whenever you play a side he manages, the fans
+   let him have it and the players are fired up (an edge of 1 on the home advantage, either way round). */
+const grudgeOf = opp => opp && opp.coach && (G.grudges || []).find(g => g.from === G.club && g.n === opp.coach.name);
+function grudgeWeek(c) {
+  const f = nextFixture(); if (!f || f.w !== G.week) return; const opp = CL(f.h === c.id ? f.a : f.h), g = grudgeOf(opp); if (!g) return;
+  const k = `${G.year}:${G.week}:${opp.id}`; if (g.last === k) return; g.last = k;
+  news(`Grudge match: ${g.n} brings ${opp.name} ${f.h === c.id ? "to town" : "out to face us at home"}. The fans haven't forgiven ${g.him} for walking out mid-season, and the players are fired up.`, true);
+}
+// (1.2.617) The summer after a manager walked out: those still close to him ask to join him, and his club bids.
+function followWeek(c) {
+  if (G.phase !== "summer" || G.week < 1) return;
+  for (const p of c.squad.map(P)) { const F = p && p.follow; if (!F) continue;
+    const x = CL(F.to); if (F.y !== G.year - 1 || !x || x.gone || isMine(x) || !x.coach || x.coach.name !== F.name || p.inj > 0 || p.loan || p.agreed) { if (F.y < G.year - 1 || !x || !x.coach || x.coach.name !== F.name) delete p.follow; continue; }
+    delete p.follow; if (!p.req) { p.req = G.year;
+      addChoice("treq", `${p.name} wants to follow ${F.name} to ${x.name}`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He was close to ${F.name}, who left mid-season, and wants to play for him again.`,
+        ["Accept: put him on the transfer list", `Offer a new deal (${pw(newDealWage(p))})`, "Ask what it would take to keep him"], { pid: p.id, why: ["the manager leaving"] }, 0); }
+    const amt = Math.round(valueOf(p) * rf(.9, 1.2) / 1000) * 1000;
+    if (canSell(p) && canAfford(x, amt) && !G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) addMsg({ type: "bid", keen: true, pid: p.id, club: x.id, amt, rec: headAdvice(p, amt), title: `${clubLabel(x)} bid ${money(amt)} for ${p.name}: ${F.name} wants him` });
+  }
 }
 function concertWeek(c) {
   const S = c.fac.stadium; if (!S.own || !atHome(c) || G.phase === "playoffs") return;
