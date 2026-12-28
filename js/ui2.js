@@ -529,14 +529,17 @@ function pgTactics() {
 function youthMinutes() {
   const c = my(), xi = new Set(pickXI(c).map(o => o.p.id)), mid = p => { const [a, b] = potEstimate(p); return (a + b) / 2; };
   const squad = c.squad.map(P).filter(p => p && !p.acad && !(p.loan && p.loan.to === c.id)), avg = squad.length ? squad.reduce((s, p) => s + mid(p), 0) / squad.length : 0;
-  const ps = c.squad.map(P).filter(p => p && p.age < 20 && (!xi.has(p.id) || p.force || p.minT) && !(p.loan && p.loan.to === c.id) && mid(p) >= avg).sort((a, b) => mid(b) - mid(a) || b.ovr - a.ovr);
+  // (1.2.625) not someone who tops a depth chart already (a first-choice spot in your formation): he's getting his minutes
+  const slots = FORMS[clubForm(c)] || [], keys = slots.map((s, i) => depthKey(slots, i)), top = new Set();
+  for (const r of new Set(keys)) for (const id of depthOrder(c, r).slice(0, keys.filter(k => k === r).length)) top.add(id);
+  const ps = c.squad.map(P).filter(p => p && p.age < 20 && ((!xi.has(p.id) && !top.has(p.id)) || p.force || p.minT) && !(p.loan && p.loan.to === c.id) && mid(p) >= avg).sort((a, b) => mid(b) - mid(a) || b.ovr - a.ovr);
   const forced = c.squad.filter(id => P(id).force).length, rng = ([a, b]) => r20(a) === r20(b) ? `${r20(a)}` : `${r20(a)}–${r20(b)}`;
   const row = p => `<div class="row between" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
       <span class="small"><span class="pos">${p.pos}</span> <button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button>, ${p.age}${p.acad ? ` <span class="chip">Academy</span>` : ""} · rated ${rb(r20(p.ovr))} · potential ${range(potEstimate(p))} · ${seasonBit(p)}</span>
       ${p.acad ? `<span class="small muted">${p.age >= minPlayAge(c) ? "Stays in the academy: a minutes target gets him games" : `Too young to play yet (${minPlayAge(c)} and over)`}</span>` : `<button class="btn sm" data-act="forcey" data-id="${p.id}" ${!p.force && forced >= MAX_FORCED ? "disabled" : ""}>${p.force ? "Let the manager decide" : "Insist he plays"}</button>`}
       ${p.acad && p.age < minPlayAge(c) ? "" : `<div style="flex-basis:100%">${minTargetRow(p, true)}</div>`}
       ${p.age >= minPlayAge(c) ? `<div class="row" style="flex-basis:100%;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-act="cupstart" data-id="${p.id}" data-stay="1">${p.cupStart ? "Let the manager pick the cup side" : "Start him in the cups"}</button>${p.cupStart ? '<span class="small good">starts the cup games</span>' : p.minT && ((p.s && p.s.min) || 0) < p.minT ? '<span class="small muted">Suggested: cup minutes count towards his target, so he needs fewer league starts.</span>' : ""}</div>` : ""}</div>`;
-  return `<section class="card"><div class="card-h"><h2>Youth to give minutes</h2><span class="small muted">under 20 · not in the side · potential at or above your squad's average (${rb(r20(avg))})</span></div>
+  return `<section class="card"><div class="card-h"><h2>Youth to give minutes</h2><span class="small muted">under 20 · not first choice on the depth chart · potential at or above your squad's average (${rb(r20(avg))})</span></div>
     ${ps.length ? ps.map(row).join("") : `<p class="muted small">No one fits right now: no player under 20 outside the side has a potential at or above your squad's average.</p>`}
     <p class="small muted" style="margin-top:8px">Young players develop faster when they play. You can insist on up to ${MAX_FORCED} players starting${forced ? ` (${forced} now)` : ""}, or set a minutes target: the manager brings him off the bench, and starts him when he falls behind and the bench can't get him there. Cup games count. A loan is the other way to get them games.</p></section>`;
 }
