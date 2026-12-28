@@ -22,8 +22,26 @@ function sellMyClub(o) {
   (G.career ||= []).push({ id: c.id, club: c.name, from: ownFrom(c), how: c.ownedFrom != null ? "Bought" : (c.founded || 0) < ownFrom(c) ? "Took over" : "Founded", to: G.year, sold: o.amt, by: o.name, tier: c.tier });
   news(`You sell ${c.name} to ${o.name} for ${money(o.amt)}.`, true);
   toAIClub(c, o);
-  G.club = null; G.saleOffers = null;
+  G.club = null; G.saleOffers = null; G.appr = null; try { apprMore(); } catch (e) { console.error("approaches", e); }
   for (const m of G.inbox) if (!m.done && (m.type === "choice" || m.type === "bid")) { m.done = true; m.answer = "lapsed"; }
+}
+/* (1.2.627) Between clubs, people come to you: owners who want out (money worries, a cash-strapped or bored owner)
+   offer you their club below its asking price, and supporters' groups at clubs in trouble (a bad owner, debts, a
+   relegation fight) ask you to rescue them, having got the owner to sell (even ones who normally won't). Bought that
+   way, the fans welcome you. More come if you wait, three rounds at most. */
+function apprMore() {
+  const A = (G.appr ||= { list: [], n: 0 }); if (A.n >= 3) return; A.n++; const w = G.owner.wealth, had = new Set(A.list.map(a => a.id));
+  const last = (G.career || []).slice(-1)[0], cs = G.clubs.filter(c => c && !c.gone && !c.abroad && c.own && !had.has(c.id) && !(last && last.id === c.id));
+  const pos = c => { try { return posOf(c.lg, c.id); } catch (e) { return 0; } }, size = c => G.leagues[c.lg] ? G.leagues[c.lg].clubs.length : 20;
+  const inc = c => (c.aiFin && c.aiFin.inc) || aiIncome(c);
+  const own = shuffle(cs.filter(c => askPrice(c) && askPrice(c) * .75 <= w * 1.05 && (c.cut || (c.aiFin && c.aiFin.net < 0) || (c.debt || 0) > inc(c) * .3 || ["absentee", "gambler", "stripper", "crypto"].includes(c.own.style)))).slice(0, 2);
+  for (const c of own) { const amt = Math.round(askPrice(c) * rf(.7, .85) / 1e4) * 1e4; if (amt > w) continue;
+    const why = c.cut ? "costs are being cut" : (c.debt || 0) > inc(c) * .3 ? "the club's debts are mounting" : c.aiFin && c.aiFin.net < 0 ? "the club is losing money" : "the owner has lost interest";
+    A.list.push({ id: c.id, k: "own", amt, ask: askPrice(c), t: `${c.own.name} wants out of ${c.name}`, b: `${OWNER_STYLES[c.own.style].l}: ${why}. ${c.own.name} will let you have the club for ${money(amt)}, below the usual asking price of ${money(askPrice(c))}.` }); }
+  const fan = shuffle(cs.filter(c => c.own.style !== "fanowned" && (["stripper", "hostile", "absentee", "gambler"].includes(c.own.style) || (c.debt || 0) > inc(c) * .5 || (pos(c) && pos(c) > size(c) - 4)))).slice(0, 2);
+  for (const c of fan) { const amt = Math.round(aiValue(c) * rf(.75, .95) / 1e4) * 1e4; if (amt > w) continue;
+    const why = c.own.style === "stripper" ? `${c.own.name} is stripping the club of everything it owns` : c.own.style === "hostile" ? `${c.own.name} has never had the club's interests at heart` : (c.debt || 0) > inc(c) * .5 ? "the debts are piling up and administration is a real fear" : c.own.style === "absentee" ? "the owner is never seen and nothing gets done" : pos(c) && pos(c) > size(c) - 4 ? `the club is ${ord(pos(c))} and sinking` : "the owner is gambling the club's future";
+    A.list.push({ id: c.id, k: "fans", amt, t: `${c.name} supporters ask you to save their club`, b: `The ${c.town} supporters' trust says ${why}. They've persuaded ${c.own.name} to sell for ${money(amt)}, and they'd welcome you with open arms.` }); }
 }
 /* The club you leave becomes an ordinary AI club under its new owner. Loans and investors go with it. */
 function toAIClub(c, o) {
@@ -45,11 +63,11 @@ const askPrice = c => SELL_MULT[c.own.style] ? Math.round(aiValue(c) * SELL_MULT
 
 /* The club you buy becomes yours, as it stands: its squad, its manager (and new recruitment and youth staff of its
    standard), its ground, facilities and sponsors. */
-function buyClub(c) {
+function buyClub(c, deal) {
   /* (1.2.586) The old owner fills the squad first, as every club does in the summer: a club bought early in the window
      (or one new to the pyramid, on short deals) could otherwise come with half a team. */
   try { aiSquadCheck(c, false); } catch (e) { console.error("buy squad", e); }
-  const price = askPrice(c); G.owner.wealth -= price;
+  const price = deal ? deal.amt : askPrice(c); G.owner.wealth -= price;
   const rep = c.rep, old = c.own;
   Object.assign(c, {
     cash: Math.round(aiValue(c) * .05), mood: 55, morale: 55, media: (8 - c.tier) * 6, ownedFrom: G.year,
@@ -70,6 +88,8 @@ function buyClub(c) {
   G.board = { own: 100, inv: [], offers: [] }; G.sTrust = { rel: 50, members: 0, seat: false }; G.net = { partner: null, feeders: [] };
   G.loans = []; G.wary = 0; G.broken = []; G.obj = null; G.hype = 0; G.meddle = 0; G.myRes = []; G.redWeeks = 0;
   news(`You buy ${c.name} from ${old.name} for ${money(price)}. A new chapter begins in the ${LEAGUES[c.lg].name}.`, true);
+  if (deal && deal.k === "fans") { c.mood = 78; c.morale = 60; news(`The supporters of ${c.name} are delighted: their campaign to bring you in has worked.`, true); }  // (1.2.627)
+  G.appr = null;
   if (G.phase === "summer") { G.intakeOwed = { id: c.id, y: G.year }; try { owedIntake(c); } catch (e) { console.error("owed intake", e); } }
   if (G.phase === "summer") try { oldRebook(); oldClubFriendlies(); } catch (e) { console.error("old friendlies", e); }  // (1.2.608) the club you just left is an old club now
 }

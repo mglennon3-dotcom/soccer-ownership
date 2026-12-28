@@ -403,13 +403,22 @@ function endScreen() {
 }
 
 /* ---------- between clubs: buy one ---------- */
+// (1.2.627) owners and supporters' groups who've come to you with a club
+function apprCard() {
+  const A = G.appr || { list: [], n: 3 }, L = A.list.filter(a => CL(a.id) && !CL(a.id).gone);
+  return `<section class="card"><div class="card-h"><h2>Approaches</h2><span class="small muted">clubs offered to you</span></div>
+    ${L.length ? L.map(a => { const c = CL(a.id); return `<div class="offer" style="padding:10px 0;border-bottom:1px solid var(--line)"><p><b>${crest(c, 14)} ${esc(a.t)}</b> <span class="chip">${a.k === "fans" ? "Supporters" : "Owner"}</span></p>
+      <p class="small muted" style="margin:4px 0 8px"><button class="lnk" data-act="club" data-id="${c.id}">${esc(c.name)}</button>, ${LEAGUES[c.lg].name}${(() => { try { const p = posOf(c.lg, c.id); return p ? ` (${ord(p)})` : ""; } catch (e) { return ""; } })()}. ${esc(a.b)}</p>
+      <div class="row" style="gap:8px"><button class="btn sm primary" data-act="apprbuy" data-id="${c.id}" ${a.amt > G.owner.wealth ? "disabled" : ""}>Buy for ${money(a.amt)}</button><button class="btn sm" data-act="apprno" data-id="${c.id}">Turn it down</button></div></div>`; }).join("") : `<p class="small muted">${A.n >= 3 ? "No one else is coming forward." : "Nobody has come to you yet."}</p>`}
+    ${A.n < 3 ? `<button class="btn sm" data-act="apprwait" style="margin-top:10px">Wait for more approaches</button>` : ""}</section>`;
+}
 let BUYF = { tier: 0, afford: true };
 function buyScreen() {
   const w = G.owner.wealth, list = G.clubs.filter(c => !c.gone && c.own && (!BUYF.tier || c.tier === BUYF.tier)).map(c => ({ c, p: askPrice(c) })).filter(x => x.p && (!BUYF.afford || x.p <= w)).sort((a, b) => a.c.tier - b.c.tier || b.p - a.p);
   const last = (G.career || []).slice(-1)[0];
   return `<div class="wrap gut page"><div class="hero"><p class="eyebrow">${seasonLabel(G.year)} · between clubs</p><h1>Buy <span>a club</span></h1>
     <p>${last ? `You sold ${esc(last.club)} for ${money(last.sold)}. ` : ""}Your fortune: <b>${money(w)}</b>. You get the club as it stands: squad, manager, ground, facilities and sponsors. Supporter-owned clubs and hostile owners won't sell.</p></div>
-    <section class="card"><div class="row filters" style="margin-bottom:10px"><select data-act="buyf" data-k="tier"><option value="0">All divisions</option>${[1, 2, 3, 4, 5, 6, 7].map(t => `<option value="${t}" ${BUYF.tier === t ? "selected" : ""}>${TIER_NAME[t]}</option>`).join("")}</select>
+    ${apprCard()}<section class="card"><div class="row filters" style="margin-bottom:10px"><select data-act="buyf" data-k="tier"><option value="0">All divisions</option>${[1, 2, 3, 4, 5, 6, 7].map(t => `<option value="${t}" ${BUYF.tier === t ? "selected" : ""}>${TIER_NAME[t]}</option>`).join("")}</select>
       <label class="small"><input type="checkbox" data-act="buyf" data-k="afford" ${BUYF.afford ? "checked" : ""}> Only clubs I can afford</label></div>
     ${sortTable("buy", [
       { k: "name", l: "Club", left: true, v: x => x.c.name, f: x => `${crest(x.c, 14)} <button class="lnk" data-act="club" data-id="${x.c.id}">${esc(x.c.name)}</button>` },

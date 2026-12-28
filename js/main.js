@@ -1322,6 +1322,10 @@ const ACT = {
   friendly: el => { const err = askFriendly(CL(+el.dataset.id), el.dataset.h === "1", SUB.fw); if (err) toast(err); render(); saveGame(); },
   putsale: () => { G.saleOffers = saleOffers(); render(); },
   acceptsale: async el => { const o = G.saleOffers[+el.dataset.i]; if (await ask(`Sell your ${ownPct()}% of ${my().name} to ${o.name} for ${money(o.amt)}? You'll then choose a new club.`)) { sellMyClub(o); render(); saveGame(); } },
+  apprbuy: async el => { const a = (G.appr || { list: [] }).list.find(x => x.id === +el.dataset.id), c = a && CL(a.id); if (!c) return;  // (1.2.627)
+    if (await ask(`Buy ${c.name} for ${money(a.amt)}?`)) { buyClub(c, a); PAGE = "home"; render(); saveGame(); } },
+  apprno: el => { const A = G.appr; if (A) A.list = A.list.filter(x => x.id !== +el.dataset.id); render(); saveGame(); },
+  apprwait: () => { apprMore(); render(); saveGame(); },
   buyclub: async el => { const c = CL(+el.dataset.id); if (await ask(`Buy ${c.name} for ${money(askPrice(c))}?`)) { buyClub(c); PAGE = "home"; render(); saveGame(); } },
   mcty: el => { const k = el.dataset.k, off = new Set(MARKET_F.off || []); off.has(k) ? off.delete(k) : off.add(k); MARKET_F.off = [...off]; render(); },
   mctyall: el => { MARKET_F.off = el.dataset.v === "1" ? [] : MKT_COUNTRIES.slice(); render(); },
