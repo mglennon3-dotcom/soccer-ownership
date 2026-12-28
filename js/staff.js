@@ -338,7 +338,13 @@ function staffRec(s, how, to) {
   return { y: G.year, ph: G.phase, w: G.week, how, name: s.name, role: s.role, g: sexOf(s), age: s.age, r: staffAvg20(s), from, seasons: H.length,
     tr: (c.trophies || []).filter(t => t[0] >= from).map(t => [t[0], t[1]]), ups: H.filter(h => h.up).length, to: to || null, wage: s.wage };
 }
-const staffHofOK = e => e.seasons >= 5 || e.tr.length > 0;
+/* (1.2.624) The staff hall of fame takes a long, successful spell: 15 points, at a point a season, 2 a promotion, and
+   for honours 5 for a top-two-division title, the National Cup, the League Cup or a European trophy, 2 for a title in
+   divisions three and four, 1 for anything lower or the National Trophy. Kept entries are judged by the same bar. */
+const staffHonPts = t => { const n = t[1], L = Object.values(LEAGUES).find(l => l.name === n);
+  return L ? (L.tier <= 2 ? 5 : L.tier <= 4 ? 2 : 1) : /National Trophy/.test(n) ? 1 : 5; };
+const staffHofPts = e => (e.seasons || 0) + (e.ups || 0) * 2 + sum(e.tr || [], staffHonPts);
+const staffHofOK = e => staffHofPts(e) >= 15;
 function staffLeft(s, how, to) {
   if (!s || G.club == null) return; const e = staffRec(s, how, to); (G.slog ||= []).push(e);
   if (staffHofOK(e)) (my().staffHof ||= []).push(e);

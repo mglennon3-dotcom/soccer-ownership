@@ -861,7 +861,7 @@ function exTalkWeek(c) {
     const h = p.hist || [], i = h.map(x => x[1]).lastIndexOf(c.short), left = i >= 0 && h[i + 1] ? h[i + 1][0] : p.retired ? p.retY || G.year : null; if (left == null || left < G.year - 5) continue;
     const vil = (G.villains || []).some(v => v.id === p.id && v.from === c.id), fav = favLevel(p, c.id);
     cands.push({ k: `p:${p.id}`, n: p.name, p, pos: vil ? .25 : fav ? .85 : p.req ? .35 : .55, vil }); }
-  for (const e of (c.staffHof || [])) if (e.y >= G.year - 5) cands.push({ k: `s:${e.name}`, n: e.name, role: e.role, pos: (G.grudges || []).some(g => g.n === e.name && g.from === c.id) ? .25 : .75 });
+  for (const e of (c.staffHof || [])) if (e.y >= G.year - 5 && staffHofOK(e)) cands.push({ k: `s:${e.name}`, n: e.name, role: e.role, pos: (G.grudges || []).some(g => g.n === e.name && g.from === c.id) ? .25 : .75 });
   for (const g of (G.grudges || []).filter(g => g.from === c.id && g.y >= G.year - 5)) if (!cands.some(x => x.k === `s:${g.n}`)) cands.push({ k: `s:${g.n}`, n: g.n, role: "manager", pos: .25, g });
   const x = cands.length ? pick(cands) : null; if (!x) return; const t = (T[x.k] ||= { pos: 0, neg: 0, y: 0 }); if (t.y === G.year) return; t.y = G.year;
   const good = R() < x.pos, q = pick(good ? TALK_POS : TALK_NEG)(x.p ? "player" : ROLES_STAFF[x.role] ? ROLES_STAFF[x.role].l.toLowerCase() : "coach", c.name);
