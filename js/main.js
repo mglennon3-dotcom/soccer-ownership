@@ -934,7 +934,12 @@ function upgradeSave() {
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
   /* (1.2.623) one-off (asked for): Liam Howarth's stress fracture is gone */
-  if (!G.lh623 && G.club != null) { const p = my().squad.map(P).find(q => q && q.name === "Liam Howarth"); if (p) { G.lh623 = true; p.inj = 0; delete p.injT; delete p.injK; p.unfit = 0; } }
+  if (!G.lh623 && G.club != null) { const p = my().squad.map(P).find(q => q && q.name === "Liam Howarth"); if (p) { G.lh623 = true; p.inj = 0; delete p.injT; delete p.injK; p.unfit = 0; p.fit = 100;
+    // and from his record: no major-injury entry, no news or inbox items about it
+    if (p.big) { delete p.big; G.bigInj = (G.bigInj || []).filter(id => id !== p.id); }
+    const hurt = t => typeof t === "string" && t.includes(p.name) && /injur|fracture|out for/i.test(t);
+    G.news = (G.news || []).filter(n => !hurt(n.t)); G.inbox = (G.inbox || []).filter(m => !(m.pid === p.id && /injur/i.test(m.title || "")) && !hurt(m.title));
+    for (const L of Object.values(G.stories || {})) for (let i = L.length - 1; i >= 0; i--) if (hurt(L[i].t)) L.splice(i, 1); } }
   /* (1.2.622) one-off: the players Klein walked out on are angry, not low: their unsettled spell goes, except for the
      few still loyal to him (a few weeks, torn) */
   if (!G.ang622) { G.ang622 = true; for (const p of Object.values(G.players)) if (p && p.unsW && /walked out on the team mid-season/.test(p.unsW)) {
