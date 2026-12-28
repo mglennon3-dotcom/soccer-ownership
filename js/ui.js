@@ -1876,6 +1876,11 @@ function hofCard() {
 const repaint = s => { const t = s.scrollTop; s.scrollTop = t + 1; s.scrollTop = t; s.style.transform = "translateZ(0) scale(1.0001)"; void s.offsetHeight; s.style.transform = ""; };
 let MODAL_KEEP = false;  // (1.2.379) the next modal() redraws the same card: keep its scroll
 function modal(html) { const m = $("#modal"), fresh = m.innerHTML === "", keep = MODAL_KEEP, top = keep && m.firstElementChild ? m.firstElementChild.scrollTop : 0; MODAL_KEEP = false; m.innerHTML = `<div class="scrim" data-act="closebg"><div class="modal" role="dialog">${html}</div></div>`;
+  // (1.2.628) and each time you stop scrolling it: a long card scrolled on an iPhone could be left half drawn, the page
+  // showing through below and taps going nowhere, until something moved
+  { const s = m.firstElementChild; if (s && !s._rp) { s._rp = true; let tm = 0, busy = false;
+    const go = () => { clearTimeout(tm); tm = setTimeout(() => { if (!s.isConnected) return; busy = true; repaint(s); requestAnimationFrame(() => { busy = false; }); }, 120); };
+    s.addEventListener("scroll", () => { if (!busy) go(); }, { passive: true }); s.addEventListener("touchend", go, { passive: true }); } }
   document.documentElement.classList.add("modal-open"); try { autoLink(m); } catch (e) { console.error("autoLink", e); } autoSort(m);
   // (1.2.328) iPhone: a pop-up opened from far down a long page could be painted only in part, over the wrong spot,
   // until the page moved. Start it at its top and nudge the page so it's drawn where it should be.
