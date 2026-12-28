@@ -1808,11 +1808,11 @@ function villainsCard(c) {
     <p class="small muted" style="margin-top:6px">Playing a club with one of them makes the team hungrier: a bigger edge the more of them there are.</p></section>`;
 }
 function staffHofCard(c) {
-  const cur = Object.values(c.staff).filter(Boolean).map(s => ({ ...staffRec(s, "current"), cur: true })).filter(staffHofOK), L = [...cur, ...(c.staffHof || []).filter(staffHofOK).slice().reverse()];
+  const cur = Object.values(c.staff).filter(Boolean).map(s => ({ ...staffRec(s, "current"), cur: true })).filter(staffHofOK), L = [...cur, ...(c.staffHof || []).map(e => ({ cid: c.id, ...e })).filter(staffHofOK).slice().reverse()];
   if (!L.length) return "";
   return `<section class="card"><div class="card-h"><h3>Staff hall of fame</h3><span class="small muted">a long, successful spell</span></div>${L.map(e => { const T = {}; for (const t of e.tr) T[t[1]] = (T[t[1]] || 0) + 1;
     return `<div class="hof ours"><b>${esc(e.name)}</b> <span class="small muted">${ROLES_STAFF[e.role] ? ROLES_STAFF[e.role].l : ""}, ${e.from}–${e.cur ? "now" : e.y}</span>${e.cur ? ' <span class="chip acad">HERE</span>' : ""}
-      <div class="small muted">${e.seasons} season${e.seasons === 1 ? "" : "s"}${e.ups ? ` · ${e.ups} promotion${e.ups > 1 ? "s" : ""}` : ""}${e.tr.length ? ` · ${Object.entries(T).map(([n, k]) => `🏆 ${esc(n)}${k > 1 ? ` ×${k}` : ""}`).join(", ")}` : ""}${e.cur ? "" : ` · ${STAFF_MOVE[e.how] ? STAFF_MOVE[e.how][0].toLowerCase() : "left"}${e.to ? ` (${esc(e.to)})` : ""}`}</div></div>`; }).join("")}</section>`;
+      <div class="small muted">${e.seasons} season${e.seasons === 1 ? "" : "s"}${e.role === "youth" ? (() => { const Y = youthHofInfo(e); return ` · brought through ${Y.n} real prospect${Y.n === 1 ? "" : "s"}${Y.yc ? ` · 🏅 Youth Cup${Y.yc > 1 ? ` ×${Y.yc}` : ""}` : ""}`; })() : ""}${e.role !== "youth" && e.ups ? ` · ${e.ups} promotion${e.ups > 1 ? "s" : ""}` : ""}${e.role !== "youth" && e.tr.length ? ` · ${Object.entries(T).map(([n, k]) => `🏆 ${esc(n)}${k > 1 ? ` ×${k}` : ""}`).join(", ")}` : ""}${e.cur ? "" : ` · ${STAFF_MOVE[e.how] ? STAFF_MOVE[e.how][0].toLowerCase() : "left"}${e.to ? ` (${esc(e.to)})` : ""}`}</div></div>`; }).join("")}</section>`;
 }
 function clubHofCard(c) {
   const listed = new Set((c.legends || []).map(l => l.name));
@@ -2222,7 +2222,7 @@ function findStaff(name) { const c = my();
 function staffModal(name) {
   const f = findStaff(name), s = f && f.s, w = staffWhere(name), log = (G.slog || []).filter(e => e.name === name), last = log[log.length - 1] || {};
   const role = s ? s.role : f && f.coach ? "manager" : last.role, R0 = role && ROLES_STAFF[role], mine = s && f.c && isMine(f.c);
-  const hof = [my(), ...(G.career || []).map(x => x.id != null ? CL(x.id) : null)].filter(Boolean).flatMap(c => (c.staffHof || []).filter(e => e.name === name && staffHofOK(e)).map(e => [c, e]));
+  const hof = [my(), ...(G.career || []).map(x => x.id != null ? CL(x.id) : null)].filter(Boolean).flatMap(c => (c.staffHof || []).filter(e => e.name === name && staffHofOK({ cid: c.id, ...e })).map(e => [c, e]));
   modal(`<div class="modal-h"><div><p class="eyebrow">${R0 ? esc(R0.l) : "Staff"}${s && s.age ? ` · ${s.age}` : last.age ? ` · ${last.age}` : ""}</p><h2>${esc(name)} ${s ? staffStar(s) : ""}</h2><p class="small ${w.k}">${esc(w.t)}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
     <div class="modal-b">
       ${s && R0 && R0.phil && R0.phil[s.phil] ? `<p style="margin:0 0 8px"><span class="chip list">${esc(R0.phil[s.phil].l)}</span> <span class="small">${esc(R0.phil[s.phil].d)}</span></p>` : ""}

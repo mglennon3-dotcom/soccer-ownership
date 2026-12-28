@@ -336,7 +336,7 @@ const STAFF_MOVE = { hired: ["Appointed", "good"], sacked: ["Dismissed", "bad"],
 function staffRec(s, how, to) {
   const c = my(), from = s.since ?? G.year, H = (G.history || []).filter(h => (h.club || c.name) === c.name && h.y >= from);
   return { y: G.year, ph: G.phase, w: G.week, how, name: s.name, role: s.role, g: sexOf(s), age: s.age, r: staffAvg20(s), from, seasons: H.length,
-    tr: (c.trophies || []).filter(t => t[0] >= from).map(t => [t[0], t[1]]), ups: H.filter(h => h.up).length, to: to || null, wage: s.wage };
+    tr: (c.trophies || []).filter(t => t[0] >= from).map(t => [t[0], t[1]]), ups: H.filter(h => h.up).length, cid: c.id, to: to || null, wage: s.wage };
 }
 /* (1.2.624) The staff hall of fame takes a long, successful spell: 15 points, at a point a season, 2 a promotion, and
    for honours 5 for a top-two-division title, the National Cup, the League Cup or a European trophy, 2 for a title in
@@ -344,7 +344,20 @@ function staffRec(s, how, to) {
 const staffHonPts = t => { const n = t[1], L = Object.values(LEAGUES).find(l => l.name === n);
   return L ? (L.tier <= 2 ? 5 : L.tier <= 4 ? 2 : 1) : /National Trophy/.test(n) ? 1 : 5; };
 const staffHofPts = e => (e.seasons || 0) + (e.ups || 0) * 2 + sum(e.tr || [], staffHonPts);
-const staffHofOK = e => staffHofPts(e) >= 15;
+/* (1.2.626) A youth manager is judged on the players he brought through: each academy graduate taken in on his watch
+   scores by the best he became (1 for a 12, 3 for a 15, 5 for a 17 or better) or, if more, his potential (1 for 15, 2 for
+   17, 3 for 19 or 20), plus 3 for each Youth Cup. Heads of
+   medical don't go in the hall of fame at all. */
+function youthHofPts(e) { return youthHofInfo(e).pts; }
+function youthHofInfo(e) {
+  const cid = e.cid ?? G.club, c = CL(cid); if (!c) return { pts: 0, n: 0, yc: 0 }; const to = e.cur ? G.year : e.y, inT = y => y != null && y >= e.from && y <= to;
+  const pk = v => { const r = r20(v || 0); return r >= 17 ? 5 : r >= 15 ? 3 : r >= 12 ? 1 : 0; };
+  let n = 0, k = 0; const seen = new Set(), add = (v, pt) => { const q = r20(pt || 0), x = Math.max(pk(v), q >= 19 ? 3 : q >= 17 ? 2 : q >= 15 ? 1 : 0); n += x; if (x) k++; };  // a top prospect counts before he's made it
+  for (const p of Object.values(G.players)) { if (!p || p.yAcad !== cid) continue; const h = (p.hist || []).find(h => h[1] === c.short); if (!inT(h ? h[0] : null)) continue; seen.add(p.name); add(Math.max(p.peak || 0, p.ovr || 0), p.pot); }
+  for (const o of G.oldBoys || []) if (o.ac === cid && !seen.has(o.name) && inT(o.y - (o.age - 16))) add(o.peak);
+  const yc = (G.ycupW || []).filter(x => x[1] === cid && inT(x[0])).length; return { pts: n + yc * 3, n: k, yc };
+}
+const staffHofOK = e => e.role === "med" ? false : e.role === "youth" ? youthHofPts(e) >= 12 : staffHofPts(e) >= 15;
 function staffLeft(s, how, to) {
   if (!s || G.club == null) return; const e = staffRec(s, how, to); (G.slog ||= []).push(e);
   if (staffHofOK(e)) (my().staffHof ||= []).push(e);
