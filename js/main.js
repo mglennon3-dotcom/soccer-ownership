@@ -933,6 +933,8 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.623) one-off (asked for): Liam Howarth's stress fracture is gone */
+  if (!G.lh623 && G.club != null) { const p = my().squad.map(P).find(q => q && q.name === "Liam Howarth"); if (p) { G.lh623 = true; p.inj = 0; delete p.injT; delete p.injK; p.unfit = 0; } }
   /* (1.2.622) one-off: the players Klein walked out on are angry, not low: their unsettled spell goes, except for the
      few still loyal to him (a few weeks, torn) */
   if (!G.ang622) { G.ang622 = true; for (const p of Object.values(G.players)) if (p && p.unsW && /walked out on the team mid-season/.test(p.unsW)) {
