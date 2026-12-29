@@ -810,6 +810,8 @@ function pedigreeInit() {
 }
 function pedigreeSummer() {
   if (!G.ped2) pedigreeInit(); const pts = pedigreePts();
+  // (1.2.630) a Youth Cup win adds to the academy's name (worth a couple of top graduates), counted once
+  for (const w of G.ycupW || []) if (!w[2] && w[0] >= G.year - 2) { pts[w[1]] = (pts[w[1]] || 0) + 4; w[2] = 1; }
   for (const x of G.clubs) x.ysc = Math.round(((x.ysc || 0) * .8 + (pts[x.id] || 0)) * 10) / 10;  // (1.2.283) fades a little faster
   pedigreeRank();
 }
