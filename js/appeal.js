@@ -7,7 +7,7 @@ const P_FACTORS = [["money", "Wages"], ["time", "Playing time"], ["form", "Fits 
 const S_FACTORS = [["money", "Salary"], ["prest", "Club prestige"], ["fac", "Facilities"], ["budget", "Budgets"], ["squad", "The squad"], ["proj", "Owner's ambition"], ["auto", "Freedom to work"], ["vision", "Shared vision"]];
 const FACTOR_HELP = {
   money: "The wage on offer against what he's after.", time: "Whether he'd start: the players ahead of him at his position.",
-  form: "How many places the manager's formation has for his position, whether the style of play suits his game and his type, and whether his type clicks with the players around him.", prest: "The club's standing against what he's used to.",
+  form: "How many places the manager's formation has for his position, whether the style of play suits his game and his type, and whether his type clicks with the players around him.", prest: "The club's standing against what he's used to (for a youth manager, lifted by a recent Youth Cup win).",
   fac: "The training ground (managers and players), the academy (youth managers) or the scouting budget (recruitment).",
   home: "Whether the club is in his part of the country. Players from abroad mind less if they're open to moving.",
   proj: "Your fortune, and whether the club is on the way up.", budget: "The budget he'd work with against what's normal in the division.",
@@ -190,7 +190,8 @@ function staffFactors(s) {
   const squad = s.role === "manager" ? clamp(.5 + (q - TIER_LVL[T]) / 12 + styleFit(xi, s.phil) * .25, 0, 1) : clamp(.5 + (q - TIER_LVL[T]) / 15, 0, 1);
   // A legend of the club wants to come home: the club's standing and his own fit don't hold him back.
   const home = isLegendOf(s, c.id) ? 1 : s.ex && s.ex.favOf.includes(c.id) ? .5 : 0;
-  return { prest: Math.max(home, clamp(.5 + (TIER_REP[T] + c.rep * .3 - s.rep) / 30, 0, 1)), fac, budget, squad, proj: projectF(), auto: clamp(1 - (1 - meddleF()) * tolF(s), 0, 1), vision: Math.max(home * .9, visionMatch(s)) };
+  const yc = s.role === "youth" ? ycAppeal() : 0;
+  return { prest: Math.max(home, clamp(.5 + (TIER_REP[T] + c.rep * .3 - s.rep) / 30 + yc, 0, 1)), fac, budget, squad: clamp(squad + yc, 0, 1), proj: projectF(), auto: clamp(1 - (1 - meddleF()) * tolF(s), 0, 1), vision: Math.max(home * .9, visionMatch(s)) };
 }
 /* Like players, coaches won't drop far below their standing whatever the money: a reputation belongs to a division,
    and they'll go at most two divisions lower (three once they're 58 and winding down). Your own staff renewing, and
@@ -203,7 +204,10 @@ const dropPremium = s => { const d = empDrop(s); return d >= 2 ? 1 + .5 * (d - 1
 /* How far below his level he'll go: two divisions (three once he's 58), less the higher he stands within his own
    level. The very best in a division won't leave it; the elite of the top flight won't drop at all. */
 const repExcess = s => Math.max(0, s.rep - (TIER_REP[repTier(s.rep)] - 4));
-const dropRoom = s => Math.max(0, (s.age >= 58 ? 3 : 2) - Math.floor(repExcess(s) / 6));
+/* (1.2.629) Youth Cup winners draw youth managers: each win in the last eight seasons lifts the club's prestige and
+   direction in their eyes (a recent one most), and one in the last five lets a youth manager drop a division further. */
+const ycAppeal = () => { if (G.club == null) return 0; return Math.min(.35, sum((G.ycupW || []).filter(x => x[1] === G.club && x[0] > G.year - 8), x => G.year - x[0] <= 2 ? .15 : .1)); };
+const dropRoom = s => Math.max(0, (s.age >= 58 ? 3 : 2) + (s.role === "youth" && (G.ycupW || []).some(x => x[1] === G.club && x[0] > G.year - 5) ? 1 : 0) - Math.floor(repExcess(s) / 6));
 const staffDrop = s => Math.max(0, my().tier - repTier(s.rep));  // divisions below his level
 const staffDropOK = s => { const c = my(); if (empDrop(s) >= 4 && !isLegendOf(s, c.id)) return false; return s === staffOf(s.role) || isLegendOf(s, c.id) || (s.ex && s.ex.favOf.includes(c.id)) || staffDrop(s) <= dropRoom(s); };
 // Dropping below his level costs: a quarter more per division (on top of anything for leaving a job).
