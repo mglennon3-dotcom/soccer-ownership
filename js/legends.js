@@ -201,8 +201,8 @@ function wrecSeason(p) { const cs = p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0
   for (const k of ["g", "a", "app", "cs"]) wrecList(W.sea[k], { ...e }, k); }
 const careerAst = p => sum(Object.values(p.cs || {}), v => v[2] || 0);
 // A career that's over.
-function wrecRetire(p) { const W = wrec(); W.car.cs ||= []; W.car.gpg ||= [];
-  const e = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, y: G.year, club: [...new Set((p.hist || []).map(h => h[1]))].slice(-3).join(", "), g: (p.tot[1] || 0) + ((p.s && p.s.g) || 0), app: (p.tot[0] || 0) + ((p.s && p.s.app) || 0), a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0) };  // this season counts too (it isn't folded in until the summer) e.gpg = e.app >= 100 ? Math.round(e.g / e.app * 100) / 100 : 0;
+function wrecRetire(p) { const W = wrec(); W.car.cs ||= []; W.car.gpg ||= []; const sx = p.sIn === G.year ? 0 : 1;  // (1.2.631) his last season was being counted twice
+  const e = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, y: G.year, club: [...new Set((p.hist || []).map(h => h[1]))].slice(-3).join(", "), g: (p.tot[1] || 0) + ((p.s && p.s.g) || 0) * sx, app: (p.tot[0] || 0) + ((p.s && p.s.app) || 0) * sx, a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0) };  // this season counts too (it isn't folded in until the summer) e.gpg = e.app >= 100 ? Math.round(e.g / e.app * 100) / 100 : 0;
   if (W.car.g.concat(W.car.app, W.car.a).some(x => x.n === e.n && x.y === e.y)) return; for (const k of ["g", "app", "a", "cs", "gpg"]) wrecList(W.car[k], { ...e }, k); }
 // The career boards: the retired, plus everyone still playing (this season included).
 function wrecCareer(k) { const W = wrec(), live = Object.values(G.players).filter(p => p && p.tot).map(p => { const e = { id: p.id, n: p.name, pos: p.pos, nat: p.nat, now: true, club: p.club >= 0 && CL(p.club) ? CL(p.club).short : "", g: (p.tot[1] || 0) + (p.s.g || 0), app: (p.tot[0] || 0) + (p.s.app || 0), a: careerAst(p), cs: (p.cst || 0) + (p.ls && p.ls.y === G.year ? p.ls.cs || 0 : 0) };

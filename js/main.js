@@ -933,6 +933,15 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.631) one-off: the career records counted a retired player's last season twice. Put right from what was kept
+     when he retired: his Hall of Fame entry, or failing that every club's record book. */
+  if (!G.wr631 && G.wrec && G.wrec.car) { G.wr631 = true; const W = G.wrec.car, al = Object.values(G.alum || {}).flat();
+    for (const k of Object.keys(W)) { for (const e of W[k]) { if (e.now || e._fx) continue; e._fx = 1;
+        const h = (G.hof || []).find(x => x.name === e.n && x.y === e.y);
+        if (h) { e.app = Math.min(e.app, h.apps); e.g = Math.min(e.g, h.goals); if (h.ast != null) e.a = Math.min(e.a ?? h.ast, h.ast); }
+        else { const A = al.filter(x => x && x.name === e.n && x.y === e.y), ap = sum(A, x => x.apps || 0); if (ap > 0 && ap < e.app && ap >= e.app - 75) { e.app = ap; e.g = Math.min(e.g, sum(A, x => x.g || 0)); } }
+        e.gpg = e.app >= 100 ? Math.round(e.g / e.app * 100) / 100 : 0; }
+      W[k].sort((a, b) => (b[k] || 0) - (a[k] || 0)); } }
   /* (1.2.623) one-off (asked for): Liam Howarth's stress fracture is gone */
   if (!G.lh623 && G.club != null) { const p = my().squad.map(P).find(q => q && q.name === "Liam Howarth"); if (p) { G.lh623 = true; p.inj = 0; delete p.injT; delete p.injK; p.unfit = 0; p.fit = 100;
     // and from his record: no major-injury entry, no news or inbox items about it
