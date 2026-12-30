@@ -413,13 +413,15 @@ function apprCard() {
       <div class="row" style="gap:8px"><button class="btn sm primary" data-act="apprbuy" data-id="${c.id}" ${a.amt > G.owner.wealth ? "disabled" : ""}>Buy for ${money(a.amt)}</button><button class="btn sm" data-act="apprno" data-id="${c.id}">Turn it down</button></div></div>`; }).join("") : `<p class="small muted">${A.n >= 3 ? "No one else is coming forward." : "Nobody has come to you yet."}</p>`}
     ${A.n < 3 ? `<button class="btn sm" data-act="apprwait" style="margin-top:10px">Wait for more approaches</button>` : ""}</section>`;
 }
-let BUYF = { tier: 0, afford: true };
+let BUYF = { tier: 0, afford: true, acad: 0, train: 0 };
 function buyScreen(inTab) {
-  const w = G.owner.wealth, list = G.clubs.filter(c => !c.gone && c.own && (!BUYF.tier || c.tier === BUYF.tier)).map(c => ({ c, p: askPrice(c) })).filter(x => x.p && (!BUYF.afford || x.p <= w)).sort((a, b) => a.c.tier - b.c.tier || b.p - a.p);
+  const w = G.owner.wealth, acadOf = c => c.acadLvl || 0, trainOf = c => c.train || 0;  // (1.2.635) facilities filters
+  const list = G.clubs.filter(c => !c.gone && c.own && (!BUYF.tier || c.tier === BUYF.tier) && acadOf(c) >= (BUYF.acad || 0) && trainOf(c) >= (BUYF.train || 0)).map(c => ({ c, p: askPrice(c) })).filter(x => x.p && (!BUYF.afford || x.p <= w)).sort((a, b) => a.c.tier - b.c.tier || b.p - a.p);
   const last = (G.career || []).slice(-1)[0];
   return `<div${inTab ? "" : ' class="wrap gut page"'}><div class="hero"><p class="eyebrow">${seasonLabel(G.year)} · between clubs</p><h1>Buy <span>a club</span></h1>
     <p>${last ? `You sold ${esc(last.club)} for ${money(last.sold)}. ` : ""}Your fortune: <b>${money(w)}</b>. You get the club as it stands: squad, manager, ground, facilities and sponsors. Supporter-owned clubs and hostile owners won't sell.</p></div>
     ${apprCard()}<section class="card"><div class="row filters" style="margin-bottom:10px"><select data-act="buyf" data-k="tier"><option value="0">All divisions</option>${[1, 2, 3, 4, 5, 6, 7].map(t => `<option value="${t}" ${BUYF.tier === t ? "selected" : ""}>${TIER_NAME[t]}</option>`).join("")}</select>
+      ${[["acad", "Academy"], ["train", "Training ground"]].map(([k, l]) => `<select data-act="buyf" data-k="${k}" aria-label="${l}"><option value="0">${l}: any</option>${[2, 4, 6, 8, 10].map(n => `<option value="${n}" ${BUYF[k] === n ? "selected" : ""}>${l}: ${n === 10 ? "10" : `${n}+`}</option>`).join("")}</select>`).join("")}
       <label class="small"><input type="checkbox" data-act="buyf" data-k="afford" ${BUYF.afford ? "checked" : ""}> Only clubs I can afford</label></div>
     ${sortTable("buy", [
       { k: "name", l: "Club", left: true, v: x => x.c.name, f: x => `${crest(x.c, 14)} <button class="lnk" data-act="club" data-id="${x.c.id}">${esc(x.c.name)}</button>` },
@@ -429,10 +431,12 @@ function buyScreen(inTab) {
       { k: "cap", l: "Ground", r: true, v: x => x.c.cap, f: x => x.c.cap.toLocaleString("en-GB") },
       { k: "fans", l: "Fans", r: true, v: x => x.c.fans, f: x => x.c.fans.toLocaleString("en-GB") },
       { k: "team", l: "Team", v: x => x.t, f: x => rating(x.t) },
+      { k: "acad", l: "Academy", r: true, v: x => acadOf(x.c), f: x => `${acadOf(x.c)}/10` },
+      { k: "train", l: "Training", r: true, v: x => trainOf(x.c), f: x => `${trainOf(x.c)}/10` },
       { k: "owner", l: "Owner", left: true, v: x => OWNER_STYLES[x.c.own.style].l, f: x => `<span class="small">${OWNER_STYLES[x.c.own.style].l}</span>` },
       { k: "price", l: "Price", r: true, v: x => x.p, f: x => money(x.p) },
       { k: "buy", l: "", f: x => `<button class="btn sm primary" data-act="buyclub" data-id="${x.c.id}" ${x.p > w ? "disabled" : ""}>Buy</button>` },
-    ], list.map(x => Object.assign(x, { pl: (() => { try { return posOf(x.c.lg, x.c.id); } catch (e) { return 0; } })(), t: avg(pickXI(x.c).map(o => o.p.ovr)) })), { limit: 80, empty: "No clubs for sale at this price." })}</section></div>`;
+    ], list.map(x => Object.assign(x, { pl: (() => { try { return posOf(x.c.lg, x.c.id); } catch (e) { return 0; } })(), t: avg(pickXI(x.c).map(o => o.p.ovr)) })), { limit: 80, empty: BUYF.acad || BUYF.train ? "No clubs for sale with these facilities." : "No clubs for sale at this price." })}</section></div>`;
 }
 
 /* ---------- your vision ---------- */
