@@ -1144,6 +1144,10 @@ function faPickup(k) {
   for (const p of G.fa.map(P).filter(p => p && !faFresh(p) && !p.toMe && p.ovr >= 55 && p.age <= 35)) {
     if (R() > clamp(.25 + (p.ovr - 60) * .015, .2, .6) * k * (faDiscount(p) < 1 ? 1.4 : 1)) continue;
     const b = buyerFor(p, 8); if (!b || isMine(b)) continue;
+    /* (1.2.636) not back to a club that released him this season, and a full squad only for a clear upgrade: signing
+       him there releases someone else, who used to be picked up again a few weeks later, round and round */
+    if (p.cutBy && p.cutBy.id === b.id && p.cutBy.y === G.year) continue;
+    { const sen = b.squad.map(P).filter(q => q && !q.acad); if (sen.length >= AI_MAX) { const w = sen.filter(q => !q.loan && !freshBuy(q)).sort((x, y) => valueOf(x) - valueOf(y))[0]; if (!w || valueOf(p) < valueOf(w) * 1.25) continue; } }
     moveTo(p, b); p.wage = Math.round(aiWage(p, b) * faDiscount(p) / 100) * 100; p.yrs = p.age >= 31 ? 1 : aiYears(p, b); if (!b.abroad && hugeAsk(p, b)) p.wage = Math.max(p.wage, Math.round(hugeWage(p, b) / 100) * 100); }
 }
 function faDrain() {

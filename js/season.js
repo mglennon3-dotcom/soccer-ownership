@@ -768,7 +768,7 @@ function starMoves() {
 function buyerFor(p, belowTier, feeF = 1, reach = 0) {
   // Clubs in the divisions above (rivals of his club rarely deal with it); he chooses among those that want him.
   const seller = p.club >= 0 ? CL(p.club) : null;
-  return playerChooses(p, G.clubs.filter(c => !c.gone && !isMine(c) && c.tier < belowTier && !(seller && R() < [0, .7, .9][derbyLevel(seller, c)]) && (c.abroad || starPays(p, c))), feeF, reach);  // (1.2.591) only a club that can pay what it takes
+  return playerChooses(p, G.clubs.filter(c => !c.gone && !isMine(c) && c.tier < belowTier && !(p.cutBy && p.cutBy.id === c.id && p.cutBy.y === G.year) && !(seller && R() < [0, .7, .9][derbyLevel(seller, c)]) && (c.abroad || starPays(p, c))), feeF, reach);  // (1.2.591) only a club that can pay what it takes
 }
 
 /* ---------- youth intakes ---------- */

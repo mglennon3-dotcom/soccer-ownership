@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.635";
+const VERSION = "1.2.636";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -657,7 +657,7 @@ function capSquad(c, keep) {
   const seniors = () => c.squad.map(P).filter(p => p && !p.acad);
   while (seniors().length > AI_MAX) {
     const p = seniors().filter(q => q !== keep && !q.loan && !freshBuy(q)).sort((a, b) => valueOf(a) - valueOf(b))[0]; if (!p) break;
-    leaveClub(p); toFreeAgent(p);
+    leaveClub(p); toFreeAgent(p); p.cutBy = { id: c.id, y: G.year };  // (1.2.636) so the same club doesn't pick him up again this season
   }
 }
 let NEXT_FEE = null;

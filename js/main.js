@@ -933,6 +933,14 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.636) one-off: clubs at their squad limit kept releasing and re-signing the same free agents. Each player's
+     repeat signings by the same club from free agency in the same season are folded into the first, and the repeated
+     club names in his list of clubs go too. */
+  if (!G.rs636) { G.rs636 = true; let n = 0;
+    for (const p of Object.values(G.players)) {
+      if (p.tx && p.tx.length) { const seen = new Set(), L = p.tx.filter(t => { if (t[2] !== -1) return true; const k = t[0] + ":" + t[3]; if (seen.has(k)) return false; seen.add(k); return true; }); n += p.tx.length - L.length; p.tx = L; }
+      if (p.hist && p.hist.length) p.hist = p.hist.filter((h, i, A) => !i || h[0] !== A[i - 1][0] || h[1] !== A[i - 1][1]);
+    } if (n) console.log(`rs636: ${n} repeat signings folded`); }
   /* (1.2.634) one-off: clubs that joined the pyramid from below during the game get a past of their own (see clubBackstory). */
   if (!G.bs634) { G.bs634 = true; const y0 = G.y0 ?? Math.min(G.year, ...G.clubs.filter(Boolean).flatMap(c => (c.trophies || []).map(t => t[0])));
     for (const c of G.clubs) if (c && !c.abroad && !c.back && !isMine(c) && !(G.career || []).some(x => x.id === c.id) && c.founded != null && c.founded >= y0 && c.founded <= G.year) try { clubBackstory(c, c.founded); } catch (e) { console.error("bs634", e); } }

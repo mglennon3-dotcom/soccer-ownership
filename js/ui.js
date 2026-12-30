@@ -776,7 +776,8 @@ function careerHTML(p) {
 /* Transfer history: each move since 0.74 with its fee (earlier moves are listed from his clubs, fees not kept). */
 function transfersHTML(p) {
   const T = (p.tx || []).slice().reverse(), nm = id => id === -1 ? "Free agency" : id === -2 ? "Abroad" : CL(id) ? `${esc(CL(id).name)}${CL(id).abroad ? ` <span class="muted">(${esc(COUNTRY[CL(id).country].name)})</span>` : ""}` : "A former club";
-  const earlier = (p.hist || []).filter(h => !T.some(t => t[0] === h[0])).map(h => `${h[0]} ${esc(h[1])}`);
+  const t0 = T.length ? Math.min(...T.map(t => t[0])) : Infinity;  // (1.2.636) only clubs from before the moves on record
+  const earlier = (p.hist || []).filter(h => h[0] < t0).filter((h, i, A) => !i || h[1] !== A[i - 1][1]).map(h => `${h[0]} ${esc(h[1])}`);
   if (!T.length && (p.hist || []).length < 2) return "";
   return `<details class="prog" open><summary class="small"><b>Transfer history</b></summary>
     ${T.length ? `<div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left">When</th><th style="text-align:left">From</th><th style="text-align:left">To</th><th>Fee</th></tr></thead><tbody>
@@ -1668,7 +1669,7 @@ function contractHistoryHTML(p) {
 function joinedLine(p) {
   if (p.yAcad === G.club && !p.joinR) return `<p class="small">Came through the academy.</p>`;
   const lg = [...(G.tlog || [])].find(m => m.kind === "in" && m.id === p.id), j = p.joinR || (lg && { y: lg.y, from: lg.club, fee: lg.fee, wage: lg.wage, by: lg.by });
-  if (!j) return `<p class="small muted">Joined before the club kept records.</p>`;
+  if (!j) return `<p class="small muted">${my() && my().ownedFrom != null ? "Joined before you took over the club." : "Joined before the club kept records."}</p>`;  // (1.2.636)
   const k = p.keen && p.keen.club === G.club ? p.keen : null;
   return `<p class="small">Joined in <b>${seasonLabel(j.y)}</b>${j.from ? ` from ${esc(j.from)}` : ""}, ${j.fee ? `for ${money(j.fee)}` : "on a free"}${j.wage ? `, on ${pw(j.wage)}` : ""}.${k ? ` <span class="good">${esc(keenLine(k).replace(/ to join: he wanted to play for you/, ": he wanted to play for you"))}</span>` : ""}</p>`;
 }
