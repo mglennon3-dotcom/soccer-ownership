@@ -50,7 +50,7 @@ function upgradeSave() {
     st.tbase = { t: Math.round((st.trust - logged) * 10) / 10, y: (st.tlog && st.tlog.length ? Math.min(...st.tlog.map(x => x.y)) : G.year), old: true, k: `Where things stood when records began (hired ${st.since || "earlier"}; what happened before that wasn't kept)` }; }
   // 0.73.4: a one-off top-up of the free agents, for careers whose summer passed before the out-of-contract players
   // reached the market (they were all snapped up the moment their deals ended): players under 32 around your level.
-  if (!G.fa4 && G.club != null && false) { G.fa4 = true; const t = my().tier, mix = Object.entries(SQUAD_MIX).flatMap(([pos, n]) => Array(n).fill(pos)); let n = 0;
+  if (!G.fa4 && G.club != null && false) { G.fa4 = true; const t = (my() || {}).tier, mix = Object.entries(SQUAD_MIX).flatMap(([pos, n]) => Array(n).fill(pos)); let n = 0;
     for (let i = 0; i < 40; i++) { const ovr = clamp(Math.round(TIER_XI[t] - 12 + R() * 15), 20, 92), age = ri(21, 31);
       const p = makePlayer({ pos: pick(mix), ovr, age, nat: R() < .6 ? "ENG" : pickNat("ENG"), pot: seniorPot(ovr, age) }); toFreeAgent(p); p.faAt = absWeek(); n++; }
     news(`${n} more players are out of contract and looking for clubs, around your level and under 32: see Market → Free agents. Other clubs move in after three weeks.`, true); }
@@ -63,14 +63,14 @@ function upgradeSave() {
   if (G.club != null && typeof linkCheck === "function") linkCheck();  // same-division links (from before 0.75.2) end on loading
   // 0.76.1: a one-off: every parent club you've approached this year can be approached again.
   if (!G.ask2 && G.club != null) { G.ask2 = true; const n = Object.values(net().askedIds || {}).filter(y => y === G.year).length; net().askedIds = {}; if (n) news(`You can approach again the ${n} club${n > 1 ? "s" : ""} you asked to be a partner this year.`); }
-  if (!G.reg1 && G.club != null) { G.reg1 = true; if (/kensington/i.test(my().name) && my().region !== "London") { my().region = "London"; my().half = "S"; } }  // 0.77.8: South Kensington is in London
+  if (!G.reg1 && G.club != null) { G.reg1 = true; if (/kensington/i.test(my().name) && (my() || {}).region !== "London") { (my() || {}).region = "London"; (my() || {}).half = "S"; } }  // 0.77.8: South Kensington is in London
   // 0.79.0: a one-off you asked for: the Rosborg FF midfielder your head of recruitment agreed to bring in next summer
   // joins now, for the fee his club was asking (£20.7M) on the wage he asked you for (£62,400 a week).
   if (!G.fix1 && G.club != null) { const p = Object.values(G.players).find(p => p.club >= 0 && p.club !== G.club && CL(p.club) && /Rosborg/i.test(CL(p.club).name) && (p.toMe || sugg().some(x => x.id === p.id)));
     if (p) { G.fix1 = true; delete p.toMe; G.sugg = sugg().filter(x => x.id !== p.id); signPlayer(p, 20.7e6, 62400 * 52, false, "suggestion"); } }
   if (G.club != null && G.phase === "summer" && G.week === 0 && typeof summerRelay === "function") summerRelay();
   if (G.club != null && G.phase === "summer" && G.week === 0 && typeof completeIncoming === "function") completeIncoming();  // 0.80.2: agreed summer deals go through at the start of pre-season  // 0.80.0: start of pre-season: the pitch is re-laid straight away
-  if (!G.ilk1 && G.club != null) { G.ilk1 = true; const x = G.clubs.find(o => !o.gone && !o.abroad && /^Ilkby\b/.test(o.name)); if (x && my().region === "London") { x.region = "London"; x.half = "S"; (G.kmFix ||= {})[pairKey(my(), x)] = 3; } }  // 0.80.8: one-off: Ilkby move to London, 2 miles away
+  if (!G.ilk1 && G.club != null) { G.ilk1 = true; const x = G.clubs.find(o => !o.gone && !o.abroad && /^Ilkby\b/.test(o.name)); if (x && (my() || {}).region === "London") { x.region = "London"; x.half = "S"; (G.kmFix ||= {})[pairKey(my(), x)] = 3; } }  // 0.80.8: one-off: Ilkby move to London, 2 miles away
   if (!G.lon2 && G.club != null) { G.lon2 = true; if (!G.derby) buildDerbies(); const lon = G.clubs.filter(x => !x.gone && !x.abroad && x.region === "London");  // 0.80.9: one-off: London's local derbies; Ilkby fierce
     for (const a of lon) for (const b of lon) if (a.id < b.id && !G.derby[pairKey(a, b)] && geoDerby(a, b)) G.derby[pairKey(a, b)] = 1;
     const x = G.clubs.find(o => !o.gone && !o.abroad && /^Ilkby\b/.test(o.name)); if (x) G.derby[pairKey(my(), x)] = 2; }
@@ -223,7 +223,7 @@ function upgradeSave() {
       if (!rest.length) { G.inbox = G.inbox.filter(x => x !== m); p.req = 0; news(`${p.name} withdraws his transfer request.`, true); }
       else m.body = m.body.replace(/unhappy about .*\.$/, `unhappy about ${rest.join(" and ")}.`); } }
   // 1.0.59: ...and the reason itself, not just the wording (it decides whether a new deal settles him).
-  if (!G.amb59 && G.club != null) { G.amb59 = true; if (my().tier === 1) for (const m of G.inbox.filter(m => m.key === "treq" && !m.done && m.data && Array.isArray(m.data.why))) m.data.why = m.data.why.filter(w => w !== "ambition"); }
+  if (!G.amb59 && G.club != null) { G.amb59 = true; if ((my() || {}).tier === 1) for (const m of G.inbox.filter(m => m.key === "treq" && !m.done && m.data && Array.isArray(m.data.why))) m.data.why = m.data.why.filter(w => w !== "ambition"); }
   if (!G.treq60) { G.treq60 = true; for (const m of G.inbox) if (m.key === "treq" && !m.done && m.opts && m.opts.length === 3) m.opts.push("Ask what it would take to keep him"); }
   /* 1.0.62, one-off (asked for): Moritz Görtz's transfer request starts again, as a fresh card with today's options
      (any half-answered request or terms card for him is cleared first). */
@@ -1436,7 +1436,7 @@ const ACT = {
     if (await ask(`Borrow ${money(amt)} over ${yrs} years at ${(t.rate * 100).toFixed(1)}%: ${money(t.weekly)} a week, ${money(t.weekly * yrs * 52)} in all?`)) { takeLoan(amt, yrs); render(); saveGame(); } },
   olend: () => { ownerLend(num($("#ol-amt"))); render(); }, orecall: () => { ownerRecall(num($("#ol-amt"))); render(); },
   heat: async () => { const q = heatQuote(my()); if (await ask(`Install undersoil heating for ${money(q.cost)}?`)) { built(startBuild("stadium", { type: "heat", ...q, label: "undersoil heating" })); render(); saveGame(); } },
-  page: el => { PAGE = el.dataset.p; if (el.dataset.sk) SUB[el.dataset.sk] = el.dataset.sv; if (PAGE === "league" && G.phase === "summer") SUB.comp = "pre"; /* pre-season: open on the friendlies */ MAST_COMPACT = false; closeModal(); render(); scrollTo(0, 0); lastY = 0; },
+  page: el => { PAGE = el.dataset.p; if (el.dataset.sk) SUB[el.dataset.sk] = el.dataset.sv; if (PAGE === "league" && G.phase === "summer" && G.club != null) SUB.comp = "pre"; /* pre-season: open on the friendlies */ MAST_COMPACT = false; closeModal(); render(); scrollTo(0, 0); lastY = 0; },
   sub: el => { SUB[el.dataset.k] = el.dataset.v; if (el.dataset.p) { PAGE = el.dataset.p; scrollTo(0, 0); } render(); },
   adv: el => advanceN(+el.dataset.n || 1),
   advmenu: () => modal(`<div class="modal-h"><h2>Continue</h2><button class="btn modal-x" data-act="close">✕</button></div><div class="modal-b"><div class="stack">
@@ -1606,7 +1606,7 @@ const ACT = {
   acadback: el => { const m = G.inbox.find(x => x.id === +el.dataset.id); if (!m) return; acadBackAnswer(m, +el.dataset.k, +el.dataset.v); render(); saveGame(); },  // (1.2.254)
   hire: async el => {
     const s = CANDS.list[+el.dataset.i], wage = num($("#cw" + el.dataset.i)) * 52, yrs = +$("#cy" + el.dataset.i).value;
-    if (!staffDropOK(s)) { toast(empDrop(s) >= 4 ? `${s.name} says no: ${pr(s, "he")} won't leave ${CL(s.emp).name} for a club ${empDrop(s)} divisions lower.` : `${s.name} says no: ${pr(s, "he")} won't drop to the ${TIER_NAME[my().tier]}, whatever the money.`); return; }
+    if (!staffDropOK(s)) { toast(empDrop(s) >= 4 ? `${s.name} says no: ${pr(s, "he")} won't leave ${CL(s.emp).name} for a club ${empDrop(s)} divisions lower.` : `${s.name} says no: ${pr(s, "he")} won't drop to the ${TIER_NAME[(my() || {}).tier]}, whatever the money.`); return; }
     const a = staffAppeal(s, wage);
     if (a.score < a.pr.thr) { toast(`${s.name} says no. ${refusalReason(a, S_FACTORS, s)}`); return; }
     if (s.emp != null) {  // poaching: their club must accept your compensation

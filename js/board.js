@@ -132,7 +132,7 @@ function meetTrust() { const T = G.sTrust; T.met = G.year; trustRel(6, "You meet
 const debtOf = () => sum(G.loans || [], l => l.left);
 function loanTerms(amt, years) {
   const v = valuation(), ratio = (debtOf() + amt) / v;
-  const rate = Math.max(.02, .045 + my().tier * .004 + Math.max(0, ratio - .15) * .12 - loanCut());
+  const rate = Math.max(.02, .045 + (my() || {}).tier * .004 + Math.max(0, ratio - .15) * .12 - loanCut());
   const n = years * 52, r = rate / 52, weekly = amt * r / (1 - Math.pow(1 + r, -n));
   return { amt, years, rate, weekly, max: Math.max(0, Math.round((v * (my().fac.stadium.own ? .45 : .3) - debtOf()) / 1e4) * 1e4) };
 }
@@ -174,7 +174,7 @@ function embargoWeek(c) {
    than ordinary borrowing). The lender will finance up to the share you choose, as long as total debt stays within
    about 60% of what the club will be worth with the new ground. */
 // Secured on the ground: judged against what the club will be worth with it, so a bit cheaper than ordinary borrowing.
-const stadiumRate = (cost, amt) => Math.max(.02, .04 + my().tier * .004 + Math.max(0, (debtOf() + amt) / (valuation() + cost * .7) - .3) * .08 - loanCut());
+const stadiumRate = (cost, amt) => Math.max(.02, .04 + (my() || {}).tier * .004 + Math.max(0, (debtOf() + amt) / (valuation() + cost * .7) - .3) * .08 - loanCut());
 const stadiumFinMax = cost => Math.max(0, Math.round(((valuation() + cost * .7) * .6 - debtOf()) / 1e4) * 1e4);
 function stadiumLoan(cost, label) {
   const f = G.stFin || {}; if (!f.share || cost < 100000) return 0;
@@ -230,8 +230,8 @@ const OBJ = {
     levels: (c, exp) => { const n = G.leagues[c.lg].clubs.length, v = [exp + 2, exp - 1, exp - 4, exp - 8];
       v[0] = Math.min(n - 1, v[0]); for (let i = 1; i < 4; i++) v[i] = Math.min(v[i - 1] - 1, v[i]);
       v[3] = Math.max(1, v[3]); for (let i = 2; i >= 0; i--) v[i] = Math.max(v[i + 1] + 1, v[i]); return v; } },
-  cup: { l: "National Cup", show: () => CUP_DEF.NC.tiers.includes(my().tier), txt: v => CUP_TXT[v], levels: c => cupLevels(c.tier) },
-  cup2: { l: () => my().tier <= 4 ? "League Cup" : "National Trophy", show: () => CUP_DEF[my().tier <= 4 ? "LC" : "TR"].tiers.includes(my().tier), txt: v => CUP_TXT[v], levels: c => cupLevels(c.tier) },
+  cup: { l: "National Cup", show: () => CUP_DEF.NC.tiers.includes((my() || {}).tier), txt: v => CUP_TXT[v], levels: c => cupLevels(c.tier) },
+  cup2: { l: () => (my() || {}).tier <= 4 ? "League Cup" : "National Trophy", show: () => CUP_DEF[(my() || {}).tier <= 4 ? "LC" : "TR"].tiers.includes((my() || {}).tier), txt: v => CUP_TXT[v], levels: c => cupLevels(c.tier) },
   eu: { l: () => euKey() ? CONT[euKey()].name : "Europe", show: () => !!euKey(), txt: v => ({ 1: "Get out of the group", 2: "Reach the quarter-finals", 3: "Reach the semi-finals", 5: "Win it" })[v], levels: () => [1, 2, 3, 5] },
   fin: { l: "Finances: the season's result", txt: v => v > 0 ? `A profit of ${v}% of income` : v === 0 ? "Break even" : `Lose no more than ${-v}% of income`, levels: () => [-20, -10, 0, 10] },
   wages: { l: "Finances: player wages", hi: false, txt: v => `Wages under ${v}% of income`, levels: () => [75, 65, 55, 45] },

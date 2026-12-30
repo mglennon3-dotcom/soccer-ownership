@@ -51,7 +51,7 @@ function cupWeek(w) {
       if (win === G.club) {
         const prize = Math.round(D.prize[Math.min(K.round, D.prize.length - 1)] * (K.alive.length === 2 ? 0 : 1));
         if (prize) earn("prize", prize);
-        const opp = CL(win === t.h ? t.a : t.h), gap = my().tier - opp.tier;
+        const opp = CL(win === t.h ? t.a : t.h), gap = (my() || {}).tier - opp.tier;
         if (gap > 0) { moodHit(my(), 3 * gap); bumpMedia(3 * gap); news(`GIANT-KILLING! ${my().name} knock ${opp.name}, ${gap} division${gap > 1 ? "s" : ""} above, out of the ${D.name}.`, true); }
       }
     }

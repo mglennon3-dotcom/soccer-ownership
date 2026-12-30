@@ -342,7 +342,7 @@ const staysFor = (p, buyer, ch) => ((p.id * 2654435761 + buyer.id * 97 + (window
 const NFS_MIN = 3;  // a bid for a not-for-sale player at or below this multiple of his value is rejected automatically
 /* (1.2.499) The first pre-season of a new game: clubs only bid for players you've transfer-listed. */
 const firstSummer = () => G.phase === "summer" && G.year === (G.y0 ?? 2026);
-function bidsWeek(c) {
+function bidsWeek(c) { if (G.club == null) return;  /* (1.2.632) not between clubs */
   for (const p of c.squad.map(P)) {
     if (p.inj > 0 || (firstSummer() && !p.list) || p.acad || p.loan || p.agreed || !canSell(p) || G.inbox.some(m => m.type === "bid" && !m.done && m.pid === p.id)) continue;  /* (1.2.497) nobody bids for an injured player */
     let buyer = null, amt = 0;
@@ -415,7 +415,7 @@ function listDemand(p, c = my()) {
 }
 // The most a club will go to for him (in talks, or to meet an asking price): more for a player in demand, and more
 // from a bigger club.
-const bidTop = (p, buyer, amt) => Math.min(tbOf(buyer), amt * rf(1.04 + listDemand(p) * .1, 1.25 + listDemand(p) * .25) * (buyer.tier < my().tier || buyer.abroad ? rf(1, 1.25) : 1) * (1 + Math.max(0, seasonForm(p)) * .1));
+const bidTop = (p, buyer, amt) => Math.min(tbOf(buyer), amt * rf(1.04 + listDemand(p) * .1, 1.25 + listDemand(p) * .25) * (buyer.tier < (my() || {}).tier || buyer.abroad ? rf(1, 1.25) : 1) * (1 + Math.max(0, seasonForm(p)) * .1));
 /* (1.2.135) The likely interest at an asking price: the week's bidding for a listed player played out many times
    (the same rules as bidsWeek), counting the weeks a club would go that high. Also the bids he'd usually draw. */
 function askOdds(p, X, trials = 2000) {
@@ -450,7 +450,7 @@ function askMet(p, bids, amt, pre) {
   answerBid(m, true, "ask"); if (SIM_RUN) SIM_HIT.push(`${buyer.name} met ${p.name}'s asking price: he joins them for ${money(fee)}.`); return true;
 }
 // A bigger club that wants one of your players with a release clause can simply pay it: the sale goes through.
-function clauseWeek(c) {
+function clauseWeek(c) { if (G.club == null) return;  /* (1.2.632) not between clubs */
   for (const p of c.squad.map(P)) { if (!p || !p.clause || p.loan || p.inj > 0 || firstSummer() || R() > .08) continue;
     const bs = G.clubs.filter(x => !x.gone && !isMine(x) && (x.rep || 0) >= p.clause.rep && canAfford(x, p.clause.fee) && (x.abroad ? !homeBound(p) : true) && p.ovr >= (x.lvl || 0) - 4 && acceptsMove(p, x));
     if (!bs.length) continue; const b = pick(bs);
@@ -465,7 +465,7 @@ function headAdvice(p, amt) {
   if (p.list && p.askP) return amt >= p.askP ? "accept" : "reject";  // your asking price
   if (p.list) return amt >= v * ((s && s.phil === "value" ? .75 : .6) + listDemand(p) * .45) ? "accept" : "reject";  // in demand: he holds out for more  // he wants him gone, at a fair price
   // (1.2.136) Academy only: the manager answers. He keeps his starters unless it's a huge offer, and lets spare players go at a fair price.
-  if (G.acadOnly) return amt >= v * (starter ? 2 : p.age <= 21 && potEstimate(p)[1] >= TIER_LVL[my().tier] ? 1.6 : 1) ? "accept" : "reject";
+  if (G.acadOnly) return amt >= v * (starter ? 2 : p.age <= 21 && potEstimate(p)[1] >= TIER_LVL[(my() || {}).tier] ? 1.6 : 1) ? "accept" : "reject";
   if (!s) return amt >= v * 1.4 ? "accept" : "reject";
   const r = { value: amt >= v * 1.15, potential: p.age >= 24 ? amt >= v : amt >= v * 1.6, proven: starter ? amt >= v * 1.8 : amt >= v, fit: amt >= v * 1.3 }[s.phil];
   return r ? "accept" : "reject";
@@ -1082,7 +1082,7 @@ function setNotForSale(p, on) {
   for (const m of G.inbox.filter(m => m.type === "bid" && !m.done && m.pid === p.id)) { m.done = true; m.answer = "rejected: not for sale"; }
   news(`You declare ${p.name} not for sale. Clubs are told only a huge offer will do.`);
   // A player who has outgrown the club, or is paid well under his worth, doesn't like being told he can't leave.
-  if (nfsGrudge(p, my())) { p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = "you made him not for sale"; news(`${p.name} isn't happy about being made not for sale: he thinks he deserves ${p.wage < wageAt(p.ovr, my().tier) * .8 ? "more money" : "a bigger club"}.`, true); }
+  if (nfsGrudge(p, my())) { p.unsettled = Math.max(p.unsettled || 0, 4); p.unsW = "you made him not for sale"; news(`${p.name} isn't happy about being made not for sale: he thinks he deserves ${p.wage < wageAt(p.ovr, (my() || {}).tier) * .8 ? "more money" : "a bigger club"}.`, true); }
 }
 function ownerList(p) {
   if (p.list && promisedSale(p)) return news(`You promised ${p.name} you'd sell him this summer: he stays on the transfer list.`);
@@ -1117,7 +1117,7 @@ function offWindowBids(c = my()) {
   }
 }
 // When a window opens, sales agreed while it was shut go through.
-function completeAgreed(c = my()) {
+function completeAgreed(c = my()) { if (G.club == null) return;  /* (1.2.632) not between clubs */
   for (const p of c.squad.map(P)) { if (!p || !p.agreed) continue; const A = p.agreed, buyer = CL(A.club); delete p.agreed;
     if (!buyer || (buyer.gone && !buyer.abroad)) { news(`${p.name}'s move to ${buyer ? buyer.name : "his new club"} falls through: the club no longer exists.`, true); continue; }
     completeSale(p, buyer, A.amt, A.auto, A.sellOn); }

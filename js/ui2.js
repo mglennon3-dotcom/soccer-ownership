@@ -130,15 +130,16 @@ function pgNet() {
 function pgComps() {
   let top = SUB.comp || (G.phase === "summer" ? "pre" : "mine");
   if (top === "league") top = "mine"; else if (top === "abroad") top = "eur"; else if (CUP_DEF[top] || CONT[top]) { SUB.cup = top; top = "cups"; }
-  if (top === "pre" && G.phase !== "summer") top = "mine"; SUB.comp = top;
+  if (top === "pre" && G.phase !== "summer") top = "mine";
+  if (G.club == null && (top === "mine" || top === "pre")) top = "eng"; SUB.comp = top;  // (1.2.632) between clubs
   const seg = (k, v, l, on) => `<button data-act="sub" data-k="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
-  const tabs = `<div class="seg" style="margin-bottom:12px">${G.phase === "summer" ? seg("comp", "pre", "Pre-season", top === "pre") : ""}${seg("comp", "mine", esc(LEAGUES[my().lg].name), top === "mine")}${seg("comp", "eng", "English leagues", top === "eng")}${seg("comp", "eur", "European leagues", top === "eur")}${seg("comp", "cups", "Cups", top === "cups")}</div>`;
+  const tabs = `<div class="seg" style="margin-bottom:12px">${G.phase === "summer" && G.club != null ? seg("comp", "pre", "Pre-season", top === "pre") : ""}${G.club != null ? seg("comp", "mine", esc(LEAGUES[my().lg].name), top === "mine") : ""}${seg("comp", "eng", "English leagues", top === "eng")}${seg("comp", "eur", "European leagues", top === "eur")}${seg("comp", "cups", "Cups", top === "cups")}</div>`;
   const chips = (k, list, on) => `<div class="chips" style="margin-bottom:12px">${list.map(([v, l]) => seg(k, v, l, v === on)).join("")}</div>`;
   if (top === "pre") return tabs + preseasonHTML();
   if (top === "mine") return tabs + pgLeagueInner(my().lg);
-  if (top === "eng") { const k = LEAGUES[SUB.league] ? SUB.league : my().lg; return tabs + chips("league", LG_KEYS.map(x => [x, esc(LEAGUES[x].name)]), k) + pgLeagueInner(k); }
+  if (top === "eng") { const k = LEAGUES[SUB.league] ? SUB.league : G.club != null ? my().lg : (((G.career || []).slice(-1)[0] || {}).id != null && CL(G.career.slice(-1)[0].id) || {}).lg || LG_KEYS[0]; return tabs + chips("league", LG_KEYS.map(x => [x, esc(LEAGUES[x].name)]), k) + pgLeagueInner(k); }
   if (top === "eur") return tabs + abroadHTML(chips);
-  const mineCups = Object.keys(CUP_DEF).filter(k => CUP_DEF[k].tiers.includes(my().tier)), all = [...Object.keys(CUP_DEF), ...Object.keys(CONT)];
+  const mineCups = Object.keys(CUP_DEF).filter(k => CUP_DEF[k].tiers.includes((my() || {}).tier)), all = [...Object.keys(CUP_DEF), ...Object.keys(CONT)];
   const tab = all.includes(SUB.cup) ? SUB.cup : mineCups[0] || all[0];
   const ctabs = tabs + chips("cup", all.map(k => [k, esc((CUP_DEF[k] || CONT[k]).name) + (CUP_DEF[k] && !mineCups.includes(k) ? " ·" : "")]), tab);
   if (CONT[tab]) return ctabs + contHTML(tab);
@@ -413,10 +414,10 @@ function apprCard() {
     ${A.n < 3 ? `<button class="btn sm" data-act="apprwait" style="margin-top:10px">Wait for more approaches</button>` : ""}</section>`;
 }
 let BUYF = { tier: 0, afford: true };
-function buyScreen() {
+function buyScreen(inTab) {
   const w = G.owner.wealth, list = G.clubs.filter(c => !c.gone && c.own && (!BUYF.tier || c.tier === BUYF.tier)).map(c => ({ c, p: askPrice(c) })).filter(x => x.p && (!BUYF.afford || x.p <= w)).sort((a, b) => a.c.tier - b.c.tier || b.p - a.p);
   const last = (G.career || []).slice(-1)[0];
-  return `<div class="wrap gut page"><div class="hero"><p class="eyebrow">${seasonLabel(G.year)} · between clubs</p><h1>Buy <span>a club</span></h1>
+  return `<div${inTab ? "" : ' class="wrap gut page"'}><div class="hero"><p class="eyebrow">${seasonLabel(G.year)} · between clubs</p><h1>Buy <span>a club</span></h1>
     <p>${last ? `You sold ${esc(last.club)} for ${money(last.sold)}. ` : ""}Your fortune: <b>${money(w)}</b>. You get the club as it stands: squad, manager, ground, facilities and sponsors. Supporter-owned clubs and hostile owners won't sell.</p></div>
     ${apprCard()}<section class="card"><div class="row filters" style="margin-bottom:10px"><select data-act="buyf" data-k="tier"><option value="0">All divisions</option>${[1, 2, 3, 4, 5, 6, 7].map(t => `<option value="${t}" ${BUYF.tier === t ? "selected" : ""}>${TIER_NAME[t]}</option>`).join("")}</select>
       <label class="small"><input type="checkbox" data-act="buyf" data-k="afford" ${BUYF.afford ? "checked" : ""}> Only clubs I can afford</label></div>
@@ -870,13 +871,13 @@ function acadChallengeCard() {
 }
 /* ---------- the owner's profile ---------- */
 function ownerRecord() {
-  const H = G.history.slice().reverse(), c = my(), clubs = [...(G.career || []).map(x => x.club), c.name];
-  const trophies = [...c.trophies.filter(t => t[0] >= (ownFrom(c))).map(t => [t[0], t[1], c.name])];
-  for (const h of H) for (const cup of h.cups || []) if (/winners/.test(cup) && !trophies.some(t => t[0] === h.y && cup.startsWith(t[1]))) trophies.push([h.y, cup.replace(": winners", ""), h.club || c.name]);
-  for (const h of H) if (h.pos === 1 && !trophies.some(t => t[0] === h.y && t[1] === LEAGUES[h.lg].name)) trophies.push([h.y, LEAGUES[h.lg].name, h.club || c.name]);
+  const H = G.history.slice().reverse(), c = my(), clubs = [...(G.career || []).map(x => x.club), ...(c ? [c.name] : [])];  // (1.2.632) between clubs: no current club
+  const trophies = c ? [...c.trophies.filter(t => t[0] >= (ownFrom(c))).map(t => [t[0], t[1], c.name])] : [];
+  for (const h of H) for (const cup of h.cups || []) if (/winners/.test(cup) && !trophies.some(t => t[0] === h.y && cup.startsWith(t[1]))) trophies.push([h.y, cup.replace(": winners", ""), h.club || (c || {}).name]);
+  for (const h of H) if (h.pos === 1 && !trophies.some(t => t[0] === h.y && t[1] === LEAGUES[h.lg].name)) trophies.push([h.y, LEAGUES[h.lg].name, h.club || (c || {}).name]);
   /* Milestones: the first time each thing happened, (1.2.571) counted for each club you've owned, grouped by club (latest first) */
-  const msBy = [], mine = c.name;
-  for (const x of [...(G.career || []), { club: mine, from: ownFrom(c), cur: true }]) {
+  const msBy = [], mine = c ? c.name : null;
+  for (const x of [...(G.career || []), ...(c ? [{ club: mine, from: ownFrom(c), cur: true }] : [])]) {
     const ms = [], Hc = H.filter(h => (h.club || mine) === x.club), first = (test, text) => { const h = Hc.find(test); if (h) ms.push([h.y, text(h)]); };
     ms.push([x.from, `${x.cur ? (c.ownedFrom != null ? "Bought" : (c.founded || 0) < ownFrom(c) ? "Took over" : "Founded") : x.how || "Took charge of"} ${x.club}`]);
     first(h => h.up, h => `First promotion, into the ${LEAGUES[ABOVE[h.lg] || h.lg].name}`);
@@ -892,6 +893,7 @@ function ownerRecord() {
     ups: H.filter(h => h.up).length, downs: H.filter(h => h.down).length, best: H.length ? H.slice().sort((a, b) => a.tier - b.tier || a.pos - b.pos)[0] : null };
 }
 function pgOwner() {
+  if (G.club == null) return pgOwnerIdle();  // (1.2.632)
   const c = my(), O = G.owner, R = ownerRecord(), v = valuation(c), stake = Math.round(v * ownPct() / 100), lent = O.lent || 0, worth = O.wealth + stake + lent;
   const since = (G.career && G.career[0] ? G.career[0].from : ownFrom(c)), years = G.year - since + 1;
   const staffT = Object.values(c.staff).filter(Boolean).map(s => s.trust), med = G.meddle || 0;
@@ -924,6 +926,25 @@ function pgOwner() {
       ${R.trophies.length ? `<h3 style="margin:12px 0 6px">Honours</h3>${honoursByClub(R.trophies)}` : ""}</section>
     <section class="card"><div class="card-h"><h3>Milestones</h3></div>${R.msBy.map(g => `${R.msBy.length > 1 ? `<p class="small" style="margin:10px 0 4px"><b>${esc(g.club)}</b></p>` : ""}${g.ms.map(([y, t]) => `<div class="row small" style="padding:3px 0;gap:10px;flex-wrap:nowrap"><span class="num muted" style="min-width:4ch">${y}</span><span>${esc(t)}</span></div>`).join("")}`).join("")}
       ${R.H.length < 2 ? `<p class="small muted" style="margin-top:6px">Promotions, titles, cups, European football and club legends will appear here as they happen.</p>` : ""}</section>
+  </div></div>`;
+}
+
+/* (1.2.632) Between clubs: your profile and record, with no club of your own. */
+function pgOwnerIdle() {
+  const O = G.owner, R = ownerRecord(), since = G.career && G.career[0] ? G.career[0].from : G.year, years = G.year - since + 1;
+  return `<div class="grid2"><div class="stack">
+    <section class="card summary"><div class="card-h"><h2>${esc(O.name)}</h2><span class="small muted">${WEALTH[O.kind] ? WEALTH[O.kind].l : "Owner"} · between clubs</span></div>
+      <label class="small">Your name <input type="text" data-act="oname" value="${esc(O.name)}" maxlength="30"></label>
+      <dl class="ledger" style="margin-top:12px"><dt class="tot">Your fortune</dt><dd class="tot">${money(O.wealth)}</dd><dt>Put in so far</dt><dd>${money(O.invested || 0)}</dd>
+        <dt>Started with</dt><dd>${WEALTH[O.kind] ? money(WEALTH[O.kind].amt) : "—"}</dd><dt>Years as an owner</dt><dd>${years}</dd></dl></section>
+    <section class="card"><div class="card-h"><h3>Clubs you've owned</h3></div>${(G.career || []).slice().reverse().map(x => { const k = x.id != null ? CL(x.id) : null;
+      return `<div class="row between small" style="padding:4px 0;border-bottom:1px solid var(--line)"><span>${k ? clubLink(k) : esc(x.club)} <span class="muted">${x.from}–${x.to}</span></span><span>${x.lost ? "lost in administration" : `sold for ${money(x.sold)}`}</span></div>`; }).join("") || `<p class="muted">None yet.</p>`}</section>
+  </div><div class="stack">
+    <section class="card"><div class="card-h"><h2>Record</h2></div><dl class="ledger">
+      <dt>Seasons</dt><dd>${R.H.length}</dd><dt>Promotions</dt><dd>${R.ups}</dd><dt>Relegations</dt><dd>${R.downs}</dd><dt>Trophies</dt><dd>${R.trophies.length}</dd>
+      <dt>Best finish</dt><dd style="font-family:inherit">${R.best ? `${ord(R.best.pos)}, ${LEAGUES[R.best.lg].name} (${seasonLabel(R.best.y)})` : "—"}</dd></dl>
+      ${R.trophies.length ? `<h3 style="margin:12px 0 6px">Honours</h3>${honoursByClub(R.trophies)}` : ""}</section>
+    <section class="card"><div class="card-h"><h3>Milestones</h3></div>${R.msBy.map(g => `${R.msBy.length > 1 ? `<p class="small" style="margin:10px 0 4px"><b>${esc(g.club)}</b></p>` : ""}${g.ms.map(([y, t]) => `<div class="row small" style="padding:3px 0;gap:10px"><span class="muted num">${y}</span><span>${esc(t)}</span></div>`).join("")}`).join("")}</section>
   </div></div>`;
 }
 

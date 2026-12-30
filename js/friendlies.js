@@ -149,7 +149,7 @@ function unhappiness(p, c) {
     if (!promised && (c.tier === 1 ? !winning && over >= 6 : over >= 10 && !(winning && over < 16))) { s += 1 + Math.max(0, over - 10) / 6; why.push(c.tier === 1 ? "wanting to win trophies and play in Europe" : "ambition"); } }
   // He agreed his wage: no complaint about it until he's played a season on it.
   // (1.2.141) Not while his pay is frozen.
-  if (!(p.payFreeze && G.year < p.payFreeze) && ((p.wage < marketWage(p.ovr, my().tier) * .6 && settledPay(p)) || p.payGrudge)) { s += 1 + (p.payGrudge || 0) * .5; why.push("wages"); }
+  if (!(p.payFreeze && G.year < p.payFreeze) && ((p.wage < marketWage(p.ovr, (my() || {}).tier) * .6 && settledPay(p)) || p.payGrudge)) { s += 1 + (p.payGrudge || 0) * .5; why.push("wages"); }
   if (p.blocked) { s += p.blocked * 1.2; why.push("a blocked move"); }
   if (p.mgrGrief && !(p.mgrGrief.angry && !p.follow) && G.year * 100 + G.week - p.mgrGrief.t < 24 && !(p.cb && p.cb.v >= .4)) { s += 1 + p.mgrGrief.v * 2; why.push(p.mgrGrief.to != null ? "wanting to follow his old manager" : "the manager leaving"); }
   if (p.nfs && nfsGrudge(p, c)) { s += 1; why.push("being made not for sale"); }
@@ -346,7 +346,7 @@ DECIDE.keepTerms = (m, i) => {
   else if (k === "promise") { p.goPromise = G.year + 1; dropBidsStay(p); settle("you've promised he can go if a big club comes in next summer"); }
   else if (k === "start") { p.force = true; settle("he's promised a place in the side"); }
   else if (k === "nfs") { setNotForSale(p, false); settle("he's available again"); }
-  else if (k === "ambition") { p.ambPromise = { y: G.year, tier: my().tier }; dropBidsStay(p); settle("you've promised him the club is going places"); }
+  else if (k === "ambition") { p.ambPromise = { y: G.year, tier: (my() || {}).tier }; dropBidsStay(p); settle("you've promised him the club is going places"); }
   else { p.list = true; p.nfs = false; p.req ||= G.year; news(`${p.name} is transfer-listed at his own request.`); }
 };
 // (1.2.199) A transfer request can't be refused: he goes on the list unless he withdraws it (a new deal that answers him,

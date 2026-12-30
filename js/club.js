@@ -584,7 +584,7 @@ const ledgerCosts = f => f.wages + f.staff + f.fac + f.rent + (f.mdops || 0) + (
 const acadRef = lvl => lvl ? 25000 * Math.pow(1.5, lvl) : 0;
 const scoutRef = tier => [0, 6e6, 1.2e6, 400e3, 180e3, 80e3, 30e3, 10e3][tier];
 const budgetFactor = (b, ref) => ref ? clamp(Math.log2(Math.max(1, b) / ref) * 1.5, -4, 3) : 0;
-const scoutBoost = () => G.club == null ? 0 : budgetFactor(my().budget.scout, scoutRef(my().tier)) * 3 + (staffOf("recruit") ? staffOf("recruit").at.net * .1 : 0);
+const scoutBoost = () => G.club == null ? 0 : budgetFactor(my().budget.scout, scoutRef((my() || {}).tier)) * 3 + (staffOf("recruit") ? staffOf("recruit").at.net * .1 : 0);
 
 /* ---------- executive suites ----------
    Boxes let to local businesses by the season. You set the price; how many are taken depends on the division,
@@ -708,7 +708,7 @@ const ventSpace = (k, cap) => Math.round((VENT_SPACE[k] || (() => 0))(cap) / 50)
 const usedSpace = S => sum([...Object.keys(S.vent || {}), ...Object.keys(S.ventB || {})], k => ventSpace(k, S.cap));
 const ventureOK = (c, k) => c.fac.stadium.own && !(c.fac.stadium.ventB || {})[k] && (!VENTURES[k].need || VENTURES[k].need(c)) && (has(c, k) || ventSpace(k, c.fac.stadium.cap) <= siteRoom(c.fac.stadium));
 // Extras chosen for a ground being designed: priced at 85% (built with the ground), and they need room on the plot.
-const designShell = (d, cap) => ({ fac: { stadium: { cap, amen: 3, suites: 0, own: true, vent: Object.fromEntries((d.vent || []).map(k => [k, {}])) } }, fans: my().fans, tier: my().tier, rep: my().rep, trophies: my().trophies, media: my().media });
+const designShell = (d, cap) => ({ fac: { stadium: { cap, amen: 3, suites: 0, own: true, vent: Object.fromEntries((d.vent || []).map(k => [k, {}])) } }, fans: my().fans, tier: (my() || {}).tier, rep: my().rep, trophies: my().trophies, media: my().media });
 const designVentCost = (d, cap) => { const sh = designShell(d, cap); return sum(d.vent || [], k => VENTURES[k].cost(sh) * .85); };
 const designSpace = (d, cap) => sum(d.vent || [], k => ventSpace(k, cap));
 const designVentOK = (d, cap, k) => !VENTURES[k].need || VENTURES[k].need(designShell(d, cap));
@@ -881,7 +881,7 @@ function exTalkWeek(c) {
 }
 // (1.2.617) The summer after a manager walked out: those still close to him ask to join him, and his club bids.
 function followWeek(c) {
-  if (G.phase !== "summer" || G.week < 1) return;
+  if (!c || G.phase !== "summer" || G.week < 1) return;
   for (const p of c.squad.map(P)) { const F = p && p.follow; if (!F) continue;
     const x = CL(F.to); if (F.y !== G.year - 1 || !x || x.gone || isMine(x) || !x.coach || x.coach.name !== F.name || p.inj > 0 || p.loan || p.agreed) { if (F.y < G.year - 1 || !x || !x.coach || x.coach.name !== F.name) delete p.follow; continue; }
     delete p.follow; if (!p.req) { p.req = G.year;
@@ -1301,7 +1301,7 @@ function autoRegList(c) { return c.squad.map(P).filter(p => !regExempt(p)).sort(
    unticking a player yourself turns it off. */
 const autoRegOn = () => G.autoReg !== false;
 function syncReg(c = my()) { if (c && autoRegOn() && windowOpen()) c.reg = autoRegList(c); }
-function autoRegister(c, quiet) {
+function autoRegister(c, quiet) { if (G.club == null) return;  /* (1.2.632) not between clubs */
   if (autoRegOn()) c.reg = autoRegList(c);
   const L = regList(c), add = c.squad.map(P).filter(p => !regExempt(p) && !L.includes(p.id)).sort((a, b) => b.ovr - a.ovr).slice(0, REG_MAX - L.length);
   for (const p of add) L.push(p.id);
@@ -1367,7 +1367,7 @@ function roadKm(a, b) {
   const rad = Math.PI / 180, dLat = (q[0] - p[0]) * rad, dLon = (q[1] - p[1]) * rad, h = Math.sin(dLat / 2) ** 2 + Math.cos(p[0] * rad) * Math.cos(q[0] * rad) * Math.sin(dLon / 2) ** 2;
   return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)) * 1.25 / 5) * 5;
 }
-function awayHelpWeek() {
+function awayHelpWeek() { if (G.club == null) return;  /* (1.2.632) not between clubs */
   const c = my(), nf = nextFixture(); if (!nf || nf.a !== c.id || nf.w > G.week + 1 || G.awayAsk === G.year * 100 + nf.w) return;
   if (runinOn() || raceOf(c)) return;  /* (1.2.554) the run-in card already asks about away travel */
   // Only for genuinely long trips (about 250 km or more by road, or abroad), now and then, and not more than once in eight weeks.
@@ -1481,7 +1481,7 @@ function dealsSeasonEnd(c = my()) {
 
 /* Every summer the pitch is re-laid with the same surface if it's below 60 (1.2.184; it was 80), paid for and
    ready before the season starts. */
-function summerRelay(c = my()) {
+function summerRelay(c = my()) { if (G.club == null) return;  /* (1.2.632) not between clubs */
   const S = c.fac.stadium; if (!S.own || S.relay || S.pitch >= 60 || S.rebuilding) return;
   relayPitch(S.ptype || "grass", true);
 }

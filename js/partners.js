@@ -27,7 +27,7 @@ const myWage = p => p.loan && p.loan.to === G.club ? p.wage * p.loan.share : p.w
 const lendsTo = (p, c = my()) => { const nt = naturalTier(p); return c.tier - nt <= (p.ovr >= TIER_XI[nt] - 1 ? 0 : 1); };
 const inTheirXI = p => pickXI(CL(p.club)).some(o => o.p === p);
 // Non-league football (the National Division and below) allows loans all season; above that, only in a window.
-const loansOpen = () => windowOpen() || (G.club != null && my().tier >= 5);
+const loansOpen = () => windowOpen() || (G.club != null && (my() || {}).tier >= 5);
 /* (1.2.310) A loan agreed ahead of January: in the autumn, with the window shut, you can agree a loan now and he joins
    when the January window opens (until the end of the season). It counts towards your five loans from the day it's agreed. */
 const preLoanOK = () => G.club != null && G.phase === "season" && G.week < JAN[0] && !loansOpen();
@@ -206,7 +206,7 @@ function partnersWeek() {
   if (Math.abs(fund - c.preN.feed) >= 1) { spend("feeders", (fund - c.preN.feed) * left); c.preN.feed = fund; }
 }
 function endPartner(id) { net().partners = partners().filter(x => x.id !== id); news(`The partnership with ${CL(id).name} ends.`); }
-function partnerWindow() {
+function partnerWindow() { if (G.club == null) return;  /* (1.2.632) not between clubs */
   const c = my(), myXI = avg(pickXI(c).map(o => o.p.ovr));
   for (const pt of partners().slice()) {
     const x = CL(pt.id);
@@ -394,8 +394,8 @@ function proGo(p, x, d, how, ch) {
    Make a player available for loan and clubs at his level come in during a window: a club where he'd play (its
    standard close to his), English or abroad, offering to pay a share of his wages (more for a better player, more from
    a richer club). Offers wait in your inbox; one at a time for each player. */
-function loanListToggle(p) { p.loanList = !p.loanList; news(p.loanList ? `${p.name} is available for loan. Clubs will make offers ${my().tier >= 5 ? "(non-league loans run all season)" : "while a window is open"}.` : `${p.name} is no longer available for loan.`); }
-function loanOffersWeek(c) {
+function loanListToggle(p) { p.loanList = !p.loanList; news(p.loanList ? `${p.name} is available for loan. Clubs will make offers ${(my() || {}).tier >= 5 ? "(non-league loans run all season)" : "while a window is open"}.` : `${p.name} is no longer available for loan.`); }
+function loanOffersWeek(c) { if (G.club == null) return;  /* (1.2.632) not between clubs */
   for (const p of c.squad.map(P)) {
     if (!p.loanList || p.inj > 0 || p.loan || p.acad || G.inbox.some(m => m.key === "loanOffer" && !m.done && m.data.pid === p.id)) continue;
     if (R() > .45) continue;

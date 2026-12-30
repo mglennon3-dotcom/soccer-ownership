@@ -250,6 +250,44 @@ function renderStart(saves) {
 
 /* ---------- masthead ---------- */
 const PAGES = [["home", "Office"], ["owner", "Owner"], ["squad", "Squad"], ["tactics", "Tactics"], ["staff", "Staff"], ["fin", "Finances"], ["comm", "Commercial"], ["fac", "Facilities"], ["board", "Board"], ["net", "Network"], ["league", "Table"], ["market", "Market"], ["moves", "Activity"], ["rivals", "Rivals"], ["hist", "History"]];
+/* (1.2.632) Between clubs: the season goes on, with fewer tabs (nothing of a club of your own). */
+const IDLE_PAGES = [["home", "Office"], ["buy", "Clubs for sale"], ["league", "Table"], ["moves", "Activity"], ["hist", "History"], ["owner", "Owner"]];
+function mastIdle() {
+  const n = ((G.appr || {}).list || []).filter(a => CL(a.id) && !CL(a.id).gone).length;
+  return `<header class="mast${MAST_COMPACT ? " compact" : ""}" style="--club:#3a4250"><div class="wrap gut"><div class="mast-in">
+    <div class="ident row"><div><p class="eyebrow" style="color:var(--board-muted)">${phaseText()}</p><h1 style="font-size:24px">Between clubs</h1></div></div>
+    <div class="mast-r"><dl class="kpis">
+      <div><dt>Your fortune</dt><dd>${money(G.owner.wealth)}</dd></div>
+      <div><dt>Clubs owned</dt><dd>${(G.career || []).length}</dd></div>
+      <div><dt>Approaches</dt><dd>${n}</dd></div></dl>
+      <div class="playbtn"><button data-act="adv" data-n="1">Continue</button><button data-act="advmenu" aria-label="More">▾</button></div></div></div>
+    <nav class="tabs">${IDLE_PAGES.map(([k, l]) => `<button data-act="page" data-p="${k}" ${PAGE === k ? 'aria-current="page"' : ""}>${l}${k === "buy" && n ? `<span class="dot">${n}</span>` : ""}</button>`).join("")}</nav>
+  </div></header>`;
+}
+function pgIdleHome() {
+  const last = (G.career || []).slice(-1)[0], c = last && CL(last.id);
+  return `<div class="grid2"><div class="stack">
+    <section class="card"><div class="card-h"><h2>Between clubs</h2></div>
+      <p class="lead">${last ? `You sold ${c ? clubLink(c) : esc(last.club)} to ${esc(last.by || "new owners")} for ${money(last.sold)}.` : "You don't own a club at the moment."}</p>
+      <p class="small muted">The season carries on without you: follow the tables, the transfers and the news, and buy a club whenever you're ready. Owners who want out and supporters' groups looking for a rescuer come to you now and then; their offers last about two months.</p>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="page" data-p="buy">See the clubs for sale</button></div></section>
+    ${apprCard()}
+  </div><div class="stack">
+    ${inboxCard()}
+    <section class="card"><div class="card-h"><h2>News</h2></div><ul class="news">${G.news.slice(0, 25).map(n => `<li class="${n.hi ? "hi" : ""}">${escR(n.t)}<small>${n.y} · ${n.w}</small></li>`).join("")}</ul></section>
+  </div></div>`;
+}
+function renderIdle() {
+  if (!IDLE_PAGES.some(([k]) => k === PAGE)) PAGE = "home";
+  const f = { home: pgIdleHome, buy: () => buyScreen(true), league: pgComps, moves: pgMoves, hist: pgHist, owner: pgOwner }[PAGE];
+  let body; try { body = f(); } catch (e) { console.error("idle page", PAGE, e); body = `<section class="card"><p class="muted">This page isn't available between clubs.</p></section>`; }
+  const y = scrollY, nav = document.querySelector("nav.tabs"); if (nav && nav.offsetParent) NAV_X = nav.scrollLeft;
+  $("#app").innerHTML = mastIdle() + `<main class="wrap gut page">${body}</main>`;
+  const nav2 = document.querySelector("nav.tabs"); if (nav2) nav2.scrollLeft = NAV_X;
+  try { autoLink($("#app")); } catch (e) { console.error("autoLink", e); } autoSort(); freezeCols();
+  if (typeof floatHead === "function") floatHead(true);
+  const max = Math.max(0, document.documentElement.scrollHeight - innerHeight); scrollTo(0, Math.min(y, max));
+}
 function phaseText() {
   if (G.phase === "summer") return `${seasonLabel(G.year)} pre-season · week ${G.week + 1} of ${SUMMER_WEEKS} · transfer window open${SUMMER_WEEKS - G.week <= 2 ? ` (closes ${SUMMER_WEEKS - G.week === 1 ? "this week" : "next week"})` : ""}`;
   if (G.phase === "playoffs") return `${seasonLabel(G.year)} · play-offs`;
@@ -270,7 +308,7 @@ function mast() {
 }
 function render() {
   if (!G) return;
-  if (G.club == null) { $("#app").innerHTML = buyScreen(); autoSort(); return; }
+  if (G.club == null) return renderIdle();
   const body = { home: pgHome, squad: pgSquadPage, stats: pgSquadPage, staff: pgStaff, fin: pgFin, comm: pgComm, fac: pgFac, league: pgComps, market: pgMarket, hist: pgHist, board: pgBoard, net: pgNet, rivals: pgRivals, tactics: pgTactics, owner: pgOwner, hire: pgHire, moves: pgMoves }[PAGE]();
   if (G.ended) { $("#app").innerHTML = endScreen(); return; }
   // The section tabs keep their sideways scroll across redraws, so tapping a tab doesn't snap the bar back to the start.
@@ -799,6 +837,7 @@ function playerModal(id) {
   let acts = "", tacts = "", pacts = "";
   if (p.loan && p.loan.ai && !mine) acts = `<div class="sugg"><b class="small">On loan at ${esc(c.name)} from ${esc(CL(p.loan.from).name)} until the end of the season</b></div>`;
   else if (lentOut) acts = `<div class="sugg"><b class="small">On loan at ${esc(c.name)} until the end of the season</b><p class="small muted">${p.s.app} games there this season. You pay ${Math.round((1 - p.loan.share) * 100)}% of his wages (${pw(p.wage * (1 - p.loan.share))}).</p><div class="row" style="margin-top:6px"><button class="btn sm" data-act="recall" data-id="${p.id}">Recall him${recallFee(p) ? ` (${money(recallFee(p))})` : ""}</button></div></div>`;
+  else if (G.club == null) acts = "";  // (1.2.632) between clubs: nothing to buy or loan
   else if (mine) {
     // (1.2.314) Starting picks and his minutes target: on their own Playing time tab.
     pacts = `${!p.acad && !(p.loan && p.loan.from === G.club) ? `<div class="row" style="margin-bottom:6px"><button class="btn" data-act="force" data-id="${p.id}">${p.force ? "Let the manager decide" : "Insist he starts"}</button><span class="small muted">${p.force ? "Your pick: he starts whenever he's fit and registered." : staffOf("manager") ? `${esc(staffOf("manager").name)} and a hands-on owner: ${word(tolWord(staffOf("manager")))}.` : ""}</span></div><div class="row" style="margin-bottom:6px"><button class="btn" data-act="cupstart" data-id="${p.id}">${p.cupStart ? "Cup games: let the manager decide" : "Start him in cup games"}</button><span class="small muted">${p.cupStart ? "Your pick: he starts every domestic cup game when fit and registered." : "Domestic cup games only."}</span></div><div class="row" style="margin-bottom:6px"><button class="btn" data-act="eurostart" data-id="${p.id}">${p.euroStart ? "European games: let the manager decide" : "Start him in European games"}</button><span class="small muted">${p.euroStart ? "Your pick: he starts every European game when fit and registered." : "European games only."}</span></div>` : ""}${minTargetRow(p)}`;
@@ -841,14 +880,14 @@ function playerModal(id) {
   const same = PCARD.id === p.id && !!$("#modal").innerHTML; if (PCARD.id !== p.id) PCARD = { id: p.id, tab: "ratings" };
   const deal = mine || lentOut ? "contract" : "offer", tab = PCARD.tab === "contract" || PCARD.tab === "offer" ? deal : PCARD.tab === "playing" && !pacts ? "ratings" : PCARD.tab;
   // (1.2.196) Transfers: how he joined, every move and his clubs (off the Contract and Stats tabs).
-  const PT = [["ratings", "Ratings"], [deal, deal === "contract" ? "Contract" : "Offer"], ["transfers", "Transfers"], ["stats", "Stats"], ["honours", "Honours"]];
+  const PT = [["ratings", "Ratings"], ...(G.club == null ? [] : [[deal, deal === "contract" ? "Contract" : "Offer"]]), ["transfers", "Transfers"], ["stats", "Stats"], ["honours", "Honours"]];  // (1.2.632) between clubs: no offer to make
   if (pacts) PT.splice(2, 0, ["playing", "Playing time"]);
   const PT_BAR = `<div class="chips ptabs" style="margin:12px 0">${PT.map(([k, l]) => `<button data-act="ptab" data-id="${p.id}" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
   const RATINGS = `${compStatsHTML(p, "season")}${attrs}${mine ? depthSpotsHTML(p) : ""}${mine ? formTalkBox(p) : ""}
     ${(a => a ? `<p><b>${esc(a[0])}.</b> <span class="muted">${esc(a[2])}</span>${knownPlayer(p) ? "" : ` <span class="small muted">(scouting report)</span>`}</p>` : knownPlayer(p) ? "" : `<p class="small muted">Type of player: not known (your scouting isn't good enough to say).</p>`)(archRead(p))}
     ${knownPlayer(p) ? "" : `<p class="small muted">Scouting level ${Math.round(scoutLvl(p))}/20: ${scoutLvl(p) >= 16 ? "a detailed, reliable report" : scoutLvl(p) >= 10 ? "a decent report, with gaps" : scoutLvl(p) >= 5 ? "a thin report: treat it with care" : "barely a report at all"}.</p>`}
-    ${(() => { const pr = prefsOf(p, P_FACTORS), wm = wageMult(p, my()), h = homeOf(p), fit = systemFit(p);
-      return `<p class="small"><b>What drives him:</b> ${[...personaOf(p), loyalWord(p)].filter(Boolean).map(esc).join(" · ")}${h ? ` · from ${p.near ? `near ${esc(p.near.replace(/ \(.*\)$/, ""))}, ` : ""}${esc(h)}${h === my().region ? ' <span class="good">(your area)</span>' : ""}` : ""}.${abroadWord(p) ? ` ${esc(abroadWord(p))}` : ""}
+    ${(() => { const pr = prefsOf(p, P_FACTORS), wm = G.club == null ? 1 : wageMult(p, my()), h = homeOf(p), fit = G.club == null ? {} : systemFit(p);
+      return `<p class="small"><b>What drives him:</b> ${[...personaOf(p), loyalWord(p)].filter(Boolean).map(esc).join(" · ")}${h ? ` · from ${p.near ? `near ${esc(p.near.replace(/ \(.*\)$/, ""))}, ` : ""}${esc(h)}${h === (my() || {}).region ? ' <span class="good">(your area)</span>' : ""}` : ""}.${abroadWord(p) ? ` ${esc(abroadWord(p))}` : ""}
         ${wm > 1.05 ? ` <span class="warn">He wants about ${Math.round((wm - 1) * 100)}% over the going rate${mine && (pr.top.includes("money") || wm > 1.1) ? ", and won't take a relegation pay cut quietly" : ""}.</span>` : wm < .95 ? ` <span class="good">He'd take about ${Math.round((1 - wm) * 100)}% less to play near home.</span>` : ""}
         ${mine && !p.acad ? (fit.slots === 0 ? ` <span class="bad">The manager's ${esc(mgr().form || "")} has no place for a ${POS_NAME[p.pos].toLowerCase()}.</span>` : fit.style < -.4 ? ` <span class="warn">The ${esc(STYLES[mgr().phil].l.toLowerCase())} style doesn't suit his game.</span>` : fit.style > .4 ? ` <span class="good">The ${esc(STYLES[mgr().phil].l.toLowerCase())} style suits him.</span>` : "")
           + (fit.mates >= .4 ? ` <span class="good">He clicks with the players around him.</span>` : fit.mates <= -.4 ? ` <span class="warn">He doesn't click with the players around him.</span>` : "") : ""}</p>`; })()}
@@ -856,7 +895,7 @@ function playerModal(id) {
     ${p.sum && p.sum.y === G.year ? `<p class="small"><b>This summer:</b> ${esc(p.sum.t)}${sumMovesHTML(p.sum)}</p>` : ""}
     ${(h => h.length ? `<details class="small"><summary><b>Earlier summers</b> (${h.length})</summary>${h.map(S => `<p class="small" style="margin:6px 0"><b>Summer ${S.y}:</b> ${esc(S.t)}${sumMovesHTML(S)}</p>`).join("")}</details>` : "")([...(p.sums || []), p.sum].filter(S => S && S.y < G.year).sort((a, b) => b.y - a.y))}
     ${p.club >= 0 && p.age <= 27 && p.pot > p.ovr && challengeF(p) < 1 ? `<p class="small warn">Playing below his level (${CL(p.club).abroad ? `${esc(COUNTRY[CL(p.club).country].name)}'s league` : `the ${esc(LEAGUES[CL(p.club).lg].name)}`}, where the average starter is about ${Math.round(divLevel20(CL(p.club)))}): he's growing about ${Math.round((1 - challengeF(p)) * 100)}% slower than he would somewhere that tests him.</p>` : ""}
-    ${p.clause && p.club >= 0 && !mine ? `<p class="small">Release clause: ${money(p.clause.fee)}, open to a bigger club (${my().rep >= p.clause.rep ? "you qualify: that's his price to you" : "you're not big enough to trigger it yet"}).</p>` : ""}
+    ${p.clause && p.club >= 0 && !mine ? `<p class="small">Release clause: ${money(p.clause.fee)}, open to a bigger club${G.club == null ? "" : ` (${my().rep >= p.clause.rep ? "you qualify: that's his price to you" : "you're not big enough to trigger it yet"})`}.</p>` : ""}
     ${formWord(seasonForm(p)) ? `<p class="small good">Coming off ${formWord(seasonForm(p))}: clubs are taking notice.</p>` : ""}
     ${mine ? (p.rt ? rtBox(p) : p.loan && p.loan.to === G.club ? `<p class="small muted">He's on loan, so he can't retrain here. If you sign him permanently he gets a retrain with you, whatever his old club did.</p>` : retrainBox(p) + restyleBox(p)) : ""}`;
   const HONOURS = (honoursHTML(p) || `<p class="small muted">No honours yet.</p>`) + `
@@ -867,7 +906,7 @@ function playerModal(id) {
       : `<p class="small muted">${esc(c.name)} receive ${money(yAppFee(p))} in youth compensation, and he decides. A better academy and a bigger club pull him; being settled where he is, especially as a local lad, holds him. One approach a season.</p>
       <p class="small">${ch >= .6 ? 'He\'s <span class="good">likely to come</span>' : ch >= .35 ? "He could go either way" : ch >= .15 ? 'He\'s <span class="warn">unlikely to come</span>' : 'He\'s <span class="bad">very unlikely to come</span>'}.</p>
       <div class="row" style="margin-top:6px"><button class="btn sm" data-act="yapproach" data-id="${p.id}">Approach (${money(yAppFee(p))})</button></div>` : `<p class="small muted">You need an academy of your own first.</p>`}</div>`; }
-  const STATS = `${compStatsHTML(p, "career")}${matchStatsHTML(p, "career")}${careerHTML(p)}${progressionHTML(p, mine, mine || (c && c.lg === my().lg))}`;
+  const STATS = `${compStatsHTML(p, "career")}${matchStatsHTML(p, "career")}${careerHTML(p)}${progressionHTML(p, mine, mine || (c && c.lg === (my() || {}).lg))}`;
   const TRANSFERS = `${mine ? `${tacts}<div style="margin:8px 0">${joinedLine(p)}</div>` : ""}${transfersHTML(p) || `<p class="small muted">No transfers on record.</p>`}
     ${p.hist.length ? `<p class="small muted" style="margin-top:6px">Clubs: ${p.hist.map(h => `${h[0]} ${esc(h[1])}`).join(" · ")}</p>` : ""}`;
   const PT_BODY = { ratings: RATINGS, contract: `${mine && !p.acad && !(p.loan && p.loan.to === G.club) && p.yrs <= 1 ? letGoBox(p) : ""}${mine && !p.acad && !(p.loan && p.loan.to === G.club) && !p.noRenew ? renewBox(p) : ""}${acts}${mine || (p.payLog || []).length ? contractHistoryHTML(p) : ""}`, offer: acts, playing: pacts, transfers: TRANSFERS, stats: STATS, honours: HONOURS }[tab] || RATINGS;
@@ -964,7 +1003,7 @@ function staffLevels() {
   return STAFF_LV;
 }
 function staffLevelsCard(role) {
-  const t = my().tier, rows = staffLevels(), roles = staffRoles();
+  const t = (my() || {}).tier, rows = staffLevels(), roles = staffRoles();
   return `<details style="margin-bottom:10px"><summary class="small">Typical staff ratings by division</summary>
     <div class="tbl-wrap" style="margin-top:6px"><table class="sq"><thead><tr><th style="text-align:left">Division</th>${roles.map(r => `<th>${ROLES_STAFF[r].l}</th>`).join("")}<th>Going rate (${ROLES_STAFF[role].l.toLowerCase()})</th></tr></thead><tbody>
     ${rows.map(x => `<tr${x.t === t ? ' style="font-weight:700"' : ""}><td style="text-align:left">${TIER_NAME[x.t]}${x.t === t ? " (you)" : ""}</td>${roles.map(r => `<td class="num">${x[r][0]} <span class="muted small">best ${x[r][1]}</span></td>`).join("")}<td class="num">${pw(staffWage(role, TIER_REP[x.t]))}</td></tr>`).join("")}</tbody></table></div>
@@ -1023,7 +1062,7 @@ function candModal(role, n) {
   const s = candidates(role)[n]; if (!s) return;
   const R0 = ROLES_STAFF[role], ph = R0.phil[s.phil], ask = staffAsk(s), no = ask == null;
   CANDS = { role, list: [s] };
-  modal(`<div class="modal-h"><div><p class="eyebrow">${R0.l} · ${s.age} · reputation ${s.rep}${partTime(s.rep) ? " · part-time" : ""}</p><h2>${esc(s.name)} ${staffStar(s)} ${staffBadge(s)}</h2><p class="small">${no ? `<span class="muted">${staffDropOK(s) ? "Not interested at any price" : `Won't drop to the ${TIER_NAME[my().tier]}`}</span>` : "Wants about " + pw(ask)}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
+  modal(`<div class="modal-h"><div><p class="eyebrow">${R0.l} · ${s.age} · reputation ${s.rep}${partTime(s.rep) ? " · part-time" : ""}</p><h2>${esc(s.name)} ${staffStar(s)} ${staffBadge(s)}</h2><p class="small">${no ? `<span class="muted">${staffDropOK(s) ? "Not interested at any price" : `Won't drop to the ${TIER_NAME[(my() || {}).tier]}`}</span>` : "Wants about " + pw(ask)}</p></div><button class="btn modal-x" data-act="close">✕</button></div>
     <div class="modal-b">${role === "manager" ? `<div class="chips" style="margin-bottom:12px"><button data-act="ctab" data-v="offer" aria-pressed="true">Job offer</button><button data-act="ctab" data-v="xi" aria-pressed="false">Probable XI</button></div><div id="ctab-xi" hidden>${mgrXIHTML(s, true)}</div>` : ""}<div id="ctab-offer"><p class="small"><span class="chip list">${esc(ph.l)}</span> ${esc(R0.focus[s.focus])}${s.form ? ` · ${formHTML(s.form, s.phil)}` : ""} · ${word(matchWord(visionMatch(s)))}</p>
       <p class="small muted">${esc(ph.d || "")}</p>
       ${exLine(s)}
@@ -1392,7 +1431,7 @@ function pgLeagueInner(k = my().lg) {
   return `<div class="grid2"><div class="stack"><section class="card"><div class="card-h"><h2>${LEAGUES[k].name}</h2></div>
     ${tableHTML(k, table(k))}<p class="small muted" style="margin-top:8px">${LEAGUES[k].auto ? `Top ${LEAGUES[k].auto} promoted` : "Champions"}${LEAGUES[k].po ? `, ${ord(LEAGUES[k].po[0])}–${ord(LEAGUES[k].po[1])} play-offs` : ""}, bottom ${LEAGUES[k].down} ${LEAGUES[k].tier === 7 ? "drop out of the pyramid" : "relegated"}.</p></section>
     ${poHTML(po, !G.po && G.poLast && G.poLast[k] === po)}${divisionMapHTML(k)}
-    ${k === my().lg ? `<section class="card"><div class="card-h"><h3>Your results</h3></div>${(G.myRes || []).length ? resultsList((G.myRes || []).slice().reverse()) : "<p class='muted'>None yet.</p>"}</section>` : ""}</div>
+    ${k === (my() || {}).lg ? `<section class="card"><div class="card-h"><h3>Your results</h3></div>${(G.myRes || []).length ? resultsList((G.myRes || []).slice().reverse()) : "<p class='muted'>None yet.</p>"}</section>` : ""}</div>
     <div class="stack">${storiesHTML()}${leadersHTML(k)}${awardsHTML(k)}<section class="card"><div class="card-h"><h3>Top scorers</h3></div>${scorers.length ? scorers.map(p => `<div class="row between small"><button class="lnk" data-act="player" data-id="${p.id}">${esc(p.name)}</button><span class="muted">${esc(CL(p.club).short)}</span><b class="num">${lg(p)}</b></div>`).join("") : "<p class='muted'>None yet.</p>"}</section></div></div>`;
 }
 const FAN_COL = { hard: "var(--loss)", loyal: "var(--win)", fair: "var(--accent)", comm: "#5b8def" };
@@ -1439,7 +1478,7 @@ function interestOf(p) {
   if (p.acad && p.club >= 0 && !isMine(CL(p.club))) { if (!yAppOK(p)) return { w: p.yAsk === G.year ? "Turned you down" : p.age > 18 ? "Too old" : "No academy to offer", k: "no", cls: "bad", ask: null };
     const ch = yAppChance(p); return ch >= .6 ? { w: "Likely to come", k: "keen", cls: "good", ask: null } : ch >= .35 ? { w: "Could go either way", k: "open", cls: "", ask: null } : ch >= .15 ? { w: "Unlikely to come", k: "sign", cls: "warn", ask: null } : { w: "Very unlikely to come", k: "no", cls: "bad", ask: null }; }
   const ask = playerAsk(p); if (ask == null || !willJoin(p, my())) return { w: "Not interested", k: "no", cls: "bad", ask: null };
-  const sc = playerAppeal(p, demandWage(p, my())), m = sc.score - sc.pr.thr, down = my().tier > naturalTier(p);  // stepping down: never "keen"
+  const sc = playerAppeal(p, demandWage(p, my())), m = sc.score - sc.pr.thr, down = (my() || {}).tier > naturalTier(p);  // stepping down: never "keen"
   if (hugeAsk(p)) { const a = affinity(p, my()); return { w: "Huge wage only", why: a ? { "grew up supporting the club": "boyhood fan", "came through the club's academy": "our graduate", "was a favourite here": "old favourite" }[a] || "" : "", k: "sign", cls: "warn", ask }; }  // (1.2.603) short, so the column stays narrow
   return m >= .08 && !down ? { w: "Keen", k: "keen", cls: "good", ask } : m >= 0 ? { w: "Open", k: "open", cls: "", ask } : { w: "For more money", k: "sign", cls: "warn", ask };
 }
@@ -1696,8 +1735,9 @@ function buyModal(id) {
 
 /* ---------- History ---------- */
 function pgHist() {
-  const c = my(), tab = SUB.hist || "seasons";
-  const TABS = [["seasons", "Seasons"], ["honours", "Honours"], ["stories", "Storylines"], ["clubhof", "Club hall of fame"], ["hof", "Hall of fame"], ["records", "All-time records"], ["grads", "Our graduates"], ["save", "Save"]];
+  const c = my(), tab0 = SUB.hist || "seasons";
+  const TABS = [["seasons", "Seasons"], ["honours", "Honours"], ["stories", "Storylines"], ["clubhof", "Club hall of fame"], ["hof", "Hall of fame"], ["records", "All-time records"], ["grads", "Our graduates"], ["save", "Save"]].filter(([k]) => c || !["honours", "clubhof", "grads"].includes(k));  // (1.2.632) between clubs: no club of your own
+  const tab = TABS.some(([k]) => k === tab0) ? tab0 : "seasons";
   const panes = {
     seasons: () => `<section class="card"><div class="card-h"><h2>Seasons</h2></div>${G.history.length ? `<div class="tbl-wrap"><table class="histtbl"><thead><tr><th>Season</th><th style="text-align:left">Division</th><th>Pos</th><th>Pts</th><th>Crowd</th><th>Season tickets</th><th>Income</th><th>Costs</th><th style="text-align:left">Manager</th></tr></thead><tbody>
     ${G.history.map(h => `<tr><td>${seasonLabel(h.y)}</td><td style="text-align:left">${G.career && G.career.length ? `<b>${esc(h.club || "")}</b> · ` : ""}${LEAGUES[h.lg].name}</td><td class="num">${ord(h.pos)}${h.up ? ' <span class="good">▲</span>' : h.down ? ' <span class="bad">▼</span>' : ""}</td><td class="num">${h.pts}</td><td class="num">${h.att.toLocaleString("en-GB")}</td><td class="num">${h.st != null ? `${h.st.toLocaleString("en-GB")}${h.stp ? `<br><span class="small muted">at ${money(h.stp)}</span>` : ""}` : "—"}</td><td class="num">${money(h.inc)}</td><td class="num">${money(h.cost)}</td><td style="text-align:left" class="small">${esc(h.mgr)}</td></tr>${(h.cups || []).length || (h.obj || []).length ? `<tr class="hist-sub"><td colspan="9"><div class="small">${(h.cups || []).length ? `<span class="muted">Cups:</span> ${h.cups.map(esc).join(" · ")}` : ""}${(h.cups || []).length && (h.obj || []).length ? "<br>" : ""}${(h.obj || []).length ? `<span class="muted">Targets:</span> ${h.obj.map(esc).join(" · ")}` : ""}</div></td></tr>` : ""}`).join("")}</tbody></table></div>` : "<p class='muted'>Your first season is under way.</p>"}</section>`,
@@ -1743,7 +1783,7 @@ function worldRecordsHTML() {
   // (1.2.595) a player still going who was at one of your clubs while you owned it (his club history: when he joined each one)
   const playedUnderYou = (p, sp) => { const h = p.hist || []; return h.some((x, i) => { const end = i + 1 < h.length ? h[i + 1][0] : G.year; return sp.some(([sh, f, t]) => x[1] === sh && x[0] < t && end > f); }); };
   // (1.2.594) highlighted: playing for you now, or a record set at one of your clubs (this one or one you owned before) while you owned it
-  const spans = [[my().short, ownFrom(my()), 1e4, my().name], ...(G.career || []).map(x => { const c = x.id != null ? CL(x.id) : G.clubs.find(k => k && k.name === x.club); return c ? [c.short, x.from, x.to, c.name] : null; }).filter(Boolean)];
+  const spans = [...(my() ? [[my().short, ownFrom(my()), 1e4, my().name]] : []), ...(G.career || []).map(x => { const c = x.id != null ? CL(x.id) : G.clubs.find(k => k && k.name === x.club); return c ? [c.short, x.from, x.to, c.name] : null; }).filter(Boolean)];
   // (1.2.595) a retired player with a kept card: his time at each club from his transfers (joined, left), against when you owned it
   const archUnderYou = (A, sp) => { const tx = A.tx || [], end = A.y || G.year;
     return sp.some(([, f, t, nm]) => { const ins = tx.filter(x => x[3] === nm).map(x => x[0]), outs = tx.filter(x => x[2] === nm).map(x => x[0]);
@@ -1851,7 +1891,7 @@ function hofRecords(H, mineOf) {
 }
 let HOF_SORT = "recent";
 function hofCard() {
-  const H = G.hof || [], me = my();
+  const H = G.hof || [], me = my() || {};
   const clubsOf = h => h.cs ? h.cs.map(([n, a, g, id]) => `<span class="${id === G.club ? "good" : ""}">${esc(n)}</span> <span class="muted">${a}${a ? ` · ${g} gl` : ""}</span>`)
     : (h.clubs || []).map(s => { const x = G.clubs.find(x => x.short === s && !x.abroad) || G.clubs.find(x => x.short === s); return `<span class="${x && x.id === G.club ? "good" : ""}">${esc(x ? x.name : s)}</span>`; });
   const mineOf = h => h.mine ?? (h.clubs || []).includes(me.short);
@@ -1860,7 +1900,7 @@ function hofCard() {
   const playedFor = (h, x) => h.cs ? h.cs.some(r => r[3] === x.id) : (h.clubs || []).includes(x.short);
   const oldSel = HOF_SORT.startsWith("c:") ? olds.find(x => x.id === +HOF_SORT.slice(2)) : null;
   const L = H.map((h, i) => ({ h, i })).filter(({ h }) => (HOF_SORT !== "ours" || mineOf(h)) && (!HOF_SORT.startsWith("c:") || (oldSel && playedFor(h, oldSel)))).sort((a, b) => HOF_SORT === "best" ? b.h.peak - a.h.peak || b.h.apps - a.h.apps : HOF_SORT === "goals" ? b.h.goals - a.h.goals : HOF_SORT === "apps" ? b.h.apps - a.h.apps : HOF_SORT === "ast" ? (b.h.ast || 0) - (a.h.ast || 0) : b.i - a.i).map(x => x.h);
-  const tabs = [["recent", "Most recent"], ["best", "Best"], ["goals", "Most goals"], ["apps", "Most games"], ["ast", "Most assists"], ["ours", `Played for ${esc(me.short)}`], ...olds.map(x => [`c:${x.id}`, `Played for ${esc(x.short)}`])].map(([k, l]) => `<button data-act="hofsort" data-v="${k}" aria-pressed="${HOF_SORT === k}">${l}</button>`).join("");
+  const tabs = [["recent", "Most recent"], ["best", "Best"], ["goals", "Most goals"], ["apps", "Most games"], ["ast", "Most assists"], ...(me.short ? [["ours", `Played for ${esc(me.short)}`]] : []), ...olds.map(x => [`c:${x.id}`, `Played for ${esc(x.short)}`])].map(([k, l]) => `<button data-act="hofsort" data-v="${k}" aria-pressed="${HOF_SORT === k}">${l}</button>`).join("");
   const row = h => `<div class="hof${mineOf(h) ? " ours" : ""}"><div class="row between" style="gap:10px;align-items:flex-start">
       <div style="min-width:0"><b>${esc(h.name)}</b> <span class="pos">${h.pos}</span>${h.leg ? ' <span class="chip rival r3">LEGEND</span>' : mineOf(h) ? ' <span class="chip acad">ONE OF OURS</span>' : ""}
         <div class="small muted">${esc(NAT_NAME[h.nat] || h.nat || "")} · retired ${seasonLabel(h.y)}${h.age ? ` at ${h.age}` : ""}</div></div>

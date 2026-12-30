@@ -39,7 +39,7 @@ function startSeason() {
     if (T.length) news(`Minutes targets last season: ${T.map(p => `${p.name} ${((p.s && p.s.min) || 0).toLocaleString("en-GB")} of ${p.minT.toLocaleString("en-GB")}${((p.s && p.s.min) || 0) >= p.minT ? " ✓" : ""}`).join(", ")}. Set new ones on their player cards.`, true);
     for (const p of Object.values(G.players)) delete p.minT; }
   for (const p of Object.values(G.players)) p.s = { app: 0, g: 0, a: 0, min: 0 };
-  const c = my(); c.att = []; c.hgs = null; c.morale = 55;
+  const c = my(); if (c) { c.att = []; c.hgs = null; c.morale = 55; }
 }
 function tally(L, r) {
   const H = L.tab[r.h], A = L.tab[r.a]; H.p++; A.p++; H.gf += r.hg; H.ga += r.ag; A.gf += r.ag; A.ga += r.hg;
@@ -51,7 +51,7 @@ function tally(L, r) {
 const table = k => Object.values(G.leagues[k].tab).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || CL(b.id).rep - CL(a.id).rep);
 const posOf = (k, id) => table(k).findIndex(r => r.id === id) + 1;
 function nextFixture() {
-  const c = my(), L = G.leagues[c.lg];
+  const c = my(); if (!c) return null; const L = G.leagues[c.lg];
   if (G.phase !== "season" || !L.rounds) return null;
   for (let w = G.week, n = L.next; w < SEASON_WEEKS && n < L.rounds.length; w++) {
     if (L.clubs.length === 20 && REST20.has(w)) continue;
@@ -75,9 +75,20 @@ function gkTrialWeek(c) {
   if (!G.acadOnly || !c || !c.fac.acad.lvl || gkCount(c) > 1) return;
   gkTrial(c, `You were down to ${gkCount(c) ? "one fit goalkeeper" : "no fit goalkeepers"}, so the club held an emergency trial day.`);
 }
+/* (1.2.632) Between clubs the world carries on: the weeks run as usual (every league, cup and transfer window), only
+   nothing of your own club's runs. Owners and supporters' groups keep coming to you now and then. */
+function idleWeek() {
+  MSG_MARK = G.nextMsg;
+  weatherWeek(); for (const p of Object.values(G.players)) { if (p.inj) p.inj--; if (p.unsettled > 0) p.unsettled--; if (p.unfit > 0) p.unfit--; if (p.low > 0) p.low--; }
+  if (G.phase === "summer") summerWeek(); else if (G.phase === "season") seasonWeek(); else if (G.phase === "playoffs") playoffWeek();
+  try { storiesWeek(); } catch (e) { console.error("stories", e); }
+  try { aiBuildWeek(); } catch (e) { console.error("ai build", e); }
+  try { apprWeek(); } catch (e) { console.error("approaches", e); }
+  settleInbox();
+}
 function advance() {
+  if (G.ended) return; if (G.club == null) return idleWeek();
   const c = my();
-  if (G.ended || G.club == null) return;
   MSG_MARK = G.nextMsg;
   weatherWeek(); rtWeek(); try { seatWarnWeek(c); } catch (e) { console.error("seats", e); }
   for (const p of Object.values(G.players)) { if (p.inj) p.inj--; if (p.unsettled > 0) p.unsettled--; if (p.unfit > 0) p.unfit--; if (p.low > 0) p.low--; }
@@ -147,18 +158,21 @@ function summerWeek() {
   try { declWeek(); } catch (e) { console.error("decl", e); }
   try { sillyRetireWeek(); } catch (e) { console.error("silly", e); }
   // (1.2.149) Season tickets go on sale as pre-season starts: the money's in at the end of its first week.
-  if (G.week === 0 && !(my().st && my().st.y === G.year)) sellSeasonTickets(my());
-  salesTargetWeek();
+  if (G.club != null && G.week === 0 && !(my().st && my().st.y === G.year)) sellSeasonTickets(my());
+  if (G.club != null) salesTargetWeek();
   if (G.week === 1) partnerWindow();
   if (G.week === 2 || G.week === 5) { foreignLoans(); domesticLoanAsks(); }
-  friendlyWeek();
+  if (G.club != null) friendlyWeek();
   marketWeek(); eliteCap();
   G.week++;
   try { forumWeek(); } catch (e) { console.error("forum", e); }  /* (1.2.555) */
   if (G.sumOnce === G.year && G.week === 1) { G.sumOnce = 0; try { summerStories(true, 1); } catch (e) { console.error("summer stories", e); } }  // (1.2.220) the one-off: week 2 of pre-season
   if (G.sumRrY === G.year && G.week === 2) { G.sumRrY = 0; try { summerReroll(2); } catch (e) { console.error("summer reroll", e); } }
   if (G.sumDue === G.year && G.week === 1) { G.sumDue = 0; try { summerStories(false, 1); } catch (e) { console.error("summer stories", e); } }
-  for (const p of my().squad.map(P)) if (promisedSale(p)) { p.list = true; p.nfs = false; p.keep = false; }  // (1.2.296) your promise: he stays listed
+  if (G.club != null) for (const p of my().squad.map(P)) if (promisedSale(p)) { p.list = true; p.nfs = false; p.keep = false; }  // (1.2.296) your promise: he stays listed
+  if (G.week >= SUMMER_WEEKS && G.club == null) { G.phase = "season"; G.week = 0; trimVeterans();  // (1.2.632) between clubs
+    for (const c of G.clubs) if (!c.gone && !isMine(c)) aiSquadCheck(c, true);
+    news(`The ${seasonLabel(G.year)} season begins.`, true); }
   if (G.week >= SUMMER_WEEKS) { promiseUnkept();
     G.phase = "season"; G.week = 0; trimVeterans(); if (!(my().st && my().st.y === G.year)) sellSeasonTickets(my());
     salesTargetEnd();
@@ -255,14 +269,14 @@ function seasonWeek() {
   if (w === JAN[0] || w === JAN[2]) { foreignLoans(); domesticLoanAsks(); }
   chargesWeek();
   // (1.2.151) Mid-season: the forecast stops using your pre-season budget and follows your position. A reminder to look.
-  if (G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) devReport(my(), true);  // (1.2.462) a mid-season development report
-  if (G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) { const c = my(), F = seasonForecast(c);
+  if (G.club != null && G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) devReport(my(), true);  // (1.2.462) a mid-season development report
+  if (G.club != null && G.phase === "season" && G.week === Math.ceil(SEASON_WEEKS / 2)) { const c = my(), F = seasonForecast(c);
     addMsg({ type: "info", title: "Mid-season: check the season forecast", body: `The forecast now follows where you are (${ord(F.pos)}) instead of your pre-season budget; you can change what it budgets for there. Projected result for the season: ${F.net < 0 ? "−" : "+"}${money(Math.abs(F.net))}.`, go: "fin", goSk: "fin", goSv: "budgets", goL: "Season forecast" }); }
   // In the Regional League's relegation places: a warning (dropping out of the pyramid ends the game).
-  if (G.phase === "season" && my().tier === 7 && !G.noDrop && [30, 38, 43].includes(G.week)) { const L = LEAGUES[my().lg], ids = table(my().lg).map(r => r.id), pos = ids.indexOf(G.club) + 1;
+  if (G.club != null && G.phase === "season" && (my() || {}).tier === 7 && !G.noDrop && [30, 38, 43].includes(G.week)) { const L = LEAGUES[my().lg], ids = table(my().lg).map(r => r.id), pos = ids.indexOf(G.club) + 1;
     if (L.down && pos > ids.length - L.down - 1) news(`Danger: ${ord(pos)} in the ${L.name}. Finish in the bottom ${L.down} and the club drops out of the league system altogether: that's the end of your time as owner.`, true); }
-  if (w === JAN[0] - 2) expiringReminder(my());  // (1.2.291)
-  if (JAN.includes(w)) marketWeek(); else { offWindowBids(); headOffWindow(my()); faPickup(.6); faDrain(); }  // free agents sign any time
+  if (G.club != null && w === JAN[0] - 2) expiringReminder(my());  // (1.2.291)
+  if (JAN.includes(w)) marketWeek(); else { if (G.club != null) { offWindowBids(); headOffWindow(my()); } faPickup(.6); faDrain(); }  // free agents sign any time
   awayHelpWeek();
   if (G.findPend) { G.findY = 0; inSeasonFind(G.findPend); if (G.findY === G.year) { delete G.findPend; G.findWk = G.findClock ?? 2 * (SEASON_WEEKS - 6); delete G.findClock; } } else inSeasonFind(); eliteCap();  // (1.2.457) a promised find
   if (w % 3 === 2) devTick(1 / 16);
@@ -271,7 +285,7 @@ function seasonWeek() {
   if (G.week >= SEASON_WEEKS) startPlayoffs();
 }
 function afterMatch(r, k) {
-  const c = my(); if (r.h !== c.id && r.a !== c.id) return;
+  const c = my(); if (!c || (r.h !== c.id && r.a !== c.id)) return;
   const home = r.h === c.id, gf = home ? r.hg : r.ag, ga = home ? r.ag : r.hg, opp = CL(home ? r.a : r.h);
   let crowd = null; if (home) { crowd = homeGameMoney(c, opp, true); c._home = true; } else { awayTrip(c, opp); awayRefundCheck(c, opp, gf, ga); }
   const res = gf > ga ? "W" : gf < ga ? "L" : "D", m = mgr().at.mot, derby = [1, 1.5, 2][derbyLevel(c, opp)];
@@ -382,7 +396,7 @@ function ratingAwards(k) {
   A.by[k] = { pots: [pots.id, r2(pots), pots.club, pots.name], young: young ? [young.id, r2(young), young.club, young.name] : null, tots: tots.map(([id, slot, v]) => [id, slot, v, P(id).club, P(id).name]) };
   Object.assign(awardsOf(G.year, k), A.by[k]);
   const club = p => CL(p.club) ? CL(p.club).name : "";
-  if (L.tier === 1 || k === my().lg) news(`${L.name} awards ${lbl}: Player of the Season ${pots.name} (${club(pots)}, average ${r2(pots).toFixed(2)})${young ? `; Young Player of the Season ${young.name} (${club(young)})` : ""}.`, pots.club === G.club || (young && young.club === G.club));
+  if (L.tier === 1 || k === (my() || {}).lg) news(`${L.name} awards ${lbl}: Player of the Season ${pots.name} (${club(pots)}, average ${r2(pots).toFixed(2)})${young ? `; Young Player of the Season ${young.name} (${club(young)})` : ""}.`, pots.club === G.club || (young && young.club === G.club));
   const mine = tots.map(([id]) => P(id)).filter(p => p.club === G.club);
   if (mine.length) news(`In the ${L.name} Team of the Season: ${mine.map(p => p.name).join(", ")}.`, true);
 }
@@ -444,11 +458,12 @@ function endSeason() {
   }
   try { if (report.lg) leagueReview(report.lg, moves); } catch (e) { console.error("league review", e); }  // (1.2.491)
   // Merit money and sponsor bonuses
-  const pos = report.pos, size = report.size, merit = Math.round(PRIZE_TOP[mine.tier] * (1 - (pos - 1) / size) / 1000) * 1000;
+  let wentUp = false, wentDown = false;  // (1.2.632) between clubs: none of your club's season end
+  if (mine) { const pos = report.pos, size = report.size, merit = Math.round(PRIZE_TOP[mine.tier] * (1 - (pos - 1) / size) / 1000) * 1000;
   earn("prize", merit);
   { const tm = tvMerit(mine.tier, pos, size); if (tm) { earn("tv", tm); news(`TV merit payment for finishing ${ord(pos)}: ${money(tm)}.`, true); report.tvm = tm; } }
-  const wentUp = moves.some(([id, to]) => id === G.club && to && to !== "OUT");
-  const wentDown = moves.some(([id, to]) => id === G.club && to === null);
+  wentUp = moves.some(([id, to]) => id === G.club && to && to !== "OUT");
+  wentDown = moves.some(([id, to]) => id === G.club && to === null);
   if (wentUp && report.pos !== 1 && !(G.po[report.lg] && G.po[report.lg].win === G.club)) fwAdd("Promoted!", `${mine.name} finish ${ord(pos)} and go up`);  /* (1.2.555) */
   if (wentUp) { const b = sum(mine.deals, d => d.bonus); if (b) { earn("spons", b); news(`Sponsors pay ${money(b)} in promotion bonuses.`); } }
   judgeObjectives({ ...report, up: wentUp, po: G.po[report.lg] && G.po[report.lg].semis.flat().includes(G.club) });
@@ -481,12 +496,12 @@ function endSeason() {
   mine.finLast = mine.fin; mine.fin = newLedger(); mine.spentT = 0;
   summerRelay(mine);  // the pitch is re-laid the moment the season ends, so it's under way as pre-season starts
   completeAgreed(mine);  // the summer window opens: sales agreed during the season go through, before contracts run out
-  addMsg({ type: "info", title: "Pre-season: arrange your friendlies", body: "Each of the eight pre-season weeks can have a friendly. Away games earn a fee from the host, home games a gate; with fewer than two, the side starts the season rusty for its first four league games, and three or more gives it a small edge.", go: "league", goL: "Arrange friendlies" });
+  addMsg({ type: "info", title: "Pre-season: arrange your friendlies", body: "Each of the eight pre-season weeks can have a friendly. Away games earn a fee from the host, home games a gate; with fewer than two, the side starts the season rusty for its first four league games, and three or more gives it a small edge.", go: "league", goL: "Arrange friendlies" }); }  // (1.2.632) end of your club's part
   // Parachute payments move on a season; a club that has had them all stops getting them.
   for (const c of G.clubs) if (c.para && ++c.para.i >= c.para.n) delete c.para;
   try { if (scrLive()) plAccounts(); } catch (e) { console.error("accounts test", e); }  // the Premier Division's accounts test, on the season just played there
   // The season's shocks, in the top two divisions and yours.
-  for (const k of LG_KEYS) { const L = LEAGUES[k]; if (L.tier > 2 && k !== mine.lg) continue; const ids = table(k).map(r => r.id), n = ids.length;
+  for (const k of LG_KEYS) { const L = LEAGUES[k]; if (L.tier > 2 && k !== (mine || {}).lg) continue; const ids = table(k).map(r => r.id), n = ids.length;
     ids.forEach((id, i) => { const c = CL(id), e = (G.expRank || {})[id]; if (!e) return; const pos = i + 1;
       // (1.2.335) Rarer: champions from 8th or lower, a top-three favourite relegated (or a top-two one in a fight), a
       // bottom-three pick in the top four (top two below the Premier).
@@ -518,7 +533,7 @@ function endSeason() {
     }
   }
   for (const [id, to] of moves) { const c = CL(id); if (c.lastF && to !== "OUT") c.lastF[to ? "up" : "down"] = true; }
-  try { seasonFans(mine); } catch (e) { console.error("supporters", e); }  // (1.2.42) your support moves with the season, like everyone's
+  try { if (mine) seasonFans(mine); } catch (e) { console.error("supporters", e); }  // (1.2.42) your support moves with the season, like everyone's
   try { relegationExodus(moves.filter(([, to]) => to === null).map(([id]) => id)); } catch (e) { console.error("relegation sales", e); }
   // Full-time or part-time: a club promoted out of National North/South goes full-time, one relegated into it part-time.
   for (const [id, to] of moves) { if (to === "OUT") continue; const c = CL(id); if (!c || c.gone) continue; const was = to ? c.tier + 1 : c.tier - 1;
@@ -527,7 +542,7 @@ function endSeason() {
   for (const k of ["L7N", "L7S"]) while (G.leagues[k].clubs.length < LEAGUES[k].size) { const c = newClub(k, LEAGUES[k].size - 1); c.half = LEAGUES[k].half; squadFromFA(c); G.leagues[k].clubs.push(c.id); c.founded = G.year; }
   // Standing: reputation drifts toward the club's division, plus a little for finishing high.
   for (const k of LG_KEYS) { const ids = G.leagues[k].clubs, n = ids.length; ids.forEach(id => { const c = CL(id); const prev = table2(k, id, n); c.rep = clamp(Math.round(c.rep + (TIER_REP[c.tier] + prev - c.rep) * .3), 1, 99); }); }
-  (G.repLog ||= []).push([G.year, my().rep]);  // the prestige tracker's season-by-season line
+  if (mine) (G.repLog ||= []).push([G.year, my().rep]);  // the prestige tracker's season-by-season line
   try { const mv = moves.find(([id, to]) => id === G.club && to !== "OUT"); if (mv) tierPricesAsk(!!mv[1]); } catch (e) { console.error("tier prices", e); }  /* (1.2.537) once the new standing is set */
   linkCheck();
   ownersSummer();
@@ -536,15 +551,15 @@ function endSeason() {
      saved, and pressing Continue ran it all again: two youth intakes, everyone two years older, titles awarded twice.
      Now each step that can fail is caught on its own, and the turnover runs at most once a year. */
   if (G.turnY !== G.year) { G.turnY = G.year; yearTurnover(); }
-  for (const [k, f] of [["academy dropouts", () => acadDropouts(mine)], ["feeders", feedersSummer], ["staff", staffSummer]]) try { f(); } catch (e) { console.error(k, e); }
+  for (const [k, f] of [["academy dropouts", () => mine && acadDropouts(mine)], ["feeders", feedersSummer], ["staff", staffSummer]]) try { f(); } catch (e) { console.error(k, e); }
   if (G.sTrust && G.sTrust.freeze === G.year) { G.sTrust.freeze = 0; delete G.sTrust.fp; }
-  G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; mine.prep = 0; try { oldClubFriendlies(); } catch (e) { console.error("old friendlies", e); }
+  G.cupsLast = G.cups; G.contLast = G.cont; G.friendlies = []; G.fAsked = []; G.fOpts = null; if (mine) mine.prep = 0; try { if (mine) oldClubFriendlies(); } catch (e) { console.error("old friendlies", e); }
   G.poLast = G.po; G.year++; G.phase = "summer"; G.week = 0; G.po = null;
-  for (const p of mine.squad.map(P)) if (p && p.sellNext === G.year) { p.list = true; p.nfs = false; p.keep = false; news(`${p.name} goes on the transfer list, as you promised him.`, true); }  // (1.2.290)
+  if (mine) for (const p of mine.squad.map(P)) if (p && p.sellNext === G.year) { p.list = true; p.nfs = false; p.keep = false; news(`${p.name} goes on the transfer list, as you promised him.`, true); }  // (1.2.290)
   startSeason();
   completeIncoming();  // agreed deals and pre-contracts go through as the summer window opens, before pre-season week 1
-  refreshOffers(mine);
-  seasonReview(report, wentUp, wentDown);
+  if (mine) refreshOffers(mine);
+  if (mine) seasonReview(report, wentUp, wentDown);
   // (1.2.242) The summer stories: there as pre-season week 1 opens (signings that have just arrived included).
   try { summerStories(false, 0); } catch (e) { console.error("summer stories", e); }
 }
@@ -601,12 +616,13 @@ function aiYears(p, c) {
 }
 /* Each summer: everyone a year older, retirements, contracts, youth intakes, squads rebuilt. */
 function yearTurnover() {
-  try { sqStatsSave(my()); } catch (e) { console.error("sqH", e); }  // (1.2.607) the squad's season, for the Stats tab's year picker
+  try { if (G.club != null) sqStatsSave(my()); } catch (e) { console.error("sqH", e); }  // (1.2.607) the squad's season, for the Stats tab's year picker
   loveSeason();
   for (const p of Object.values(G.players)) { p.last = { app: p.s.app, g: p.s.g, a: p.s.a }; if (p.s.x && p.s.x[12]) p.last.rt = Math.round(p.s.x[11] / p.s.x[12] * 100) / 100; if (p.req && !p.list) p.req = 0; }  // a refused request can come again next season  // remembered for next season's market
   const mine = my();
   // Contracts: your head of recruitment renews those he wants (you can flag players to keep); the rest leave.
   // He keeps enough players to field a side: the best 18 seniors are renewed if the wage budget allows.
+  if (mine) {  // (1.2.632) your club's contracts and staff: not between clubs
   const seniors = mine.squad.map(P).filter(p => !p.acad).sort((a, b) => b.ovr - a.ovr), core = new Set(seniors.slice(0, 18).map(p => p.id));
   const kept = [], gone = [];
   for (const p of seniors) {
@@ -625,10 +641,11 @@ function yearTurnover() {
   }
   if (kept.length || gone.length) addMsg({ type: "contracts", title: `Contracts: ${kept.length} renewed, ${gone.length} released`, body: (kept.length ? `New contracts: ${kept.join(", ")}. ` : "") + (gone.length ? `Leaving: ${gone.join(", ")}.` : "") });
   for (const s of Object.values(mine.staff).filter(Boolean)) { s.yrs--; if (s.yrs <= 0) { const role = s.role; news(`${s.name}'s contract as ${ROLES_STAFF[role].l.toLowerCase()} has ended. Renew it from the Staff page within the summer or ${pr(s, "he")} goes.`, true); s.yrs = 0; s.expiring = true; } }
+  }
   // Youth pedigree (1.2.276): every club's, from the top-quality graduates it has produced (see pedigreeSummer).
-  { const before = youthPedigree(mine); pedigreeSummer(); const after = youthPedigree(mine), w = pedigreeWord(mine);
+  if (!mine) pedigreeSummer(); else { const before = youthPedigree(mine); pedigreeSummer(); const after = youthPedigree(mine), w = pedigreeWord(mine);
     if (Math.floor(after) !== Math.floor(before) && (after >= 2 || before >= 2)) news(after > before ? `Your academy's reputation grows: it's now ${w ? w[0].toLowerCase() : "well thought of"}, and better boys will want to join.` : `Your academy's reputation slips${w ? `: ${w[0].toLowerCase()}` : " back"}. Other academies are producing more top players.`); }
-  devReport(mine);  // (1.2.301) who improved and who went backwards this season, before this season's rows are written
+  if (mine) devReport(mine);  // (1.2.301) who improved and who went backwards this season, before this season's rows are written
   for (const p of Object.values(G.players)) {
     // Progression: one compact row a season [season, age, rating, club, apps, goals, assists, potential], last ten kept.
     // (when his season is split by club, the loan club's own row carries the loan; this one is his own club's)
@@ -684,7 +701,7 @@ function turnoverTail() {
     if ((p.ovr > c.lvl + 7 || hot) && R() < (hot ? .4 + Math.min(.3, (sf - .5) * .4) : .5)) { const buyer = buyerFor(p, c.tier, 1, hot ? 3 : 0); if (buyer) { aiTransfer(p, buyer); p.wage = offerWage(p, buyer); p.yrs = aiYears(p, buyer); } }
   }
   // Good free agents don't stay unemployed: a club at their level takes them on.
-  { const fresh = G.fa.map(P).filter(p => faFresh(p) && p.age < 32 && p.ovr >= TIER_LVL[Math.min(6, my().tier + 1)]).sort((a, b) => b.ovr - a.ovr);
+  { const fresh = G.fa.map(P).filter(p => faFresh(p) && p.age < 32 && p.ovr >= TIER_LVL[Math.min(6, (my() || {}).tier + 1)]).sort((a, b) => b.ovr - a.ovr);
     if (fresh.length) news(`Out of contract and looking for clubs: ${fresh.length} player${fresh.length > 1 ? "s" : ""} under 32 who could play at your level or near it${fresh.length ? `, among them ${fresh.slice(0, 4).map(p => `${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)})`).join(", ")}` : ""}. Clubs move in after three weeks: see Market → Free agents.`, true); }
   for (const p of G.fa.map(P).filter(p => p && !faFresh(p) && p.ovr >= 55 && p.age <= 33)) { const b = buyerFor(p, 8); if (b) { moveTo(p, b); p.wage = aiWage(p, b); p.yrs = aiYears(p, b); if (!b.abroad && hugeAsk(p, b)) p.wage = Math.max(p.wage, Math.round(hugeWage(p, b) / 100) * 100); } }
   for (const c of G.clubs) if (!c.gone && !isMine(c)) aiSquadCheck(c, false);
@@ -745,7 +762,7 @@ function starMoves() {
     if (!offers.length) continue;
     const to = offers.sort((a, b) => b[1] - a[1])[0][0], f = fee(to);
     aiTransfer(p, to, f); p.wage = to.abroad ? aiWage(p, to) : offerWage(p, to); p.yrs = aiYears(p, to);
-    if (from.lg === my().lg || to.lg === my().lg || r20(p.ovr) >= 16) news(`${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}) gets his move: ${from.name} sell him to ${to.name}${to.abroad ? ` (${COUNTRY[to.country].name})` : ""} for ${money(f)}.`);
+    if (from.lg === (my() || {}).lg || to.lg === (my() || {}).lg || r20(p.ovr) >= 16) news(`${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}) gets his move: ${from.name} sell him to ${to.name}${to.abroad ? ` (${COUNTRY[to.country].name})` : ""} for ${money(f)}.`);
   }
 }
 function buyerFor(p, belowTier, feeF = 1, reach = 0) {
@@ -988,7 +1005,7 @@ function youthIntake(c, nMid) {
   try { if (G.club != null && !nMid) sonsIntake(c, got); } catch (e) { console.error("sons", e); }  // (1.2.439)
   if (gold) { (G.golden ||= []).push({ club: c.id, y: G.year, n: gold });
     if (isMine(c)) news(`A golden generation: the coaches think this year's intake holds ${gold} exceptional prospects.`, true);
-    else if (c.lg === my().lg) news(`${c.name}'s academy is said to have a golden generation coming through.`); }
+    else if (c.lg === (my() || {}).lg) news(`${c.name}'s academy is said to have a golden generation coming through.`); }
   if (isMine(c)) {
     const best = got.slice().sort((a, b) => potEstimate(b)[1] - potEstimate(a)[1])[0];
     const y = staffOf("youth");
@@ -1129,7 +1146,7 @@ const surname = p => p.name.split(" ").slice(1).join(" ");
 // 11-15, and a starting rating of 5-8 (a convert from another sport at the low end, the late bloomer at the top). Yours only.
 // (1.2.469) No ceiling: most still land at 11-15, but about one in twenty is a rare gem who could go all the way (16-20).
 const findPot = () => Math.round(from20(R() < .05 ? clamp(16.5 + Math.abs(normal()) * 1.6, 16.5, 20) : clamp(13 + normal() * 1.3, 10.5, 20)));
-function inSeasonFind(force) {
+function inSeasonFind(force) { if (G.club == null) return;  /* (1.2.632) not between clubs */
   const c = my(), lvl = c.fac.acad.lvl; if (!lvl || (G.phase !== "season" && !force)) return;  // (1.2.458) a forced one can come in the summer
   // (1.2.457) The chance starts at about one every eight seasons and rises each week without one; after eight seasons'
   // worth of weeks (weeks 3-42, 40 a season) one is certain.
@@ -1405,7 +1422,7 @@ function relegationExodus(ids) {
       for (const p of ps) { if (n >= 5 || p.keep || R() > (r20(p.ovr) >= 16 ? 1 : p.ovr >= TIER_LVL[c.tier - 1] - 3 ? .92 : .5)) continue;
         const b = playerChooses(p, G.clubs.filter(x => !x.gone && !x.abroad && !isMine(x) && x !== c && x.tier <= c.tier && x.tier >= c.tier - 2));
         if (!b) { if (p.ovr >= TIER_LVL[c.tier - 1] - 3 && R() < (r20(p.ovr) >= 16 ? 1 : .7)) forcedLoan(p, c); continue; }  // a world-class player always goes: sold or loaned
-        aiTransfer(p, b); p.wage = offerWage(p, b); p.yrs = aiYears(p, b); n++; if (c.lg === my().lg || b.lg === my().lg || c.tier <= 2) sold.push(`${p.name} (${c.name} to ${b.name})`); }
+        aiTransfer(p, b); p.wage = offerWage(p, b); p.yrs = aiYears(p, b); n++; if (c.lg === (my() || {}).lg || b.lg === (my() || {}).lg || c.tier <= 2) sold.push(`${p.name} (${c.name} to ${b.name})`); }
       // (1.2.213) Those still there who are too good for the division below often ask to leave (the loyal less often).
       for (const p of ps) if (p.club === c.id && !p.loan && !p.keep && !p.req) { const pr = prefsOf(p, P_FACTORS);
         if (R() < clamp(.5 - loyaltyOf(p) * .4 - Math.min(1, loveOf(p, c.id) / LEGEND) * .2 + (pr.top.includes("prest") ? .15 : 0), .05, .75)) { p.req = G.year; p.list = true; p.unsettled = Math.max(p.unsettled || 0, 8); p.unsW = "relegation: he thinks he's too good for this division"; } } }
@@ -1439,7 +1456,7 @@ function releaseDeadWood(c) {
     if (out.length >= 4 || sq.length - out.length <= 18) break;
     if (sq.filter(q => q.pos === p.pos && !out.includes(q)).length <= 2) continue;  // keeps two at every position
     out.push(p); }
-  for (const p of out) { toFreeAgent(p); if (G.club != null && c.lg === my().lg && !c.abroad) news(`${c.name} release ${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}).`); }
+  for (const p of out) { toFreeAgent(p); if (G.club != null && c.lg === (my() || {}).lg && !c.abroad) news(`${c.name} release ${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}).`); }
 }
 function aiSquadCheck(c, light) {
   const sq = () => c.squad.map(P).filter(p => !p.acad && !p.loan);

@@ -103,9 +103,9 @@ function aiMoveCheck(c) {
   // The same building time as yours (construction weeks for that size, plus a few for a move), counted week by week.
   G.groundY = G.year; G.groundNext = G.year + ri(1, 3);
   const wks = groundWeeks(cap) + 4; c.build = { cap, site, km, kind, mood: ch.pref.mood, left: wks, total: wks, open: G.year + Math.floor((wks + G.week) / 54) };
-  if (nearMe(c)) news(`${c.name} start building a new ${cap.toLocaleString("en-GB")}-capacity ground ${km <= 3 ? "just down the road" : `${km} km away`}: about ${wks} weeks of work.${squeeze(c) < .95 ? " They'll be spending less on the team while it goes up." : ""}`, c.lg === my().lg);
+  if (nearMe(c)) news(`${c.name} start building a new ${cap.toLocaleString("en-GB")}-capacity ground ${km <= 3 ? "just down the road" : `${km} km away`}: about ${wks} weeks of work.${squeeze(c) < .95 ? " They'll be spending less on the team while it goes up." : ""}`, c.lg === (my() || {}).lg);
 }
-const nearMe = c => c.lg === my().lg || (c.half === my().half && Math.abs(c.tier - my().tier) <= 1) || isDerby(my(), c);
+const nearMe = c => c.lg === (my() || {}).lg || (c.half === (my() || {}).half && Math.abs(c.tier - (my() || {}).tier) <= 1) || isDerby(my(), c);
 /* While a new ground goes up, the club tightens its belt, depending on who owns it: a billionaire doesn't notice, the
    showmen and gamblers barely, most owners cut back a little, supporters' trusts and developers more, and absent
    owners and asset strippers most. */
@@ -121,7 +121,7 @@ function aiMoveIn(c) {
   const mood = b.mood ?? moveMood(c, b.km);
   let lost = siteLoss(c, { km: b.km }, mood); if (lost > 0) { c.fans = Math.round(c.fans * (1 - lost)); const m = fanMix(c); m.comm = Math.max(5, m.comm - 4); m.fair += 3; normMix(m); }
   if (mood > 0) c.mood = clamp((c.mood || 60) + Math.min(5, mood), 0, 100);
-  if (nearMe(c)) news(`${c.name} move into their new ${b.cap.toLocaleString("en-GB")}-capacity ground${b.km > 3 ? `, ${b.km} km from the old one` : ""}${lost ? `; about ${Math.round(lost * 100)}% of their support won't follow` : ""}.`, c.lg === my().lg);
+  if (nearMe(c)) news(`${c.name} move into their new ${b.cap.toLocaleString("en-GB")}-capacity ground${b.km > 3 ? `, ${b.km} km from the old one` : ""}${lost ? `; about ${Math.round(lost * 100)}% of their support won't follow` : ""}.`, c.lg === (my() || {}).lg);
 }
 const ownStyle = c => OWNER_STYLES[(c.own || {}).style || "local"];
 // What an AI club recruits to: its division and standing, plus what its owner will spend.
@@ -319,14 +319,14 @@ function aiAccounts(c) {
   // Under an embargo every spare penny goes to the creditors; it lifts once the debt is down to half a year's income
   // (after a season at least, three at most).
   if (c.emb) { if (net > 0 && c.debt) c.debt = Math.max(0, Math.round(c.debt - net * .8));
-    if (G.year > c.emb.y && ((c.debt || 0) <= inc * .5 || G.year >= c.emb.y + 3)) { delete c.emb; if (c.lg === my().lg) news(`${c.name}'s transfer embargo is lifted.`); } }
+    if (G.year > c.emb.y && ((c.debt || 0) <= inc * .5 || G.year >= c.emb.y + 3)) { delete c.emb; if (c.lg === (my() || {}).lg) news(`${c.name}'s transfer embargo is lifted.`); } }
   // Cooking the books: losses are hidden (false income, deals off the books), so no spending-rule trouble, no cuts, and the
   // owner doesn't seem to be paying. It all goes on the hidden pile that gets him caught.
   if (c.cook) { c.cook.hid += Math.max(0, -net) + Math.max(0, aiBill(c) - salaryCap(c.tier)); c.psr = []; return; }
   scrJudge(c); ssrTest(c);
   // Below the leagues: contracts the owner won't carry are sold, or the players released.
   if (c.tier >= 5) for (let k = 0; k < 4 && aiBill(c) > nlWageCap(c) * 1.05; k++) ruleSales(c);
-  { const r = spendRule(c, net, inc); if (r.pen) { c.ded = Math.max(c.ded || 0, r.pen); charge(c, r.pen, "breaking the spending rule"); if (c.lg === my().lg || c.tier === 1) news(`${c.name} are docked ${r.pen} points for breaking the spending rule (losses of ${Math.round(r.ratio * 100)}% of income over three seasons).`, c.lg === my().lg); }
+  { const r = spendRule(c, net, inc); if (r.pen) { c.ded = Math.max(c.ded || 0, r.pen); charge(c, r.pen, "breaking the spending rule"); if (c.lg === (my() || {}).lg || c.tier === 1) news(`${c.name} are docked ${r.pen} points for breaking the spending rule (losses of ${Math.round(r.ratio * 100)}% of income over three seasons).`, c.lg === (my() || {}).lg); }
     // (1.2.45) A club drifting past its budget cuts back first (no new signings, wages come down as contracts end); it only
     // has to sell when it's actually close to breaking the spending rule, or its wages are far past what it can afford.
     else if (c.tier <= 4 && !reckless(c) && (r.ratio > SPEND_LIMIT - .05 || aiBill(c) > aiBudget(c) * 1.35)) { c.cut = Math.max(c.cut || 0, 1); ruleSales(c); }
@@ -336,20 +336,20 @@ function aiAccounts(c) {
   // (1.2.214) Losses come out of his pocket; of a profit he takes OWNER_TAKE (an asset stripper all of it), the rest stays in the club.
   if (!fan) o.wealth = Math.round(o.wealth + (net < 0 ? net : net * (o.style === "stripper" ? 1 : OWNER_TAKE)));
   o.lost = (o.lost || 0) + Math.max(0, -net);
-  const here = c.lg === my().lg || (c.half === my().half && Math.abs(c.tier - my().tier) <= 1);
+  const here = c.lg === (my() || {}).lg || (c.half === (my() || {}).half && Math.abs(c.tier - (my() || {}).tier) <= 1);
   if (!fan && o.wealth <= 0) {
     // Out of money: a reckless owner takes the club down with him; anyone else finds a buyer.
     if (["gambler", "crypto", "stripper"].includes(o.style) || -net > inc * .5) { if (failGate("adm")) { administration(c); return; } rescue(c); return; }
     if (!failGate("sale")) { rescue(c); return; }
     const old = o.name; takeover(c); c.cut = 0;
-    if (here) news(`${old} have run out of money and are forced to sell ${c.name}. ${c.own.name} take over.`, c.lg === my().lg);
+    if (here) news(`${old} have run out of money and are forced to sell ${c.name}. ${c.own.name} take over.`, c.lg === (my() || {}).lg);
     return;
   }
   if (net < 0 && !c.splash && -net > inc * Math.max(0, spendTarget(c)) + Math.max(0, lossCap(c)) + inc * .1) {
     c.cut = 2;
     const p = c.squad.map(P).filter(p => !p.acad && !p.loan).sort((a, b) => b.wage - a.wage)[0], b = p && buyerFor(p, 8);
     if (b && b !== c) { aiTransfer(p, b); p.wage = aiWage(p, b); p.yrs = aiYears(p, b); }
-    if (c.lg === my().lg) news(`${o.name} order cuts at ${c.name} after losing ${money(-net)} last season${b && b !== c ? `: ${p.name} is sold to ${b.name}` : ""}.`);
+    if (c.lg === (my() || {}).lg) news(`${o.name} order cuts at ${c.name} after losing ${money(-net)} last season${b && b !== c ? `: ${p.name} is sold to ${b.name}` : ""}.`);
   } else if (c.cut) c.cut--;
 }
 const lossWord = c => { const t = spendTarget(c); return t < 0 ? "Wants a profit" : t < .08 ? "Keeps losses small" : t < .2 ? "Covers the usual losses" : t < .5 ? "Will lose a lot" : "Money no object"; };
@@ -426,7 +426,7 @@ function ownersSummer() {
     if (c.own.style === "dynasty" && G.year - c.own.since >= 12 && R() < .1) succession(c);
     else if (c.own.style === "crypto" && R() < .15 && failGate("adm")) cryptoCrash(c);
     else if (c.own.style !== "fanowned" && c.own.style !== "hostile" && R() < .035) takeover(c);
-    { const was = c.crisis && c.crisis.y < G.year, cr = clubSeasonForm(c); aiStyleCheck(c); if (cr && cr.y === G.year && (c.lg === my().lg || c.tier === 1)) news(`${c.name} head into the season in crisis: ${cr.why}.`); }
+    { const was = c.crisis && c.crisis.y < G.year, cr = clubSeasonForm(c); aiStyleCheck(c); if (cr && cr.y === G.year && (c.lg === (my() || {}).lg || c.tier === 1)) news(`${c.name} head into the season in crisis: ${cr.why}.`); }
     if (!c.abroad && !c.gone) { aiFansSummer(c); aiAccounts(c); if (!c.gone) { c.pay = Math.round(payLevel(c) * 100) / 100; c.tb = aiTransferBudget(c); aiPayReviews(c); aiWageFloor(c); aiOutgrown(c); aiTypeFix(c); } }
     c.lvl = clubStandard(c);
   }
@@ -436,17 +436,17 @@ function ownersSummer() {
 }
 /* The old man dies: the heir sells, or takes over and wrecks it. */
 function succession(c) {
-  const fam = c.own.name, where = c.lg === my().lg || c.half === my().half;
+  const fam = c.own.name, where = c.lg === (my() || {}).lg || c.half === (my() || {}).half;
   if (R() < .5) { takeover(c); if (where) news(`The death of its patriarch ends ${fam}'s century at ${c.name}: the heir sells to ${c.own.name}.`, true); }
   else { c.own = { ...c.own, style: pick(["gambler", "absentee", "meddler"]), since: G.year, heir: true }; if (where) news(`${fam}'s heir takes charge at ${c.name}, and he isn't his father: ${OWNER_STYLES[c.own.style].l.toLowerCase()}.`, true); }
 }
 /* Crypto and betting money: there one day, gone the next. */
 function cryptoCrash(c) {
-  news(`${c.own.name}, the money behind ${c.name}, has collapsed overnight. The club is left with wages it can't pay.`, c.lg === my().lg || c.half === my().half);
+  news(`${c.own.name}, the money behind ${c.name}, has collapsed overnight. The club is left with wages it can't pay.`, c.lg === (my() || {}).lg || c.half === (my() || {}).half);
   administration(c);
 }
 /* A hostile neighbour: once you're noticed, a rich owner may buy a nearby club to take you on. One at a time. */
-function hostileCheck() {
+function hostileCheck() { if (G.club == null) return;  /* (1.2.632) not between clubs */
   const c = my(); if (hostileOf(c) || G.history.length < 2 || c.rep < 8 || R() > .12) return;
   const near = G.clubs.filter(x => !x.gone && !isMine(x) && x.region === c.region && Math.abs(x.tier - c.tier) <= 1 && x.own.style !== "fanowned");
   const x = near.length ? pick(near) : G.clubs.filter(x => !x.gone && !isMine(x) && x.half === c.half && Math.abs(x.tier - c.tier) <= 1 && x.own.style !== "fanowned")[0];
@@ -460,7 +460,7 @@ function hostileCheck() {
    shocks (a big club in a relegation fight, an unfancied side challenging). Shown on the League page. */
 function story(t, kind, imp = 1) { if (G.club == null) return; const y = G.year, S = (G.stories ||= {}); (S[y] ||= []).push({ w: whenLabel(), t, k: kind, i: imp });
   if (S[y].length > 60) { S[y].sort((a, b) => b.i - a.i); S[y].length = 60; } for (const k of Object.keys(S)) if (+k < y - 15) delete S[k]; }
-const storyWorthy = c => G.club != null && !!c && !c.abroad && (isMine(c) || c.tier <= 2 || c.lg === my().lg);
+const storyWorthy = c => G.club != null && !!c && !c.abroad && (isMine(c) || c.tier <= 2 || c.lg === (my() || {}).lg);
 /* A points deduction is a charge: announced, applied at once, then appealed. About three appeals in ten get it reduced
    (Everton's 10 became 6), now and then one is overturned, most fail. Decided six to ten weeks later. You choose
    whether to appeal yours (it costs legal fees); AI clubs always do. Administration brings no appeal. */
@@ -478,7 +478,7 @@ function chargesWeek() {
     const r = R(), back = r < .28 ? Math.ceil(ch.pen * .4) : r < .34 ? ch.pen : 0;
     if (back) { const row = c.lg && G.leagues[c.lg] && G.leagues[c.lg].tab ? G.leagues[c.lg].tab[c.id] : null; if (row && G.phase !== "summer") row.pts += back; else c.ded = Math.max(0, (c.ded || 0) - back); }
     const t = back === ch.pen ? `${c.name} win their appeal: the ${ch.pen}-point deduction is overturned.` : back ? `${c.name}'s appeal partly succeeds: the deduction is cut from ${ch.pen} to ${ch.pen - back} points.` : `${c.name} lose their appeal: the ${ch.pen}-point deduction stands.`;
-    if (storyWorthy(c)) story(t, "appeal", 2); if (isMine(c) || c.lg === my().lg) news(t, isMine(c)); }
+    if (storyWorthy(c)) story(t, "appeal", 2); if (isMine(c) || c.lg === (my() || {}).lg) news(t, isMine(c)); }
   G.charges = (G.charges || []).filter(ch => !ch.done || ch.y >= G.year - 1);
 }
 function administration(c) {
@@ -486,7 +486,7 @@ function administration(c) {
   c.ded = 10; c.rep = Math.max(1, c.rep - 4); c.emb = { y: G.year }; c.tb = 0; c.debt = 0;
   const best = c.squad.map(P).filter(p => !p.acad && !p.loan).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
   for (const p of best) { const b = buyerFor(p, 8, .6); if (b && b !== c) { aiTransfer(p, b, Math.round(aiFee(p) * .6 / 1e4) * 1e4); p.wage = aiWage(p, b); p.yrs = boughtYears(p, b); } }  // a fire sale
-  const where = c.lg === my().lg || c.half === my().half;
+  const where = c.lg === (my() || {}).lg || c.half === (my() || {}).half;
   news(`${c.name} have gone into administration under ${c.own.name}. They start next season on minus ten points and have sold their best players.`, where);
   if (c.tier <= 4 || storyWorthy(c)) story(`${c.name} go into administration: minus ten points next season, and their best players sold.`, "admin", 3);
   c.own = newOwner(c, pick(["local", "fanowned", "moneyball", "absentee"])); delete c.splash;
@@ -495,20 +495,20 @@ function takeover(c) {
   const old = c.own; c.own = newOwner(c); delete c.splash; addHoney(c, "owner");
   if (c.own.style === "sugar" || c.own.style === "celebrity") c.rep = Math.min(99, c.rep + 3);
   if (storyWorthy(c) || c.own.style === "sugar") story(`Takeover: ${c.own.name} buy ${c.name}.`, "takeover", c.own.style === "sugar" ? 2 : 1);
-  if (c.lg === my().lg || (c.half === my().half && Math.abs(c.tier - my().tier) <= 1) || c.own.style === "sugar")
-    news(`Takeover: ${c.own.name} buy ${c.name} from ${old.name}. ${OWNER_STYLES[c.own.style].l}: ${OWNER_STYLES[c.own.style].d.split(".")[0].toLowerCase()}.`, c.lg === my().lg);
+  if (c.lg === (my() || {}).lg || (c.half === (my() || {}).half && Math.abs(c.tier - (my() || {}).tier) <= 1) || c.own.style === "sugar")
+    news(`Takeover: ${c.own.name} buy ${c.name} from ${old.name}. ${OWNER_STYLES[c.own.style].l}: ${OWNER_STYLES[c.own.style].d.split(".")[0].toLowerCase()}.`, c.lg === (my() || {}).lg);
 }
 /* Impatient owners sack managers mid-season when the team is in the bottom third. */
 function ownersCheck(w) {
   if (![10, 20, 30].includes(w)) return;
-  { const c = my(), f = c.fin, inc = ledgerIncome(f), net = inc - (ledgerCosts(f) - f.build - (f.pitch || 0) - f.acad);
+  if (G.club != null) { const c = my(), f = c.fin, inc = ledgerIncome(f), net = inc - (ledgerCosts(f) - f.build - (f.pitch || 0) - f.acad);
     const r = spendRolling(c, net, inc);
     if (w >= 20 && c.tier <= 4 && inc > 0 && r.ratio > SPEND_LIMIT) news(`Spending rule warning: counting this season so far, you've lost ${Math.round(r.ratio * 100)}% of your income over three seasons. Above 35% at the season's end, the club will be docked points (stadium, training ground and academy spending don't count).`, true); }
   if (G.phase === "season") aiWalkouts();  // (1.2.445)
   for (const k of LG_KEYS) {
     const t = table(k), n = t.length;
     t.forEach((r, i) => { const c = CL(r.id); if (!isMine(c)) c.push = i < Math.max(2, Math.round(n * .25)); if (isMine(c) || i < n * .66 || !c.own) return;
-      if (R() > ownStyle(c).patience * (1.25 - handsOn(c.own) / 200)) { const old = aiMgrChange(c, "sacked", null, true).name; if (k === my().lg) news(`${c.name} sack ${old}. ${c.coach.name} takes over.`); if (c.tier === 1 || k === my().lg) story(`${c.name} sack ${old}; ${c.coach.name} takes over.`, "sack", 1); } });
+      if (R() > ownStyle(c).patience * (1.25 - handsOn(c.own) / 200)) { const old = aiMgrChange(c, "sacked", null, true).name; if (k === (my() || {}).lg) news(`${c.name} sack ${old}. ${c.coach.name} takes over.`); if (c.tier === 1 || k === (my() || {}).lg) story(`${c.name} sack ${old}; ${c.coach.name} takes over.`, "sack", 1); } });
   }
 }
 /* Sponsors: a celebrity or billionaire owner nearby hoovers up local sponsorship. */
@@ -563,7 +563,7 @@ const poachDeal = (s, offer) => Math.round(Math.max(offer || 0, s.wage * 1.3) / 
 DECIDE.poach = (m, i) => {
   const s = staffOf(m.data.role), x = CL(m.data.club); if (!s) return;
   if (i === 3) {
-    const w = poachDeal(s, m.data.offer), up = x.tier < my().tier, ch = (up ? .5 : .8) + (s.trust - 50) / 250;
+    const w = poachDeal(s, m.data.offer), up = x.tier < (my() || {}).tier, ch = (up ? .5 : .8) + (s.trust - 50) / 250;
     if (R() < ch) { const was = s.wage; s.wage = w; s.yrs = 3; trust(m.data.role, 3, null, "A new contract");
       news(`${s.name} signs a new three-year deal at ${money(w)} a year (was ${money(was)}) and turns ${x.name} down.`, true);
       m.answer = `${m.opts[3]}: ${pr(s, "he")} stays`; return; }
@@ -586,7 +586,7 @@ DECIDE.poach = (m, i) => {
   }
   if (i === 2) i = 1;
   if (i === 0) { if (m.data.role === "manager" && G.mgrWas) G.mgrWas.to = x.id; my().staff[m.data.role] = null; earn("sales", m.data.comp); x.coach.tac = Math.max(x.coach.tac, s.at.tac || s.at.judge || 50); mgrLeft(s, m.data.role, x); news(`${s.name} leaves for ${x.name}. The club receives ${money(m.data.comp)}.`, true); staffGoneMsg(s, m.data.role, x, `The club receives ${money(m.data.comp)} in compensation.`); }
-  else trust(m.data.role, x.tier < my().tier ? -6 : -2, x.tier < my().tier ? `is unhappy you blocked ${pr(s, "his")} move to ${x.name}.` : null, "You blocking a move elsewhere");
+  else trust(m.data.role, x.tier < (my() || {}).tier ? -6 : -2, x.tier < (my() || {}).tier ? `is unhappy you blocked ${pr(s, "his")} move to ${x.name}.` : null, "You blocking a move elsewhere");
 };
 
 /* AI clubs transfer-list players they can do without: well below the club's standard and out of the side, ageing
@@ -606,7 +606,7 @@ function aiListings() {
         if (p.strike) delete p.strike;
         else if (p.list && G.phase === "season" && p.struck !== p.req) { p.struck = p.req; p.unsettled = Math.max(p.unsettled || 0, 8); p.unsW = "he asked to leave and is still here";
           const ch = .025 * (prefsOf(p, P_FACTORS).top.includes("money") ? 2 : 1) * (1.5 - loyaltyOf(p)) * (r20(p.ovr) >= 13 ? 1.5 : 1);
-          if (R() < ch) { p.strike = true; if (c.lg === my().lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } }
+          if (R() < ch) { p.strike = true; if (c.lg === (my() || {}).lg || c.tier === 1) news(`${p.name} refuses to play for ${c.name} until he gets his move.`); } }
         p.list = true; continue; }
       if (freshBuy(p)) { p.list = false; continue; }  // (1.2.312) just bought: not listed within a year
       const spare = !xi.has(p.id) && (p.ovr < c.lvl - 5 || p.age >= 31);
@@ -625,7 +625,7 @@ function aiListings() {
 const titlesRecent = (c, n = 3) => (c.trophies || []).filter(t => t[1] === "Premier Division" && t[0] >= G.year - n).length;
 function diversitySummer() {
   // An ageing core: a team whose starters average 30+ is warned about (yours) or reported (rivals in your league).
-  for (const c of G.clubs) { if (c.gone || c.abroad || !(c.lg === my().lg || isMine(c))) continue; const a = xiAge(c);
+  for (const c of G.clubs) { if (c.gone || c.abroad || !(c.lg === (my() || {}).lg || isMine(c))) continue; const a = xiAge(c);
     if (a >= 30) news(isMine(c) ? `Your manager warns that the starting side is ageing (average ${a.toFixed(1)}): the core will decline together unless it's refreshed.` : `${c.name}'s starting side is ageing (average ${a.toFixed(1)}).`, isMine(c)); }
   const top = G.clubs.filter(c => !c.gone && !c.abroad && c.tier === 1), dyn = top.filter(c => titlesRecent(c) >= 2);
   // Stars want a new challenge.
@@ -637,11 +637,11 @@ function diversitySummer() {
       const to = pick(G.clubs.filter(x => (!x.gone || x.abroad) && x !== c && !isMine(x) && (x.abroad ? x.lvl >= p.ovr - 8 && !homeBound(p) && acceptsMove(p, x) : x.tier === 1 && titlesRecent(x) < 2 && canAfford(x, aiFee(p, x)))));
       if (!to) continue;
       aiTransfer(p, to); p.wage = aiWage(p, to); p.yrs = aiYears(p, to);
-      if (c.lg === my().lg || to.lg === my().lg || p.ovr >= 85) news(`${p.name} leaves champions ${c.name} for ${to.name}${to.abroad ? ` in ${COUNTRY[to.country].name}` : ""}, looking for a new challenge.`);
+      if (c.lg === (my() || {}).lg || to.lg === (my() || {}).lg || p.ovr >= 85) news(`${p.name} leaves champions ${c.name} for ${to.name}${to.abroad ? ` in ${COUNTRY[to.country].name}` : ""}, looking for a new challenge.`);
     }
   }
   // Rivals spend to catch up.
-  if (dyn.length) { const t = table("L1"); t.slice(0, 10).forEach(r => { const x = CL(r.id); if (isMine(x) || dyn.includes(x) || ownStyle(x).spend < 0) return; if (R() < .5) { x.chase = 2; if (x.lg === my().lg) news(`${x.name}'s owner promises to spend whatever it takes to end ${dyn[0].name}'s run.`); } }); }
+  if (dyn.length) { const t = table("L1"); t.slice(0, 10).forEach(r => { const x = CL(r.id); if (isMine(x) || dyn.includes(x) || ownStyle(x).spend < 0) return; if (R() < .5) { x.chase = 2; if (x.lg === (my() || {}).lg) news(`${x.name}'s owner promises to spend whatever it takes to end ${dyn[0].name}'s run.`); } }); }
   for (const c of G.clubs) if (c.chase) c.chase--;
   // Rich owners' statement signings: now and then a billionaire, celebrity or big-spending owner below the Premier lures
   // a star down (or over from a club abroad) on a huge wage. Only money-motivated players, or ones with an affinity for
@@ -657,7 +657,7 @@ function diversitySummer() {
     if (!fitsRules(c, wage, aiFee(p, c), 3)) continue;  // the squad cost rule (or, below the leagues, what the owner will carry)
     aiTransfer(p, c); p.wage = wage; p.yrs = aiYears(p, c); p.stunY = G.year; p.stunC = c.id; c.splash = true; if (from.abroad) { if (!foreignSign(from, p.pos)) foreignSquad(from); } else aiSquadCheck(from, true);  // the seller replaces him with whoever it can afford at its own level: bought (with the fee in hand) or free  // the fee comes out of the budget, however far below zero
     story(`${c.name} stun football: ${p.name} (rated ${r20(p.ovr)}) ${from.abroad ? "arrives from abroad" : `drops down from ${from.name}`} on ${money(wage / 52)} a week.`, "statement", 2);
-    if (c.lg === my().lg || from.lg === my().lg || c.tier <= 2) news(`${c.name} stun football: ${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}) ${from.abroad ? `joins from ${from.name} (${COUNTRY[from.country].name})` : `drops down from ${from.name}`} on ${money(wage / 52)} a week${why ? `. He ${why}` : ""}.`, c.lg === my().lg);
+    if (c.lg === (my() || {}).lg || from.lg === (my() || {}).lg || c.tier <= 2) news(`${c.name} stun football: ${p.name} (${p.pos}, ${p.age}, rated ${r20(p.ovr)}) ${from.abroad ? `joins from ${from.name} (${COUNTRY[from.country].name})` : `drops down from ${from.name}`} on ${money(wage / 52)} a week${why ? `. He ${why}` : ""}.`, c.lg === (my() || {}).lg);
   }
   // Going home.
   for (const c of G.clubs) {
@@ -668,7 +668,7 @@ function diversitySummer() {
       if (isMine(c)) { if (home.length && !G.inbox.some(m => m.key === "homeGo" && !m.done)) addChoice("homeGo", `${p.name} wants to go home`, `${POS_NAME[p.pos]}, ${p.age}, rated ${r20(p.ovr)}. He misses ${NAT_NAME[p.nat] || "home"} and ${pick(home).name} want him. They'd pay about ${money(valueOf(p) * .8)}.`, ["Let him go", "Persuade him to stay"], { pid: p.id, to: pick(home).id }, 0); continue; }
       if (!home.length) continue;
       const to = pick(home); moveTo(p, to); p.wage = aiWage(p, to); p.yrs = aiYears(p, to);
-      if (c.lg === my().lg && p.ovr >= TIER_LVL[c.tier]) news(`${p.name} leaves ${c.name} to go home to ${to.name} in ${COUNTRY[to.country].name}.`);
+      if (c.lg === (my() || {}).lg && p.ovr >= TIER_LVL[c.tier]) news(`${p.name} leaves ${c.name} to go home to ${to.name} in ${COUNTRY[to.country].name}.`);
     }
   }
   // Breakouts and slumps.
@@ -730,7 +730,7 @@ function scrJudge(c) {
   if (!reckless(c) && (aiSquadCost(c) > SCR_LIMIT[T] * scrRevenue(c) || europeBound(c) && aiSquadCost(c) > UEFA_SCR * aiIncome(c))) { ruleSales(c); ruleSales(c); }
   const cost = aiSquadCost(c), r = cost / Math.max(1, scrRevenue(c)), over = r - SCR_LIMIT[T];
   if (over > .02) { const pen = scrPen(over, c); if (pen) { c.ded = (c.ded || 0) + pen; charge(c, pen, "breaking the squad cost rule"); } c.scrBan = G.year + 1; G._scr = (G._scr || 0) + 1; if (pen) G._scrPts = (G._scrPts || 0) + 1;
-    if (c.lg === my().lg || c.tier === 1) news(`${c.name} broke the squad cost rule (${Math.round(r * 100)}% of revenue spent on players, limit ${Math.round(SCR_LIMIT[T] * 100)}%): ${pen ? `docked ${pen} points, and ` : ""}no transfer fees next season.`, c.lg === my().lg); }
+    if (c.lg === (my() || {}).lg || c.tier === 1) news(`${c.name} broke the squad cost rule (${Math.round(r * 100)}% of revenue spent on players, limit ${Math.round(SCR_LIMIT[T] * 100)}%): ${pen ? `docked ${pen} points, and ` : ""}no transfer fees next season.`, c.lg === (my() || {}).lg); }
   if (inEurope(c) || (G.qual && [...(G.qual.CC || []), ...(G.qual.CS || [])].includes(c.id))) uefaJudge(c, cost / Math.max(1, aiIncome(c)), aiIncome(c));
 }
 function uefaJudge(c, r, inc) {
@@ -741,13 +741,13 @@ function uefaJudge(c, r, inc) {
   const bigs = c.uefa.filter(x => x.big).length;
   if (big && bigs === 1) { const fine = Math.round(inc * (r - UEFA_SCR) * 1.2 / 1e4) * 1e4; if (mine) spend("tax", fine); else if (c.own) c.own.wealth = Math.max(0, c.own.wealth - fine);
     G._uefaFine = (G._uefaFine || 0) + 1; story(`${c.name} agree a settlement with UEFA: a ${money(fine)} fine, on a warning.`, "uefa", 2);
-    news(`${mine ? "You agree" : c.name + " agree"} a settlement with UEFA over a second big squad cost breach: a ${money(fine)} fine. A third within three years means a ban.`, mine || c.lg === my().lg);
+    news(`${mine ? "You agree" : c.name + " agree"} a settlement with UEFA over a second big squad cost breach: a ${money(fine)} fine. A third within three years means a ban.`, mine || c.lg === (my() || {}).lg);
     c.uefa.push({ y: G.year, big }); return; }
   if (big && bigs >= 2) { story(`UEFA ban ${c.name} from Europe for a third big breach of their squad cost rule.`, "uefa", 3); c.euroBan = G.year + 1; G._uefaBan = (G._uefaBan || 0) + 1; if (G.qual) for (const k of ["CC", "CS"]) G.qual[k] = (G.qual[k] || []).filter(id => id !== c.id);
-    news(`UEFA ban ${mine ? "you" : c.name} from Europe next season: a third big breach of its squad cost rule in three years (${Math.round(r * 100)}% of revenue on players, limit 70%).`, mine || c.lg === my().lg); }
+    news(`UEFA ban ${mine ? "you" : c.name} from Europe next season: a third big breach of its squad cost rule in three years (${Math.round(r * 100)}% of revenue on players, limit 70%).`, mine || c.lg === (my() || {}).lg); }
   else { const fine = Math.round(inc * (r - UEFA_SCR) * .5 / 1e4) * 1e4; G._uefaFine = (G._uefaFine || 0) + 1; story(`UEFA fine ${c.name} ${money(fine)} over their squad cost.`, "uefa", 1);
     if (mine) spend("tax", fine); else if (c.own) c.own.wealth = Math.max(0, c.own.wealth - fine);
-    news(`UEFA fine ${mine ? "you" : c.name} ${money(fine)} for breaking its squad cost rule (${Math.round(r * 100)}% of revenue on players, limit 70%). A second big breach within three years means a ban from Europe.`, mine || c.lg === my().lg || c.tier === 1); }
+    news(`UEFA fine ${mine ? "you" : c.name} ${money(fine)} for breaking its squad cost rule (${Math.round(r * 100)}% of revenue on players, limit 70%). A second big breach within three years means a ban from Europe.`, mine || c.lg === (my() || {}).lg || c.tier === 1); }
   c.uefa.push({ y: G.year, big });
 }
 // Your club, judged at the season's end on your own accounts.
@@ -787,7 +787,7 @@ function plMarch() {
     const r = plRatio(c); c.scrM = { y: G.year, r };
     if (r > plRed(c)) { const over = plCost(c) - plRed(c) * (plRevOf(c) + plSales(c)), pen = Math.min(15, 6 + Math.floor(Math.max(0, over) / 7.5e6));
       const row = G.leagues[c.lg].tab[c.id]; if (row) row.pts -= pen; charge(c, pen, "spending on players past the Red threshold"); G._scrPts = (G._scrPts || 0) + 1; (G._plRed ||= []).push(c.name + " " + seasonLabel(G.year));
-      news(`${isMine(c) ? "You are" : c.name + " are"} docked ${pen} points: spending on players is ${Math.round(r * 100)}% of revenue, past the Red threshold of ${Math.round(plRed(c) * 100)}%.`, isMine(c) || c.lg === my().lg); } }
+      news(`${isMine(c) ? "You are" : c.name + " are"} docked ${pen} points: spending on players is ${Math.round(r * 100)}% of revenue, past the Red threshold of ${Math.round(plRed(c) * 100)}%.`, isMine(c) || c.lg === (my() || {}).lg); } }
 }
 // The season's end: the accounts test, levies and the allowance.
 // Your club is judged on the season just played: by now its books have rolled over to a fresh ledger, so it's judged
@@ -804,7 +804,7 @@ function plJudge(c) {
       if (prev.length === 2 && prev.every(x => x <= PL_GREEN) && !(c.scrRelief >= G.year - 2)) { pct = Math.max(0, pct - Math.min(.1, prev.reduce((s, x) => s + PL_GREEN - x, 0))); c.scrRelief = G.year; }
       const over = Math.max(0, plCost(c) - PL_GREEN * (act + plSales(c))), levy = Math.round(over * pct / 1e4) * 1e4;
       if (levy > 0) { if (isMine(c)) spend("tax", levy); else if (c.own) c.own.wealth = Math.max(0, c.own.wealth - levy); G._levy = (G._levy || 0) + 1;
-        news(`${isMine(c) ? "You pay" : c.name + " pay"} a ${money(levy)} squad cost levy: ${Math.round(r * 100)}% of revenue went on players (above 85%).`, isMine(c) || c.lg === my().lg); }
+        news(`${isMine(c) ? "You pay" : c.name + " pay"} a ${money(levy)} squad cost levy: ${Math.round(r * 100)}% of revenue went on players (above 85%).`, isMine(c) || c.lg === (my() || {}).lg); }
       c.scrA = Math.max(0, plAllow(c) - (r - PL_GREEN));
     } else if (r <= PL_GREEN && plAllow(c) < PL_ALLOW) c.scrA = Math.min(PL_ALLOW, plAllow(c) + .1);
   }
@@ -824,7 +824,7 @@ function ssrTest(c) {
   for (const x of fails) (G._ssrWhy ||= {})[x] = ((G._ssrWhy || {})[x] || 0) + 1;
   if (!fails.length) { c.ssrF = 0; return; }
   c.ssrF = (c.ssrF || 0) + 1; c.ssrLim = G.year + (isMine(c) ? 0 : 1); G._ssr = (G._ssr || 0) + 1;
-  if (isMine(c) || c.lg === my().lg) news(`${isMine(c) ? "You fail" : c.name + " fail"} the league's sustainability tests (${fails.join("; ")}): a spending limit until ${isMine(c) ? "you pass" : "they pass"} again, with no transfer fee that sales don't cover.`, isMine(c));
+  if (isMine(c) || c.lg === (my() || {}).lg) news(`${isMine(c) ? "You fail" : c.name + " fail"} the league's sustainability tests (${fails.join("; ")}): a spending limit until ${isMine(c) ? "you pass" : "they pass"} again, with no transfer fee that sales don't cover.`, isMine(c));
 }
 const ssrBound = c => c.ssrLim != null && c.ssrLim >= G.year;
 // A new manager's first four weeks: a lift for AI clubs; for yours, mgrStart (stories.js) decides from why the last one went (1.2.444).
@@ -881,7 +881,7 @@ function ruleSales(c) { const bud = aiBudget(c) * 1.15, sold = [], kept = new Se
     if (!b) { if (r20(p.ovr) >= 12) { kept.add(p.id); continue; } leaveClub(p); toFreeAgent(p); n++; sold.push(p.name + " (released: nobody would pay for him)"); continue; }
     const fee = Math.min(ask, Math.max(0, Math.round(tbOf(b) / 1e4) * 1e4)); n++;
     aiTransfer(p, b, fee); p.wage = aiWage(p, b); p.yrs = aiYears(p, b); sold.push(`${p.name} to ${b.name}${b.abroad ? ` (${COUNTRY[b.country].name})` : ""}${fee ? ` for ${money(fee)}` : " for nothing"}`); }
-  if (sold.length && (c.lg === my().lg || c.tier === 1)) news(`${c.name} sell to stay within the spending rule: ${sold.join(", ")}.`); }
+  if (sold.length && (c.lg === (my() || {}).lg || c.tier === 1)) news(`${c.name} sell to stay within the spending rule: ${sold.join(", ")}.`); }
 const ruleRoom = c => c.abroad || c.tier > 4 || reckless(c) || aiBill(c) <= aiBudget(c) * 1.2;
 // Owners who play by their own rules: reckless styles, and any owner who has made a statement signing. They ignore the
 // spending rule when planning, never sell to balance the books, and live with what follows: points deductions, debt,
@@ -902,7 +902,7 @@ function aiOutgrown(c) {
     // (1.2.213) Only if a club in a higher division would have him: he'd be an upgrade on one of its regulars in his
     // position, and it can pay the fee.
     if (!G.clubs.some(x => !x.gone && !x.abroad && !isMine(x) && !x.emb && x.tier < c.tier && upgradeFor(x, p) && canAfford(x, aiFee(p, x)))) continue;
-    if (R() < clamp(.55 + (gap - 3) * .15 - loyaltyOf(p) * .3 - (c.chase ? .2 : 0), .15, .9)) { p.req = G.year; p.outg = G.year; p.list = true; if (gap >= 6 && (c.lg === my().lg || c.tier <= 2)) news(`${p.name} (${c.name}) has outgrown the club and is pushing for a move.`); }
+    if (R() < clamp(.55 + (gap - 3) * .15 - loyaltyOf(p) * .3 - (c.chase ? .2 : 0), .15, .9)) { p.req = G.year; p.outg = G.year; p.list = true; if (gap >= 6 && (c.lg === (my() || {}).lg || c.tier <= 2)) news(`${p.name} (${c.name}) has outgrown the club and is pushing for a move.`); }
   }
 }
 /* Pay reviews at AI clubs (1.2.39), as at yours, each summer: a player coming off a big season wants paying like it (up
@@ -979,7 +979,7 @@ function aiTransfer(p, to, fee = aiFee(p, to)) { const from = p.club >= 0 ? CL(p
   if (!to.abroad && fee > (G.recFee || 0) && fee > 50e6) { G.recFee = fee; story(`A record fee: ${to.name} pay ${money(fee)} for ${p.name}${from ? ` (${from.name})` : ""}.`, "record", 3); }
   if (from && !from.abroad && p.clause && fee <= p.clause.fee && storyWorthy(from)) story(`${to.name} trigger ${p.name}'s ${money(p.clause.fee)} release clause at ${from.name}.`, "clause", 2);
   // (1.2.438) one of your academy's old boys moves on: news when it's a step up (a fee of a million or more, abroad, the top two divisions when above yours, or a good player)
-  if (oldBoy(p) && from && !isMine(from) && !(from.abroad && to.abroad) && (fee >= 1e6 || to.abroad || to.tier < Math.min(my().tier, 3) || r20(p.ovr) >= 13)) news(`🎓 Academy old boy ${p.name} moves from ${from.name} to ${to.name}${to.abroad ? ` (${COUNTRY[to.country].name})` : ""}${fee ? ` for ${money(fee)}` : ""}.`, true);
+  if (oldBoy(p) && from && !isMine(from) && !(from.abroad && to.abroad) && (fee >= 1e6 || to.abroad || to.tier < Math.min((my() || {}).tier, 3) || r20(p.ovr) >= 13)) news(`🎓 Academy old boy ${p.name} moves from ${from.name} to ${to.name}${to.abroad ? ` (${COUNTRY[to.country].name})` : ""}${fee ? ` for ${money(fee)}` : ""}.`, true);
   payFee(to, from, fee); moveTo(p, to); if (!to.abroad && !isMine(to) && p.ovr >= (to.lvl || 0) + 8) addHoney(to, "star", clamp((p.ovr - to.lvl) / 25, .2, .6)); }
 
 /* Clubs going under is rare: about one administration and one forced sale (an owner out of money having to sell) every
@@ -994,10 +994,10 @@ function failGate(kind) {
 function rescue(c) {
   // (1.2.217) A second rescue within three years: the owner can't keep it going and has to sell (returns true).
   if (c.own && c.own.style !== "fanowned" && c.resc && G.year - c.resc <= 3) { const old = c.own.name; takeover(c); c.cut = 2; delete c.resc; if (c.debt) c.debt = Math.round(c.debt * .7);
-    if (c.lg === my().lg || (c.half === my().half && Math.abs(c.tier - my().tier) <= 1)) news(`${old} have run out of money again and are forced to sell ${c.name}. ${c.own.name} take over.`, c.lg === my().lg); return true; }
+    if (c.lg === (my() || {}).lg || (c.half === (my() || {}).half && Math.abs(c.tier - (my() || {}).tier) <= 1)) news(`${old} have run out of money again and are forced to sell ${c.name}. ${c.own.name} take over.`, c.lg === (my() || {}).lg); return true; }
   // A rescue that sticks: two seasons of cuts, and the wage bill brought back to what the club can afford.
   c.resc = G.year; c.cut = Math.max(c.cut || 0, 2); if (c.own) c.own.wealth = Math.max(c.own.wealth, Math.round(aiIncome(c) * .25)); if (c.debt) c.debt = Math.round(c.debt * .7);
-  ruleSales(c); ruleSales(c); if (c.lg === my().lg) news(`${c.name}'s owner ${c.own ? c.own.name : ""} is in financial trouble: cuts are ordered and the best-paid players are up for sale.`);
+  ruleSales(c); ruleSales(c); if (c.lg === (my() || {}).lg) news(`${c.name}'s owner ${c.own ? c.own.name : ""} is in financial trouble: cuts are ordered and the best-paid players are up for sale.`);
   return false;
 }
 

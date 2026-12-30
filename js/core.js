@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.631";
+const VERSION = "1.2.632";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -361,7 +361,7 @@ function potEstimate(p) {
      for his position first) and the wider and less reliable the ranges: a poor scout's report can simply be wrong.
    - His type (archetype): not known below 5; below 10 the report sometimes has it wrong. */
 const knownPlayer = p => p.club === G.club || !!(p.loan && p.loan.from === G.club);
-const scoutLvl = p => { const b = staffAttr("recruit", "judge", 25) + scoutBoost(); return clamp(b / 5 + (p && p.club >= 0 && G.club != null && !CL(p.club).abroad && CL(p.club).lg === my().lg ? 4 : 0), 1, 20); };
+const scoutLvl = p => { const b = staffAttr("recruit", "judge", 25) + scoutBoost(); return clamp(b / 5 + (p && p.club >= 0 && G.club != null && !CL(p.club).abroad && CL(p.club).lg === (my() || {}).lg ? 4 : 0), 1, 20); };
 const hsh = (a, b) => (((a * 2654435761) ^ (b * 40503)) >>> 0) % 10000 / 10000;  // a stable 0-1 draw (the same report each time)
 function attrRead(p, k) {
   const s = scoutLvl(p), keys = keysOf(p.pos).slice().sort((a, b) => (POS_W[p.pos][b] || 0) - (POS_W[p.pos][a] || 0)), n = Math.ceil(keys.length * clamp((s - 2) / 18, 0, 1));
@@ -377,7 +377,7 @@ function archRead(p) {
 }
 function ovrEstimate(p) {
   if (knownPlayer(p)) return [snap20(p.ovr), snap20(p.ovr)];
-  const own = p.club >= 0 && G.club != null && !CL(p.club).abroad && CL(p.club).lg === my().lg;  // seen every week
+  const own = p.club >= 0 && G.club != null && !CL(p.club).abroad && CL(p.club).lg === (my() || {}).lg;  // seen every week
   const sd = clamp((100 - staffAttr("recruit", "judge", 25) - scoutBoost() - (own ? 20 : 0)) / 18, .5, 5), w = Math.max(1, sd);
   const est = p.ovr + p.pn * sd * .5;
   return [snap20(est - w), snap20(est + w)];

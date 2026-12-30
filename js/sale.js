@@ -29,6 +29,14 @@ function sellMyClub(o) {
    offer you their club below its asking price, and supporters' groups at clubs in trouble (a bad owner, debts, a
    relegation fight) ask you to rescue them, having got the owner to sell (even ones who normally won't). Bought that
    way, the fans welcome you. More come if you wait, three rounds at most. */
+// (1.2.632) While you wait, the weeks bring new approaches now and then, and old ones lapse after about two months.
+function apprWeek() {
+  const A = (G.appr ||= { list: [], n: 0 }), now = G.idleW = (G.idleW || 0) + 1;
+  for (const a of A.list) a.at ??= now; const n0 = A.list.length;
+  A.list = A.list.filter(a => now - a.at < 9 && CL(a.id) && !CL(a.id).gone && CL(a.id).own);
+  if (A.list.length < n0) news(`${n0 - A.list.length === 1 ? "An offer of a club to you has" : `${n0 - A.list.length} offers of clubs to you have`} lapsed.`);
+  if (A.list.length < 5 && R() < .2) { A.n = Math.min(A.n, 2); const k = A.list.length; apprMore(); for (const a of A.list.slice(k)) { a.at = now; news(`New approach: ${a.t}.`, true); } }
+}
 function apprMore() {
   const A = (G.appr ||= { list: [], n: 0 }); if (A.n >= 3) return; A.n++; const w = G.owner.wealth, had = new Set(A.list.map(a => a.id));
   const last = (G.career || []).slice(-1)[0], cs = G.clubs.filter(c => c && !c.gone && !c.abroad && c.own && !had.has(c.id) && !(last && last.id === c.id));

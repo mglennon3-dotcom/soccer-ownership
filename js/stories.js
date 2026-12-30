@@ -288,7 +288,7 @@ function aiWalkouts() {
   for (const c of G.clubs) { if (c.gone || c.abroad || isMine(c) || !c.own || !c.coach) continue; const h = handsOn(c.own);
     if (h < 60 || R() > (h - 55) / 1000) continue;
     const old = aiMgrChange(c, "walked", null, true);
-    if (c.lg === my().lg) news(`${old.name} walks out on ${c.name}, fed up with ${c.own.name}'s interference. ${c.coach.name} takes over.`, true); }
+    if (c.lg === (my() || {}).lg) news(`${old.name} walks out on ${c.name}, fed up with ${c.own.name}'s interference. ${c.coach.name} takes over.`, true); }
 }
 
 /* ---------- rival managers with history ---------- */

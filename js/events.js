@@ -84,7 +84,7 @@ DECIDE.pressInjLong = (m, i) => { const p = G.players[m.data.pid]; if (!p) retur
   if (i === 0) { p.bond = Math.min(6, (p.bond || 0) + 1); p.unsettled = Math.max(0, (p.unsettled || 0) - 1); moodHit(my(), 1); }
   else if (i === 1) { trust("manager", 2, null, "Your public backing"); my().morale = clamp(my().morale + 1, 20, 95); }
   else if (i === 2) { moodHit(my(), 2); G.hype = (G.hype || 0) + 1; if (R() < .3) { p.unsettled = Math.max(p.unsettled || 0, 2); p.unsW = "you talked about cover while he was injured"; } } };
-function form5() { return (G.myRes || []).filter(r => r.comp === my().lg).slice(-5); }
+function form5() { return (G.myRes || []).filter(r => r.comp === (my() || {}).lg).slice(-5); }
 const teamAvg20 = c => r20(avg(pickXI(c).map(o => o.p.ovr)));
 function pickQuestion(c) {
   // (1.2.621) a new manager is judged only on his own games: his last five, once he's had five

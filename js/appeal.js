@@ -199,7 +199,7 @@ function staffFactors(s) {
 const repTier = r => { for (let t = 1; t <= 7; t++) if (r >= TIER_REP[t] - 4) return t; return 7; };
 /* Someone in a job already has a division to lose. Stepping down one division is fine; two or three costs a lot more
    than he earns now (half as much again per extra division); four or more and he stays where he is. */
-const empDrop = s => { if (s.emp == null || s === staffOf(s.role)) return 0; const x = CL(s.emp); return x ? my().tier - (x.abroad ? 1 : x.tier) : 0; };
+const empDrop = s => { if (s.emp == null || s === staffOf(s.role)) return 0; const x = CL(s.emp); return x ? (my() || {}).tier - (x.abroad ? 1 : x.tier) : 0; };
 const dropPremium = s => { const d = empDrop(s); return d >= 2 ? 1 + .5 * (d - 1) : 1; };
 /* How far below his level he'll go: two divisions (three once he's 58), less the higher he stands within his own
    level. The very best in a division won't leave it; the elite of the top flight won't drop at all. */
@@ -208,7 +208,7 @@ const repExcess = s => Math.max(0, s.rep - (TIER_REP[repTier(s.rep)] - 4));
    direction in their eyes (a recent one most), and one in the last five lets a youth manager drop a division further. */
 const ycAppeal = () => { if (G.club == null) return 0; return Math.min(.35, sum((G.ycupW || []).filter(x => x[1] === G.club && x[0] > G.year - 8), x => G.year - x[0] <= 2 ? .15 : .1)); };
 const dropRoom = s => Math.max(0, (s.age >= 58 ? 3 : 2) + (s.role === "youth" && (G.ycupW || []).some(x => x[1] === G.club && x[0] > G.year - 5) ? 1 : 0) - Math.floor(repExcess(s) / 6));
-const staffDrop = s => Math.max(0, my().tier - repTier(s.rep));  // divisions below his level
+const staffDrop = s => Math.max(0, (my() || {}).tier - repTier(s.rep));  // divisions below his level
 const staffDropOK = s => { const c = my(); if (empDrop(s) >= 4 && !isLegendOf(s, c.id)) return false; return s === staffOf(s.role) || isLegendOf(s, c.id) || (s.ex && s.ex.favOf.includes(c.id)) || staffDrop(s) <= dropRoom(s); };
 // Dropping below his level costs: a quarter more per division (on top of anything for leaving a job).
 const levelPremium = s => s === staffOf(s.role) || isLegendOf(s, my().id) ? 1 : 1 + staffDrop(s) * .25;

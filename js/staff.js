@@ -200,7 +200,7 @@ function ageStaff(s, env) {
   }
   return s.age >= 70 || (s.age >= 60 && R() < (s.age - 59) * .1);
 }
-function staffSummer() {
+function staffSummer() { if (G.club == null) return;  /* (1.2.632) not between clubs */
   const c = my();
   for (const role of staffRoles()) {
     const s = c.staff[role]; if (!s) continue;
