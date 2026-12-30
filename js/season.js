@@ -539,7 +539,7 @@ function endSeason() {
   for (const [id, to] of moves) { if (to === "OUT") continue; const c = CL(id); if (!c || c.gone) continue; const was = to ? c.tier + 1 : c.tier - 1;
     if ((was >= 6) !== (c.tier >= 6)) try { contractSwitch(c, c.tier < 6); } catch (e) { console.error("contract switch", e); } }
   balanceHalves("L6N", "L6S"); balanceHalves("L7N", "L7S");
-  for (const k of ["L7N", "L7S"]) while (G.leagues[k].clubs.length < LEAGUES[k].size) { const c = newClub(k, LEAGUES[k].size - 1); c.half = LEAGUES[k].half; squadFromFA(c); G.leagues[k].clubs.push(c.id); c.founded = G.year; }
+  for (const k of ["L7N", "L7S"]) while (G.leagues[k].clubs.length < LEAGUES[k].size) { const c = newClub(k, LEAGUES[k].size - 1); c.half = LEAGUES[k].half; squadFromFA(c); G.leagues[k].clubs.push(c.id); c.founded = G.year; try { clubBackstory(c, G.year); } catch (e) { console.error("backstory", e); } }
   // Standing: reputation drifts toward the club's division, plus a little for finishing high.
   for (const k of LG_KEYS) { const ids = G.leagues[k].clubs, n = ids.length; ids.forEach(id => { const c = CL(id); const prev = table2(k, id, n); c.rep = clamp(Math.round(c.rep + (TIER_REP[c.tier] + prev - c.rep) * .3), 1, 99); }); }
   if (mine) (G.repLog ||= []).push([G.year, my().rep]);  // the prestige tracker's season-by-season line
@@ -581,7 +581,7 @@ function fixLeagueSizes() {
   balanceHalves("L7N", "L7S");
   for (const k of keysAt(7)) {
     while (S(k).length > LEAGUES[k].size) { const c = pick(S(k).map(CL).filter(x => !isMine(x))); if (!c) break; G.leagues[k].clubs = S(k).filter(x => x !== c.id); c.gone = true; for (const pid of c.squad.slice()) toFreeAgent(P(pid)); c.squad = []; n++; }
-    while (S(k).length < LEAGUES[k].size) { const c = newClub(k, LEAGUES[k].size - 1); c.half = LEAGUES[k].half; squadFromFA(c); S(k).push(c.id); c.founded = G.year; n++; }
+    while (S(k).length < LEAGUES[k].size) { const c = newClub(k, LEAGUES[k].size - 1); c.half = LEAGUES[k].half; squadFromFA(c); S(k).push(c.id); c.founded = G.year; try { clubBackstory(c, G.year); } catch (e) { console.error("backstory", e); } n++; }
   }
   if (!n) return 0;
   // The fixtures drawn again (nothing has been played yet).

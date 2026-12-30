@@ -933,6 +933,9 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.634) one-off: clubs that joined the pyramid from below during the game get a past of their own (see clubBackstory). */
+  if (!G.bs634) { G.bs634 = true; const y0 = G.y0 ?? Math.min(G.year, ...G.clubs.filter(Boolean).flatMap(c => (c.trophies || []).map(t => t[0])));
+    for (const c of G.clubs) if (c && !c.abroad && !c.back && !isMine(c) && !(G.career || []).some(x => x.id === c.id) && c.founded != null && c.founded >= y0 && c.founded <= G.year) try { clubBackstory(c, c.founded); } catch (e) { console.error("bs634", e); } }
   /* (1.2.631) one-off: the career records counted a retired player's last season twice. Put right from what was kept
      when he retired: his Hall of Fame entry, or failing that every club's record book. */
   if (!G.wr631 && G.wrec && G.wrec.car) { G.wr631 = true; const W = G.wrec.car, al = Object.values(G.alum || {}).flat();

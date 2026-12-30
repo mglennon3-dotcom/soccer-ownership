@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.633";
+const VERSION = "1.2.634";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -500,6 +500,46 @@ function shortFor(t) {
 }
 // Reputation 1-100, mostly from tier: a Premier Division giant is 90+, a regional club 5-15.
 const TIER_REP = [0, 78, 58, 45, 36, 28, 20, 11];
+/* (1.2.634) A club that joins the pyramid from below gets a past of its own, at random: most come up from their county
+   league (seasons in its divisions, perhaps a league title or a county cup), some are old Regional League clubs coming
+   back, and some are re-formed clubs whose original side once played higher before going bust. Seasons in the pyramid's
+   own divisions are only made up from before this game began, so they never clash with real tables. County seasons
+   are kept apart (c.tlx: [year, division, position]). joinY: the last season before joining. */
+function clubBackstory(c, joinY = G.year) {
+  if (!c || c.back || c.abroad) return; const reg = c.region || "County", lgN = `${reg} League`, cup = `${reg} Senior Cup`, half = c.half === "S" ? "S" : "N";
+  const T = (c.trophies ||= []), Y0 = Math.min(G.y0 ?? joinY, joinY), roll = R(), kind = roll < .6 ? "county" : roll < .85 ? "back" : "reformed";
+  const DIV = ["Premier Division", "Division One", "Division Two"], tlx = [], add = (y, k, pos) => { if (y < Y0 && LEAGUES[k]) { const L = (c.tl ||= []); if (!L.some(r => r[0] === y)) { L.push([y, k, pos]); L.sort((a, b) => a[0] - b[0]); } } };
+  let founded = joinY - ri(25, 135), line = "";
+  // the county seasons, oldest first, ending in promotion from its top division
+  let nC = ri(4, 11), from = joinY - nC + 1;
+  if (kind === "reformed") { // the original club: a spell in the National North/South (sometimes the National Division), then bust
+    const end = Math.min(Y0, from) - ri(3, 25), span = ri(5, 14), peak = R() < .35 ? 5 : 6; let tier = 6;
+    for (let y = end - span + 1; y <= end; y++) { const k = tier === 5 ? "L5" : `L6${half}`, sz = LEAGUES[k].size, pos = y === end ? ri(sz - 1, sz) : ri(3, sz - 3); add(y, k, pos);
+      if (peak === 5 && tier === 6 && y < end - 2 && R() < .35) tier = 5; else if (tier === 5 && R() < .3) tier = 6; }
+    founded = Math.min(founded, end - span - ri(10, 60)); const bust = end + 1, reY = bust + ri(0, 2); c.reformed = reY;
+    nC = Math.max(3, joinY - reY + 1); from = joinY - nC + 1;
+    const hi = (c.tl || []).some(r => r[1] === "L5");
+    line = `Founded in ${founded}, the original club played in the ${hi ? LEAGUES.L5.name : LEAGUES[`L6${half}`].name} as recently as ${seasonLabel(end)}, then went bust. Re-formed in ${reY}, they climbed back through the ${lgN}.`;
+  } else if (kind === "back") { // an old Regional League club, back after a spell in the county game
+    const end = Math.min(Y0, from) - ri(1, 20), span = ri(2, 9), k = `L7${half}`, sz = LEAGUES[k].size;
+    for (let y = end - span + 1; y <= end; y++) add(y, k, y === end ? ri(sz - 1, sz) : ri(4, sz - 2));
+    founded = Math.min(founded, end - span - ri(5, 50));
+    line = `Founded in ${founded}. They spent ${span} season${span > 1 ? "s" : ""} in the ${LEAGUES[k].name} up to ${seasonLabel(end)} before dropping into the ${lgN}; now they're back.`;
+  }
+  // worked out backwards from the promotion season (top division, 1st or 2nd), so every move up or down is earned
+  const ds = [0]; for (let y = joinY - 1; y >= from; y--) { const n = ds[0], r = R(); ds.unshift(r < (kind === "reformed" ? .45 : .25) && n < 2 ? n + 1 : r > .9 && n > 0 ? n - 1 : n); }
+  ds.forEach((d, i) => { const y = from + i, nx = ds[i + 1], pos = nx == null ? ri(1, 2) : nx < d ? ri(1, 2) : nx > d ? ri(15, 16) : ri(3, 14);
+    tlx.push([y, `${lgN} ${DIV[d]}`, pos]); if (pos === 1) T.push([y, d === 0 ? lgN : `${lgN} ${DIV[d]}`]);
+    if (R() < .1) T.push([y, cup]); });
+  // older honours, from before the seasons kept here
+  for (let i = ri(0, 3); i > 0; i--) { const y = ri(founded + 3, Math.min(from, Y0) - 1); if (y > founded && !T.some(t => t[0] === y)) T.push([y, R() < .6 ? cup : lgN]); }
+  T.sort((a, b) => a[0] - b[0]); c.tlx = tlx; c.founded = founded;
+  const titles = T.filter(t => t[1] === lgN).length, cups = T.filter(t => t[1] === cup).length;
+  const times = n => n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
+  if (kind === "county") line = `Founded in ${founded}, they spent their first ${joinY - founded + 1} years in the ${lgN}.${titles || cups ? ` ${[titles ? `League champions ${times(titles)}` : "", cups ? `${cup} winners ${times(cups)}` : ""].filter(Boolean).join("; ")}.` : ""}`;
+  const fin = tlx[tlx.length - 1];
+  c.back = { kind, t: `${line} ${fin[2] === 1 ? "Champions" : "Runners-up"} of the ${lgN} in ${seasonLabel(joinY)}, they were promoted into the ${(k => LEAGUES[k] ? LEAGUES[k].name : "Regional League")(((c.tl || []).find(r => r[0] > joinY) || [])[1] || c.lg)}.` };
+}
 function newClub(lg, rank) {
   const L = LEAGUES[lg], half = L.half || pick(["N", "S"]), regions = COUNTRY.ENG.regions.filter(r => r[3] === half);
   const t = townName(), n = L.size, spread = (n / 2 - rank) / (n / 2);  // +1 top of the division, -1 bottom
