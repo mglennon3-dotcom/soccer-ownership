@@ -1348,6 +1348,32 @@ function captainsPage() {
    cups and European trophies first, then the leagues from the top division down */
 /* (1.2.592) A club's honours on its page: each trophy once, with how many and the seasons; cups first, then leagues
    from the top division down. */
+/* (1.2.633) A club's seasons: its division and finishing place each year (c.tl), as a chart down the pyramid and a list. */
+function clubProgHTML(c) {
+  const L = (c.tl || []).filter(r => LEAGUES[r[1]]).map(r => ({ y: r[0], k: r[1], pos: r[2] }));
+  if (!c.abroad && LEAGUES[c.lg] && !L.some(r => r.y === G.year)) { const t = G.leagues[c.lg] && G.leagues[c.lg].tab[c.id]; if (t && t.p > 0 && G.phase !== "summer") L.push({ y: G.year, k: c.lg, pos: posOf(c.lg, c.id), now: true }); }
+  L.sort((a, b) => a.y - b.y);
+  if (!L.length) return `<p class="small muted" style="margin-top:10px">No completed seasons recorded yet.</p>`;
+  const tierOf = k => LEAGUES[k].tier, sizeOf = k => (G.leagues[k] && G.leagues[k].clubs.length) || LEAGUES[k].size || 20;
+  const tiers = L.map(r => tierOf(r.k)), t0 = Math.max(1, Math.min(...tiers)), t1 = Math.min(7, Math.max(...tiers)), nT = t1 - t0 + 1;
+  const W = 320, H = Math.max(100, nT * 52), padL = 62, padR = 18, padT = 6, padB = 18, bh = (H - padT - padB) / nT;
+  const yOf = r => r.pos == null ? padT + (tierOf(r.k) - t0 + .5) * bh : padT + (tierOf(r.k) - t0) * bh + ((r.pos - 1) / Math.max(1, sizeOf(r.k) - 1)) * (bh - 6) + 3;
+  const xs = L.length === 1 ? [padL + (W - padL - padR) / 2] : L.map((r, i) => padL + i * (W - padL - padR) / (L.length - 1));
+  const bands = Array.from({ length: nT }, (_, i) => `<rect x="${padL - 4}" y="${padT + i * bh}" width="${W - padL + 4 - padR + 4}" height="${bh}" fill="${i % 2 ? "rgba(127,127,127,.06)" : "rgba(127,127,127,.13)"}"/><text x="${padL - 8}" y="${padT + i * bh + bh / 2 + 4}" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".75">${["", "Premier", "First", "Second", "Third", "National", "Nat. N/S", "Regional"][t0 + i]}</text>`).join("");
+  const pts = L.map((r, i) => [xs[i], yOf(r)]);
+  const path = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  const won = new Set((c.trophies || []).filter(t => Object.values(LEAGUES).some(Lg => Lg.name === t[1])).map(t => t[0]));
+  const dots = L.map((r, i) => `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="${won.has(r.y) ? 4.5 : 3}" fill="${won.has(r.y) ? "#c9a24a" : c.color || "currentColor"}" stroke="#fff" stroke-width="1"${r.now ? ' opacity=".55"' : ""}/>`).join("");
+  const step = Math.max(1, Math.ceil(L.length / 6)), labels = L.map((r, i) => i % step && i !== L.length - 1 ? "" : `<text x="${xs[i].toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".7">${String(r.y).slice(2)}–${String(r.y + 1).slice(2)}</text>`).join("");
+  const chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin:6px 0 10px" role="img" aria-label="League position by season">${bands}<path d="${path}" fill="none" stroke="${c.color || "currentColor"}" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg>`;
+  const cups = y => (c.trophies || []).filter(t => t[0] === y).map(t => t[1]);
+  const rows = L.slice().reverse().map((r, i, A) => { const nx = A[i - 1], nT = nx ? tierOf(nx.k) : !r.now && !c.abroad && LEAGUES[c.lg] && r.y === G.year - 1 ? c.tier : null, mv = nT == null || r.now ? 0 : tierOf(r.k) - nT, tr = cups(r.y);
+    return `<tr><td>${seasonLabel(r.y)}</td><td style="text-align:left">${esc(LEAGUES[r.k].name)}${tr.length ? `<br><span class="small">🏆 ${tr.map(esc).join(", ")}</span>` : ""}</td><td class="num">${r.pos != null ? (r.now ? `${ord(r.pos)}<span class="muted small"> now</span>` : ord(r.pos)) : "—"}${mv > 0 ? ' <span class="good">▲</span>' : mv < 0 ? ' <span class="bad">▼</span>' : ""}</td></tr>`; }).join("");
+  const best = L.filter(r => r.pos != null && !r.now).sort((a, b) => tierOf(a.k) - tierOf(b.k) || a.pos - b.pos)[0];
+  return `<h3 style="margin:14px 0 2px">Seasons <span class="small muted">${L.filter(r => !r.now).length} recorded${best ? ` · best: ${ord(best.pos)} in the ${esc(LEAGUES[best.k].name)}, ${seasonLabel(best.y)}` : ""}</span></h3>
+    <p class="small muted">Higher is better: each band is a division, and the dot's height its place in it. Gold dots: league titles. ▲ promoted, ▼ relegated.</p>${chart}
+    <div class="tbl-wrap"><table><thead><tr><th>Season</th><th style="text-align:left">Division</th><th>Pos</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function clubHonoursHTML(c) {
   const T = c.trophies || []; if (!T.length) return `<p class="small muted" style="margin-top:10px"><b>Honours</b>: none yet</p>`;
   const LT = Object.fromEntries(Object.values(LEAGUES).map(L => [L.name, L.tier])), w = {};
