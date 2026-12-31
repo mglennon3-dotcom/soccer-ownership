@@ -736,7 +736,8 @@ function matchStatsHTML(p, only) {
     ["Beaten for a goal", v => v[10], v => v[10]], ["Player of the match", v => v[13] || 0, v => v[13]]].filter(([, , show]) => cols.some(([, v]) => show(v)));
   return `<details class="prog" open><summary class="small"><b>Match stats</b></summary><div class="tbl-wrap"><table class="sq"><thead><tr><th style="text-align:left"></th>${cols.map(([l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>
     ${rows.map(([l, f]) => `<tr><td style="text-align:left" class="small">${l}</td>${cols.map(([, v]) => `<td class="num">${f(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="small muted" style="margin-top:4px">Ratings are out of 10 (6 an ordinary game, 7 a good one). Kept from version 1.2.338.</p></details>`;
+    <p class="small muted" style="margin-top:4px">Ratings are out of 10 (6 an ordinary game, 7 a good one).${(() => { const all = ((p.tot || [])[0] || 0) + ((p.s || {}).app || 0), r = C ? C[12] : 0;  // (1.2.641) why games rated is short of his appearances
+      return C && all > r ? ` ${r.toLocaleString("en-GB")} of his ${all.toLocaleString("en-GB")} games have stats: league games abroad, and games before the stats were kept (from version 1.2.338, and never for the years before your game began), aren't rated.` : ""; })()}</p></details>`;
 }
 /* (1.2.498) Honours split into team and personal, each award type a row you open to see the seasons he won it. */
 const HON_T = [["title", "League titles", "League title"], ["promo", "Promotions", "Promotion"], ["cup", "Cups", "Cup"], ["euro", "European trophies", "European trophy"], ["ycup", "Youth Cups", "Youth Cup"]];
