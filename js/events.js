@@ -170,7 +170,8 @@ function docuStory(c, y) {
   let cup = "";
   for (const [k, K] of Object.entries(G.cupsLast || {})) { const mine = (K.log || []).filter(l => l.h === c.id || l.a === c.id); if (!mine.length) continue;
     const far = mine.some(l => /Semi|Final/.test(l.r)), gk = mine.some(l => l.w === c.id && CL(l.w === l.h ? l.a : l.h).tier < c.tier);
-    if (far && gk) { cup = K.win === c.id ? `a giant-killing run to win the ${CUP_DEF[k].name}` : `a surprise run to the ${CUP_DEF[k].name} ${mine.some(l => l.r === "Final") ? "final" : "semi-finals"}`; break; } }
+    const gk2 = mine.some(l => l.w === c.id && (o => o.tier === 1 && o.tier < c.tier - 1)(CL(l.w === l.h ? l.a : l.h)));  // (1.2.637) a Premier side beaten from two or more divisions below: giant-killing; otherwise upsets
+    if (far && gk) { cup = K.win === c.id ? `${gk2 ? "a giant-killing run" : "a run of cup upsets"} to win the ${CUP_DEF[k].name}` : `a surprise run to the ${CUP_DEF[k].name} ${mine.some(l => l.r === "Final") ? "final" : "semi-finals"}`; break; } }
   const bits = [multi && `${multi} (${won.join(", ")})`, eu && !multi && `winning the ${eu}`, eu && multi && `European glory`, cup].filter(Boolean);
   return bits.length ? { text: bits.join(" and "), k: (n >= 2 ? .3 * (n - 1) : 0) + (eu ? .5 : 0) + (cup ? .4 : 0) } : null;
 }

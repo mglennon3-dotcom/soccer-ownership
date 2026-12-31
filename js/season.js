@@ -1756,7 +1756,7 @@ function achChecks(c) {
   for (const r of res.slice(start)) {
     const opp = CL(r.opp), m = r.gf - r.ga;
     if (m >= 4) record("margin", m, `Biggest win in the club's history: ${r.gf}–${r.ga} against ${opp.name}`, `${r.label || "League"}, ${seasonLabel(G.year)}.`);
-    if (r.res === "W" && CUP_DEF[r.comp] && opp.tier < c.tier) ach(`gk.${G.year}.${r.opp}`, `Giant-killing: ${opp.name} knocked out`, `${CUP_DEF[r.comp].name}: ${r.gf}–${r.ga} against a side ${c.tier - opp.tier} division${c.tier - opp.tier > 1 ? "s" : ""} above us.`);
+    if (r.res === "W" && CUP_DEF[r.comp] && opp.tier < c.tier) ach(`gk.${G.year}.${r.opp}`, `${c.tier - opp.tier > 1 && opp.tier === 1 ? "Giant-killing" : "Cup upset"}: ${opp.name} knocked out`, `${CUP_DEF[r.comp].name}: ${r.gf}–${r.ga} against a side ${c.tier - opp.tier} division${c.tier - opp.tier > 1 ? "s" : ""} above us.`);
     if (r.res === "W" && derbyLevel(c, opp) === 2) ach(`fierce.${r.opp}`, `A first win over fierce rivals ${opp.name}`, `${r.gf}–${r.ga}${r.home ? " at home" : " away"}.`);
     if (r.res === "W" && CONT[r.comp] && !r.home && !r.neutral) ach("euroAway", `A first away win in Europe: ${r.gf}–${r.ga} at ${opp.name}`, `${CONT[r.comp].name}, ${seasonLabel(G.year)}.`);
     const mine = (r.ev || []).filter(e => (e.side === 0) === !!r.home || (r.neutral && false)), count = {}; for (const e of mine) count[e.g] = (count[e.g] || 0) + 1;

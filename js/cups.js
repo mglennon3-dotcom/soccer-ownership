@@ -52,7 +52,11 @@ function cupWeek(w) {
         const prize = Math.round(D.prize[Math.min(K.round, D.prize.length - 1)] * (K.alive.length === 2 ? 0 : 1));
         if (prize) earn("prize", prize);
         const opp = CL(win === t.h ? t.a : t.h), gap = (my() || {}).tier - opp.tier;
-        if (gap > 0) { moodHit(my(), 3 * gap); bumpMedia(3 * gap); news(`GIANT-KILLING! ${my().name} knock ${opp.name}, ${gap} division${gap > 1 ? "s" : ""} above, out of the ${D.name}.`, true); }
+        // (1.2.637) a giant-killing: a Premier Division side knocked out by a club two or more divisions below; any other
+        // win over a higher division is a cup upset
+        const gw = gap > 0 && `${gap} division${gap > 1 ? "s" : ""} above`;
+        if (gap >= 2 && opp.tier === 1) { moodHit(my(), 3 * gap); bumpMedia(3 * gap); news(`GIANT-KILLING! ${my().name} knock Premier Division ${opp.name}, ${gw}, out of the ${D.name}.`, true); }
+        else if (gap > 0) { moodHit(my(), 2 * gap); bumpMedia(2 * gap); news(`CUP UPSET! ${my().name} knock ${opp.name}, ${gap > 1 ? gw : "a division above"}, out of the ${D.name}.`, true); }
       }
     }
     K.alive = K.alive.filter(id => !out.has(id)); K.round++;
