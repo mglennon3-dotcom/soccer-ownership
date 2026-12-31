@@ -1458,8 +1458,8 @@ const ACT = {
     if (await ask(`Borrow ${money(amt)} over ${yrs} years at ${(t.rate * 100).toFixed(1)}%: ${money(t.weekly)} a week, ${money(t.weekly * yrs * 52)} in all?`)) { takeLoan(amt, yrs); render(); saveGame(); } },
   olend: () => { ownerLend(num($("#ol-amt"))); render(); }, orecall: () => { ownerRecall(num($("#ol-amt"))); render(); },
   heat: async () => { const q = heatQuote(my()); if (await ask(`Install undersoil heating for ${money(q.cost)}?`)) { built(startBuild("stadium", { type: "heat", ...q, label: "undersoil heating" })); render(); saveGame(); } },
-  page: el => { PAGE = el.dataset.p; if (el.dataset.sk) SUB[el.dataset.sk] = el.dataset.sv; if (PAGE === "league" && G.phase === "summer" && G.club != null) SUB.comp = "pre"; /* pre-season: open on the friendlies */ MAST_COMPACT = false; closeModal(); render(); scrollTo(0, 0); lastY = 0; },
-  sub: el => { SUB[el.dataset.k] = el.dataset.v; if (el.dataset.p) { PAGE = el.dataset.p; scrollTo(0, 0); } render(); },
+  page: el => { G.rgOpen = false; G.rbOpen = null; G.mvOpen = false;  /* (1.2.639) rebuild panels close when you leave */ PAGE = el.dataset.p; if (el.dataset.sk) SUB[el.dataset.sk] = el.dataset.sv; if (PAGE === "league" && G.phase === "summer" && G.club != null) SUB.comp = "pre"; /* pre-season: open on the friendlies */ MAST_COMPACT = false; closeModal(); render(); scrollTo(0, 0); lastY = 0; },
+  sub: el => { G.rgOpen = false; G.rbOpen = null; G.mvOpen = false; SUB[el.dataset.k] = el.dataset.v; if (el.dataset.p) { PAGE = el.dataset.p; scrollTo(0, 0); } render(); },
   adv: el => advanceN(+el.dataset.n || 1),
   advmenu: () => modal(`<div class="modal-h"><h2>Continue</h2><button class="btn modal-x" data-act="close">✕</button></div><div class="modal-b"><div class="stack">
     <button class="btn" data-act="adv" data-n="1">One week</button><button class="btn" data-act="adv" data-n="4">Four weeks</button>
@@ -1823,7 +1823,8 @@ const CHANGE = {
     render(); },
 };
 // Depth-chart cards remember whether you left them open.
-document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.dcard) (G.depthCards ||= {})[d.dataset.dcard] = d.open; if (d && d.dataset && d.dataset.dsaves && G) G.depthSavesOpen = d.open; }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.dcard) (G.depthCards ||= {})[d.dataset.dcard] = d.open; if (d && d.dataset && d.dataset.dsaves && G) G.depthSavesOpen = d.open;
+  if (d && d.dataset && G) { if (d.dataset.rg) G.rgOpen = d.open; if (d.dataset.mv) G.mvOpen = d.open; if (d.dataset.rb) G.rbOpen = d.open ? d.dataset.rb : G.rbOpen === d.dataset.rb ? null : G.rbOpen; } }, true);  // (1.2.639) remember a rebuild panel you close
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]"); if (!el) return;
   if (el.tagName === "SELECT" || el.tagName === "INPUT") return;
