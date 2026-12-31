@@ -1255,7 +1255,7 @@ function groundHistory(c) {
 }
 function pgFac() {
   const c = my(), S = c.fac.stadium;
-  let st = `<section class="card"><div class="card-h"><h2>Stadium</h2><span class="small muted">${S.own ? esc(S.name) : "Rented"}</span></div>
+  let st = `<section class="card"><div class="card-h"><h2>Stadium</h2><span class="small muted">${S.own ? `${esc(S.name)} <button class="lnk small" data-act="stadname">Rename</button>` : "Rented"}</span></div>
     <dl class="ledger"><dt>Capacity</dt><dd>${capacity(c).toLocaleString("en-GB")}</dd><dt>Season tickets</dt><dd>${stHolders(c) ? `${stHolders(c).toLocaleString("en-GB")} (${Math.round(stHolders(c) / capacity(c) * 100)}%)` : G.phase === "summer" ? `on sale: about ${stDemand(c).toLocaleString("en-GB")}` : "none this season"}</dd>
     <dt>Facilities</dt><dd>Level ${ground(c).amen} of 5</dd>${S.own ? `<dt>Executive suites</dt><dd>${S.suites || 0} (room for ${suiteMax(c)})</dd><dt>Pitch</dt><dd>${word(pitchWord(S.pitch))} ${Math.round(S.pitch)}/100 · ${PITCH[S.ptype || "grass"].l}</dd><dt>Upkeep</dt><dd>${money(stadiumUpkeep(c))}/yr</dd>` : `<dt>Rent</dt><dd>${money(ground(c).rent)} a home game</dd>`}</dl>`;
   if (S.build) st += `<p style="margin-top:10px"><b>${esc(S.build.label)}</b></p>` + progress(S.build) + (closedSide(S) ? `<p class="small warn">The ${SIDES[closedSide(S)]} (${standsOf(S)[closedSide(S)].cap.toLocaleString("en-GB")} places) is closed until the work is finished.</p>` : S.rebuilding ? `<p class="small warn">${S.soldOld ? `Your old ground has been sold: home games are at ${esc(HOSTS[S.away ?? 0].name)} until the new one opens.` : `The ground is a building site: home games are at ${esc(HOSTS[S.away ?? 0].name)} until it reopens.`}</p>` : "");

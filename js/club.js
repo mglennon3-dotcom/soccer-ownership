@@ -496,7 +496,7 @@ function acceptOffer(o) {
   if (old && old.brand === o.brand && old.yrs > 0) G.goodwill = clamp((G.goodwill || 0) + .05, 0, 1);  // renewing early with a sponsor: a good relationship, never a broken one
   c.deals = c.deals.filter(d => d.slot !== o.slot).concat({ ...o, exp: undefined });
   c.offers = c.offers.filter(x => x.slot !== o.slot);
-  if (o.slot === "stadium") c.fac.stadium.name = `The ${o.brand.split(" ")[0]} Stadium`;
+  if (o.slot === "stadium") { const S = c.fac.stadium; if (!old && S.name) S.ownName ??= S.name; S.name = sponsorGround(o.brand); }
   if (G.lastBrand && G.lastBrand[o.slot]) delete G.lastBrand[o.slot];
   news(`${o.brand} ${o.renew ? "renew with a" : "sign a"} ${o.yrs}-year ${SLOTS[o.slot].l.toLowerCase()} deal worth ${money(o.amt)} a year (${money(o.bonus)} bonus for promotion).`, true);
 }
@@ -1470,13 +1470,23 @@ function seasonForecast(c = my()) {
 
 /* Each summer every sponsor deal has a year less to run. One that reaches the end has been honoured in full: the brand
    leaves on good terms (goodwill) and will offer to renew. */
+/* (1.2.638) The ground's name under a naming-rights deal: "The Green Man, Morwood" gives The Green Man Stadium, a
+   company its first word (The Dorico Stadium). When the deal ends the ground goes back to its own name (S.ownName,
+   which you can change on the Facilities page). */
+function sponsorGround(brand) {
+  const b = String(brand || "").split(",")[0].trim(), w = b.split(" ");
+  return /^the /i.test(b) ? `${b} Stadium` : `The ${w[0]} Stadium`;
+}
+const ownGroundName = c => c.fac.stadium.ownName || `${c.town} Park`;
 function dealsSeasonEnd(c = my()) {
   for (const d of c.deals) {
     d.yrs--;
     if (d.yrs <= 0) { G.goodwill = clamp((G.goodwill || 0) + .05, 0, .6); (G.lastBrand ||= {})[d.slot] = { brand: d.brand, y: G.year };
       news(`${d.brand}'s ${SLOTS[d.slot].l.toLowerCase()} deal has run its full term. They'd like to talk about a renewal, and other brands notice a club that honours its deals.`, true); }
   }
+  const named = c.deals.some(d => d.slot === "stadium" && d.yrs <= 0) && !c.deals.some(d => d.slot === "stadium" && d.yrs > 0);
   c.deals = c.deals.filter(d => d.yrs > 0);
+  if (named && c.fac.stadium.own) { c.fac.stadium.name = ownGroundName(c); news(`With the naming deal over, the ground is ${c.fac.stadium.name} again.`); }  // (1.2.638)
 }
 
 /* Every summer the pitch is re-laid with the same surface if it's below 60 (1.2.184; it was 80), paid for and

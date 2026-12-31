@@ -933,6 +933,8 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.638) one-off: a naming-rights sponsor whose name starts with "The" gave "The The Stadium". */
+  if (!G.sn638 && G.club != null) { G.sn638 = true; const c = my(), d = (c.deals || []).find(x => x.slot === "stadium"); if (d && c.fac && c.fac.stadium.own) c.fac.stadium.name = sponsorGround(d.brand); }
   /* (1.2.636) one-off: clubs at their squad limit kept releasing and re-signing the same free agents. Each player's
      repeat signings by the same club from free agency in the same season are folded into the first, and the repeated
      club names in his list of clubs go too. */
@@ -1331,6 +1333,15 @@ function ask(msg, yes = "Confirm") {
 const tell = (title, msg) => modal(`<div class="modal-h"><h2>${esc(title)}</h2><button class="btn modal-x" data-act="close">✕</button></div><div class="modal-b"><p class="lead">${esc(msg)}</p><div class="row"><button class="btn primary" data-act="close">OK</button></div></div>`);
 const built = r => { if (typeof r === "string") toast(r); };
 const ACT = {
+  /* (1.2.638) renaming your own ground; under a naming-rights deal the sponsor's name stays until it ends */
+  stadname: () => { const c = my(), S = c.fac.stadium, d = c.deals.find(x => x.slot === "stadium");
+    modal(`<div class="modal-h"><h2>Rename the ground</h2><button class="btn modal-x" data-act="close">✕</button></div><div class="modal-b">
+      ${d ? `<p class="small muted" style="margin-bottom:10px">While ${esc(d.brand)}'s naming-rights deal runs (${d.yrs} more season${d.yrs === 1 ? "" : "s"}), the ground is ${esc(S.name)}. The name you choose here is the one it goes back to when the deal ends.</p>` : ""}
+      <label class="small">Name <input type="text" id="stadNm" maxlength="40" value="${esc(d ? ownGroundName(c) : S.name)}" style="width:100%"></label>
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="stadsave">Save</button><button class="btn" data-act="close">Cancel</button></div></div>`); },
+  stadsave: () => { const c = my(), S = c.fac.stadium, v = ($("#stadNm") || {}).value?.trim().replace(/\s+/g, " "); if (!v) return;
+    const d = c.deals.find(x => x.slot === "stadium"); S.ownName = v; if (!d) { const was = S.name; S.name = v; if (was !== v) news(`The ground is renamed ${v}.`, true); } else news(`When the naming deal ends, the ground will be ${v}.`);
+    closeModal(); render(); saveGame(); },
   askyes: () => { const r = ASKING; ASKING = null; closeModal(); if (r) r(true); },
   askno: () => { const r = ASKING; ASKING = null; closeModal(); if (r) r(false); },
   vpri: el => { const start = !!el.closest("#f-vision"), v = start ? START_V : vision(), k = el.dataset.k, d = +el.dataset.d;
