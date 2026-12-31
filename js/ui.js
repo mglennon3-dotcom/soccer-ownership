@@ -1259,7 +1259,6 @@ function pgFac() {
     <dl class="ledger"><dt>Capacity</dt><dd>${capacity(c).toLocaleString("en-GB")}</dd><dt>Season tickets</dt><dd>${stHolders(c) ? `${stHolders(c).toLocaleString("en-GB")} (${Math.round(stHolders(c) / capacity(c) * 100)}%)` : G.phase === "summer" ? `on sale: about ${stDemand(c).toLocaleString("en-GB")}` : "none this season"}</dd>
     <dt>Facilities</dt><dd>Level ${ground(c).amen} of 5</dd>${S.own ? `<dt>Executive suites</dt><dd>${S.suites || 0} (room for ${suiteMax(c)})</dd><dt>Pitch</dt><dd>${word(pitchWord(S.pitch))} ${Math.round(S.pitch)}/100 · ${PITCH[S.ptype || "grass"].l}</dd><dt>Upkeep</dt><dd>${money(stadiumUpkeep(c))}/yr</dd>` : `<dt>Rent</dt><dd>${money(ground(c).rent)} a home game</dd>`}</dl>`;
   if (S.build) st += `<p style="margin-top:10px"><b>${esc(S.build.label)}</b></p>` + progress(S.build) + (closedSide(S) ? `<p class="small warn">The ${SIDES[closedSide(S)]} (${standsOf(S)[closedSide(S)].cap.toLocaleString("en-GB")} places) is closed until the work is finished.</p>` : S.rebuilding ? `<p class="small warn">${S.soldOld ? `Your old ground has been sold: home games are at ${esc(HOSTS[S.away ?? 0].name)} until the new one opens.` : `The ground is a building site: home games are at ${esc(HOSTS[S.away ?? 0].name)} until it reopens.`}</p>` : "");
-  if (S.build && S.build.type !== "move") st += landBox(c);  // land next door can be bought while building work goes on (1.2.75)
   const here = i => S.own ? S.away === i : S.host === i;
   st += `<h3 style="margin:14px 0 6px">Where you play</h3>
     <p class="small muted">A bigger ground means bigger crowds when demand is there. Renting costs a fee every home game and the landlord keeps half the bar takings.</p>
@@ -1279,7 +1278,6 @@ function pgFac() {
   } else if (!S.build) {
     bd += `<h3 style="margin:14px 0 6px">The stands</h3><p class="small muted">Extend a stand by any number of places, put a roof on it, switch between seats and terracing, or make it the family stand. One job at a time.</p>
       <p class="small ${siteRoom(S) ? "" : "warn"}" style="margin:4px 0 8px">The site takes a ground of up to <b>${siteCap(S).toLocaleString("en-GB")}</b>${usedSpace(S) ? ` (extras like the car park take up room for ${usedSpace(S).toLocaleString("en-GB")})` : ""}${siteRoom(S) ? `: room for ${siteRoom(S).toLocaleString("en-GB")} more places` : ": it's full, so a stand can only be rebuilt within the same total"}.</p>
-      ${landBox(c)}
       ${Object.entries(SIDES).map(([k, l]) => { const x = standsOf(S)[k], conv = convertQuote(c, k);
         return `<div class="offer stand"><div class="row between"><b>${l}</b><span class="small">${x.cap.toLocaleString("en-GB")} · ${x.type === "terrace" ? "terrace" : "seated"} · ${x.roof ? "covered" : "open"}${x.style && x.style !== "std" ? ` · ${stStyle(x).l.toLowerCase()}` : ""}${x.family ? ' · <span class="good">family stand</span>' : ""}${k === "W" && x.corp ? ` · ${x.corp} corporate` : ""}</span></div>
           ${x.type === "terrace" && c.tier <= ALL_SEATER ? `<p class="small bad">Closed: this division is all-seater.</p>` : ""}
@@ -1367,9 +1365,13 @@ function pgFac() {
       ${F.build ? progress(F.build) : nx <= 10 ? `<div class="row between offer"><span>Upgrade to level ${nx}: ${D[nx].toLowerCase()}<br><span class="small muted">${money(facCost(k, nx))} · ${facWeeks(nx)} weeks · upkeep then ${money(facUpkeep(k, nx))}/yr</span></span><button class="btn sm" data-act="upfac" data-k="${k}">Build</button></div>` : ""}</section>`; };
   if (S.own) st += `<section class="card"><div class="card-h"><h2>Where the ground stands</h2><span class="num">${esc(LOC(c).l)}</span></div><p class="small">${esc(LOC(c).d)}</p><p class="small" style="margin-top:6px"><b>${esc(c.region)}, ${esc(LOC(c).l.toLowerCase())}: ${catchWord(c)}</b> <span class="muted">(${Math.round(catchment(c) * 100)}% of average). It sets how big a support the club can grow, and how fast.</span></p><p class="small muted" style="margin-top:6px">${locEffects(c)}</p></section>`;
   st += groundHistory(c);
-  const tab = SUB.fac || "ground", TABS = [["ground", "Ground"], ["build", "Building"], ["vent", "Ventures"], ["train", "Training"], ["acad", "Academy"]];
+  const tab = SUB.fac || "ground", TABS = [["ground", "Ground"], ["build", "Building"], ["land", "Land"], ["vent", "Ventures"], ["train", "Training"], ["acad", "Academy"]];
   const tabs = `<div class="chips" style="margin-bottom:14px">${TABS.map(([k, l]) => `<button data-act="sub" data-k="fac" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
-  const pane = { ground: st, build: bd, vent: vt || `<section class="card"><p class="muted">Stadium ventures need a ground of your own.</p></section>`, train: fac("train"), acad: fac("acad") + pedigreeCard(c) }[tab];
+  /* (1.2.640) the land next door on a tab of its own; it can be bought while building work goes on (1.2.75) */
+  const lb = S.own && !(S.build && S.build.type === "move") ? landBox(c) : "";
+  const ld = `<section class="card"><div class="card-h"><h2>Land</h2>${S.own ? `<span class="small muted">${esc(LOC(c).l)}</span>` : ""}</div>${S.own && !S.rebuilding ? `<p class="small ${siteRoom(S) ? "" : "warn"}" style="margin:4px 0 10px">The site takes a ground of up to <b>${siteCap(S).toLocaleString("en-GB")}</b>${usedSpace(S) ? ` (extras like the car park take up room for ${usedSpace(S).toLocaleString("en-GB")})` : ""}${siteRoom(S) ? `: room for ${siteRoom(S).toLocaleString("en-GB")} more places.` : ": it's full."} Your ground holds ${S.cap.toLocaleString("en-GB")}.</p>` : ""}
+    ${lb || `<p class="muted small">${!S.own ? "Land next door can only be bought for a ground of your own." : S.build && S.build.type === "move" ? "You're moving to a new ground: no land to buy here." : S.rebuilding ? "Land can be bought once the rebuild is under way on a ground of your own." : "There's no more land to buy around the ground."}</p>`}</section>`;
+  const pane = { ground: st, build: bd, land: ld, vent: vt || `<section class="card"><p class="muted">Stadium ventures need a ground of your own.</p></section>`, train: fac("train"), acad: fac("acad") + pedigreeCard(c) }[tab];
   return `${tabs}<div class="stack">${pane}</div>`;
 }
 
