@@ -945,6 +945,8 @@ function upgradeSave() {
         if (miss > 0) { p.age += miss; n++; } }
       if (n) news(`Correction: since ${seasonLabel(Yb)} players hadn't been getting older. ${n.toLocaleString("en-GB")} players have had their missed birthdays added.`, true); }
   } catch (e) { console.error("ag643", e); } }
+  /* (1.2.644) one-off (after the ageing one): academy players who skipped 18 in the ageing correction get the professional-contract question */
+  if (!G.t644 && G.club != null) { G.t644 = true; const q = (G.turn18 ||= []); for (const p of my().squad.map(P)) if (p && p.acad && p.age >= 18 && !q.includes(p.id)) q.push(p.id); }
   /* (1.2.642) one-off: old clubs' booked friendly fees catch up */
   if (!G.of642 && G.club != null) { G.of642 = true; try { oldFeesUp(); } catch (e) { console.error("of642", e); } }
   /* (1.2.638) one-off: a naming-rights sponsor whose name starts with "The" gave "The The Stadium". */

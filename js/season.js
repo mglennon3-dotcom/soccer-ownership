@@ -659,7 +659,7 @@ function yearTurnover() {
     (p.prog ||= []).push([G.year, p.age, p.ovr, club, here[0], here[1], here[2], p.pot, 0, p.wage, lgKeyWas(lgClub)]);  // [10] the league that season (1.2.162)  // [8] spare, [9] his wage that season if (p.prog.length > 10) p.prog.shift();
     wrecSeason(p);  // (1.2.159) all-time season records, before the numbers are cleared
     p.tot[0] += p.s.app; p.tot[1] += p.s.g; p.sIn = G.year;  /* (1.2.631) folded in: a retirement now mustn't count it again */ if (p.s.sub) p.tsub = (p.tsub || 0) + p.s.sub; if (p.s.x) p.cx = Array.from({ length: Math.max(14, p.s.x.length, (p.cx || []).length) }, (_, i) => Math.round(((p.s.x[i] || 0) + ((p.cx || [])[i] || 0)) * 100) / 100); p.age++;  // (1.2.643) cut off by a comment from 1.2.631 to 1.2.642: nobody aged
-    if (p.acad && p.age === 18 && p.club === G.club) (G.turn18 ||= []).push(p.id);  // your academy players turning 18: you're asked (see turn18Ask)
+    if (p.acad && p.age >= 18 && p.club === G.club) (G.turn18 ||= []).push(p.id);  // (1.2.644) 18 or over: one who missed turning 18 is still asked  // your academy players turning 18: you're asked (see turn18Ask)
     // AI wages drift toward what the club pays for the player's rating: about a third of the gap a year, down as he declines, up as he improves.
     if (p.club >= 0 && !isMine(CL(p.club)) && !p.acad && !p.loan && p.stunC !== p.club) { /* a statement signing keeps his huge wage while he stays */ const go = aiWage(p, CL(p.club)); p.wage = Math.round((p.wage + (go - p.wage) * .35) / 100) * 100; }
     if (p.club >= 0 && !isMine(CL(p.club)) && !p.acad) { const stays = p.age < 34 && (renewsAI(p) || freshBuy(p)) && !(p.toMe && p.toMe.pre); p.yrs--; if (p.yrs <= 0) { if (stays) { p.yrs = aiYears(p, CL(p.club)); if (p.renewW) p.wage = p.renewW; delete p.renewW; } else { leaveClub(p); toFreeAgent(p); } } }
@@ -1643,7 +1643,7 @@ function turn18Ask() {
     // The youth manager's view is read when the card is shown (youthAdvice), so a manager hired since still gets his say.
     // (1.2.136) Academy only: while the first team is short of numbers (under 22), he's kept whatever his level.
     const need = acadNeed(c);
-    addChoice("turn18", `${p.name} has turned 18: professional contract or release?`, `${POS_NAME[p.pos]}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}.${need && !rates ? " The first team is short of players: with no signings, he's kept." : ""}`,
+    addChoice("turn18", `${p.name} ${p.age > 18 ? `is ${p.age}` : "has turned 18"}: professional contract or release?`, `${POS_NAME[p.pos]}, rated ${r20(p.ovr)}, potential ${est20(potEstimate(p))}.${need && !rates ? " The first team is short of players: with no signings, he's kept." : ""}`,
       [`Offer a professional contract (${pw(wage)}, ${ACAD_PRO_YRS} years)`, "Offer a contract and loan-list him", "Offer a contract and transfer-list him", "Release him"], { pid: p.id, wage, v: 2 }, rates || need ? 0 : 3);
   }
 }
