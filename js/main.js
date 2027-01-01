@@ -933,6 +933,18 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.643) one-off: from 1.2.631 nobody aged (a comment cut off the birthday). The first season-end it missed is the
+     earliest year when nearly every player's age stayed the same into the next season; each player then gets the
+     birthdays he missed since (or since he first appeared, for a player who arrived later). */
+  if (!G.ag643) { G.ag643 = true; try {
+    const ageAt = p => { const m = {}; for (const r of p.prog || []) if (r && r[1] != null) m[r[0]] = Math.max(m[r[0]] ?? -1, r[1]); return m; };
+    const PS = Object.values(G.players || {}).filter(Boolean), same = {}, all = {};
+    for (const p of PS) { const m = ageAt(p); m[G.year] = p.age; for (const y of Object.keys(m).map(Number)) if (m[y + 1] != null) { all[y] = (all[y] || 0) + 1; if (m[y + 1] === m[y]) same[y] = (same[y] || 0) + 1; } }
+    const Yb = Object.keys(all).map(Number).sort((a, b) => a - b).find(y => all[y] >= 50 && (same[y] || 0) / all[y] > .8);
+    if (Yb != null) { let n = 0; for (const p of PS) { const ys = Object.keys(ageAt(p)).map(Number), F = ys.length ? Math.min(...ys) : G.year, miss = G.year - Math.max(Yb, F);
+        if (miss > 0) { p.age += miss; n++; } }
+      if (n) news(`Correction: since ${seasonLabel(Yb)} players hadn't been getting older. ${n.toLocaleString("en-GB")} players have had their missed birthdays added.`, true); }
+  } catch (e) { console.error("ag643", e); } }
   /* (1.2.642) one-off: old clubs' booked friendly fees catch up */
   if (!G.of642 && G.club != null) { G.of642 = true; try { oldFeesUp(); } catch (e) { console.error("of642", e); } }
   /* (1.2.638) one-off: a naming-rights sponsor whose name starts with "The" gave "The The Stadium". */
