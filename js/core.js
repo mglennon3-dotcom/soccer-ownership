@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.646";
+const VERSION = "1.2.647";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -653,11 +653,23 @@ const canSell = p => !(p.inW && p.inW === windowId() && windowOpen());
 /* AI clubs, English and foreign, hold at most 28 senior players (loanees included; academy players don't count). Over
    that, the least valuable of their own players are released, never one who has just arrived or a loanee. */
 const AI_MAX = 28;
+/* (1.2.647) How much an AI club wants to keep a player: what he gives it now (his rating), with its recruitment outlook on
+   top. A youth-minded club ("potential") also counts what a young player could become and lets veterans go first; a
+   win-now club ("proven") wants finished players and lets raw youngsters go; the rest count a little of a young
+   player's potential. Used for who goes when the squad is full, and whether a free agent is worth a place. */
+function keepScore(c, q) {
+  const room = Math.max(0, (q.pot || q.ovr) - q.ovr), ph = typeof recPhilOf === "function" && c && !isMine(c) ? recPhilOf(c) : null;
+  if (ph === "potential") return q.ovr + (q.age <= 23 ? room * .5 : 0) - (q.age >= 30 ? 3 : 0);
+  if (ph === "proven") return q.ovr - (q.age <= 22 ? 4 : 0) + (q.age >= 24 && q.age <= 32 ? 3 : 0);
+  return q.ovr + (q.age <= 23 ? room * .2 : 0) + (q.age >= 24 && q.age <= 31 ? 1 : 0) - (q.age >= 33 ? 2 : 0);
+}
+// (1.2.647) The oldest player an AI club will buy from another club (and sign as a free agent), by its outlook.
+const aiAgeCap = (c, free) => { const ph = typeof recPhilOf === "function" ? recPhilOf(c) : null; return (ph === "potential" ? 27 : ph === "proven" ? 33 : 32) + (free ? 1 : 0); };
 function capSquad(c, keep) {
   if (!c || isMine(c)) return;
   const seniors = () => c.squad.map(P).filter(p => p && !p.acad);
   while (seniors().length > AI_MAX) {
-    const p = seniors().filter(q => q !== keep && !q.loan && !freshBuy(q)).sort((a, b) => valueOf(a) - valueOf(b))[0]; if (!p) break;
+    const p = seniors().filter(q => q !== keep && !q.loan && !freshBuy(q)).sort((a, b) => keepScore(c, a) - keepScore(c, b))[0]; if (!p) break;  // (1.2.647) the one the club needs least, not the one worth least
     leaveClub(p); toFreeAgent(p); p.cutBy = { id: c.id, y: G.year };  // (1.2.636) so the same club doesn't pick him up again this season
   }
 }

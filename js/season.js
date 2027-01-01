@@ -680,7 +680,8 @@ function yearTurnover() {
     if (c.gone && !c.abroad) continue;  // clubs abroad have academies too
     for (const id of c.squad.slice()) { const p = P(id); if (!p.acad || p.age < 19) continue;
       if (isMine(c)) { if (p.keep || p.ovr >= TIER_LVL[c.tier] - 8 || potEstimate(p)[0] >= TIER_LVL[c.tier] + 4) { p.acad = false; p.yrs = proYrs(p, c); closePoach(p); p.dealY = G.year; const was = p.wage; p.wage = firstProWage(c, Math.max(p.wage, demandWage(p, c))); logPay(p, was, "first professional contract"); news(`Academy graduate ${p.name} (${p.pos}, ${r20(p.ovr)}) signs a professional contract.`, true); } else { leaveClub(p); toFreeAgent(p); news(`${p.name} is released by the academy.`); } }
-      else if (p.ovr >= c.lvl - 12 || p.pot >= c.lvl + 3) { p.acad = false; p.yrs = aiYears(p, c); p.wage = aiWage(p, c); } else { leaveClub(p); toFreeAgent(p); } }
+      /* (1.2.647) who an AI club keeps at 19 depends on its outlook: a youth-minded club keeps more of them, a win-now one only the nearly ready */
+      else if ((ph19 => ph19 === "potential" ? p.ovr >= c.lvl - 12 || p.pot >= c.lvl + 3 : ph19 === "proven" ? p.ovr >= c.lvl - 6 || p.pot >= c.lvl + 8 : p.ovr >= c.lvl - 10 || p.pot >= c.lvl + 5)(c.abroad ? "potential" : recPhilOf(c))) { p.acad = false; p.yrs = aiYears(p, c); p.wage = aiWage(p, c); } else { leaveClub(p); toFreeAgent(p); } }
     youthIntake(c);
   }
   try { capIntakes(pid0); } catch (e) { console.error("intakes", e); }
@@ -1481,7 +1482,9 @@ function aiSquadCheck(c, light) {
 }
 // An AI club short of a player promotes its best academy prospect at that position, if he's anywhere near ready.
 function promoteAcad(c, pos, target) {
-  const a = c.squad.map(P).filter(q => q && q.acad && q.pos === pos && q.age >= 17 && (q.ovr >= target - 12 || q.pot >= target)).sort((x, y) => y.ovr + y.pot * .3 - x.ovr - x.pot * .3)[0];
+  /* (1.2.647) how ready he must be depends on the club: a win-now club wants him nearly there, a youth-minded one gives a lad his chance early */
+  const ph = recPhilOf(c), gap = ph === "proven" ? 5 : ph === "potential" ? 13 : 9;
+  const a = c.squad.map(P).filter(q => q && q.acad && q.pos === pos && q.age >= 17 && (q.ovr >= target - gap || (ph !== "proven" && q.pot >= target))).sort((x, y) => y.ovr + y.pot * .3 - x.ovr - x.pot * .3)[0];
   if (!a) return false; a.acad = false; a.yrs = aiYears(a, c); a.wage = aiWage(a, c); return true;
 }
 /* Short of budget for a player he wants: an owner who doesn't mind losing money may put in more (a billionaire
@@ -1537,8 +1540,10 @@ function aiSign(c, pos, upgrade) {
     const a = aiAppeal(q, c); return a <= -1 || a < 0 && R() < clamp(-a * 5, 0, .8); };
   // The rules (squad cost, UEFA, a non-league owner's limit): his wage plus a year's share of the fee must fit.
   // An upgrade (not filling a gap) has to fit the wage budget, with room to spare: no buying past it and selling to make up.
+  // (1.2.647) a win-now club signs finished players: 22 or under only if he's clearly above what it's looking for
+  const provenOK = q => recPhilOf(c) !== "proven" || q.age >= 23 || q.ovr >= target + 3;
   const estW = q => offerWage(q, c), fits = (q, fee) => fitsRules(c, estW(q), fee, 3) && (!upgrade || c.abroad || aiBill(c) + estW(q) <= aiBudget(c) * .95);
-  const fas = G.fa.map(P).filter(q => !faFresh(q) && q.pos === pos && !(q.inj > 0) && q.ovr >= target - 5 && q.ovr <= target + 4 && q.age <= 33 && !wont(q) && fits(q, 0));
+  const fas = G.fa.map(P).filter(q => !faFresh(q) && q.pos === pos && !(q.inj > 0) && q.ovr >= target - 5 && q.ovr <= target + 4 && q.age <= aiAgeCap(c, true) && provenOK(q) && !wont(q) && fits(q, 0));  // (1.2.647) by the club's outlook
   const tf = q => typeFit(c, q, baseStyle(c)) * 2;  // how he'd fit the side and the style
   // The best free agent and the best player he could buy: he takes the free agent unless the other is clearly better.
   const lv = to20(c.lvl || 50), slope = from20(Math.min(20, lv + 1)) - from20(lv) || 3, pref = (q, fee) => recPref(c, q, fee) * slope;  // his head of recruitment's philosophy, in underlying points at the club's level
@@ -1552,7 +1557,7 @@ function aiSign(c, pos, upgrade) {
     // (1.2.214) English clubs scout abroad too (foreign clubs are kept as "gone" from the English pyramid, which used to shut
     // them out, so almost nobody came the other way).
     const lower = G.clubs.filter(x => !isMine(x) && x !== c && (!x.gone || (x.abroad && !c.abroad)) && x.squad.length >= 20);
-    const pool = []; for (const x of lower) for (const id of x.squad) { const q = P(id); if (q && q.pos === pos && !(q.inj > 0) && q.ovr >= feeFloor(c) && !q.acad && !q.loan && q.inW !== windowId() && !q.toMe && q.ovr >= target - 2 && q.age <= 30 && (!x.abroad || engOpen(q))) pool.push(q); }
+    const pool = []; for (const x of lower) for (const id of x.squad) { const q = P(id); if (q && q.pos === pos && !(q.inj > 0) && q.ovr >= feeFloor(c) && !q.acad && !q.loan && q.inW !== windowId() && !q.toMe && q.ovr >= target - 2 && q.age <= aiAgeCap(c) && provenOK(q) && (!x.abroad || engOpen(q))) pool.push(q); }  // (1.2.647) was 30 for everyone
     const willing = pool.filter(q => !wont(q) && fits(q, aiFee(q, c))), scored = willing.map(q => [q, q.ovr + tf(q) + pref(q, aiFee(q, c)) + normal() * 2]).sort((a, b) => b[1] - a[1]);
     const best = scored.find(([q]) => canAfford(c, aiFee(q, c)));
     // The one he really wants is beyond the budget: the owner may find the money.
