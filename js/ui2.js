@@ -257,17 +257,23 @@ function myPlayerLine(p) {
 function freeDepth(c = my()) {
   const form = clubForm(c), slots = FORMS[form], keys = slots.map((s, i) => depthKey(slots, i)), roles = [...new Set(keys)];
   const ok = p => p && !(p.loan && p.loan.from === c.id) && (!p.acad || p.age >= minPlayAge(c)), squad = c.squad.map(P).filter(ok), pool = squad.filter(p => avail(p) && isReg(p, c));
-  const val = (p, i) => (slots[i] === "GK") === (p.pos === "GK") ? depthRating(p, keys[i]) : -999;
+  /* (1.2.645) as the depth chart orders: shown rating first, then potential (your staff's estimate) */
+  const pm = new Map(), pot = p => { if (!pm.has(p.id)) pm.set(p.id, potMid(p)); return pm.get(p.id); };
+  const val = (p, i) => { if ((slots[i] === "GK") !== (p.pos === "GK")) return -999; const r = depthRating(p, keys[i]); return r20(r) * 1000 + pot(p) * 5; };  // no finer tiebreak: two line-ups equal on what you can see stay as first picked
   const pick = new Array(slots.length).fill(null), used = new Set(), pairs = [];
   slots.forEach((s, i) => pool.forEach(p => pairs.push([val(p, i), i, p]))); pairs.sort((a, b) => b[0] - a[0]);
   for (const [v, i, p] of pairs) if (!pick[i] && !used.has(p.id) && v > -999) { pick[i] = p; used.add(p.id); }
   for (let pass = 0, better = true; better && pass < 20; pass++) { better = false;
     for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) { const a = pick[i], b = pick[j]; if (!a || !b) continue;
-      if (val(b, i) + val(a, j) > val(a, i) + val(b, j) + 1e-9) { pick[i] = b; pick[j] = a; better = true; } } }
+      if (val(b, i) + val(a, j) > val(a, i) + val(b, j) + 1e-9) { pick[i] = b; pick[j] = a; better = true; } }
+    /* (1.2.645) and anyone left out who'd be better there takes the place */
+    for (let i = 0; i < slots.length; i++) { const a = pick[i]; for (const b of pool) if (!used.has(b.id) && val(b, i) > (a ? val(a, i) : -999) + 1e-9 && val(b, i) > -999) { if (a) used.delete(a.id); pick[i] = b; used.add(b.id); better = true; break; } } }
   const depth = {}, X = {};
   for (const role of roles) { const n = keys.filter(k => k === role).length, top = pick.map((p, i) => keys[i] === role ? p : null).filter(Boolean).sort(depthCmp(role));
-    const rest = squad.filter(p => !used.has(p.id) && (role === "GK") === (p.pos === "GK")).sort(depthCmp(role)).slice(0, Math.max(0, (role === "GK" ? 3 : 7) - n));
-    depth[role] = [...top, ...rest].map(p => p.id); X[role] = [...top, ...rest].filter(p => p.pos !== baseRole(role)).map(p => p.id); }
+    const rest = squad.filter(p => !top.includes(p) && (role === "GK") === (p.pos === "GK")).sort(depthCmp(role)).slice(0, Math.max(0, (role === "GK" ? 3 : 7) - n));  // (1.2.645) starters elsewhere are cover here too, in order
+    /* (1.2.645) the rest of this position's players follow, so none is slotted back in above the starters */
+    const L = [...top, ...rest], tail = squad.filter(p => p.pos === baseRole(role) && !L.includes(p) && (role === "GK") === (p.pos === "GK")).sort(depthCmp(role));
+    depth[role] = [...L, ...tail].map(p => p.id); X[role] = L.filter(p => p.pos !== baseRole(role)).map(p => p.id); }
   return { pick, keys, depth, X };
 }
 function bestXI(c = my(), form) {
