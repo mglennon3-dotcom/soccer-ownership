@@ -2,7 +2,7 @@
    Everything here is plain data and logic (no DOM), so tools/sim.js can run whole careers in Node. */
 "use strict";
 
-const VERSION = "1.2.645";
+const VERSION = "1.2.646";
 let G = null;  // the saved game
 
 const P = id => G.players[id];
@@ -387,7 +387,8 @@ function ovrEstimate(p) {
    Yearly growth is a share of the gap to potential, larger when young, scaled by conditions: playing time, training
    facilities, the coach's development rating and the player's own professionalism. Young players who don't play lose
    some potential. Called 16 times a season (dt = 1/16 of a year). */
-const GROW_AGE = { 15: .32, 16: .32, 17: .31, 18: .29, 19: .27, 20: .24, 21: .2, 22: .17, 23: .13, 24: .09, 25: .07, 26: .05, 27: .03 };
+// (1.2.646) fastest from 18 to 22; the same growth over a career as before, just later (it was fastest at 15 to 17)
+const GROW_AGE = { 15: .15, 16: .19, 17: .24, 18: .29, 19: .31, 20: .31, 21: .30, 22: .28, 23: .19, 24: .12, 25: .07, 26: .04, 27: .02 };
 function envOf(c) {
   if (!c) return { train: 0, dev: 35, acad: 0, ydev: 30 };
   if (isMine(c)) return { train: c.fac.train.lvl, dev: staffAttr("manager", "dev", 30), acad: c.fac.acad.lvl, ydev: staffAttr("youth", "dev", 25) };
@@ -462,7 +463,7 @@ function develop(p, dt, teamGames) {
     // Growth is progress along his own journey, from where he started (p.dvb, shown 1-20 scale) to his ceiling, so a
     // youngster heading from 4 to 8 and one heading from 6 to 17 have the same chance of getting there. It aims a little
     // past the ceiling so a player who plays and is well coached can actually reach it; he never grows past it this way.
-    const rate = (GROW_AGE[p.age] || (gt === "late" ? (p.age === 28 ? .03 : .02) : 0)) * GT_MULT(gt, p.age) * cond * dt * GROW_K;
+    const rate = (GROW_AGE[p.age] || (gt === "late" ? (p.age === 28 ? .02 : .01) : 0)) * GT_MULT(gt, p.age) * cond * dt * GROW_K;
     const s0 = to20(p.ovr + (p.frac || 0)), cap = to20(p.pot), base = Math.min(p.dvb ??= s0, s0), span = Math.max(.5, cap - base);
     // A longer journey is travelled a little faster, so getting the last half-point is as likely for a 6-to-17 prospect
     // as for a 4-to-8 one.
