@@ -25,10 +25,10 @@ function friendlyInterest(x, c = my()) {
 const TOUR_FEE = [0, 400e3, 200e3, 100e3, 50e3, 25e3, 12e3, 6e3];
 /* (1.2.589) A club you used to own pays a quarter more for goodwill, and takes no share of the gate at yours. */
 const GOODWILL = 1.25;
-// (1.2.596) The most an ordinary English club on your friendly list would pay you to visit (worked out once a week).
+// (1.2.596) The most an ordinary English club would pay you to visit (worked out once a week): (1.2.642) any club you can book.
 let TOP_AF = null;
 function topAwayFee(c = my()) { const k = `${G.year}:${G.phase}:${G.week}:${c.id}`; if (TOP_AF && TOP_AF.k === k) return TOP_AF.v;
-  TOP_AF = { k, v: 0 }; let v = 0; try { for (const x of friendlyOptions()) if (x && !x.abroad && !formerClub(x)) v = Math.max(v, awayFee0(x, c)); } catch (e) {} TOP_AF.v = v; return v; }
+  TOP_AF = { k, v: 0 }; let v = 0; try { for (const x of [...friendlyAll(), ...(G.friendlies || []).map(f => CL(f.opp))]) if (x && !x.abroad && !formerClub(x)) v = Math.max(v, awayFee0(x, c)); } catch (e) {} /* (1.2.642) any club you could book, not just the shortlist */ TOP_AF.v = v; return v; }
 function awayFee(x, c = my()) {
   if (!x.abroad && formerClub(x)) return Math.round(Math.max(awayFee0(x, c), topAwayFee(c)) * GOODWILL / 50) * 50;  // (1.2.596) at least what the best-paying club would, plus goodwill
   return awayFee0(x, c);
@@ -74,7 +74,7 @@ function askFriendly(x, home, week, quiet) {
   if ((G.fAsked ||= []).includes(x.id)) return `${x.name} have already given you an answer this summer.`;
   G.fAsked.push(x.id);
   if (!formerClub(x) && R() > Math.min(.95, friendlyInterest(x))) { if (!quiet) news(`${x.name} turn down a pre-season friendly.`); return `${x.name} said no.`; }
-  F.push({ w, opp: x.id, home, fee: home ? 0 : awayFee(x) });
+  F.push({ w, opp: x.id, home, fee: home ? 0 : awayFee(x) }); if (!quiet) try { oldFeesUp(); } catch (e) {}
   news(`Friendly arranged: ${home ? `${x.name} visit` : `away to ${x.name}`} in pre-season week ${w + 1}${home ? "" : ` (they'll pay ${money(awayFee(x))})`}.`);
   return null;
 }
@@ -113,7 +113,14 @@ function autoFriendlies() {
     tried++; if (askFriendly(x, home, free[0], true) == null) { got++; total += v; } }
   return { tried, got, total, left: freeWeeks().length };
 }
+/* (1.2.642) An old club's away fee is booked at the end of the season, before promotion and the new friendly list; it
+   keeps up with what the best-paying club would pay you now, plus goodwill (never less than it was booked at). */
+function oldFeesUp() { if (G.club == null || G.phase !== "summer") return;
+  for (const f of G.friendlies || []) { if (f.home || f.w < G.week) continue; const x = CL(f.opp); if (!x || x.abroad || !formerClub(x)) continue;
+    const bk = Math.max(0, ...(G.friendlies || []).filter(g => !g.home && g.w >= G.week && (y => y && !y.abroad && !formerClub(y))(CL(g.opp))).map(g => g.fee || 0));  // and more than any club you've booked
+    const a = Math.max(awayFee(x), Math.round(bk * GOODWILL / 50) * 50); if (a > (f.fee || 0)) f.fee = a; } }
 function friendlyWeek() {
+  try { oldFeesUp(); } catch (e) { console.error("oldFeesUp", e); }
   const c = my(), f = (G.friendlies || []).find(f => f.w === G.week); if (!f) return;
   const x = CL(f.opp), h = f.home ? c.id : x.id, a = f.home ? x.id : c.id;
   const r = playMatch(h, a, false, true);

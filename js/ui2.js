@@ -471,6 +471,7 @@ function abroadHTML(chips) {
 }
 function preseasonHTML() {
   if (G.phase !== "summer") return `<p class="muted">Friendlies are arranged in pre-season.</p>`;
+  try { oldFeesUp(); } catch (e) {}  // (1.2.642)
   const c = my(), F = G.friendlies || [], asked = new Set(G.fAsked || []), free = freeWeeks(), full = !free.length;
   if (!free.includes(SUB.fw)) SUB.fw = free[0];
   // Sorted by the most you'd make from each club (the better of home and away), or by keenness or division.

@@ -933,6 +933,8 @@ function upgradeSave() {
         if (wasY !== (young ? young.p.name : null)) changed.push(`${L.name} Young Player of the Season: ${young ? young.p.name : "none"} (was ${wasY || "nobody"})`); }
       if (changed.length) addMsg({ type: "info", title: `${lbl} awards redone`, body: `Season awards now need a real share of the season, not appearances off the bench. ${lbl}'s have been redone: a player needed three-quarters of the league games. ${changed.join(". ")}.` });
     } } catch (e) { console.error("aw579", e); } }
+  /* (1.2.642) one-off: old clubs' booked friendly fees catch up */
+  if (!G.of642 && G.club != null) { G.of642 = true; try { oldFeesUp(); } catch (e) { console.error("of642", e); } }
   /* (1.2.638) one-off: a naming-rights sponsor whose name starts with "The" gave "The The Stadium". */
   if (!G.sn638 && G.club != null) { G.sn638 = true; const c = my(), d = (c.deals || []).find(x => x.slot === "stadium"); if (d && c.fac && c.fac.stadium.own) c.fac.stadium.name = sponsorGround(d.brand); }
   /* (1.2.636) one-off: clubs at their squad limit kept releasing and re-signing the same free agents. Each player's
